@@ -4,7 +4,7 @@
  */
 
 /** The window message that carries the renderer's port to the preload. */
-export const RPC_PORT_MESSAGE = "michigo:rpc-port";
+export const RPC_PORT_MESSAGE = 'michigo:rpc-port';
 
 /** The IPC channel on which the preload forwards that port to main. */
-export const RPC_CONNECT = "rpc:connect";
+export const RPC_CONNECT = 'rpc:connect';

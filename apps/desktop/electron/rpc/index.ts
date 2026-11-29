@@ -1,17 +1,17 @@
-import { RPCHandler } from "@orpc/server/message-port";
-import { ipcMain } from "electron";
+import { RPCHandler } from '@orpc/server/message-port';
+import { ipcMain } from 'electron';
 
-import { RPC_CONNECT } from "../../shared/ports";
-import { trustedSender } from "../trusted-sender";
-import { type MainErrors, app } from "./app";
-import { type RpcContext, logCalls, os } from "./base";
-import { createRendererLineLimit, log as logRouter } from "./log";
-import { projects } from "./projects";
+import { RPC_CONNECT } from '../../shared/ports';
+import { trustedSender } from '../trusted-sender';
+import { type MainErrors, app } from './app';
+import { type RpcContext, logCalls, os } from './base';
+import { createRendererLineLimit, log as logRouter } from './log';
+import { projects } from './projects';
 
 export const router = os.use(logCalls).router({ app, projects, log: logRouter });
 
-export function createRpcContext(log: RpcContext["log"], mainErrors: MainErrors): RpcContext {
-  return { log, mainErrors, rendererLines: createRendererLineLimit(log.main) };
+export function createRpcContext(log: RpcContext['log'], mainErrors: MainErrors): RpcContext {
+    return { log, mainErrors, rendererLines: createRendererLineLimit(log.main) };
 }
 
 /**
@@ -22,28 +22,28 @@ export function createRpcContext(log: RpcContext["log"], mainErrors: MainErrors)
  * A reload sends a new port, and the old one closes with the old page.
  */
 export function registerRpc(rendererUrl: string, context: RpcContext): void {
-  const { log } = context;
-  const handler = new RPCHandler(router);
-  const isTrusted = trustedSender(rendererUrl);
-  let warned = false;
+    const { log } = context;
+    const handler = new RPCHandler(router);
+    const isTrusted = trustedSender(rendererUrl);
+    let warned = false;
 
-  ipcMain.on(RPC_CONNECT, (event) => {
-    const [port] = event.ports;
+    ipcMain.on(RPC_CONNECT, event => {
+        const [port] = event.ports;
 
-    if (!isTrusted(event)) {
-      // Once, so a frame that keeps connecting cannot flood the log.
-      if (!warned) {
-        warned = true;
-        log.main.warn("ipc", "ipc.untrusted", { channel: RPC_CONNECT });
-      }
-      port?.close();
+        if (!isTrusted(event)) {
+            // Once, so a frame that keeps connecting cannot flood the log.
+            if (!warned) {
+                warned = true;
+                log.main.warn('ipc', 'ipc.untrusted', { channel: RPC_CONNECT });
+            }
+            port?.close();
 
-      return;
-    }
-    if (port === undefined) {
-      return;
-    }
-    handler.upgrade(port, { context });
-    port.start();
-  });
+            return;
+        }
+        if (port === undefined) {
+            return;
+        }
+        handler.upgrade(port, { context });
+        port.start();
+    });
 }

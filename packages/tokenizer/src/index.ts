@@ -1,4 +1,4 @@
-import type { ModuleInfo } from "@michigo/core/schemas";
+import type { ModuleInfo } from '@michigo/core/schemas';
 
 /**
  * Japanese tokenization with the native Lindera binding.
@@ -8,7 +8,7 @@ import type { ModuleInfo } from "@michigo/core/schemas";
  * Depends on `@michigo/core` for types; `core` never depends back on it.
  */
 export const tokenizerModule: ModuleInfo = {
-  name: "@michigo/tokenizer",
-  version: "1.0.0",
-  status: "scaffold",
+    name: '@michigo/tokenizer',
+    version: '1.0.0',
+    status: 'scaffold'
 };

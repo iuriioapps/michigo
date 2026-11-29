@@ -17,7 +17,7 @@ run-name: Dependabot Auto Merge
 # runs returns 401 in practice, so a PAT is required.
 on:
   workflow_run:
-    workflows: ["CI"]
+    workflows: ['CI']
     types: [completed]
 
 permissions:

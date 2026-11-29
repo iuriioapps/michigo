@@ -1,4 +1,4 @@
-import type { ModuleInfo } from "@michigo/core/schemas";
+import type { ModuleInfo } from '@michigo/core/schemas';
 
 /**
  * Every store, with Snapshot and Backup.
@@ -8,7 +8,7 @@ import type { ModuleInfo } from "@michigo/core/schemas";
  * Depends on `@michigo/core` for types; `core` never depends back on it.
  */
 export const storageModule: ModuleInfo = {
-  name: "@michigo/storage",
-  version: "1.0.0",
-  status: "scaffold",
+    name: '@michigo/storage',
+    version: '1.0.0',
+    status: 'scaffold'
 };

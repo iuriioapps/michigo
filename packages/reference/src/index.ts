@@ -1,4 +1,4 @@
-import type { ModuleInfo } from "@michigo/core/schemas";
+import type { ModuleInfo } from '@michigo/core/schemas';
 
 /**
  * Dictionary entries, JLPT levels and Frequency ranks.
@@ -8,7 +8,7 @@ import type { ModuleInfo } from "@michigo/core/schemas";
  * Depends on `@michigo/core` for types; `core` never depends back on it.
  */
 export const referenceModule: ModuleInfo = {
-  name: "@michigo/reference",
-  version: "1.0.0",
-  status: "scaffold",
+    name: '@michigo/reference',
+    version: '1.0.0',
+    status: 'scaffold'
 };

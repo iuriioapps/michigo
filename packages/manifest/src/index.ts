@@ -1,4 +1,4 @@
-import type { ModuleInfo } from "@michigo/core/schemas";
+import type { ModuleInfo } from '@michigo/core/schemas';
 
 /**
  * Fetch, check and install of the files the Manifest lists.
@@ -8,7 +8,7 @@ import type { ModuleInfo } from "@michigo/core/schemas";
  * Depends on `@michigo/core` for types; `core` never depends back on it.
  */
 export const manifestModule: ModuleInfo = {
-  name: "@michigo/manifest",
-  version: "1.0.0",
-  status: "scaffold",
+    name: '@michigo/manifest',
+    version: '1.0.0',
+    status: 'scaffold'
 };

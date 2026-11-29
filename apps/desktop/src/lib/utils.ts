@@ -8,5 +8,5 @@
  * only. If that ever stops holding, this is the one function to swap.
  */
 export function cn(...parts: (string | false | null | undefined)[]): string {
-  return parts.filter(Boolean).join(" ");
+    return parts.filter(Boolean).join(' ');
 }

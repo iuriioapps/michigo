@@ -1,4 +1,4 @@
-import type { ModuleInfo } from "@michigo/core/schemas";
+import type { ModuleInfo } from '@michigo/core/schemas';
 
 /**
  * Audio Sources and the pipeline that produces a file.
@@ -8,7 +8,7 @@ import type { ModuleInfo } from "@michigo/core/schemas";
  * Depends on `@michigo/core` for types; `core` never depends back on it.
  */
 export const audioModule: ModuleInfo = {
-  name: "@michigo/audio",
-  version: "1.0.0",
-  status: "scaffold",
+    name: '@michigo/audio',
+    version: '1.0.0',
+    status: 'scaffold'
 };

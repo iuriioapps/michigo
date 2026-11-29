@@ -1,6 +1,6 @@
 ---
 paths:
-  - "apps/desktop/src/**"
+  - 'apps/desktop/src/**'
 ---
 
 # Renderer
@@ -32,7 +32,7 @@ Use `orpc` inside components and `rpc` for a call outside TanStack Query. A fail
 Styling is hand-written, with no shadcn and no `cva`. Behavior (focus, anchoring, keyboard) comes from Base UI, a headless library. See `docs/adr/0008-base-ui-for-behavior-and-tanstack-for-state-and-tables.md`. A variant is a plain lookup object:
 
 ```ts
-const variants = { default: "…", outline: "…" } as const;
+const variants = { default: '…', outline: '…' } as const;
 ```
 
 `cn()` is a plain join with no `tailwind-merge`, so two rules follow:
