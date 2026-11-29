@@ -45,6 +45,7 @@ function buildMenu(): Menu {
               { type: 'separator' }
           ];
 
+    // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- buildFromTemplate is Electron's factory for Menu.
     return Menu.buildFromTemplate([
         process.platform === 'darwin' ? { role: 'appMenu' } : { role: 'fileMenu' },
         { role: 'editMenu' },
@@ -133,11 +134,9 @@ function createWindow(log: Logger): void {
     void window.loadURL(rendererUrl);
 }
 
-// A second launch would run with its own in-memory state. Focus the running
-// instance instead.
-if (!app.requestSingleInstanceLock()) {
-    app.quit();
-} else {
+// A second launch would run with its own in-memory state, so it quits (the
+// else branch at the end) and the running instance takes focus.
+if (app.requestSingleInstanceLock()) {
     const logFile = createLogFile(app.getPath('logs'));
     const logOptions = {
         write: (line: string) => {
@@ -223,4 +222,6 @@ if (!app.requestSingleInstanceLock()) {
             app.quit();
         }
     });
+} else {
+    app.quit();
 }
