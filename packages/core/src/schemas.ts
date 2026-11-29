@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 /**
  * Pure schemas: this module must never import from `node:*`.
@@ -8,26 +8,26 @@ import { z } from "zod";
  * browser bundle. Anything needing Node APIs belongs in the `.` entry instead.
  */
 
-export const ModuleStatusSchema = z.enum(["scaffold", "ready"]);
+export const ModuleStatusSchema = z.enum(['scaffold', 'ready']);
 export type ModuleStatus = z.infer<typeof ModuleStatusSchema>;
 
 /** Self-description that every `@michigo/*` domain package exports. */
 export const ModuleInfoSchema = z.object({
-  name: z.string().min(1),
-  version: z.string().min(1),
-  status: ModuleStatusSchema,
+    name: z.string().min(1),
+    version: z.string().min(1),
+    status: ModuleStatusSchema
 });
 export type ModuleInfo = z.infer<typeof ModuleInfoSchema>;
 
 /** What the desktop UI renders. */
 export const RuntimeInfoSchema = z.object({
-  app: z.string().min(1),
-  version: z.string().min(1),
-  node: z.string().min(1),
-  platform: z.string().min(1),
-  /** Present only when running inside Electron. */
-  electron: z.string().min(1).optional(),
-  modules: z.array(ModuleInfoSchema),
+    app: z.string().min(1),
+    version: z.string().min(1),
+    node: z.string().min(1),
+    platform: z.string().min(1),
+    /** Present only when running inside Electron. */
+    electron: z.string().min(1).optional(),
+    modules: z.array(ModuleInfoSchema)
 });
 export type RuntimeInfo = z.infer<typeof RuntimeInfoSchema>;
 
@@ -41,14 +41,14 @@ export type RuntimeInfo = z.infer<typeof RuntimeInfoSchema>;
 export const PROJECT_NAME_MAX_LENGTH = 200;
 
 export const ProjectSchema = z.object({
-  id: z.uuid(),
-  name: z.string().min(1).max(PROJECT_NAME_MAX_LENGTH),
-  createdAt: z.iso.datetime(),
+    id: z.uuid(),
+    name: z.string().min(1).max(PROJECT_NAME_MAX_LENGTH),
+    createdAt: z.iso.datetime()
 });
 export type Project = z.infer<typeof ProjectSchema>;
 
 /** The only shape the renderer is allowed to send on `projects.create`. */
 export const CreateProjectInputSchema = z.object({
-  name: z.string().trim().min(1).max(PROJECT_NAME_MAX_LENGTH),
+    name: z.string().trim().min(1).max(PROJECT_NAME_MAX_LENGTH)
 });
 export type CreateProjectInput = z.infer<typeof CreateProjectInputSchema>;

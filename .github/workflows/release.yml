@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ['v*']
 
 jobs:
   # Gate every platform build on the same checks CI runs, once.

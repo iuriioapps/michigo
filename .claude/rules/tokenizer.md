@@ -1,6 +1,6 @@
 ---
 paths:
-  - "packages/tokenizer/**"
+  - 'packages/tokenizer/**'
 ---
 
 # Tokenizer

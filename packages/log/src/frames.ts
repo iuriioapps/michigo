@@ -4,10 +4,10 @@
  * Pure, because the renderer entry uses it too.
  */
 export function stackFrames(error: Error): string[] {
-  const header = Math.max(1, error.message.split("\n").length);
+    const header = Math.max(1, error.message.split('\n').length);
 
-  return (error.stack ?? "")
-    .split("\n")
-    .slice(header)
-    .filter((line) => /^\s+at /.test(line));
+    return (error.stack ?? '')
+        .split('\n')
+        .slice(header)
+        .filter(line => /^\s+at /.test(line));
 }

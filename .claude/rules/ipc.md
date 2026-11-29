@@ -1,8 +1,8 @@
 ---
 paths:
-  - "apps/desktop/electron/**"
-  - "apps/desktop/shared/**"
-  - "apps/desktop/src/lib/rpc.ts"
+  - 'apps/desktop/electron/**'
+  - 'apps/desktop/shared/**'
+  - 'apps/desktop/src/lib/rpc.ts'
 ---
 
 # IPC

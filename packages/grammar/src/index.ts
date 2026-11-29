@@ -1,4 +1,4 @@
-import type { ModuleInfo } from "@michigo/core/schemas";
+import type { ModuleInfo } from '@michigo/core/schemas';
 
 /**
  * Grammar Patterns and the labels of inflected forms.
@@ -8,7 +8,7 @@ import type { ModuleInfo } from "@michigo/core/schemas";
  * Depends on `@michigo/core` for types; `core` never depends back on it.
  */
 export const grammarModule: ModuleInfo = {
-  name: "@michigo/grammar",
-  version: "1.0.0",
-  status: "scaffold",
+    name: '@michigo/grammar',
+    version: '1.0.0',
+    status: 'scaffold'
 };

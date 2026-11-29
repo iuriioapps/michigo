@@ -1,6 +1,6 @@
-import { ipcRenderer } from "electron";
+import { ipcRenderer } from 'electron';
 
-import { RPC_CONNECT, RPC_PORT_MESSAGE } from "../shared/ports";
+import { RPC_CONNECT, RPC_PORT_MESSAGE } from '../shared/ports';
 
 /**
  * The waiter between the renderer and main, with one job: the oRPC handshake.
@@ -15,20 +15,20 @@ import { RPC_CONNECT, RPC_PORT_MESSAGE } from "../shared/ports";
 type Port = NonNullable<Parameters<typeof ipcRenderer.postMessage>[2]>[number];
 
 declare const window: {
-  addEventListener(
-    type: "message",
-    listener: (event: { source: unknown; data: unknown; ports: readonly Port[] }) => void,
-  ): void;
+    addEventListener(
+        type: 'message',
+        listener: (event: { source: unknown; data: unknown; ports: readonly Port[] }) => void
+    ): void;
 };
 
 // Only a message from this window itself, never from a frame inside it.
-window.addEventListener("message", (event) => {
-  if (event.source !== window || event.data !== RPC_PORT_MESSAGE) {
-    return;
-  }
-  const [port] = event.ports;
+window.addEventListener('message', event => {
+    if (event.source !== window || event.data !== RPC_PORT_MESSAGE) {
+        return;
+    }
+    const [port] = event.ports;
 
-  if (port !== undefined) {
-    ipcRenderer.postMessage(RPC_CONNECT, null, [port]);
-  }
+    if (port !== undefined) {
+        ipcRenderer.postMessage(RPC_CONNECT, null, [port]);
+    }
 });

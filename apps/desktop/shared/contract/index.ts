@@ -1,6 +1,6 @@
-import { app } from "./app";
-import { log } from "./log";
-import { projects } from "./projects";
+import { app } from './app';
+import { log } from './log';
+import { projects } from './projects';
 
 /**
  * The IPC contract: every procedure the renderer can call, with its input and
@@ -13,4 +13,4 @@ import { projects } from "./projects";
  */
 export const contract = { app, projects, log };
 
-export type { RpcMeta } from "./base";
+export type { RpcMeta } from './base';

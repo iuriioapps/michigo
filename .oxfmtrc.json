@@ -1,10 +1,21 @@
 {
-  "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "proseWrap": "never",
-  "ignorePatterns": [
-    "**/dist/**",
-    "**/dist-electron/**",
-    "**/release/**",
-    "apps/desktop/src/routeTree.gen.ts"
-  ]
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    "tabWidth": 4,
+    "singleQuote": true,
+    "trailingComma": "none",
+    "arrowParens": "avoid",
+    "quoteProps": "consistent",
+    "proseWrap": "never",
+    "overrides": [
+        {
+            "files": ["*.yml", "*.yaml", "*.md"],
+            "options": { "tabWidth": 2 }
+        }
+    ],
+    "ignorePatterns": [
+        "**/dist/**",
+        "**/dist-electron/**",
+        "**/release/**",
+        "apps/desktop/src/routeTree.gen.ts"
+    ]
 }

@@ -1,10 +1,10 @@
 ---
 paths:
-  - "**/package.json"
-  - "pnpm-workspace.yaml"
-  - "apps/desktop/vite.config.ts"
-  - ".nvmrc"
-  - ".github/dependabot.yml"
+  - '**/package.json'
+  - 'pnpm-workspace.yaml'
+  - 'apps/desktop/vite.config.ts'
+  - '.nvmrc'
+  - '.github/dependabot.yml'
 ---
 
 # Dependencies

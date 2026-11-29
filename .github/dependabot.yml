@@ -7,7 +7,7 @@ updates:
     schedule:
       interval: weekly
       day: saturday
-      time: "00:00"
+      time: '00:00'
       timezone: America/Los_Angeles
     labels:
       - dependencies
@@ -19,11 +19,11 @@ updates:
       default-days: 14
     groups:
       actions-minor-patch:
-        patterns: ["*"]
+        patterns: ['*']
         update-types: [minor, patch]
       actions-security-minor-patch:
         applies-to: security-updates
-        patterns: ["*"]
+        patterns: ['*']
         update-types: [minor, patch]
 
   # npm dependencies
@@ -34,7 +34,7 @@ updates:
     schedule:
       interval: weekly
       day: saturday
-      time: "00:00"
+      time: '00:00'
       timezone: America/Los_Angeles
     labels:
       - dependencies
@@ -52,27 +52,27 @@ updates:
     groups:
       npm-major:
         applies-to: version-updates
-        patterns: ["*"]
+        patterns: ['*']
         update-types: [major]
       npm-minor-patch:
         applies-to: version-updates
-        patterns: ["*"]
+        patterns: ['*']
         update-types: [minor, patch]
       npm-security-major:
         applies-to: security-updates
-        patterns: ["*"]
+        patterns: ['*']
         update-types: [major]
       npm-security-minor-patch:
         applies-to: security-updates
-        patterns: ["*"]
+        patterns: ['*']
         update-types: [minor, patch]
     ignore:
       # An Electron major can change the bundled Node, so .nvmrc and @types/node
       # must move with it (see .claude/rules/dependencies.md). Bump it by hand
       # as a deliberate decision.
       - dependency-name: electron
-        update-types: ["version-update:semver-major"]
+        update-types: ['version-update:semver-major']
       # Node types stay on the Node line that Electron bundles (24), the same
       # ceiling as `engines` in package.json.
-      - dependency-name: "@types/node"
-        versions: [">=25"]
+      - dependency-name: '@types/node'
+        versions: ['>=25']

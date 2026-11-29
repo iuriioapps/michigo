@@ -1,4 +1,4 @@
-import type { ModuleInfo } from "@michigo/core/schemas";
+import type { ModuleInfo } from '@michigo/core/schemas';
 
 /**
  * Source formats and their cleanup into Lines.
@@ -8,7 +8,7 @@ import type { ModuleInfo } from "@michigo/core/schemas";
  * Depends on `@michigo/core` for types; `core` never depends back on it.
  */
 export const sourceModule: ModuleInfo = {
-  name: "@michigo/source",
-  version: "1.0.0",
-  status: "scaffold",
+    name: '@michigo/source',
+    version: '1.0.0',
+    status: 'scaffold'
 };
