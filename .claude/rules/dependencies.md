@@ -34,7 +34,7 @@ A new dependency with an install script goes in `allowBuilds` in `pnpm-workspace
 
 ## Node version pinning
 
-Electron 44 bundles Node 24, so `.nvmrc` and `@types/node` are both pinned to 24. The shared packages run inside Electron main, and typing them against a newer Node would let code compile that crashes in the packaged app. Bump both when Electron bumps its bundled Node.
+Electron 45 bundles Node 24, so `.nvmrc` and `@types/node` are both pinned to 24. The shared packages run inside Electron main, and typing them against a newer Node would let code compile that crashes in the packaged app. Bump both when Electron bumps its bundled Node.
 
 - Node 24.22.1 is the floor, because earlier versions have known security vulnerabilities.
 - Node 25 is the ceiling, because Electron does not bundle a newer Node yet.

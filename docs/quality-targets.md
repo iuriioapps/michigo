@@ -86,7 +86,7 @@ The reasons are in `docs/adr/0009-i18next-with-text-only-in-the-app-catalog.md`.
 - Use `Temporal` for all date and time code in the main process, the workers and the renderer. Use `Date` only where an API gives one, such as `fs.stat` or AnkiConnect, and convert it at once with `Temporal.Instant.fromEpochMilliseconds`.
 - Across IPC and in `michigo.db`, an instant is an integer of epoch milliseconds. The oRPC serializer has no Temporal type and would send a Temporal object as an ISO string, and `Temporal.Instant.toString()` varies its fraction digits, so ISO strings do not sort as text in SQLite.
 - Format dates with `Temporal` and `Intl` in the active language.
-- `lib` includes `esnext.temporal`. Vitest runs on Node 24, which has no `Temporal`, so the test setup loads `temporal-polyfill`. The app always uses the native one in Electron 44.
+- `lib` includes `esnext.temporal`. Vitest runs on Node 24, which has no `Temporal`, so the test setup loads `temporal-polyfill`. The app always uses the native one in Electron 45.
 
 ## Logging
 
