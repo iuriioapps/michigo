@@ -1,0 +1,172 @@
+name: Dependabot Auto Merge
+run-name: Dependabot Auto Merge
+
+# Triggered after CI completes. We don't use `gh pr merge --auto` because
+# that requires the repo-level "Allow auto-merge" setting, which this repo
+# leaves off. Instead, we wait for CI success via `workflow_run` and
+# squash-merge directly.
+#
+# Eligibility (patch/minor, no `CHANGES_REQUESTED`) is decided by the
+# companion `Dependabot Approve` workflow on `pull_request_target`, which
+# adds the `auto-merge-eligible` label. This workflow only merges PRs that
+# carry that label.
+#
+# Auth: uses `secrets.AUTO_MERGE_TOKEN` (a fine-grained PAT scoped to this
+# repo with `contents: write` + `pull-requests: write`). The default
+# GITHUB_TOKEN issued to `workflow_run` jobs triggered by Dependabot CI
+# runs returns 401 in practice, so a PAT is required.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto_merge:
+    name: Auto-merge safe Dependabot updates
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.actor.login == 'dependabot[bot]' && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'iuriioapps/michigo'
+    steps:
+      # Security: this workflow runs in the base-branch context and must
+      # never checkout or execute PR-controlled code.
+      - name: Verify AUTO_MERGE_TOKEN is configured
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::secrets.AUTO_MERGE_TOKEN is not set. Create a fine-grained PAT with contents:write and pull-requests:write on this repo and store it as the AUTO_MERGE_TOKEN secret."
+            exit 1
+          fi
+
+      - name: Resolve PR number
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          pr_number="$(gh api \
+            "repos/${{ github.repository }}/commits/${HEAD_SHA}/pulls" \
+            --jq '.[] | select(.head.ref=="'"${HEAD_BRANCH}"'") | .number' \
+            | head -n1)"
+          if [ -z "$pr_number" ]; then
+            echo "No PR found for ${HEAD_SHA} on branch ${HEAD_BRANCH}"
+            exit 0
+          fi
+          echo "number=${pr_number}" >> "$GITHUB_OUTPUT"
+
+      - name: Check eligibility label
+        id: eligibility
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+          labels="$(gh pr view "$PR_NUMBER" --repo "$REPO" --json labels --jq '.labels[].name')"
+          if echo "$labels" | grep -qx 'auto-merge-eligible'; then
+            echo "eligible=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "PR #${PR_NUMBER} does not have the auto-merge-eligible label; skipping."
+            echo "eligible=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Squash-merge
+        id: merge
+        if: steps.eligibility.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+
+          review_decision="$(gh pr view "$PR_NUMBER" --repo "$REPO" --json reviewDecision --jq '.reviewDecision')"
+          if [ "$review_decision" = "CHANGES_REQUESTED" ]; then
+            echo "Changes have been requested on this PR; skipping auto-merge."
+            {
+              echo "outcome=skipped"
+              echo "reason=Changes requested on PR"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # No --auto: CI already succeeded (that's what triggered this run),
+          # so we can merge immediately without relying on repo auto-merge.
+          gh pr merge --squash --delete-branch --repo "$REPO" "$PR_NUMBER"
+          {
+            echo "outcome=merged"
+            echo "reason=Squash-merged after CI success"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Job summary
+        if: always() && steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          CI_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          CI_RUN_URL: ${{ github.event.workflow_run.html_url }}
+          ELIGIBLE: ${{ steps.eligibility.outputs.eligible }}
+          MERGE_OUTCOME: ${{ steps.merge.outputs.outcome }}
+          MERGE_REASON: ${{ steps.merge.outputs.reason }}
+          MERGE_CONCLUSION: ${{ steps.merge.conclusion }}
+        run: |
+          set -euo pipefail
+
+          pr_json="$(gh pr view "$PR_NUMBER" --repo "$REPO" --json title,url,state,mergedAt,author --jq '.')"
+          pr_title="$(jq -r '.title' <<<"$pr_json")"
+          pr_url="$(jq -r '.url' <<<"$pr_json")"
+          pr_state="$(jq -r '.state' <<<"$pr_json")"
+          pr_merged_at="$(jq -r '.mergedAt' <<<"$pr_json")"
+          pr_author="$(jq -r '.author.login' <<<"$pr_json")"
+          if [ "$pr_merged_at" = "null" ] || [ -z "$pr_merged_at" ]; then
+            pr_merged="false"
+          else
+            pr_merged="true"
+          fi
+
+          if [ -n "${MERGE_OUTCOME:-}" ]; then
+            outcome="$MERGE_OUTCOME"
+            reason="$MERGE_REASON"
+          elif [ "${ELIGIBLE:-}" != "true" ]; then
+            outcome="skipped"
+            reason="PR is not labeled \`auto-merge-eligible\` (set by the Dependabot Approve workflow)"
+          elif [ "${MERGE_CONCLUSION:-}" = "skipped" ] || [ -z "${MERGE_CONCLUSION:-}" ]; then
+            outcome="skipped"
+            reason="Merge step did not run"
+          else
+            outcome="failed"
+            reason="Merge step concluded as \`$MERGE_CONCLUSION\`"
+          fi
+
+          case "$outcome" in
+            merged)  icon="✅" ;;
+            skipped) icon="⏭️" ;;
+            *)       icon="❌" ;;
+          esac
+
+          {
+            echo "## ${icon} Dependabot Auto Merge: ${outcome}"
+            echo ""
+            echo "**PR:** [#${PR_NUMBER}: ${pr_title}](${pr_url})"
+            echo "**Author:** \`${pr_author}\`"
+            echo "**Branch:** \`${HEAD_BRANCH}\` @ \`${HEAD_SHA:0:7}\`"
+            echo "**State:** \`${pr_state}\` (merged: \`${pr_merged}\`)"
+            echo ""
+            echo "### Decision"
+            echo "- **Outcome:** ${outcome}"
+            echo "- **Reason:** ${reason}"
+            echo ""
+            echo "### CI"
+            echo "- **Conclusion:** \`${CI_CONCLUSION}\`"
+            echo "- **Run:** ${CI_RUN_URL}"
+          } >> "$GITHUB_STEP_SUMMARY"

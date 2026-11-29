@@ -17,7 +17,16 @@ Vite bundles `devDependencies`, and electron-builder copies only `dependencies` 
 
 ## Packages that move together
 
-The four `@orpc/*` packages share one version, and `@orpc/tanstack-query` requires the exact same `@orpc/client`. Dependabot bumps them in one group, and a manual bump changes all four.
+The four `@orpc/*` packages share one version, and `@orpc/tanstack-query` requires the exact same `@orpc/client`. Dependabot bumps them in one group, and a manual bump changes all four. The same holds for `vitest` and `@vitest/coverage-v8`, which peers on the exact `vitest` version.
+
+## Dependabot
+
+Dependabot opens one PR per update type: all majors in one, all minors and patches in another. A cooldown holds back releases younger than a few days, so a bad publish has time to be pulled.
+
+- The `Dependabot Approve` workflow approves a patch or minor PR and labels it `auto-merge-eligible`. `Dependabot Auto Merge` squash-merges it once CI passes.
+- Major PRs get `auto-merge-skipped` and wait for a review by hand.
+- Both workflows use the `AUTO_MERGE_TOKEN` secret, a fine-grained PAT for this repo with contents and pull-requests write.
+- Electron majors are not proposed at all. Bump them by hand (see the Node section below).
 
 ## Install scripts
 
