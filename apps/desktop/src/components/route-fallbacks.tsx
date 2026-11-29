@@ -17,6 +17,11 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
     );
 }
 
+/** Shown while a route's loader runs past `defaultPendingMs`: quiet, so a short wait does not flash. */
+export function RoutePending() {
+    return <PageHeader title="Loading…" />;
+}
+
 export function RouteNotFound() {
     return (
         <PageHeader title="Page not found" description="Nothing lives at this address.">

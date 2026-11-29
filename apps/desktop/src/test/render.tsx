@@ -1,12 +1,10 @@
 import type { Project, RuntimeInfo } from '@michigo/core/schemas';
 import { type Client, type ClientContext, type ClientLink, EventPublisher } from '@orpc/client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router';
+import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 
-import { RouteError, RouteNotFound } from '../components/route-fallbacks';
 import { type RpcClient, setRpcLink } from '../lib/rpc';
-import { routeTree } from '../routeTree.gen';
+import { createAppRouter, createQueryClient } from '../router';
 
 export const runtimeInfo: RuntimeInfo = {
     app: 'Michigo',
@@ -27,7 +25,7 @@ type Stub<T> = {
         infer Output,
         infer _Error
     >
-        ? (input: Input) => Promise<Streamed<Output>>
+        ? (input: Input, options: { signal?: AbortSignal }) => Promise<Streamed<Output>>
         : Stub<T[K]>;
 };
 
@@ -86,7 +84,7 @@ export function createApiStub(
 // Calls the stub function at the procedure's path, in place of the port to main.
 function linkTo(api: ApiStub): ClientLink<ClientContext> {
     return {
-        call: async (path, input) => {
+        call: async (path, input, options) => {
             let procedure: unknown = api;
 
             for (const key of path) {
@@ -98,7 +96,10 @@ function linkTo(api: ApiStub): ClientLink<ClientContext> {
             if (typeof procedure !== 'function') {
                 throw new Error(`The stub has no ${path.join('.')}`);
             }
-            const output: unknown = await Reflect.apply(procedure, undefined, [input]);
+            const output: unknown = await Reflect.apply(procedure, undefined, [
+                input,
+                { signal: options.signal }
+            ]);
 
             return output;
         }
@@ -109,24 +110,15 @@ function linkTo(api: ApiStub): ClientLink<ClientContext> {
  * The renderer only talks to main through the oRPC client, so the whole UI is
  * testable by pointing it at a stub. No Electron process is started.
  *
- * Memory history, where the app uses hash history — tests need no URL.
+ * Memory history, where the app uses hash history: tests need no URL. The
+ * router and its QueryClient come from the app's own factory, and are returned
+ * so a test can check what was invalidated or navigate.
  */
 export function renderRoute(path: string, api: ApiStub = createApiStub()) {
     setRpcLink(linkTo(api));
 
-    const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
-    });
-    const router = createRouter({
-        routeTree,
-        history: createMemoryHistory({ initialEntries: [path] }),
-        defaultErrorComponent: RouteError,
-        defaultNotFoundComponent: RouteNotFound
-    });
+    const queryClient = createQueryClient();
+    const router = createAppRouter(queryClient, createMemoryHistory({ initialEntries: [path] }));
 
-    return render(
-        <QueryClientProvider client={queryClient}>
-            <RouterProvider router={router} />
-        </QueryClientProvider>
-    );
+    return { ...render(<RouterProvider router={router} />), queryClient, router };
 }
