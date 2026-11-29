@@ -1,39 +1,51 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link, createFileRoute } from '@tanstack/react-router';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { Link, createFileRoute, notFound } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 
 import { PageHeader } from '@/components/page-header';
 import { buttonClasses } from '@/components/ui/button';
 import { orpc } from '@/lib/rpc';
 
-export const Route = createFileRoute('/projects/$projectId')({ component: ProjectPage });
+// Derived from the list rather than fetched on its own. A `projects.get`
+// procedure is worth adding once the page needs fields the list rows do not carry.
+const projectsQuery = orpc.projects.list.queryOptions();
+
+export const Route = createFileRoute('/projects/$projectId')({
+    // The loader decides whether the page exists, so the component never sees a missing Project.
+    loader: async ({ context: { queryClient }, params: { projectId } }) => {
+        const projects = await queryClient.query({ ...projectsQuery, staleTime: 'static' });
+
+        if (!projects.some(project => project.id === projectId)) {
+            throw notFound();
+        }
+    },
+    notFoundComponent: ProjectNotFound,
+    component: ProjectPage
+});
+
+function ProjectNotFound() {
+    return (
+        <PageHeader
+            title="Project not found"
+            description="It may have been removed, or lost when the app last quit."
+        >
+            <Link to="/" className={buttonClasses({ variant: 'outline' })}>
+                <ArrowLeft />
+                All projects
+            </Link>
+        </PageHeader>
+    );
+}
 
 function ProjectPage() {
     const { projectId } = Route.useParams();
-    const projects = useQuery(orpc.projects.list.queryOptions());
-    // Derived from the list rather than fetched on its own. A dedicated
-    // `project:get` channel is worth adding once the detail view needs fields the
-    // list rows do not carry — right now there are none.
-    const project = projects.data?.find(candidate => candidate.id === projectId);
+    // The loader awaited the list, so this never suspends on first render.
+    const { data: projects } = useSuspenseQuery(projectsQuery);
+    const project = projects.find(candidate => candidate.id === projectId);
 
-    if (projects.isPending) {
-        return <PageHeader title="Loading…" />;
-    }
-
+    // Removed after the page opened: the loader runs again on the next navigation.
     if (project === undefined) {
-        return (
-            <>
-                <PageHeader
-                    title="Project not found"
-                    description="It may have been removed, or lost when the app last quit."
-                >
-                    <Link to="/" className={buttonClasses({ variant: 'outline' })}>
-                        <ArrowLeft />
-                        All projects
-                    </Link>
-                </PageHeader>
-            </>
-        );
+        return <ProjectNotFound />;
     }
 
     return (

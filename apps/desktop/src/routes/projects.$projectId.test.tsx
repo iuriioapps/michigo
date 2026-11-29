@@ -56,4 +56,31 @@ describe('project detail route', () => {
             await screen.findByRole('heading', { name: 'Project not found', level: 1 })
         ).toBeInTheDocument();
     });
+
+    it('shows the error screen when the Project cannot load, and Try again loads it', async () => {
+        const api = createApiStub({}, ['Frieren']);
+        let failures = 1;
+        const list = api.projects.list;
+
+        renderRoute(
+            '/projects/project-0',
+            createApiStub({
+                projects: {
+                    ...api.projects,
+                    list: (input, options) =>
+                        failures-- > 0
+                            ? Promise.reject(new Error('storage.busy'))
+                            : list(input, options)
+                }
+            })
+        );
+
+        expect(await screen.findByText('storage.busy')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+        expect(
+            await screen.findByRole('heading', { name: 'Frieren', level: 1 })
+        ).toBeInTheDocument();
+    });
 });

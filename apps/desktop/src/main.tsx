@@ -4,11 +4,13 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import './index.css';
+import { followMainErrors } from './lib/main-errors';
 import { connectRpc, rpc } from './lib/rpc';
 import { createAppRouter, createQueryClient } from './router';
 
 connectRpc();
 logUncaughtErrors(window, line => rpc.log.write(line));
+void followMainErrors();
 
 const router = createAppRouter(createQueryClient());
 const container = document.getElementById('root');
