@@ -36,10 +36,20 @@ export function createQueryClient(): QueryClient {
         // the screens it changes. Only active queries refetch, and the mutation
         // stays pending until they have.
         mutationCache: new MutationCache({
-            onSettled: (_data, _error, _variables, _result, mutation) =>
-                mutation.meta?.refresh === false
+            onSettled: (_data, _error, _variables, _result, mutation) => {
+                const { mutationKey } = mutation.options;
+
+                // While another write of the same procedure runs, a refetch could
+                // return data from before it and undo its optimistic update. The
+                // last one to settle refreshes. A settling write still counts as pending.
+                const sameStillRunning =
+                    mutationKey !== undefined &&
+                    queryClient.isMutating({ mutationKey, exact: true }) > 1;
+
+                return mutation.meta?.refresh === false || sameStillRunning
                     ? undefined
-                    : queryClient.invalidateQueries({ predicate: query => !isStream(query) })
+                    : queryClient.invalidateQueries({ predicate: query => !isStream(query) });
+            }
         }),
         defaultOptions: {
             queries: {

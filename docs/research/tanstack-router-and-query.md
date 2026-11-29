@@ -287,6 +287,8 @@ With `staleTime: Infinity`, a screen shows old data unless a write refreshes it.
 
 So the QueryClient refreshes everything after every write. A `MutationCache` `onSettled` callback calls `invalidateQueries` with no key. Invalidation refetches only active queries and marks the rest stale (`refetchType: 'active'`, `queryClient.ts` lines 495 to 514), so the cost is what is on screen: a handful of local IPC calls. Query awaits the callback (`query-core/src/mutation.ts` line 389), so the mutation stays pending until the screen shows the change, as CLAUDE.md asks. A hook's own `onSuccess`, such as a navigate after Delete Project, runs before it (lines 373 to 396).
 
+Overlapping writes of one procedure refresh once, after the last one. Press K on word A, then on word B: a refetch when A settles could return marks from before B and undo B's optimistic mark until B settles. So the callback skips the refresh while another mutation with the same key is pending. A settling mutation still counts as pending, because Query dispatches `success` after the callbacks (`mutation.ts` line 406). oRPC's `mutationOptions` gives every procedure its own key (`orpc-query/dist/index.mjs` line 234). Writes of different procedures do not wait for each other, so a long import cannot hold back the refresh of a K press.
+
 ```ts
 const queryClient: QueryClient = new QueryClient({
   mutationCache: new MutationCache({

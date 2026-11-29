@@ -51,7 +51,7 @@ The reasons and sources behind this section are in `docs/research/tanstack-route
 
 ### Writes
 
-- **Every write goes through `useMutation`, and nothing else refreshes a screen.** `createQueryClient` sets `staleTime: Infinity` with no refetch on focus or reconnect. Its `MutationCache` refreshes every active query except streams after each write, and the mutation stays pending until the refresh ends. A direct `rpc` write leaves screens with old data.
+- **Every write goes through `useMutation`, and nothing else refreshes a screen.** `createQueryClient` sets `staleTime: Infinity` with no refetch on focus or reconnect. Its `MutationCache` refreshes every active query except streams after each write, and the mutation stays pending until the refresh ends. Overlapping writes of one procedure refresh once, after the last, so a fast run of K presses keeps its optimistic marks. A direct `rpc` write leaves screens with old data.
 - A write that changes nothing on screen, or that repeats fast, opts out with `meta: { refresh: false }`. A screen too slow for the blanket refresh gets an exact list of keys in `src/lib/invalidate.ts` instead, after a measurement.
 - TanStack runs every `mutate()` call. Disable the control while pending, and check a per-item pending state with `useMutationState` when one hook acts on many items.
 - Show a change at once with the cache approach (`onMutate` writes, `onError` rolls back, `onSettled` invalidates) when several places show it. Draw `mutation.variables` when only one place does.

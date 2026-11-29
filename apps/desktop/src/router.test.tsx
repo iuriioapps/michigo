@@ -33,4 +33,45 @@ describe('createQueryClient', () => {
         await write();
         expect(fetches).toEqual({ query: 2, live: 1, static: 1 });
     });
+
+    it('refreshes once, after the last of overlapping writes of one procedure', async () => {
+        const queryClient = createQueryClient();
+        let fetches = 0;
+
+        new QueryObserver(queryClient, {
+            queryKey: [['words', 'list'], { type: 'query' }],
+            queryFn: () => ++fetches
+        }).subscribe(() => undefined);
+        await vi.waitFor(() => {
+            expect(fetches).toBe(1);
+        });
+
+        const finish: (() => void)[] = [];
+        const write = () =>
+            queryClient
+                .getMutationCache()
+                .build(queryClient, {
+                    mutationKey: [['words', 'setKnown'], { type: 'mutation' }],
+                    mutationFn: () =>
+                        new Promise<void>(resolve => {
+                            finish.push(resolve);
+                        })
+                })
+                .execute(undefined);
+
+        // K on word A, then on word B before A has settled.
+        const first = write();
+        const second = write();
+        await vi.waitFor(() => {
+            expect(finish).toHaveLength(2);
+        });
+
+        finish[0]?.();
+        await first;
+        expect(fetches).toBe(1);
+
+        finish[1]?.();
+        await second;
+        expect(fetches).toBe(2);
+    });
 });
