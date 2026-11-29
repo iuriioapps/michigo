@@ -1,0 +1,176 @@
+name: Dependabot Approve
+run-name: Dependabot Approve
+
+# Runs in base-branch context on Dependabot PRs to decide eligibility for
+# auto-merge. Adds the `auto-merge-eligible` label (consumed by the
+# `Dependabot Auto Merge` workflow after CI succeeds) and posts an
+# approving review for patch/minor updates.
+#
+# Security: this is a `pull_request_target` workflow. It must never
+# checkout or execute PR-controlled code.
+#
+# Auth: uses `secrets.AUTO_MERGE_TOKEN` (a fine-grained PAT scoped to this
+# repo with `contents: write` + `pull-requests: write`) for attribution
+# consistency with the companion merge workflow, which requires a PAT
+# because its `workflow_run`-issued GITHUB_TOKEN returns 401.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  approve:
+    name: Approve and label safe Dependabot updates
+    runs-on: ubuntu-latest
+    # Gate on PR author, not `github.actor`: actor reflects whoever fired
+    # the event (e.g. a human reopening the PR), while `pull_request.user`
+    # is who opened it. Both are GitHub-asserted and unspoofable. The repo is
+    # public, so the head must also be a branch of this repo, never a fork.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Verify AUTO_MERGE_TOKEN is configured
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::secrets.AUTO_MERGE_TOKEN is not set. Create a fine-grained PAT with contents:write and pull-requests:write on this repo and store it as the AUTO_MERGE_TOKEN secret."
+            exit 1
+          fi
+
+      # Why `skip-verification: true` and `skip-commit-verification: true` are safe here:
+      #
+      # The action's verification steps call authenticated GitHub endpoints
+      # that return 401 with this repo's default GITHUB_TOKEN. They are
+      # defense-in-depth against an attacker forging the git-level author
+      # field, a threat that doesn't apply to this workflow:
+      #
+      #   1. Trust boundary is the GitHub-asserted actor, not git metadata.
+      #      The job-level `if` on `pull_request.user.login` above is
+      #      the OAuth identity that opened the PR. It is set by
+      #      GitHub and cannot be spoofed without compromising the
+      #      Dependabot GitHub App. The companion merge workflow gates on
+      #      `workflow_run.actor.login == 'dependabot[bot]'` for the same
+      #      reason. We never inspect the commit's `author` field, so a
+      #      forged git-level author has nothing to attack.
+      #
+      #   2. No PR code is checked out or executed. Both workflows run in
+      #      base-branch context with no `actions/checkout` of the PR head,
+      #      no `npm install`, no scripts. Only `gh pr review/edit/merge`
+      #      run.
+      #
+      #   3. Dependabot branches live in the base repo, not forks. Only
+      #      repo collaborators can push to them, and collaborators already
+      #      have direct merge rights, so this is not a new escalation path.
+      #
+      #   4. The merge job re-gates on actor. If a non-Dependabot push to a
+      #      Dependabot branch triggers CI, `workflow_run.actor.login`
+      #      becomes that pusher and the merge job's job-level `if` fails
+      #      closed, even if the `auto-merge-eligible` label is still set.
+      #
+      #   5. Update-type gating is unaffected. `update-type` is parsed from
+      #      Dependabot's commit-message format; skipping signature checks
+      #      does not change what it resolves to.
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          alert-lookup: false
+          compat-lookup: false
+          skip-commit-verification: true
+          skip-verification: true
+
+      - name: Approve and label
+        id: decide
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+        run: |
+          set -euo pipefail
+
+          # `gh pr` falls back to `git remote` to infer the repo; we never
+          # checkout, so every call needs `--repo "$REPO"`.
+
+          if [ "$UPDATE_TYPE" != "version-update:semver-patch" ] && [ "$UPDATE_TYPE" != "version-update:semver-minor" ]; then
+            gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label auto-merge-skipped --remove-label auto-merge-eligible 2>/dev/null || \
+              gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label auto-merge-skipped
+            {
+              echo "outcome=skipped"
+              echo "reason=Update type \`${UPDATE_TYPE:-unknown}\` is not auto-mergeable (patch/minor only)"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          review_decision="$(gh pr view "$PR_NUMBER" --repo "$REPO" --json reviewDecision --jq '.reviewDecision')"
+          if [ "$review_decision" = "CHANGES_REQUESTED" ]; then
+            gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label auto-merge-skipped --remove-label auto-merge-eligible 2>/dev/null || \
+              gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label auto-merge-skipped
+            {
+              echo "outcome=skipped"
+              echo "reason=Changes requested on PR"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$review_decision" = "APPROVED" ]; then
+            echo "PR already approved; skipping duplicate approval."
+          else
+            gh pr review "$PR_NUMBER" --repo "$REPO" --approve
+          fi
+
+          gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label auto-merge-eligible --remove-label auto-merge-skipped 2>/dev/null || \
+            gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label auto-merge-eligible
+          {
+            echo "outcome=approved"
+            echo "reason=Patch/minor update approved and labeled for auto-merge"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Job summary
+        if: always()
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          DEP_NAMES: ${{ steps.metadata.outputs.dependency-names }}
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+          PACKAGE_ECOSYSTEM: ${{ steps.metadata.outputs.package-ecosystem }}
+          PREV_VERSION: ${{ steps.metadata.outputs.previous-version }}
+          NEW_VERSION: ${{ steps.metadata.outputs.new-version }}
+          DEP_TYPE: ${{ steps.metadata.outputs.dependency-type }}
+          OUTCOME: ${{ steps.decide.outputs.outcome }}
+          REASON: ${{ steps.decide.outputs.reason }}
+        run: |
+          set -euo pipefail
+
+          outcome="${OUTCOME:-failed}"
+          reason="${REASON:-Decision step did not run}"
+
+          case "$outcome" in
+            approved) icon="✅" ;;
+            skipped)  icon="⏭️" ;;
+            *)        icon="❌" ;;
+          esac
+
+          {
+            echo "## ${icon} Dependabot Approve: ${outcome}"
+            echo ""
+            echo "**PR:** [#${PR_NUMBER}: ${PR_TITLE}](${PR_URL})"
+            echo ""
+            echo "### Update"
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Ecosystem | \`${PACKAGE_ECOSYSTEM:-unknown}\` |"
+            echo "| Dependencies | \`${DEP_NAMES:-unknown}\` |"
+            echo "| Dependency type | \`${DEP_TYPE:-unknown}\` |"
+            echo "| Update type | \`${UPDATE_TYPE:-unknown}\` |"
+            echo "| Version | \`${PREV_VERSION:-?}\` → \`${NEW_VERSION:-?}\` |"
+            echo ""
+            echo "### Decision"
+            echo "- **Outcome:** ${outcome}"
+            echo "- **Reason:** ${reason}"
+          } >> "$GITHUB_STEP_SUMMARY"
