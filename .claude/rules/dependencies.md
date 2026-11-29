@@ -39,5 +39,6 @@ Electron 44 bundles Node 24, so `.nvmrc` and `@types/node` are both pinned to 24
 - Node 24.22.1 is the floor, because earlier versions have known security vulnerabilities.
 - Node 25 is the ceiling, because Electron does not bundle a newer Node yet.
 - `engines` in the root `package.json` sets both (`>=24.22.1 <25`), and `engineStrict` in `pnpm-workspace.yaml` fails the install outside that range.
+- The root `package.json` lists `@types/node` too. Without it pnpm resolves the root `vitest` peer to the newest `@types/node`, installs a second `vitest`, and tests see an `expect` from the wrong copy.
 - Dependabot ignores `@types/node` 25 and later for the same reason. Raise the ceiling there and in `engines` together.
 - The packaged app runs on the Node that Electron bundles, so `electron` only moves forward, to a release with the same or a newer Node.
