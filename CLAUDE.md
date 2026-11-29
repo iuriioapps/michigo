@@ -2,6 +2,16 @@
 
 Rules that the code cannot state for itself. Rules for one area live in `.claude/rules/` and load when you open a file in that area (see "Area rules").
 
+## Public repository
+
+**This repository is public. Never expose personal or sensitive information in it.** That covers files, commit messages, branch names, issues, PR titles and PR bodies.
+
+- Leave out names, email addresses, home paths and local folder names.
+- Leave out private repositories, private projects and other people's work. Describe what a change does, not where it came from.
+- Never commit secrets, tokens or `.env` files. A workflow reads a secret by its name only.
+- Commit only text you may publish. Copyrighted text (subtitles, lyrics, book passages) stays local.
+- If something slips into a pushed commit or PR, tell the user. Rewriting history or deleting a PR is the user's decision.
+
 ## Pull request size
 
 Every change ships as a **stack of small PRs** made with `gh stack` (the `gh-stack` skill has the commands). A PR aims at about 500 changed lines and 15 files. It goes up to 1,000 lines or 25 files only for a slice that cannot be split. Generated files (`pnpm-lock.yaml`, `src/routeTree.gen.ts`) do not count.
