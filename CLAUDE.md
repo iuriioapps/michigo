@@ -75,6 +75,7 @@ These files load when you open a file that matches their paths. When you create 
 ## Toolchain
 
 - Lint and format with Oxlint and Oxfmt. `typescript-eslint` refuses to load against TypeScript 7, and `oxlint-tsgolint` builds real TS programs on the Go compiler.
+- A lint warning fails `pnpm check` like an error does. A disable comment names the rule and gives the reason after `--`, and an unused one fails too.
 - `erasableSyntaxOnly` is on, so write union types instead of `enum` and assign fields in the constructor body.
 
 ## Writing Markdown

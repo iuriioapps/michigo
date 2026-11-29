@@ -13,7 +13,46 @@
         "react/exhaustive-deps": "warn",
         "typescript/no-floating-promises": "error",
         "typescript/no-misused-promises": "error",
-        "react/react-in-jsx-scope": "off"
+        "react/react-in-jsx-scope": "off",
+        "no-console": [
+            "error",
+            {
+                "allow": ["warn", "error"]
+            }
+        ],
+        "no-debugger": "error",
+        "no-var": "error",
+        "curly": ["error", "all"],
+        "no-empty-function": "error",
+        "no-empty-static-block": "error",
+        "no-negated-condition": "error",
+        "no-unused-vars": [
+            "error",
+            {
+                "ignoreRestSiblings": true,
+                "argsIgnorePattern": "^_",
+                "varsIgnorePattern": "^_",
+                "destructuredArrayIgnorePattern": "^_",
+                "caughtErrorsIgnorePattern": "^ignore"
+            }
+        ],
+        "no-useless-constructor": "error",
+        "typescript/consistent-type-definitions": ["error", "interface"],
+        "typescript/consistent-type-imports": [
+            "error",
+            {
+                "prefer": "type-imports",
+                "fixStyle": "separate-type-imports"
+            }
+        ],
+        "typescript/no-explicit-any": "error",
+        "typescript/prefer-for-of": "error",
+        "vitest/consistent-test-it": [
+            "error",
+            {
+                "fn": "it"
+            }
+        ]
     },
     "overrides": [
         {

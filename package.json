@@ -8,7 +8,7 @@
         "build": "turbo run build",
         "typecheck": "turbo run typecheck",
         "test": "vitest run",
-        "lint": "oxlint",
+        "lint": "oxlint --deny-warnings --report-unused-disable-directives-severity=error",
         "fmt": "oxfmt",
         "fmt:check": "oxfmt --check",
         "check": "pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test"
