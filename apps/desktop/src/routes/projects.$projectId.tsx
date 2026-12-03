@@ -3,6 +3,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { InstantTime } from '@/components/instant-time';
 import { PageHeader } from '@/components/page-header';
 import { buttonClasses } from '@/components/ui/button';
 import { textLang } from '@/lib/lang';
@@ -53,8 +54,6 @@ function ProjectPage() {
         return <ProjectNotFound />;
     }
 
-    const created = Temporal.Instant.fromEpochMilliseconds(project.createdAt);
-
     return (
         <>
             <PageHeader
@@ -73,9 +72,11 @@ function ProjectPage() {
                     <h2 className="font-heading text-base font-medium">{t('project.details')}</h2>
                     <div className="flex items-baseline justify-between gap-4 text-sm">
                         <span className="text-muted-foreground">{t('project.created')}</span>
-                        <time dateTime={created.toString()} className="font-mono">
-                            {t('project.createdDateTime', { date: created })}
-                        </time>
+                        <InstantTime
+                            value={project.createdAt}
+                            format="dateTime"
+                            className="font-mono"
+                        />
                     </div>
                     <div className="flex items-baseline justify-between gap-4 text-sm">
                         <span className="text-muted-foreground">{t('project.id')}</span>
