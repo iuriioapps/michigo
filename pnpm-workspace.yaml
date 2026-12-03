@@ -27,3 +27,5 @@ allowBuilds:
   electron-winstaller: true
   # esbuild (via tsx) installs its platform binary.
   esbuild: true
+  # i18next-cli's parser; its postinstall checks the platform binary.
+  '@swc/core': true

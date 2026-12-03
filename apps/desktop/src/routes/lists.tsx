@@ -1,14 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/page-header';
 
 export const Route = createFileRoute('/lists')({ component: ListsPage });
 
 function ListsPage() {
-    return (
-        <PageHeader
-            title="Lists"
-            description="Word lists that count as already known across every project."
-        />
-    );
+    const { t } = useTranslation();
+
+    return <PageHeader title={t('lists.title')} description={t('lists.description')} />;
 }

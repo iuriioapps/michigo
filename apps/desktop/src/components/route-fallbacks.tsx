@@ -1,12 +1,14 @@
 import { useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { Link, type ErrorComponentProps, useRouter } from '@tanstack/react-router';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/page-header';
 import { Button, buttonClasses } from '@/components/ui/button';
 
 /** Shown in the content pane when a route throws, so the sidebar stays usable. */
 export function RouteError({ error, reset }: ErrorComponentProps) {
+    const { t } = useTranslation();
     const router = useRouter();
     const queryErrors = useQueryErrorResetBoundary();
 
@@ -17,7 +19,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
 
     return (
         <PageHeader
-            title="Something went wrong"
+            title={t('routes.errorTitle')}
             description={error instanceof Error ? error.message : String(error)}
         >
             <Button
@@ -28,7 +30,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
                     void router.invalidate();
                 }}
             >
-                Try again
+                {t('routes.tryAgain')}
             </Button>
         </PageHeader>
     );
@@ -36,14 +38,18 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
 
 /** Shown while a route's loader runs past `defaultPendingMs`: quiet, so a short wait does not flash. */
 export function RoutePending() {
-    return <PageHeader title="Loading…" />;
+    const { t } = useTranslation();
+
+    return <PageHeader title={t('common.loading')} />;
 }
 
 export function RouteNotFound() {
+    const { t } = useTranslation();
+
     return (
-        <PageHeader title="Page not found" description="Nothing lives at this address.">
+        <PageHeader title={t('routes.notFoundTitle')} description={t('routes.notFoundDescription')}>
             <Link to="/" className={buttonClasses({ variant: 'outline' })}>
-                Back to projects
+                {t('routes.backToProjects')}
             </Link>
         </PageHeader>
     );
