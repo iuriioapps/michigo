@@ -15,6 +15,18 @@ TanStack Router, file-based, with three constraints the code cannot explain:
 
 A `-` prefix keeps a path out of the route tree: `src/routes/-components/` holds the components that exactly one route uses. `routeFileIgnorePattern` excludes test files, or `settings.test.tsx` would become `/settings/test`.
 
+### Routes and loaders
+
+`createAppRouter` in `src/router.tsx` builds the router with `queryClient` in its context, and `main.tsx` and the test harness both call it. Change a default there, never in one caller.
+
+- A path segment holds what names the page: the Project, the Source, the tab, the Settings section. A tab or a section is a child route, so other screens link to it with a typed `<Link to>`.
+- View state (Scope, the Known value, pills, search text, sort, selection) stays out of the URL, as ADR 0008 decides. The Word detail panel is not a route.
+- A loader awaits only the data that decides whether the page exists, and throws `notFound()` when it does not. `projects.$projectId.tsx` is the reference. Data that may fill in after starts without waiting: `void queryClient.query(opts).catch(() => undefined)`.
+- A loader reads with `queryClient.query({ ...opts, staleTime: 'static' })`. `ensureQueryData`, `fetchQuery` and `prefetchQuery` are deprecated in Query 5.108.
+- A search param is validated with a Zod 4 schema passed straight to `validateSearch`, each field written as `.default(x).catch(x)`. `@tanstack/zod-adapter` is for Zod 3 only.
+- `<Link>` for anything the learner clicks, `useNavigate` only after an action. A component outside its route file reads params through `getRouteApi`. Nav arrays are typed with `linkOptions`.
+- No `.lazy.tsx` route and no `React.lazy`: both emit a dynamic `import()`, which fails under `file://` like code splitting does.
+
 ## Data from the main process
 
 Reach main through `orpc` and `rpc` from `src/lib/rpc.ts`. Both are derived from the contract in `shared/contract/`, so a call is typed and its query key comes with it:
@@ -25,7 +37,33 @@ const create = useMutation(orpc.projects.create.mutationOptions({ onSuccess }));
 void queryClient.invalidateQueries({ queryKey: orpc.projects.key() });
 ```
 
-Use `orpc` inside components and `rpc` for a call outside TanStack Query. A failed call rejects with an `ORPCError` whose `code` is a Michigo code such as `anki.closed`, `BAD_REQUEST` for input that failed the contract, or `INTERNAL_SERVER_ERROR`. Tests render with `renderRoute` from `src/test/render.tsx`, whose stub answers every procedure in place of main. A new procedure gets a stub entry there.
+Use `orpc` inside components and `rpc` for a call outside TanStack Query. A failed call rejects with an `ORPCError` whose `code` is a Michigo code such as `anki.closed`, `BAD_REQUEST` for input that failed the contract, or `INTERNAL_SERVER_ERROR`. Main already logs every failed call, so the renderer does not log query or mutation errors again.
+
+The reasons and sources behind this section are in `docs/research/tanstack-router-and-query.md`.
+
+### Reads
+
+- `useQuery` with an inline pending state is the default. `useSuspenseQuery` reads only data that the route's loader awaited.
+- Keys come from `orpc` only, never by hand. Invalidate with `orpc.<domain>.key({ type: 'query' })` when the domain also has a stream, or the invalidation restarts the stream.
+- **Data stays fresh by invalidation alone.** `createQueryClient` sets `staleTime: Infinity` with no refetch on focus or reconnect, so a mutation invalidates every query that shows what it changed. When one change reaches many views, put the list in one named function in `src/lib/invalidate.ts`.
+- `networkMode` stays `'always'`. The default pauses every call while Chromium reports the machine offline.
+- A word table asks for one query per window of rows plus a count query, with `placeholderData: keepPreviousData`. Not `useInfiniteQuery`, which refetches every page above a change.
+
+### Writes
+
+- TanStack runs every `mutate()` call. Disable the control while pending, and check a per-item pending state with `useMutationState` when one hook acts on many items.
+- Show a change at once with the cache approach (`onMutate` writes, `onError` rolls back, `onSettled` invalidates) when several places show it. Draw `mutation.variables` when only one place does.
+- Writes whose order matters share a mutation `scope: { id }`, so they run one after another.
+
+### Long actions and streams
+
+- A long action is a `useMutation` whose `mutationFn` loops over the event iterator from `rpc` with its own `AbortController`. Cancel aborts it, and an error after the abort means canceled. Never model a write as a query, because an invalidation or a remount runs a query again.
+- Status that main owns and that the page only watches (downloads, Anki, the Tokenizer) is an event iterator read with `orpc.<path>.experimental_liveOptions()`. Never await it in a loader, never read it with `useSuspenseQuery`, and ignore its `isFetching`.
+- A stream that lives as long as the window starts once in `main.tsx`, outside React, as `followMainErrors` in `src/lib/main-errors.ts` does. An effect that StrictMode runs twice can drop the first event.
+
+### Tests
+
+Tests render with `renderRoute` from `src/test/render.tsx`. It builds the app's own router and QueryClient on a memory history and returns both. Its stub answers every procedure in place of main, and a stub function receives the call's `signal` as its second argument. A new procedure gets a stub entry there.
 
 ## UI components
 
