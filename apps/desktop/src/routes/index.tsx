@@ -8,6 +8,7 @@ import { useNewProject } from '@/components/new-project-dialog';
 import { PageHeader } from '@/components/page-header';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Button } from '@/components/ui/button';
+import { errorCode } from '@/lib/error-code';
 import { orpc } from '@/lib/rpc';
 
 import { ProjectCard } from './-components/project-card';
@@ -44,7 +45,9 @@ function ProjectsPage() {
 
             <div className="px-8 pb-8">
                 {projects.isError ? (
-                    <p className="text-sm text-destructive">{projects.error.message}</p>
+                    <p className="text-sm text-destructive">
+                        {t('errors.inline', { code: errorCode(projects.error) })}
+                    </p>
                 ) : null}
 
                 {projects.data?.length === 0 ? (
