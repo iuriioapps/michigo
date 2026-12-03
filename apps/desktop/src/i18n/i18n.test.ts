@@ -31,10 +31,10 @@ describe('the English catalog', () => {
     it('formats a Temporal instant with Intl in the active language', () => {
         const date = Temporal.Instant.fromEpochMilliseconds(1_790_294_400_000);
 
-        expect(i18n.t('project.createdDate', { date })).toBe('Sep 25, 2026');
-        expect(i18n.t('project.createdDateTime', { date })).toBe('Sep 25, 2026, 12:00 AM');
+        expect(i18n.t('format.date', { date })).toBe('Sep 25, 2026');
+        expect(i18n.t('format.dateTime', { date })).toBe('Sep 25, 2026, 12:00 AM');
         // @ts-expect-error -- dates are Temporal values, never a `Date`
-        i18n.t('project.createdDate', { date: new Date() });
+        i18n.t('format.date', { date: new Date() });
     });
 
     it('sets the document language', () => {
