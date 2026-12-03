@@ -17,6 +17,7 @@ export interface LoggerOptions {
     readonly dataDir: string;
     /** Replaced with `~` in stack frames. */
     readonly homeDir: string;
+    /** The clock, in epoch milliseconds. */
     readonly now?: () => number;
 }
 
@@ -39,7 +40,7 @@ function safePathPart(part: PropertyKey): string {
  * posts the line to the main process, which appends it to the log file.
  */
 export function createLogger(options: LoggerOptions): Logger {
-    const { dataDir, homeDir, now = Date.now } = options;
+    const { dataDir, homeDir, now = () => Temporal.Now.instant().epochMilliseconds } = options;
 
     // The path relative to the data folder, or undefined for a path outside it,
     // which can name the learner's files and so never reaches the log.
@@ -128,7 +129,10 @@ export function createLogger(options: LoggerOptions): Logger {
     ) {
         const line = {
             // shortcut: Date formats the instant until `Temporal` is in `lib`; switch to Temporal.Instant then.
-            time: new Date(now()).toISOString(),
+            // Three digits always, so the lines sort as text.
+            time: Temporal.Instant.fromEpochMilliseconds(now()).toString({
+                fractionalSecondDigits: 3
+            }),
             level,
             process: options.process,
             scope,

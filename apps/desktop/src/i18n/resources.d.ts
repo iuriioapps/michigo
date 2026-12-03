@@ -25,6 +25,8 @@ export default interface Resources {
     "project": {
       "allProjects": "All projects",
       "created": "created",
+      "createdDate": "{{date, datetime(dateStyle: medium)}}",
+      "createdDateTime": "{{date, datetime(dateStyle: medium; timeStyle: short)}}",
       "description": "Nothing analyzed yet.",
       "details": "Details",
       "id": "id",
