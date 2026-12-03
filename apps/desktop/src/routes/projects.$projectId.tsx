@@ -52,6 +52,8 @@ function ProjectPage() {
         return <ProjectNotFound />;
     }
 
+    const created = Temporal.Instant.fromEpochMilliseconds(project.createdAt);
+
     return (
         <>
             <PageHeader title={project.name} description={t('project.description')}>
@@ -66,9 +68,9 @@ function ProjectPage() {
                     <h2 className="font-heading text-base font-medium">{t('project.details')}</h2>
                     <div className="flex items-baseline justify-between gap-4 text-sm">
                         <span className="text-muted-foreground">{t('project.created')}</span>
-                        <span className="font-mono">
-                            {new Date(project.createdAt).toLocaleString()}
-                        </span>
+                        <time dateTime={created.toString()} className="font-mono">
+                            {t('project.createdDateTime', { date: created })}
+                        </time>
                     </div>
                     <div className="flex items-baseline justify-between gap-4 text-sm">
                         <span className="text-muted-foreground">{t('project.id')}</span>

@@ -28,6 +28,15 @@ describe('the English catalog', () => {
         expect(i18n.t('sidebar.dictionariesLoaded')).toBe('sidebar.dictionariesLoaded');
     });
 
+    it('formats a Temporal instant with Intl in the active language', () => {
+        const date = Temporal.Instant.fromEpochMilliseconds(1_790_294_400_000);
+
+        expect(i18n.t('project.createdDate', { date })).toBe('Sep 25, 2026');
+        expect(i18n.t('project.createdDateTime', { date })).toBe('Sep 25, 2026, 12:00 AM');
+        // @ts-expect-error -- dates are Temporal values, never a `Date`
+        i18n.t('project.createdDate', { date: new Date() });
+    });
+
     it('sets the document language', () => {
         expect(document.documentElement.lang).toBe('en');
     });

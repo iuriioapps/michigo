@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CreateProjectInputSchema } from './schemas';
+import { CreateProjectInputSchema, ProjectSchema } from './schemas';
 
 /**
  * These schemas are the IPC validation boundary. They are pure, so the cheapest
@@ -26,5 +26,21 @@ describe('CreateProjectInputSchema', () => {
     it('rejects anything that is not an object with a string name', () => {
         expect(CreateProjectInputSchema.safeParse({ name: 42 }).success).toBe(false);
         expect(CreateProjectInputSchema.safeParse(null).success).toBe(false);
+    });
+});
+
+describe('ProjectSchema', () => {
+    const project = { id: '0b6c2d2e-4f1a-4c4e-9d3b-2f6a1e8c9d10', name: 'Frieren' };
+
+    it('takes createdAt as integer epoch milliseconds', () => {
+        expect(ProjectSchema.safeParse({ ...project, createdAt: 1_790_294_400_000 }).success).toBe(
+            true
+        );
+    });
+
+    it('rejects an ISO string, a fraction and a negative createdAt', () => {
+        for (const createdAt of ['2026-09-25T00:00:00Z', 1.5, -1]) {
+            expect(ProjectSchema.safeParse({ ...project, createdAt }).success).toBe(false);
+        }
     });
 });

@@ -58,7 +58,8 @@ export function createApiStub(
         const project: Project = {
             id: `project-${String(projects.length)}`,
             name,
-            createdAt: '2026-09-25T00:00:00.000Z'
+            // 2026-09-25T00:00:00Z
+            createdAt: 1_790_294_400_000
         };
 
         projects.push(project);
