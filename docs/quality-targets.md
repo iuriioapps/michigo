@@ -67,7 +67,8 @@ The v1 UI is English only, with no language picker. The setup must let a later v
 
 ### Translation setup
 
-- Use `i18next` with `react-i18next`. Each visible string is a typed key, for example `t("wordView.markKnown")`, in an English JSON catalog that the app bundles.
+- Use `i18next` with `react-i18next`. Each visible string is a typed key, for example `t("wordView.markKnown")`, in the English JSON catalog that the app bundles (`apps/desktop/src/locales/en/translation.json`).
+- `pnpm i18n` checks the catalog. `i18next-cli types --ci` fails when the generated key types are stale, and `i18next-cli lint` fails on hardcoded text in JSX and in text attributes.
 - Bundle every catalog statically. The renderer loads from `file://`, where dynamic `import()` fails.
 - Plurals use the `Intl.PluralRules` suffixes (`_one`, `_other`). Do not build a plural with string concatenation.
 - Format numbers with `Intl` in the active language.
@@ -86,7 +87,8 @@ The reasons are in `docs/adr/0009-i18next-with-text-only-in-the-app-catalog.md`.
 - Use `Temporal` for all date and time code in the main process, the workers and the renderer. Use `Date` only where an API gives one, such as `fs.stat` or AnkiConnect, and convert it at once with `Temporal.Instant.fromEpochMilliseconds`.
 - Across IPC and in `michigo.db`, an instant is an integer of epoch milliseconds. The oRPC serializer has no Temporal type and would send a Temporal object as an ISO string, and `Temporal.Instant.toString()` varies its fraction digits, so ISO strings do not sort as text in SQLite.
 - Format dates with `Temporal` and `Intl` in the active language.
-- `lib` includes `esnext.temporal`. Vitest runs on Node 24, which has no `Temporal`, so the test setup loads `temporal-polyfill`. The app always uses the native one in Electron 45.
+- `lib` includes `esnext.temporal`, `esnext.intl` and `esnext.date`. Vitest runs on Node 24, which has no `Temporal`, so the test setup loads `temporal-polyfill/global`. The app always uses the native one in Electron 45.
+- The root Vitest config does not pass `setupFiles` to the projects. A package that uses `Temporal` adds a `vitest.config.ts` with the polyfill in `setupFiles`, as `packages/log` does.
 
 ## Logging
 
