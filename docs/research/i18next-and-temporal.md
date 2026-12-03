@@ -108,6 +108,15 @@ No combination flags `aria-label="Search"` without also flagging `className="fle
 
 Only errors fail the run (`i18next-cli/dist/esm/linter.js`, near line 1087). It covers what Oxlint cannot, so Michigo uses it and not the Oxlint rule, and each problem is reported once.
 
+### What the linter misses
+
+A run over the scaffold before the move to the catalog found 54 strings and missed two kinds:
+
+- A string inside an expression in an attribute, such as `aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}`.
+- A string in an object literal that JSX reads later, such as `{ value: 'group', label: 'By group' }` passed as `options`.
+
+Code review catches these. Build such options inside the component with `t()`, so no learner text lives in a module-level constant.
+
 ### The cost
 
 `i18next-cli` brings `@swc/core`, which has a `postinstall` script and needs an `allowBuilds` entry in `pnpm-workspace.yaml`. It runs on Node 22 and later. It also depends on its own copies of `i18next` and `react-i18next`, which only the CLI uses.
