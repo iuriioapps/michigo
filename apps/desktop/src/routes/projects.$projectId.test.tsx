@@ -58,6 +58,28 @@ describe('project detail route', () => {
         expect(created).toHaveAttribute('datetime', '2026-09-25T00:00:00Z');
     });
 
+    it('marks a Japanese name as Japanese in the grid, the sidebar and the page', async () => {
+        renderRoute('/', createApiStub({}, ['葬送のフリーレン', 'Frieren']));
+
+        const grid = await screen.findByRole('main');
+        const sidebar = screen.getByRole('complementary');
+
+        expect(
+            await within(grid).findByRole('heading', { name: '葬送のフリーレン' })
+        ).toHaveAttribute('lang', 'ja');
+        expect(within(grid).getByRole('heading', { name: 'Frieren' })).not.toHaveAttribute('lang');
+        expect(within(sidebar).getByRole('link', { name: /葬送のフリーレン/ })).toHaveAttribute(
+            'lang',
+            'ja'
+        );
+
+        fireEvent.click(within(grid).getByRole('link', { name: /葬送のフリーレン/ }));
+
+        expect(
+            await screen.findByRole('heading', { name: '葬送のフリーレン', level: 1 })
+        ).toHaveAttribute('lang', 'ja');
+    });
+
     it('says so when the id matches nothing', async () => {
         renderRoute('/projects/does-not-exist', createApiStub({}, ['Frieren']));
 
