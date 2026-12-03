@@ -10,6 +10,7 @@
         "build": "vite build",
         "package": "electron-builder --publish never",
         "release": "electron-builder --publish always",
+        "i18n": "i18next-cli types --ci && i18next-cli lint",
         "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.node.json"
     },
     "devDependencies": {
@@ -45,9 +46,12 @@
         "electron": "^45.5.0",
         "electron-builder": "^26.18.0",
         "happy-dom": "^21.0.4",
+        "i18next": "^27.2.10",
+        "i18next-cli": "^1.96.1",
         "lucide-react": "^1.82.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
+        "react-i18next": "^18.0.3",
         "tailwindcss": "^4.3.5",
         "typescript": "catalog:",
         "vite": "^8.4.0",

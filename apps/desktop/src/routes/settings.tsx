@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { RefreshCw } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -19,12 +20,13 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 function SettingsPage() {
+    const { t } = useTranslation();
     const queryClient = useQueryClient();
     const info = useQuery(orpc.app.info.queryOptions());
 
     return (
         <>
-            <PageHeader title="Settings" description="Reported by the main process over IPC.">
+            <PageHeader title={t('settings.title')} description={t('settings.description')}>
                 <Button
                     variant="outline"
                     disabled={info.isFetching}
@@ -33,15 +35,15 @@ function SettingsPage() {
                     }}
                 >
                     <RefreshCw className={info.isFetching ? 'animate-spin' : undefined} />
-                    Refresh
+                    {t('settings.refresh')}
                 </Button>
             </PageHeader>
 
             <div className="flex max-w-2xl flex-col gap-4 px-8 pb-8">
                 <section className="surface flex flex-col gap-2 p-4">
-                    <h2 className="font-heading text-base font-medium">Runtime</h2>
+                    <h2 className="font-heading text-base font-medium">{t('settings.runtime')}</h2>
                     {info.isPending ? (
-                        <p className="text-sm text-muted-foreground">Loading…</p>
+                        <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
                     ) : null}
                     {info.isError ? (
                         <p className="text-sm text-destructive">{info.error.message}</p>
@@ -49,22 +51,28 @@ function SettingsPage() {
                     {info.data === undefined ? null : (
                         <>
                             <DetailRow
-                                label="app"
-                                value={`${info.data.app} ${info.data.version}`}
+                                label={t('settings.app')}
+                                value={t('settings.appVersion', {
+                                    app: info.data.app,
+                                    version: info.data.version
+                                })}
                             />
-                            <DetailRow label="node" value={info.data.node} />
-                            <DetailRow label="platform" value={info.data.platform} />
+                            <DetailRow label={t('settings.node')} value={info.data.node} />
+                            <DetailRow label={t('settings.platform')} value={info.data.platform} />
                             {info.data.electron === undefined ? null : (
-                                <DetailRow label="electron" value={info.data.electron} />
+                                <DetailRow
+                                    label={t('settings.electron')}
+                                    value={info.data.electron}
+                                />
                             )}
                         </>
                     )}
                 </section>
 
                 <section className="surface flex flex-col gap-2 p-4">
-                    <h2 className="font-heading text-base font-medium">Modules</h2>
+                    <h2 className="font-heading text-base font-medium">{t('settings.modules')}</h2>
                     <p className="text-sm text-muted-foreground">
-                        Shared packages loaded by the main process.
+                        {t('settings.modulesDescription')}
                     </p>
                     <ul className="flex flex-col gap-2">
                         {info.data?.modules.map(module => (
@@ -77,7 +85,9 @@ function SettingsPage() {
                                     <span className="font-mono text-muted-foreground">
                                         {module.version}
                                     </span>
-                                    <Badge variant="muted">{module.status}</Badge>
+                                    <Badge variant="muted">
+                                        {t(`settings.moduleStatus.${module.status}`)}
+                                    </Badge>
                                 </span>
                             </li>
                         ))}
