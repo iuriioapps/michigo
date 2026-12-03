@@ -1,20 +1,23 @@
 name: Dependabot Approve
 run-name: Dependabot Approve
 
-# Runs in base-branch context on Dependabot PRs to decide eligibility for
-# auto-merge. Adds the `auto-merge-eligible` label (consumed by the
-# `Dependabot Auto Merge` workflow after CI succeeds) and posts an
-# approving review for patch/minor updates.
+# Runs on Dependabot PRs to decide eligibility for auto-merge. Adds the
+# `auto-merge-eligible` label (consumed by the `Dependabot Auto Merge`
+# workflow after CI succeeds) and posts an approving review for
+# patch/minor updates.
 #
-# Security: this is a `pull_request_target` workflow. It must never
-# checkout or execute PR-controlled code.
+# Trigger: `pull_request`, not `pull_request_target`. GitHub blocks
+# `pull_request_target` on public repositories by default, and this
+# workflow never needs fork access. It must still never check out or
+# execute PR code.
 #
 # Auth: uses `secrets.AUTO_MERGE_TOKEN` (a fine-grained PAT scoped to this
-# repo with `contents: write` + `pull-requests: write`) for attribution
-# consistency with the companion merge workflow, which requires a PAT
-# because its `workflow_run`-issued GITHUB_TOKEN returns 401.
+# repo with `contents: write` + `pull-requests: write`). A `pull_request`
+# run started by Dependabot reads Dependabot secrets, not Actions secrets,
+# so the PAT must be stored in both places. The companion merge workflow
+# reads the Actions secret. GITHUB_TOKEN cannot approve PRs in this repo.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -37,7 +40,7 @@ jobs:
           GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
         run: |
           if [ -z "${GH_TOKEN:-}" ]; then
-            echo "::error::secrets.AUTO_MERGE_TOKEN is not set. Create a fine-grained PAT with contents:write and pull-requests:write on this repo and store it as the AUTO_MERGE_TOKEN secret."
+            echo "::error::secrets.AUTO_MERGE_TOKEN is not set. Create a fine-grained PAT with contents:write and pull-requests:write on this repo and store it as the AUTO_MERGE_TOKEN Dependabot secret."
             exit 1
           fi
 
@@ -57,10 +60,9 @@ jobs:
       #      reason. We never inspect the commit's `author` field, so a
       #      forged git-level author has nothing to attack.
       #
-      #   2. No PR code is checked out or executed. Both workflows run in
-      #      base-branch context with no `actions/checkout` of the PR head,
-      #      no `npm install`, no scripts. Only `gh pr review/edit/merge`
-      #      run.
+      #   2. No PR code is checked out or executed. Neither workflow runs
+      #      `actions/checkout`, `npm install` or any script. Only
+      #      `gh pr review/edit/merge` run.
       #
       #   3. Dependabot branches live in the base repo, not forks. Only
       #      repo collaborators can push to them, and collaborators already

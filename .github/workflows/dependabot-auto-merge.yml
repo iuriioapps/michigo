@@ -7,7 +7,7 @@ run-name: Dependabot Auto Merge
 # squash-merge directly.
 #
 # Eligibility (patch/minor, no `CHANGES_REQUESTED`) is decided by the
-# companion `Dependabot Approve` workflow on `pull_request_target`, which
+# companion `Dependabot Approve` workflow on `pull_request`, which
 # adds the `auto-merge-eligible` label. This workflow only merges PRs that
 # carry that label.
 #
