@@ -1,14 +1,15 @@
 import { errorLine } from '@michigo/log/renderer';
 import { consumeEventIterator } from '@orpc/client';
-import { Outlet, createRootRoute } from '@tanstack/react-router';
+import { Outlet, createRootRouteWithContext } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 
 import { NewProjectProvider } from '@/components/new-project-dialog';
 import { RouteError } from '@/components/route-fallbacks';
 import { AppSidebar } from '@/components/sidebar/app-sidebar';
 import { rpc } from '@/lib/rpc';
+import type { RouterContext } from '@/router';
 
-export const Route = createRootRoute({ component: AppShell });
+export const Route = createRootRouteWithContext<RouterContext>()({ component: AppShell });
 
 /**
  * The two-pane shell every route renders inside: a fixed sidebar beside a
