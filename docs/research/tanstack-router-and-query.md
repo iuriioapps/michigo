@@ -43,9 +43,9 @@ The oRPC site (now at orpc.dev) describes `streamedOptions`, `liveOptions` with 
 - Create the `QueryClient` and the router in one factory in `src/router.tsx`, and pass `queryClient` through `createRootRouteWithContext`. Leave `rpc` out of the context.
 - Loaders await only the data that decides whether the page exists, with `queryClient.query({ ...opts, staleTime: 'static' })`. The component reads that data with `useSuspenseQuery`. Everything else uses `useQuery`.
 - Set `defaultPreload: 'intent'`, `defaultPreloadStaleTime: 0` and a `defaultPendingMs` near the 100 ms feedback budget.
-- Query defaults: `networkMode: 'always'`, `staleTime: Infinity`, no refetch on focus or reconnect, `retry: false`. Freshness comes from explicit invalidation.
+- Query defaults: `networkMode: 'always'`, `staleTime: Infinity`, no refetch on focus or reconnect, `retry: false`. Every write refreshes the queries on screen, so no feature lists the screens it changes.
 - The URL holds identity (Project, Source, tab, Settings section) and a few navigation targets. Word view state lives in TanStack Store, as ADR 0008 decides.
-- Invalidate with `orpc.<domain>.key({ type: 'query' })`, through one module of named fan-out functions.
+- A `MutationCache` callback refreshes every active query except streams after every write. Data that never changes is `staleTime: 'static'` and keyed by its revision.
 - A long action is a mutation that loops over the event iterator with its own `AbortController`. Status that main owns is an `experimental_liveOptions` query.
 - No `.lazy.tsx` routes and no `autoCodeSplitting`. Window-long streams start outside React.
 
@@ -275,34 +275,38 @@ Never write a key by hand. oRPC builds every key as `[path, { input?, type? }]` 
 
 ### Freshness defaults
 
-Use `staleTime: Infinity`, `refetchOnWindowFocus: false`, `refetchOnReconnect: false` and `networkMode: 'always'`. The data lives in `michigo.db` and changes only through main. Every change either comes from a renderer mutation that invalidates, or from main, which reports it (next section). A refetch on mount or focus would only repeat SQL that can run up to the 200 ms word-table budget. Use `Infinity`, not `'static'`: `refetchQueries`, and so `invalidateQueries`, never refetches a query whose observers are static (`queryClient.ts` lines 519 to 520).
+Use `staleTime: Infinity`, `refetchOnWindowFocus: false`, `refetchOnReconnect: false` and `networkMode: 'always'`. The data lives in `michigo.db` and changes only through main. Every change either comes from a renderer mutation, which refreshes what is on screen (next section), or from main, which reports it. A refetch on mount or focus would only repeat SQL that can run up to the 200 ms word-table budget. Use `Infinity`, not `'static'`: `refetchQueries`, and so `invalidateQueries`, never refetches a query whose observers are static (`queryClient.ts` lines 519 to 520).
 
 `networkMode: 'always'` is required. The default, `'online'`, pauses every query and mutation while Chromium reports the machine offline (`query-core/src/retryer.ts` lines 96 to 100, `onlineManager.ts` lines 26 to 31). A learner on a plane would see a Word Bank that never loads. Keep `gcTime` at its default of 5 minutes (`query-core/src/removable.ts` line 46).
 
 Two kinds of query are exceptions. Status that changes outside Michigo (Anki open or closed, #209) is a live query or polls with `refetchInterval`. A one-shot check (the update notice on start, #225) needs nothing extra.
 
-### Fan-out after a write
+### Refresh after every write
 
-Keep one module, `src/lib/invalidate.ts`, with one function per kind of change. Each function lists every query that shows the changed data. The change that fans out the most is a Known change: Mark Known (#168, #179), Update from Anki (#210), CSV import (#186) and Stopwords (#187). It touches the word windows and counts, Coverage rings and the Coverage column, Gap words, Project cards and reader marks. Invalidation refetches only active queries and marks the rest stale (`refetchType: 'active'`, `queryClient.ts` lines 495 to 514), so a wide fan-out costs only what is on screen.
+With `staleTime: Infinity`, a screen shows old data unless a write refreshes it. A list of screens per change, kept by hand, fails silently when a feature misses one. The change that reaches the most screens is a Known change: Mark Known (#168, #179), Update from Anki (#210), CSV import (#186) and Stopwords (#187). It touches the word windows and counts, Coverage rings and the Coverage column, Gap words, Project cards and reader marks.
+
+So the QueryClient refreshes everything after every write. A `MutationCache` `onSettled` callback calls `invalidateQueries` with no key. Invalidation refetches only active queries and marks the rest stale (`refetchType: 'active'`, `queryClient.ts` lines 495 to 514), so the cost is what is on screen: a handful of local IPC calls. Query awaits the callback (`query-core/src/mutation.ts` line 389), so the mutation stays pending until the screen shows the change, as CLAUDE.md asks. A hook's own `onSuccess`, such as a navigate after Delete Project, runs before it (lines 373 to 396).
+
+Overlapping writes of one procedure refresh once, after the last one. Press K on word A, then on word B: a refetch when A settles could return marks from before B and undo B's optimistic mark until B settles. So the callback skips the refresh while another mutation with the same key is pending. A settling mutation still counts as pending, because Query dispatches `success` after the callbacks (`mutation.ts` line 406). oRPC's `mutationOptions` gives every procedure its own key (`orpc-query/dist/index.mjs` line 234). Writes of different procedures do not wait for each other, so a long import cannot hold back the refresh of a K press.
 
 ```ts
-// src/lib/invalidate.ts
-import type { QueryClient } from '@tanstack/react-query';
-
-import { orpc } from './rpc';
-
-/** Every view that shows Known state, a count or Coverage. */
-export async function afterKnownChanged(queryClient: QueryClient): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: orpc.words.key({ type: 'query' }) }),
-    queryClient.invalidateQueries({ queryKey: orpc.coverage.key() }),
-    queryClient.invalidateQueries({ queryKey: orpc.projects.key() }),
-    queryClient.invalidateQueries({ queryKey: orpc.sources.key({ type: 'query' }) })
-  ]);
-}
+const queryClient: QueryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onSettled: (_data, _error, _variables, _result, mutation) =>
+      mutation.meta?.refresh === false
+        ? undefined
+        : queryClient.invalidateQueries({ predicate: query => !isStream(query) })
+  })
+});
 ```
 
-Return the promise from `onSuccess` only for the query the learner is looking at, so the pending state lasts until that view shows the change. Fire the rest and forget them. The invalidation guide says a returned promise keeps `isPending` true until it settles.
+Three kinds of query stay out of the refresh:
+
+- Live and streamed queries, by the `predicate`: an invalidation would restart the stream.
+- Data that never changes once loaded, such as the text of a Source, with `staleTime: 'static'`. `refetchQueries` skips a static query (`queryClient.ts` line 551), so pressing K does not reload a book. Key it by its revision, so a reload of the Source is a new key.
+- The queries of a write that opts out with `meta: { refresh: false }`, such as a fast run of Reading options changes.
+
+The refresh covers only writes that go through `useMutation`, so every write does, long actions included. A list of exact keys in `src/lib/invalidate.ts` becomes an optimization, for a screen where a measurement shows the blanket refresh is too slow. The first candidate is the word table under the 200 ms budget.
 
 ### Changes that start in main
 
@@ -357,7 +361,7 @@ Also ignore `event.repeat` in the `useShortcut` hook, so holding K down does not
 
 ### Optimistic Known
 
-The reader must remove a word's fill "everywhere it occurs, at once" (#168) within the 100 ms feedback budget. Use the cache approach on the one small query that draws the marks, and invalidate everything else when the mutation settles. Keep Known state out of the large Source text payload. Then a Known change never makes main serialize the text again (`.claude/rules/ipc.md`, "Result size") and never makes the renderer compare the whole text structure. The text query (Lines, Sentences, tokens) changes only when the Source loads again (#177). A `knownWords` query per Source holds the word ids that are Known.
+The reader must remove a word's fill "everywhere it occurs, at once" (#168) within the 100 ms feedback budget. Use the cache approach on the one small query that draws the marks. The refresh after the write updates everything else. Keep Known state out of the large Source text payload. Then a Known change never makes main serialize the text again (`.claude/rules/ipc.md`, "Result size") and never makes the renderer compare the whole text structure. The text query (Lines, Sentences, tokens) changes only when the Source loads again (#177), so it is `staleTime: 'static'`. A `knownWords` query per Source holds the word ids that are Known.
 
 ```tsx
 const setKnown = useMutation(
@@ -378,8 +382,8 @@ const setKnown = useMutation(
       if (saved !== undefined) {
         client.setQueryData(saved.key, saved.previous);
       }
-    },
-    onSettled: (_data, _error, _input, _saved, { client }) => afterKnownChanged(client)
+    }
+    // The refresh after every write brings the marks and counts back in line with main.
   })
 );
 ```
@@ -404,7 +408,6 @@ These actions start with a learner's click and commit item by item: batch import
 
 ```tsx
 export function useImportBatch() {
-  const queryClient = useQueryClient();
   const controller = useRef<AbortController>(undefined);
   const [progress, setProgress] = useState<ImportProgress>();
 
@@ -429,15 +432,15 @@ export function useImportBatch() {
       }
 
       return summary;
-    },
-    onSettled: () => afterSourcesChanged(queryClient)
+    }
+    // The refresh after every write updates the Sources table when the run settles.
   });
 
   return { run, progress, cancel: () => controller.current?.abort() };
 }
 ```
 
-Invalidate once, when the action settles. A blocking progress dialog hides the views behind it. Invalidate during the stream only when a visible list must change live, and then prefer `setQueryData` for the one row the event names (Send to Anki row statuses, #214). An unblocked run that invalidates per item passes `{ cancelRefetch: false }`. Each refetch then finishes instead of being restarted by the next one.
+The refresh runs once, when the action settles. A blocking progress dialog hides the views behind it. Invalidate during the stream only when a visible list must change live, and then prefer `setQueryData` for the one row the event names (Send to Anki row statuses, #214). An unblocked run that invalidates per item passes `{ cancelRefetch: false }`. Each refetch then finishes instead of being restarted by the next one.
 
 ### Status that main owns
 
@@ -588,7 +591,8 @@ Start window-long streams (`app.errors`, `app.changes`) once in `main.tsx`, outs
 - A long action or any write modeled as a query, including `experimental_streamedOptions`. An invalidation or remount would run it again.
 - `useSuspenseQuery` on data the loader did not await, and on live queries.
 - Awaiting a live query, or anything slower than the page's own entity, in a loader.
-- `staleTime: 'static'` on a query that something invalidates.
+- `staleTime: 'static'` on data that a write can change. The refresh after a write skips it.
+- A write through `rpc` outside `useMutation`. The refresh after a write never sees it.
 - The default `networkMode: 'online'`.
 - View state (Scope, Known value, pills, search, sort, selection) in search params or in the Query cache.
 - Known state inside the Source text payload.
@@ -605,14 +609,21 @@ Start window-long streams (`app.errors`, `app.changes`) once in `main.tsx`, outs
 
 ```ts
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  const queryClient: QueryClient = new QueryClient({
+    // Every write refreshes the active queries, except streams and an opted-out write.
+    mutationCache: new MutationCache({
+      onSettled: (_data, _error, _variables, _result, mutation) =>
+        mutation.meta?.refresh === false
+          ? undefined
+          : queryClient.invalidateQueries({ predicate: query => !isStream(query) })
+    }),
     defaultOptions: {
       queries: {
         // Local IPC: a rejection is a deterministic handler error.
         retry: false,
         // Chromium's offline flag must not pause calls that never touch the network.
         networkMode: 'always',
-        // Freshness comes from explicit invalidation.
+        // Nothing refetches on its own: the refresh after every write keeps screens current.
         staleTime: Infinity,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false
@@ -620,6 +631,8 @@ export function createQueryClient(): QueryClient {
       mutations: { networkMode: 'always' }
     }
   });
+
+  return queryClient;
 }
 ```
 
@@ -660,20 +673,20 @@ export function createAppRouter(
 | --- | --- | --- |
 | Projects screen (#170) | `/` | `useQuery` list, Coverage fills in after, Delete as mutation (long action with the untouched-words option), navigate then invalidate |
 | Projects and Sources (#167, #175) | `projects.$projectId` layout, index tab | Loader awaits the Project, `notFound()`, Sources table query, drag reorder with mutation `scope` |
-| Coverage (#169) | Project and Source headers | `useQuery` started from the loader without waiting, invalidated by `afterKnownChanged` |
+| Coverage (#169) | Project and Source headers | `useQuery` started from the loader without waiting, refreshed after the write |
 | Reader (#168, #177) | `...sources.$sourceId.index`, `?sentence=` | Loader awaits the Source, text query apart from `knownWords`, optimistic Known, live query for "Loading Source" |
 | Reading options and keys (#188) | Reader, Settings, General | Settings query, mutation with `scope`, `event.repeat` ignored |
 | Words tab and filter pills (#178, #180) | `projects.$projectId.words`, `...sources.$sourceId.words` | View state in TanStack Store, one query per window plus count, `keepPreviousData`, debounced search |
-| Select words (#179) | Word views | Selection in component state, bulk action as long action with cancel, `afterKnownChanged` |
+| Select words (#179) | Word views | Selection in component state, bulk action as long action with cancel |
 | Word detail panel (#181, #194, #189, #199) | No route | `useQuery` by word id, prefetch adjacent rows, Known pending per word through `useMutationState` |
 | Word Bank and Add word (#182) | `/words` | Same as word views without Scope, Add word as mutation |
-| Compound (#183) | Reader | Mutation, then invalidate words and the Source text after the reload |
-| Word Lists, Names, Stopwords (#185, #187) | `/lists`, `/lists/$listId`, Project Lists tab | List queries, membership mutations, `afterKnownChanged` for Stopwords |
+| Compound (#183) | Reader | Mutation; the Source text gets a new revision key after the reload |
+| Word Lists, Names, Stopwords (#185, #187) | `/lists`, `/lists/$listId`, Project Lists tab | List queries, membership mutations |
 | CSV export and import (#184, #186) | View bar, Word Bank | Export as long action, import preview as mutation, import run as long action |
 | Global search (#190) | `/search?q=` | Zod search schema, `skipToken` for empty text, `keepPreviousData`, panel as in word views |
 | Card Queue and preview (#211, #213) | `/queue` | List and count queries, preview query keyed by card and format, sidebar count query |
-| Send to Anki (#214) | `/queue` | Long action with Stop, `setQueryData` per row status, invalidate on settle |
-| Connect and Update from Anki (#209, #210) | Settings, Anki and Word Bank | Live or polled status query, preview and apply as long actions, `afterKnownChanged` |
+| Send to Anki (#214) | `/queue` | Long action with Stop, `setQueryData` per row status, refresh on settle |
+| Connect and Update from Anki (#209, #210) | Settings, Anki and Word Bank | Live or polled status query, preview and apply as long actions |
 | Settings (#160, #169, #201, #225) | `settings.*` child routes | Settings query, switches as mutations with `scope`, update check queried once |
 | First start (#162) | Root gate | Live query on download status, gate in the root component |
 | Reference data and Dictionary import (#193, #192) | `/settings/reference` | Live status queries, build as long action, `app.changes` invalidates lookups |

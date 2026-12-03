@@ -44,13 +44,15 @@ The reasons and sources behind this section are in `docs/research/tanstack-route
 ### Reads
 
 - `useQuery` with an inline pending state is the default. `useSuspenseQuery` reads only data that the route's loader awaited.
-- Keys come from `orpc` only, never by hand. Invalidate with `orpc.<domain>.key({ type: 'query' })` when the domain also has a stream, or the invalidation restarts the stream.
-- **Data stays fresh by invalidation alone.** `createQueryClient` sets `staleTime: Infinity` with no refetch on focus or reconnect, so a mutation invalidates every query that shows what it changed. When one change reaches many views, put the list in one named function in `src/lib/invalidate.ts`.
+- Keys come from `orpc` only, never by hand. An exact invalidation of a domain that also has a stream uses `orpc.<domain>.key({ type: 'query' })`, or it restarts the stream.
+- Data that never changes once loaded, such as a Source's text, is `staleTime: 'static'` and keyed by its revision. The refresh after a write skips it.
 - `networkMode` stays `'always'`. The default pauses every call while Chromium reports the machine offline.
 - A word table asks for one query per window of rows plus a count query, with `placeholderData: keepPreviousData`. Not `useInfiniteQuery`, which refetches every page above a change.
 
 ### Writes
 
+- **Every write goes through `useMutation`, and nothing else refreshes a screen.** `createQueryClient` sets `staleTime: Infinity` with no refetch on focus or reconnect. Its `MutationCache` refreshes every active query except streams after each write, and the mutation stays pending until the refresh ends. Overlapping writes of one procedure refresh once, after the last, so a fast run of K presses keeps its optimistic marks. A direct `rpc` write leaves screens with old data.
+- A write that changes nothing on screen, or that repeats fast, opts out with `meta: { refresh: false }`. A screen too slow for the blanket refresh gets an exact list of keys in `src/lib/invalidate.ts` instead, after a measurement.
 - TanStack runs every `mutate()` call. Disable the control while pending, and check a per-item pending state with `useMutationState` when one hook acts on many items.
 - Show a change at once with the cache approach (`onMutate` writes, `onError` rolls back, `onSettled` invalidates) when several places show it. Draw `mutation.variables` when only one place does.
 - Writes whose order matters share a mutation `scope: { id }`, so they run one after another.

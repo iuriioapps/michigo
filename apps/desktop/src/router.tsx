@@ -1,5 +1,5 @@
 import { errorLine } from '@michigo/log/renderer';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, type Query, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type RouterHistory, createHashHistory, createRouter } from '@tanstack/react-router';
 
 import { RouteError, RouteNotFound, RoutePending } from './components/route-fallbacks';
@@ -11,6 +11,19 @@ export interface RouterContext {
     queryClient: QueryClient;
 }
 
+// oRPC keys are `[path, { type, input }]`. A live or streamed query is an open
+// stream, and an invalidation would restart it.
+function isStream(query: Query): boolean {
+    const options: unknown = query.queryKey[1];
+
+    return (
+        typeof options === 'object' &&
+        options !== null &&
+        'type' in options &&
+        (options.type === 'live' || options.type === 'streamed')
+    );
+}
+
 export function createQueryClient(): QueryClient {
     const local = {
         // Calls go to main over a port, never the network, so Chromium's
@@ -18,15 +31,34 @@ export function createQueryClient(): QueryClient {
         networkMode: 'always'
     } as const;
 
-    return new QueryClient({
+    const queryClient: QueryClient = new QueryClient({
+        // Every write refreshes every query on screen, so no feature has to name
+        // the screens it changes. Only active queries refetch, and the mutation
+        // stays pending until they have.
+        mutationCache: new MutationCache({
+            onSettled: (_data, _error, _variables, _result, mutation) => {
+                const { mutationKey } = mutation.options;
+
+                // While another write of the same procedure runs, a refetch could
+                // return data from before it and undo its optimistic update. The
+                // last one to settle refreshes. A settling write still counts as pending.
+                const sameStillRunning =
+                    mutationKey !== undefined &&
+                    queryClient.isMutating({ mutationKey, exact: true }) > 1;
+
+                return mutation.meta?.refresh === false || sameStillRunning
+                    ? undefined
+                    : queryClient.invalidateQueries({ predicate: query => !isStream(query) });
+            }
+        }),
         defaultOptions: {
             queries: {
                 ...local,
                 // A rejection is a deterministic handler error, so retrying only
                 // delays showing it.
                 retry: false,
-                // Data changes only through main, and every change invalidates
-                // what it touched, so nothing refetches on its own.
+                // Data changes only through main, and every write refreshes what
+                // is on screen, so nothing refetches on its own.
                 staleTime: Infinity,
                 refetchOnWindowFocus: false,
                 refetchOnReconnect: false
@@ -34,6 +66,8 @@ export function createQueryClient(): QueryClient {
             mutations: local
         }
     });
+
+    return queryClient;
 }
 
 /** The app's router. `main.tsx` and the test harness both build it here, so they share every default. */
@@ -66,6 +100,13 @@ export function createAppRouter(
             rpc.log.write(errorLine('route.error', error)).catch(() => undefined);
         }
     });
+}
+
+declare module '@tanstack/react-query' {
+    interface Register {
+        // `refresh: false` skips the refresh after a write that changes nothing on screen.
+        mutationMeta: { refresh?: boolean };
+    }
 }
 
 declare module '@tanstack/react-router' {

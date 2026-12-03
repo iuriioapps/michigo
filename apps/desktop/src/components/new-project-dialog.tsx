@@ -1,5 +1,5 @@
 import { PROJECT_NAME_MAX_LENGTH } from '@michigo/core/schemas';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -14,13 +14,8 @@ interface NewProjectDialogProps {
 
 function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
     const [name, setName] = useState('');
-    const queryClient = useQueryClient();
-    // The grid and the sidebar both read the list, so invalidating it updates both.
-    const createProject = useMutation(
-        orpc.projects.create.mutationOptions({
-            onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.projects.key() })
-        })
-    );
+    // The refresh after every write updates the grid and the sidebar.
+    const createProject = useMutation(orpc.projects.create.mutationOptions());
 
     // Every exit funnels through here, so reopening always starts clean — a
     // stale name or a stale error from the last attempt would both be confusing.
