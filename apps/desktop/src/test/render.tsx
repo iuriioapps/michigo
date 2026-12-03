@@ -3,6 +3,7 @@ import { type Client, type ClientContext, type ClientLink, EventPublisher } from
 import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 
+import { followMainErrors } from '../lib/main-errors';
 import { type RpcClient, setRpcLink } from '../lib/rpc';
 import { createAppRouter, createQueryClient } from '../router';
 
@@ -114,8 +115,13 @@ function linkTo(api: ApiStub): ClientLink<ClientContext> {
  * router and its QueryClient come from the app's own factory, and are returned
  * so a test can check what was invalidated or navigate.
  */
+// The stream of the previous test, which main.tsx would never stop.
+let stopMainErrors: (() => Promise<void>) | undefined;
+
 export function renderRoute(path: string, api: ApiStub = createApiStub()) {
     setRpcLink(linkTo(api));
+    void stopMainErrors?.();
+    stopMainErrors = followMainErrors();
 
     const queryClient = createQueryClient();
     const router = createAppRouter(queryClient, createMemoryHistory({ initialEntries: [path] }));
