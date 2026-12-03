@@ -1,3 +1,4 @@
+import { ORPCError } from '@orpc/client';
 import { Outlet, createRootRouteWithContext } from '@tanstack/react-router';
 
 import { NewProjectProvider } from '@/components/new-project-dialog';
@@ -37,7 +38,7 @@ function AppShell() {
                         {mainError === undefined ? (
                             <Outlet />
                         ) : (
-                            <RouteError error={new Error(mainError)} reset={dismissMainError} />
+                            <RouteError error={new ORPCError(mainError)} reset={dismissMainError} />
                         )}
                     </div>
                 </main>

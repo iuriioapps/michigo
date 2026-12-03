@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 
 export interface PageHeaderProps {
     title: string;
-    /** `'ja'` when the title is Japanese, from `textLang` for text the learner typed. */
-    titleLang?: 'ja' | undefined;
+    /** The title's language when it differs from the page, such as `textLang` of a Project name. */
+    titleLang?: string | undefined;
     description?: string;
     /** Right-aligned actions: toggles, primary buttons. */
     children?: ReactNode;

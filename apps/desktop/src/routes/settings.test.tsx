@@ -37,7 +37,9 @@ describe('settings route', () => {
             })
         );
 
-        expect(await screen.findByText('anki.closed')).toBeInTheDocument();
+        expect(
+            await screen.findByText('Something went wrong. Error code: anki.closed')
+        ).toBeInTheDocument();
     });
 
     it('omits the electron row when not running inside Electron', async () => {
@@ -52,5 +54,22 @@ describe('settings route', () => {
 
         expect(await screen.findByText('Michigo 1.0.0')).toBeInTheDocument();
         expect(screen.queryByText('electron')).not.toBeInTheDocument();
+    });
+
+    it("never shows oRPC's own message for a failure main did not plan", async () => {
+        renderRoute(
+            '/settings',
+            createApiStub({
+                app: {
+                    ...createApiStub().app,
+                    info: () => Promise.reject(new ORPCError('INTERNAL_SERVER_ERROR'))
+                }
+            })
+        );
+
+        expect(
+            await screen.findByText('Something went wrong. Error code: INTERNAL_SERVER_ERROR')
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/Internal server error/i)).not.toBeInTheDocument();
     });
 });

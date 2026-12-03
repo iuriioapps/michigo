@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { errorCode } from '@/lib/error-code';
 import { orpc } from '@/lib/rpc';
 
 export const Route = createFileRoute('/settings')({ component: SettingsPage });
@@ -46,7 +47,9 @@ function SettingsPage() {
                         <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
                     ) : null}
                     {info.isError ? (
-                        <p className="text-sm text-destructive">{info.error.message}</p>
+                        <p className="text-sm text-destructive">
+                            {t('errors.inline', { code: errorCode(info.error) })}
+                        </p>
                     ) : null}
                     {info.data === undefined ? null : (
                         <>

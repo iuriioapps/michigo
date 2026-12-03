@@ -4,6 +4,10 @@ export default interface Resources {
     "common": {
       "loading": "Loading…"
     },
+    "errors": {
+      "code": "Error code: {{code}}",
+      "inline": "Something went wrong. Error code: {{code}}"
+    },
     "lists": {
       "description": "Word lists that count as already known across every project.",
       "title": "Lists"
