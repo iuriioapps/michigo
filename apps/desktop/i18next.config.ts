@@ -14,6 +14,11 @@ export default defineConfig({
     lint: {
         // Custom components (`<Button>`, `<PageHeader title>`) carry learner text too.
         acceptedTags: 'all',
-        ignore: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/routeTree.gen.ts']
+        ignore: [
+            'src/**/*.test.{ts,tsx}',
+            'src/**/*.stories.tsx',
+            'src/test/**',
+            'src/routeTree.gen.ts'
+        ]
     }
 });
