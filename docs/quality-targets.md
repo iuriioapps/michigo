@@ -48,6 +48,7 @@ axe runs in two places, and a serious or critical violation fails the test in bo
 
 - The screen tests run it on every screen and screen state under happy-dom. Contrast is off there, because happy-dom does no layout.
 - Every Storybook story runs in Chromium with the full rule set, contrast included, in light and dark.
+- `pnpm test:e2e` runs it on the window of the built app, contrast included.
 
 ### Screenshot baselines
 

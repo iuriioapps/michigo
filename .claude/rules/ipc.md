@@ -55,7 +55,7 @@ Reach for these in order, each only when a measurement or a `main.stall` line sh
 
 ## Trusted sender
 
-The renderer gets its port through one handshake: it posts the port to its own window, `preload.ts` forwards it on `rpc:connect`, and `registerRpc` in `electron/rpc/index.ts` serves it. That handshake is the only access check, so it checks the sender frame against the app's own page and refuses any other frame. Keep it the only way in: features reach main through the contract, and `preload.ts` stays the port forwarder alone, with no `contextBridge` API.
+The renderer gets its port through one handshake: it posts the port to its own window, `preload.ts` forwards it on `rpc:connect`, and `registerRpc` in `electron/rpc/index.ts` serves it. That handshake is the only access check, so it checks the sender frame against the app's own page and refuses any other frame. Keep it the only way in: features reach main through the contract, and `preload.ts` stays the port forwarder. Its one `contextBridge` function is `getPathForFile`, which ADR 0008 decided for files dropped from the OS. It grants nothing, so main treats every path it receives as untrusted: absolute and normalized, no UNC path on Windows, and `lstat` decides the kind, so symlinks are skipped (`docs/research/input-and-files.md`). Add no other API.
 
 ## Long actions and events
 

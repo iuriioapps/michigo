@@ -58,6 +58,7 @@ Every component and pattern has a `*.stories.tsx` beside it, with one story per 
 - Drive tests with `userEvent` from `@testing-library/user-event`, set up before the render: `const user = userEvent.setup()`. Not `fireEvent`, which skips the pointer and focus events Base UI listens to.
 - A happy-dom test checks behavior: what a click or a key changes, where focus goes after an action. A story checks the look and contrast. Positioning and layout are visible only in a story.
 - A screen or screen state adds a case to `src/i18n/untranslated.test.tsx`, which runs both the catalog check and `findAxeViolations` from `src/test/axe.ts` on it. That helper turns off `color-contrast`, because happy-dom does no layout.
+- A check that needs the real main process or window (a second instance, a restart, the packaged menu) goes in `apps/desktop/e2e/`. `pnpm test:e2e` drives the built app with Playwright, so run `pnpm build` first. It runs axe with contrast on the real window.
 
 ## Lint
 
