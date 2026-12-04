@@ -1,4 +1,5 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { ORPCError } from '@orpc/client';
@@ -7,11 +8,12 @@ import { createApiStub, renderRoute } from '../test/render';
 
 describe('project detail route', () => {
     it('opens when a project card is clicked', async () => {
+        const user = userEvent.setup();
         renderRoute('/', createApiStub({}, ['Frieren']));
 
         // Scoped to the content pane: the sidebar carries a link of the same name.
         const grid = await screen.findByRole('main');
-        fireEvent.click(await within(grid).findByRole('link', { name: /Frieren/ }));
+        await user.click(await within(grid).findByRole('link', { name: /Frieren/ }));
 
         expect(
             await screen.findByRole('heading', { name: 'Frieren', level: 1 })
@@ -20,10 +22,11 @@ describe('project detail route', () => {
     });
 
     it('opens when the sidebar entry is clicked', async () => {
+        const user = userEvent.setup();
         renderRoute('/', createApiStub({}, ['Solo Leveling']));
 
         const sidebar = await screen.findByRole('complementary');
-        fireEvent.click(await within(sidebar).findByRole('link', { name: /Solo Leveling/ }));
+        await user.click(await within(sidebar).findByRole('link', { name: /Solo Leveling/ }));
 
         expect(
             await screen.findByRole('heading', { name: 'Solo Leveling', level: 1 })
@@ -42,9 +45,10 @@ describe('project detail route', () => {
     });
 
     it('returns to the grid from the detail page', async () => {
+        const user = userEvent.setup();
         renderRoute('/projects/project-0', createApiStub({}, ['Frieren']));
 
-        fireEvent.click(await screen.findByRole('link', { name: /All projects/ }));
+        await user.click(await screen.findByRole('link', { name: /All projects/ }));
 
         expect(
             await screen.findByRole('heading', { name: 'Projects', level: 1 })
@@ -61,6 +65,7 @@ describe('project detail route', () => {
     });
 
     it('marks a Japanese name as Japanese in the grid, the sidebar and the page', async () => {
+        const user = userEvent.setup();
         renderRoute('/', createApiStub({}, ['葬送のフリーレン', 'Frieren']));
 
         const grid = await screen.findByRole('main');
@@ -75,7 +80,7 @@ describe('project detail route', () => {
             'ja'
         );
 
-        fireEvent.click(within(grid).getByRole('link', { name: /葬送のフリーレン/ }));
+        await user.click(within(grid).getByRole('link', { name: /葬送のフリーレン/ }));
 
         expect(
             await screen.findByRole('heading', { name: '葬送のフリーレン', level: 1 })
@@ -91,6 +96,7 @@ describe('project detail route', () => {
     });
 
     it('shows the error screen when the Project cannot load, and Try again loads it', async () => {
+        const user = userEvent.setup();
         const api = createApiStub({}, ['Frieren']);
         let failures = 1;
         const list = api.projects.list;
@@ -110,7 +116,7 @@ describe('project detail route', () => {
 
         expect(await screen.findByText('Error code: storage.busy')).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        await user.click(screen.getByRole('button', { name: 'Try again' }));
 
         expect(
             await screen.findByRole('heading', { name: 'Frieren', level: 1 })

@@ -1,7 +1,9 @@
 import { ORPCError } from '@orpc/client';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { findAxeViolations } from '../test/axe';
 import { createApiStub, renderRoute, runtimeInfo } from '../test/render';
 import { findUntranslatedText, markCatalogText } from '../test/untranslated';
 
@@ -27,7 +29,7 @@ function untranslatedOnScreen() {
     return findUntranslatedText(document.body, data);
 }
 
-describe('text on screen', () => {
+describe('every screen', () => {
     let restore: () => void;
 
     beforeAll(() => {
@@ -58,24 +60,29 @@ describe('text on screen', () => {
     });
 
     it('comes from the catalog on the Projects page and in the New project dialog', async () => {
+        const user = userEvent.setup();
         renderRoute('/', api());
         await settled(/Projects/);
         await screen.findAllByText(names[0] ?? '');
         expect(untranslatedOnScreen()).toEqual([]);
+        expect(await findAxeViolations(document.body)).toEqual([]);
 
-        fireEvent.click(
+        await user.click(
             within(screen.getByRole('main')).getByRole('button', { name: /New project/ })
         );
         expect(untranslatedOnScreen()).toEqual([]);
+        expect(await findAxeViolations(document.body)).toEqual([]);
     });
 
     it('comes from the catalog with the sidebar collapsed', async () => {
+        const user = userEvent.setup();
         renderRoute('/', api());
         await settled(/Projects/);
-        fireEvent.click(screen.getByRole('button', { name: /Collapse sidebar/ }));
+        await user.click(screen.getByRole('button', { name: /Collapse sidebar/ }));
 
         await screen.findByRole('button', { name: /Expand sidebar/ });
         expect(untranslatedOnScreen()).toEqual([]);
+        expect(await findAxeViolations(document.body)).toEqual([]);
     });
 
     it.each([
@@ -88,12 +95,14 @@ describe('text on screen', () => {
         renderRoute(path, api());
         await settled(heading);
         expect(untranslatedOnScreen()).toEqual([]);
+        expect(await findAxeViolations(document.body)).toEqual([]);
     });
 
     it('comes from the catalog on Settings', async () => {
         renderRoute('/settings', api());
         await screen.findByText('@michigo/vocab');
         expect(untranslatedOnScreen()).toEqual([]);
+        expect(await findAxeViolations(document.body)).toEqual([]);
     });
 
     it('comes from the catalog when a call fails', async () => {
@@ -108,5 +117,6 @@ describe('text on screen', () => {
         );
         await screen.findByText(/INTERNAL_SERVER_ERROR/);
         expect(untranslatedOnScreen()).toEqual([]);
+        expect(await findAxeViolations(document.body)).toEqual([]);
     });
 });
