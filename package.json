@@ -12,7 +12,8 @@
         "fmt": "oxfmt",
         "fmt:check": "oxfmt --check",
         "i18n": "pnpm --filter @michigo/desktop i18n",
-        "check": "pnpm fmt:check && pnpm lint && pnpm i18n && pnpm typecheck && pnpm test"
+        "check": "pnpm fmt:check && pnpm lint && pnpm i18n && pnpm typecheck && pnpm test",
+        "setup:browsers": "pnpm --filter @michigo/desktop exec playwright install chromium"
     },
     "devDependencies": {
         "@types/node": "catalog:",
