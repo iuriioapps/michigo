@@ -1,6 +1,6 @@
-import type { StorybookConfig } from '@storybook/react-vite';
+import { defineMain } from '@storybook/react-vite/node';
 
-const config: StorybookConfig = {
+export default defineMain({
     stories: ['../src/**/*.stories.tsx'],
     addons: ['@storybook/addon-vitest', '@storybook/addon-a11y'],
     framework: '@storybook/react-vite',
@@ -12,8 +12,9 @@ const config: StorybookConfig = {
         },
         disableTelemetry: true
     },
-    // react-docgen-typescript needs the classic TypeScript API, which TypeScript 7 does not have.
-    typescript: { reactDocgen: 'react-docgen' }
-};
-
-export default config;
+    // No docgen: it only fills the Controls panel and autodocs, which Michigo does not use.
+    // Server docgen needs the classic TypeScript API, which TypeScript 7 does not have, and
+    // the Babel fallback is deprecated in Storybook 11.
+    features: { docgenServer: false },
+    typescript: { reactDocgen: false }
+});
