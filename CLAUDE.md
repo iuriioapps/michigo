@@ -78,7 +78,8 @@ These files load when you open a file that matches their paths. When you create 
 | File | Loads for | Covers |
 | --- | --- | --- |
 | `.claude/rules/ipc.md` | `apps/desktop/electron/`, `apps/desktop/shared/`, `src/lib/rpc.ts` | The oRPC contract, input validation and the steps to add a procedure |
-| `.claude/rules/renderer.md` | `apps/desktop/src/` | Routing, data from the main process and UI components |
+| `.claude/rules/renderer.md` | `apps/desktop/src/` | Routing, data from the main process and text |
+| `.claude/rules/components.md` | `apps/desktop/src/components/`, `.storybook/`, `*.stories.tsx` | Component APIs, styling state, stories, axe and tests |
 | `.claude/rules/tokenizer.md` | `packages/tokenizer/` | Lindera and the dictionary build |
 | `.claude/rules/dependencies.md` | `package.json` files, `pnpm-workspace.yaml`, `vite.config.ts`, `.nvmrc`, `dependabot.yml` | Where a dependency goes and the Node version pin |
 
