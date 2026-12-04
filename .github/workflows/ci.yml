@@ -45,7 +45,7 @@ jobs:
       # can hang on a runner, so it is left out and the step has a time limit.
       - name: Install Chromium
         timeout-minutes: 5
-        run: pnpm --filter @michigo/desktop exec playwright install chromium
+        run: pnpm setup:browsers
       - name: Test
         run: pnpm test --coverage
       - name: Build
