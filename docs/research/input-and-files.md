@@ -64,7 +64,7 @@ The code spec defines `code` as "based only on the key's physical location", so 
 
 Keep the View menu's `resetZoom`, `zoomIn` and `zoomOut` roles for page zoom. The reader route mounts `useShortcut` for ⌘ + and ⌘ −, changes the saved Text size (#116) and calls `event.preventDefault()`. That stops the menu's page zoom for that key press. Outside the reader, the same keys zoom the page. A click on "Zoom In" in the menu still zooms the page everywhere, which matches its label. No change to `main.ts`, no new procedure and no `before-input-event` listener.
 
-The screenshot baselines of `docs/quality-targets.md` set 125, 150 and 200% with `webContents.setZoomFactor()` from the Playwright script, not with keys. Each `zoomIn` adds 0.5 to the zoom level (factor 1.2 to the power of the level), so the menu cannot reach those exact values anyway.
+The screenshot baselines of `docs/quality-targets.md` set 125, 150 and 200% as page zoom from the screenshot script, not with keys (`release-and-workflows.md` has the method). Each `zoomIn` adds 0.5 to the zoom level (factor 1.2 to the power of the level), so the menu cannot reach those exact values anyway.
 
 A key must belong to either the menu or the page. ⌘ K and ⌘ \ have no menu item, so the page owns them. If a later menu item gets an accelerator that the page also handles, the page wins whenever it calls `preventDefault()`.
 
