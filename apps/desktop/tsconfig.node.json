@@ -3,5 +3,13 @@
     "compilerOptions": {
         "types": ["node"]
     },
-    "include": ["electron", "shared", "vite.config.ts", "vitest.config.ts"]
+    "include": [
+        "electron",
+        "shared",
+        "vite.config.ts",
+        "vitest.config.ts",
+        "vitest.storybook.config.ts",
+        ".storybook/main.ts",
+        ".storybook/vite.config.ts"
+    ]
 }

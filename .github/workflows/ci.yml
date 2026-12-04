@@ -40,6 +40,9 @@ jobs:
         run: pnpm i18n
       - name: Typecheck
         run: pnpm typecheck
+      # The story tests run in Chromium through Playwright.
+      - name: Install Chromium
+        run: pnpm --filter @michigo/desktop exec playwright install --with-deps chromium
       - name: Test
         run: pnpm test --coverage
       - name: Build
