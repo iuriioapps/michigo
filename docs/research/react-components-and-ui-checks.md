@@ -14,7 +14,7 @@ This note collects current practice for the v1 components and patterns (slices U
 | `vitest`, `@vitest/browser-playwright` | 5.1.2 | Vitest installed, the browser provider not yet |
 | `axe-core` | 4.14.1, 2026-11-16 | Not installed yet |
 | `@testing-library/user-event` | 14.6.14, 2026-12-02 | Not installed yet |
-| `storybook`, `@storybook/react-vite` | 11.0.2 (2026-12-03) and 10.6.10 (2026-12-01) | Not installed yet. See [Which Storybook](#which-storybook) |
+| `storybook`, `@storybook/react-vite`, `@storybook/addon-vitest`, `@storybook/addon-a11y` | 11.0.1, 2026-12-02 | 11.0.2 is younger than pnpm's one-day release age. See [Which Storybook](#which-storybook) |
 | `typescript` | 7.0.2 | Installed. The Go compiler, with no classic JS compiler API |
 
 ## The component contract on React 19
@@ -158,11 +158,11 @@ A story renders one state of one component with fixed props. The [Tables and pat
 
 ### Which Storybook
 
-Storybook 11 came out on 2026-12-01, two days before this note. Its migration guide lists Node 22.12, Vite 6.3 and TypeScript 5.9 or 6.x as minimums, and says it "cannot use TypeScript 7" ([storybook.js.org/docs/releases/migration-guide](https://storybook.js.org/docs/releases/migration-guide)). Its workaround aliases the `typescript` package to TypeScript 6 and moves TypeScript 7 to another name, which would change what `tsc` means for the whole repo. It also removes the test runner in favor of `addon-vitest`, and makes CSF 4 (`definePreview`, `preview.meta()`, `meta.story()`) the recommended format.
+Storybook 11.0 came out on 2026-12-01. Michigo uses it. Its migration guide lists Node 22.12, Vite 6.3 and React 18 as minimums, removes the test runner in favor of `addon-vitest`, and makes CSF 4 (`definePreview`, `preview.meta()`, `meta.story()`) the recommended story format ([storybook.js.org/docs/releases/migration-guide](https://storybook.js.org/docs/releases/migration-guide)).
 
-Storybook 10.6.10 peers on `typescript >= 4.9.x`, on Vite up to 8 and on Vitest 4 or 5. Its React docgen defaults to `react-docgen`, which uses Babel and needs no TypeScript compiler API.
+TypeScript 7 limits one feature only. Storybook 11 reads React props on the server through the classic TypeScript compiler API, which TypeScript 7 does not have. `@storybook/react-vite` 11.0.1 still lists `typescript ^7.0.0` as a supported peer. With TypeScript 7 installed it prints a warning and falls back to the Babel docgen, `react-docgen`, which is deprecated and goes away in Storybook 12. The guide's fix installs TypeScript 6 under the `typescript` name and TypeScript 7 under another, which would change what `tsc` means for the whole repo.
 
-Decision for the spike: try Storybook 10.6 with `react-docgen`, `addon-vitest` and `addon-a11y`. If it fails with TypeScript 7, Vite 8 or Tailwind 4, fall back to the gallery from [#133](https://github.com/iuriioapps/michigo/issues/133#issuecomment-7109611437): a dev-only `gallery.html` entry for review, and a Vitest browser project that renders the same fixtures and runs axe. Move to Storybook 11 when it accepts TypeScript 7.
+Decision: Storybook 11 with CSF 4 and docgen turned off (`features.docgenServer: false`, `typescript.reactDocgen: false`). Docgen only fills the Controls panel and autodocs, which Michigo does not use, because every story sets its props as args. That removes the deprecated path, so Storybook 12 has nothing to take away. Turn server docgen on once Storybook reads props with TypeScript 7.
 
 ### Screenshots
 

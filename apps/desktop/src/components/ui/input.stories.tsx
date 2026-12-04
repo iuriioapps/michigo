@@ -1,23 +1,19 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Search } from 'lucide-react';
 
+import preview from '../../../.storybook/preview';
 import { Input } from './input';
 
-const meta = {
+const meta = preview.meta({
     component: Input,
     args: { 'aria-label': 'Name', 'placeholder': 'Name' }
-} satisfies Meta<typeof Input>;
+});
 
-export default meta;
+export const Empty = meta.story();
 
-type Story = StoryObj<typeof meta>;
+export const Filled = meta.story({ args: { defaultValue: '葬送のフリーレン', lang: 'ja' } });
 
-export const Empty: Story = {};
-
-export const Filled: Story = { args: { defaultValue: '葬送のフリーレン', lang: 'ja' } };
-
-export const SearchField: Story = {
+export const SearchField = meta.story({
     args: { 'aria-label': 'Search', 'placeholder': 'Search', 'icon': <Search />, 'hint': '⌘K' }
-};
+});
 
-export const Disabled: Story = { args: { disabled: true, defaultValue: 'Season 1' } };
+export const Disabled = meta.story({ args: { disabled: true, defaultValue: 'Season 1' } });
