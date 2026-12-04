@@ -7,10 +7,10 @@ This note collects current practice for the v1 components and patterns (slices U
 | Package | Version | Notes |
 | --- | --- | --- |
 | `react`, `react-dom` | 19.3.1 | Installed |
-| `@base-ui/react` | 1.9.0, 2026-10-09 | Not installed yet. The package was `@base-ui-components/react` before 1.0 |
+| `@base-ui/react` | 1.9.0, 2026-10-09 | Not installed yet. The package was `@base-ui-components/react` before 1.0. Its `date-fns` peers are optional |
 | `tailwindcss` | 4.3.5 | Installed |
 | `@vitejs/plugin-react` | 6.3.x | Installed. No Babel since 6.0 |
-| `oxlint` | 1.95.0 | Installed. 1.96.0 came out on 2026-11-30 |
+| `oxlint`, `oxfmt` | 1.96.0 and 0.81.0, 2026-11-30 | Installed. The React and `jsx-a11y` rules are the same as in 1.95 |
 | `vitest`, `@vitest/browser-playwright` | 5.1.2 | Vitest installed, the browser provider not yet |
 | `axe-core` | 4.14.1, 2026-11-16 | Not installed yet |
 | `@testing-library/user-event` | 14.6.14, 2026-12-02 | Not installed yet |
@@ -47,7 +47,7 @@ ADR 0008 and `renderer.md` already decide this: a variant is a plain lookup obje
 
 The React Compiler 1.0 (`babel-plugin-react-compiler` 1.0.0, 2025-10-07) memoizes components and hooks at build time. With `@vitejs/plugin-react` 6 it runs either through `@rolldown/plugin-babel` with `reactCompilerPreset()`, or through `react({ compiler: true })`, which uses `oxc-transform-react` and which the Oxc team calls experimental ([plugin-react README](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md), [oxc.rs/blog/2026-08-18-react-compiler-support](https://oxc.rs/blog/2026-08-18-react-compiler-support)).
 
-Decision: leave the Compiler off for now. Oxlint 1.95 already runs the Compiler's rules natively in its `correctness` category (`react/immutability`, `react/purity`, `react/refs`, `react/set-state-in-render`, `react/static-components`, `react/use-memo`, `react/preserve-manual-memoization`, `react/incompatible-library` and others), so code stays ready for it. The one place where memoization decides a budget is the Data table (U9). Its spike measures 50,000 rows with and without the Compiler and turns it on if the numbers say so.
+Decision: leave the Compiler off for now. Oxlint 1.96 already runs the Compiler's rules natively in its `correctness` category (`react/immutability`, `react/purity`, `react/refs`, `react/set-state-in-render`, `react/static-components`, `react/use-memo`, `react/preserve-manual-memoization`, `react/incompatible-library` and others), so code stays ready for it. The one place where memoization decides a budget is the Data table (U9). Its spike measures 50,000 rows with and without the Compiler and turns it on if the numbers say so.
 
 ## Base UI
 
@@ -62,7 +62,7 @@ All parts ship in one package, `@base-ui/react`, and bundle no CSS ([base-ui.com
 
 `className` takes a string or a function of the part's state, and each part sets data attributes for its state, such as `data-checked`, `data-highlighted`, `data-pressed`, `data-open` and `data-closed` ([base-ui.com/react/handbook/styling](https://base-ui.com/react/handbook/styling)). The styling page shows Tailwind classes with data-attribute variants, such as `data-highlighted:bg-neutral-950`. Tailwind 4 matches a bare data attribute with the `data-*` variant (`data-popup-open:bg-muted`) ([tailwindcss.com/docs/hover-focus-and-other-states](https://tailwindcss.com/docs/hover-focus-and-other-states#data-attributes)).
 
-Use the data-attribute variants, not the function form of `className`. They keep a variant map as plain strings, and the canvas already styles the open state from `data-popup-open` (the "Open state of a trigger" pick in [#133](https://github.com/iuriioapps/michigo/issues/133#issuecomment-7111439169)). Check each part's API page for its exact attributes before writing its classes.
+Use the data-attribute variants, not the function form of `className`. They keep a variant map as plain strings, and the canvas already styles the open state from `data-popup-open` (the "Open state of a trigger" pick in [#133](https://github.com/iuriioapps/michigo/issues/133#issuecomment-7111439169)). Each part declares its attributes in a `*DataAttributes.d.ts` file in the package, which is the list to style from. In 1.9.0 the Menu, Popover and Select triggers set `data-popup-open` and `data-pressed`, menu items set `data-highlighted`, radio items, Switch and Checkbox set `data-checked` and `data-unchecked`, Checkbox adds `data-indeterminate` for the mixed state, and popups and backdrops set `data-open`, `data-closed`, `data-starting-style` and `data-ending-style`.
 
 ### Motion
 
@@ -82,6 +82,8 @@ The accessibility page says Base UI handles ARIA and role attributes, pointer an
 ### Tokens
 
 The canvas defines its tokens as CSS variables in kit.css: light values on `:root`, dark values on `[data-theme="dark"]`. Tailwind 4 turns a variable in `@theme` into utilities (`--color-bg-muted` becomes `bg-bg-muted`), and `@theme inline` makes a utility read the variable at runtime instead of copying its value ([tailwindcss.com/docs/theme](https://tailwindcss.com/docs/theme)). Michigo keeps the token values in plain `:root` and `[data-theme="dark"]` rules and maps them in `@theme inline`, as `index.css` does today for the scaffold. That keeps one set of utility names for both themes.
+
+Tailwind 4 reads each kind of utility from its own namespace, and the canvas names do not all match. `--ease-default` gives `ease-default` as named. `--duration-fast` gives nothing: `duration-*` utilities come from `--transition-duration-*`, so the theme maps the canvas's `--duration-fast` and `--duration-normal` to `--transition-duration-fast` and `--transition-duration-normal`. A missing mapping fails silently, because Tailwind skips a class it cannot resolve. Compiling the candidates with the installed Tailwind 4.3.5 confirmed this, and confirmed that every `data-*` and `aria-invalid:` variant in this note produces the expected attribute selector.
 
 ### Dark mode
 
@@ -172,7 +174,7 @@ Screenshot baselines of the packaged app are their own issue ([#163](https://git
 
 ### What oxlint runs today
 
-`.oxlintrc.json` turns on the `react`, `jsx-a11y` and `typescript` plugins with `correctness` as errors and `suspicious` as warnings. In oxlint 1.95 that already includes every `jsx-a11y` rule but `anchor-ambiguous-text`, the Rules of Hooks, `exhaustive-deps`, and the React Compiler rules listed in [The React Compiler](#the-react-compiler) (`oxlint --rules`). Oxlint implements the Compiler rules natively, as a subset of `eslint-plugin-react-hooks` 7 ([oxc.rs/docs/guide/usage/linter/plugins](https://oxc.rs/docs/guide/usage/linter/plugins)), so the JS plugin route through `jsPlugins` is not needed.
+`.oxlintrc.json` turns on the `react`, `jsx-a11y` and `typescript` plugins with `correctness` as errors and `suspicious` as warnings. In oxlint 1.96 that already includes every `jsx-a11y` rule but `anchor-ambiguous-text`, the Rules of Hooks, `exhaustive-deps`, and the React Compiler rules listed in [The React Compiler](#the-react-compiler) (`oxlint --rules`). Oxlint implements the Compiler rules natively, as a subset of `eslint-plugin-react-hooks` 7 ([oxc.rs/docs/guide/usage/linter/plugins](https://oxc.rs/docs/guide/usage/linter/plugins)), so the JS plugin route through `jsPlugins` is not needed.
 
 ### Rules to add
 

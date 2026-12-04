@@ -26,9 +26,11 @@ There is no `asChild`. A component whose look others borrow exports its class st
 
 ### State
 
-- State is never a variant key. Hover, focus, disabled, open and checked come from the element or from Base UI data attributes: `data-popup-open:bg-…`, `data-checked:…`. Check the part's API page for its attributes.
+- State is never a variant key. Hover, focus, disabled, open and checked come from the element or from Base UI data attributes: `data-popup-open:bg-…`, `data-checked:…`.
 - Every focusable element shows `:focus-visible`. Base UI does not draw focus.
 - Motion is a CSS transition on `data-starting-style` and `data-ending-style`, never a keyframe animation, and it stops under `prefers-reduced-motion`.
+- Durations are `duration-fast` and `duration-normal`. Tailwind reads them from `--transition-duration-*`, not the canvas's `--duration-*`, so the theme maps one to the other. A class Tailwind cannot resolve is dropped without an error.
+- Style from the attributes in the part's `*DataAttributes.d.ts`. Checkbox marks the mixed state with `data-indeterminate`.
 
 ## Props
 
