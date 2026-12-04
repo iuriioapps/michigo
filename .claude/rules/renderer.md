@@ -83,15 +83,4 @@ Every string the learner sees is a key in `src/locales/en/translation.json`, rea
 
 ## UI components
 
-Styling is hand-written, with no shadcn and no `cva`. Behavior (focus, anchoring, keyboard) comes from Base UI, a headless library. See `docs/adr/0008-base-ui-for-behavior-and-tanstack-for-state-and-tables.md`. A variant is a plain lookup object:
-
-```ts
-const variants = { default: '…', outline: '…' } as const;
-```
-
-`cn()` is a plain join with no `tailwind-merge`, so two rules follow:
-
-- A variant map sets only the utilities that the base string leaves unset.
-- `className` from a caller is for layout only (margin, width, grid placement). Padding and color come from the variant.
-
-There is no `asChild`. A component whose look others borrow exports its class string too, as `button.tsx` exports `buttonClasses()`. A router `<Link>` takes that string directly.
+Components, patterns, their stories and the checks they pass are in `.claude/rules/components.md`.
