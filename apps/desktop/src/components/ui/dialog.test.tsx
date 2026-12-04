@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Button } from './button';
@@ -28,11 +29,12 @@ describe('Dialog', () => {
         expect(screen.getByRole('dialog')).toHaveAttribute('open');
     });
 
-    it('reports a close request from a control inside it', () => {
+    it('reports a close request from a control inside it', async () => {
+        const user = userEvent.setup();
         const onClose = vi.fn<() => void>();
 
         render(<Fixture open onClose={onClose} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
         expect(onClose).toHaveBeenCalled();
     });

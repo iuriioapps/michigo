@@ -73,7 +73,7 @@ Every string the learner sees is a key in `src/locales/en/translation.json`, rea
 
 - After a change to the catalog, run `pnpm --filter @michigo/desktop exec i18next-cli types`. It rewrites `src/i18n/resources.d.ts`, which is generated, committed and excluded from lint and format like `routeTree.gen.ts`. `src/i18n/i18next.d.ts` is ours to edit.
 - `pnpm i18n` fails on stale types and on hardcoded text. Its linter misses a string inside an expression (`aria-label={a ? 'x' : 'y'}`) and in an object literal. `src/i18n/untranslated.test.tsx` catches both on screen: it marks every catalog value with `markCatalogText()` and fails on text outside the marks.
-- A new screen or screen state adds a case to that test. Once the axe helper exists, a screen test calls `findUntranslatedText` from `src/test/untranslated.ts` beside it.
+- A new screen or screen state adds a case to that test. Each case also runs `findAxeViolations` from `src/test/axe.ts`, which fails on a serious or critical axe violation.
 - A count is a plural key with `_one` and `_other` and `{{count, number}}`. Never build a sentence by concatenation.
 - A failure shows its code, never its message, through `errorCode()` from `src/lib/error-code.ts`. An `ORPCError` gives its code (a Michigo code, `BAD_REQUEST` or `INTERNAL_SERVER_ERROR`), and any other error gives `renderer.uncaught`, because its message can be oRPC's English or the learner's text.
 - A failure the feature expects (`anki.closed`, a failed download) shows its own sentence from an `errors.<code>` key, with a retry, as ADR 0009 says. Any other failure shows `errors.inline` in the page, or the route error screen with `errors.code`.
