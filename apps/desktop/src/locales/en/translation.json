@@ -42,6 +42,8 @@
         "allProjects": "All projects",
         "details": "Details",
         "created": "created",
+        "createdDate": "{{date, datetime(dateStyle: medium)}}",
+        "createdDateTime": "{{date, datetime(dateStyle: medium; timeStyle: short)}}",
         "id": "id",
         "notFoundTitle": "Project not found",
         "notFoundDescription": "It may have been removed, or lost when the app last quit."

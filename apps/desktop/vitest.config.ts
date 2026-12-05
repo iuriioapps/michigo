@@ -12,6 +12,9 @@ export default defineProject({
     },
     test: {
         environment: 'happy-dom',
-        setupFiles: ['./src/test/setup.ts']
+        // Node 24 has no Temporal; Electron 45 does, so only tests load the polyfill.
+        setupFiles: ['./src/test/setup.ts'],
+        // Dates format in the local zone, so the text in tests must not depend on the machine.
+        env: { TZ: 'UTC' }
     }
 });

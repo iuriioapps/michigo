@@ -49,6 +49,15 @@ describe('project detail route', () => {
         ).toBeInTheDocument();
     });
 
+    it('shows when the project was created, with the instant in a time element', async () => {
+        renderRoute('/projects/project-0', createApiStub({}, ['Frieren']));
+
+        const created = await screen.findByText('Sep 25, 2026, 12:00 AM');
+
+        expect(created.tagName).toBe('TIME');
+        expect(created).toHaveAttribute('datetime', '2026-09-25T00:00:00Z');
+    });
+
     it('says so when the id matches nothing', async () => {
         renderRoute('/projects/does-not-exist', createApiStub({}, ['Frieren']));
 

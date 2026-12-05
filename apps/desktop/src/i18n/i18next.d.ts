@@ -6,5 +6,7 @@ declare module 'i18next' {
         defaultNS: 'translation';
         // Generated from the JSON with literal values, so a missing `{{variable}}` is a type error too.
         resources: Resources;
+        // Michigo formats Temporal values, which `Intl.DateTimeFormat` accepts; never a `Date`.
+        interpolationFormatTypeMap: { datetime: Temporal.Instant };
     }
 }

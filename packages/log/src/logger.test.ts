@@ -18,7 +18,7 @@ function setup() {
         write: line => lines.push(line),
         dataDir,
         homeDir: home,
-        now: () => Date.UTC(2026, 10, 23, 9, 30)
+        now: () => Temporal.Instant.from('2026-11-23T09:30:00Z').epochMilliseconds
     });
     const parsed = () =>
         lines.map((line): Record<string, unknown> =>

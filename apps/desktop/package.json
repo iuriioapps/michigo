@@ -53,6 +53,7 @@
         "react-dom": "^19.3.1",
         "react-i18next": "^18.0.3",
         "tailwindcss": "^4.3.5",
+        "temporal-polyfill": "^1.0.9",
         "typescript": "catalog:",
         "vite": "^8.4.0",
         "vite-plugin-electron": "^1.2.0",

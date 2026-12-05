@@ -23,7 +23,7 @@ export function createProject(input: CreateProjectInput): Project {
     const project = ProjectSchema.parse({
         id: randomUUID(),
         name: input.name,
-        createdAt: new Date().toISOString()
+        createdAt: Temporal.Now.instant().epochMilliseconds
     });
 
     projects.push(project);

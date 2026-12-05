@@ -17,6 +17,7 @@
     },
     "devDependencies": {
         "@types/node": "catalog:",
+        "temporal-polyfill": "^1.0.9",
         "typescript": "catalog:",
         "vitest": "catalog:"
     }
