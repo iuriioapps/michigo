@@ -13,7 +13,8 @@
         "package": "electron-builder --publish never",
         "release": "electron-builder --publish always",
         "i18n": "i18next-cli types --ci && i18next-cli lint",
-        "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.node.json"
+        "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.node.json",
+        "test:e2e": "vitest run --config vitest.e2e.config.ts"
     },
     "devDependencies": {
         "@fontsource-variable/geist": "^5.3.0",
