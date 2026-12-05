@@ -128,7 +128,6 @@ export function createLogger(options: LoggerOptions): Logger {
         error?: unknown
     ) {
         const line = {
-            // shortcut: Date formats the instant until `Temporal` is in `lib`; switch to Temporal.Instant then.
             // Three digits always, so the lines sort as text.
             time: Temporal.Instant.fromEpochMilliseconds(now()).toString({
                 fractionalSecondDigits: 3

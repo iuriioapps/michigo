@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogBody, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { errorCode } from '@/lib/error-code';
 import { orpc } from '@/lib/rpc';
 
 interface NewProjectDialogProps {
@@ -52,7 +53,9 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
                     />
                     {/* A name main rejects surfaces here rather than closing the dialog. */}
                     {createProject.isError ? (
-                        <p className="text-destructive">{createProject.error.message}</p>
+                        <p className="text-destructive">
+                            {t('errors.inline', { code: errorCode(createProject.error) })}
+                        </p>
                     ) : null}
                 </DialogBody>
 

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/page-header';
 import { Button, buttonClasses } from '@/components/ui/button';
+import { errorCode } from '@/lib/error-code';
 
 /** Shown in the content pane when a route throws, so the sidebar stays usable. */
 export function RouteError({ error, reset }: ErrorComponentProps) {
@@ -20,7 +21,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
     return (
         <PageHeader
             title={t('routes.errorTitle')}
-            description={error instanceof Error ? error.message : String(error)}
+            description={t('errors.code', { code: errorCode(error) })}
         >
             <Button
                 variant="outline"
