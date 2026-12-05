@@ -8,6 +8,10 @@ export default interface Resources {
       "code": "Error code: {{code}}",
       "inline": "Something went wrong. Error code: {{code}}"
     },
+    "format": {
+      "date": "{{date, datetime(dateStyle: medium)}}",
+      "dateTime": "{{date, datetime(dateStyle: medium; timeStyle: short)}}"
+    },
     "lists": {
       "description": "Word lists that count as already known across every project.",
       "title": "Lists"
@@ -29,8 +33,6 @@ export default interface Resources {
     "project": {
       "allProjects": "All projects",
       "created": "created",
-      "createdDate": "{{date, datetime(dateStyle: medium)}}",
-      "createdDateTime": "{{date, datetime(dateStyle: medium; timeStyle: short)}}",
       "description": "Nothing analyzed yet.",
       "details": "Details",
       "id": "id",

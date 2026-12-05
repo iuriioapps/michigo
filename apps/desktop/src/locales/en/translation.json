@@ -2,6 +2,10 @@
     "common": {
         "loading": "Loading…"
     },
+    "format": {
+        "date": "{{date, datetime(dateStyle: medium)}}",
+        "dateTime": "{{date, datetime(dateStyle: medium; timeStyle: short)}}"
+    },
     "errors": {
         "code": "Error code: {{code}}",
         "inline": "Something went wrong. Error code: {{code}}"
@@ -46,8 +50,6 @@
         "allProjects": "All projects",
         "details": "Details",
         "created": "created",
-        "createdDate": "{{date, datetime(dateStyle: medium)}}",
-        "createdDateTime": "{{date, datetime(dateStyle: medium; timeStyle: short)}}",
         "id": "id",
         "notFoundTitle": "Project not found",
         "notFoundDescription": "It may have been removed, or lost when the app last quit."
