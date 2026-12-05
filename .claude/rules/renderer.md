@@ -67,6 +67,18 @@ The reasons and sources behind this section are in `docs/research/tanstack-route
 
 Tests render with `renderRoute` from `src/test/render.tsx`. It builds the app's own router and QueryClient on a memory history and returns both. Its stub answers every procedure in place of main, and a stub function receives the call's `signal` as its second argument. A new procedure gets a stub entry there.
 
+## Text
+
+Every string the learner sees is a key in `src/locales/en/translation.json`, read with `t()` from `useTranslation()`. The rules and their sources are in `docs/quality-targets.md` ("Language") and `docs/research/i18next-and-temporal.md`.
+
+- After a change to the catalog, run `pnpm --filter @michigo/desktop exec i18next-cli types`. It rewrites `src/i18n/resources.d.ts`, which is generated, committed and excluded from lint and format like `routeTree.gen.ts`. `src/i18n/i18next.d.ts` is ours to edit.
+- `pnpm i18n` fails on stale types and on hardcoded text. It misses a string inside an expression (`aria-label={a ? 'x' : 'y'}`) and in an object literal, so call `t()` in both branches and build option arrays inside the component.
+- A count is a plural key with `_one` and `_other` and `{{count, number}}`. Never build a sentence by concatenation.
+- An error code from main is shown as the code. A package or main never sends a sentence.
+- A date is a `Temporal.Instant` passed to a catalog string with `{{date, datetime(dateStyle: medium)}}`, rendered inside `<time dateTime={instant.toString()}>`.
+- Japanese text has `lang="ja"`. Text the learner typed, which may or may not be Japanese, gets `lang={textLang(text)}` from `src/lib/lang.ts`.
+- `src/test/render.tsx` loads the catalog, as `main.tsx` does, and the tests run with `TZ=UTC`.
+
 ## UI components
 
 Styling is hand-written, with no shadcn and no `cva`. Behavior (focus, anchoring, keyboard) comes from Base UI, a headless library. See `docs/adr/0008-base-ui-for-behavior-and-tanstack-for-state-and-tables.md`. A variant is a plain lookup object:
