@@ -153,3 +153,6 @@ release/
 # Local agent tooling
 .claude/worktrees/
 .playwright-mcp/
+
+# Storybook static build
+storybook-static

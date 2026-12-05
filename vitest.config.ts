@@ -4,7 +4,7 @@ export default defineConfig({
     test: {
         // Each workspace supplies its own config where it needs one (the desktop
         // app needs a DOM environment); the rest run with Vitest defaults.
-        projects: ['packages/*', 'apps/*'],
+        projects: ['packages/*', 'apps/*', 'apps/desktop/vitest.storybook.config.ts'],
         // Reported, not enforced: thresholds wait until there is real domain code.
         coverage: {
             provider: 'v8',
@@ -14,7 +14,13 @@ export default defineConfig({
                 'apps/desktop/electron/**',
                 'apps/desktop/shared/**'
             ],
-            exclude: ['**/*.test.{ts,tsx}', '**/routeTree.gen.ts', '**/test/**']
+            exclude: [
+                '**/*.test.{ts,tsx}',
+                '**/*.stories.tsx',
+                '**/*.json',
+                '**/routeTree.gen.ts',
+                '**/test/**'
+            ]
         }
     }
 });

@@ -40,6 +40,12 @@ jobs:
         run: pnpm i18n
       - name: Typecheck
         run: pnpm typecheck
+      # The story tests run in Chromium through Playwright. The runner image
+      # already has Chrome's system libraries; --with-deps runs apt-get, which
+      # can hang on a runner, so it is left out and the step has a time limit.
+      - name: Install Chromium
+        timeout-minutes: 5
+        run: pnpm --filter @michigo/desktop exec playwright install chromium
       - name: Test
         run: pnpm test --coverage
       - name: Build
