@@ -45,7 +45,7 @@ Every component and pattern has a `*.stories.tsx` beside it, with one story per 
 
 - `pnpm --filter @michigo/desktop storybook` serves them on port 6006. Configuration is in `.storybook/`, and `.storybook/vite.config.ts` leaves out the Electron and router plugins.
 - Each story renders in light and dark side by side. A modal story sets `parameters: { themes: 'light' }` or `'dark'`, one story per theme, because two modals cannot be open at once.
-- `pnpm test` runs every story in Chromium (`vitest.storybook.config.ts`) with axe, contrast included. A serious or critical violation fails it. Run `pnpm --filter @michigo/desktop exec playwright install chromium` once on a new machine.
+- `pnpm test` runs every story in Chromium (`vitest.storybook.config.ts`) with axe, contrast included. A serious or critical violation fails it. Run `pnpm setup:browsers` once on a new machine, and again after a Playwright update.
 - A play function's `userEvent` from `storybook/test` simulates events. It cannot drive browser behavior such as Escape on a native `<dialog>`. Test that in the happy-dom tests or through Base UI, which handles the key itself.
 - Stay on Storybook 10. Storybook 11 refuses TypeScript 7.
 
