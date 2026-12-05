@@ -60,6 +60,17 @@
             "rules": {
                 "import/no-unassigned-import": "off"
             }
+        },
+        {
+            "files": ["apps/desktop/src/**"],
+            "rules": {
+                "react/button-has-type": "error",
+                "react/no-danger": "error",
+                "react/no-array-index-key": "error",
+                "react/jsx-no-constructed-context-values": "error",
+                "react/no-deriving-state-in-effects": "error",
+                "react/checked-requires-onchange-or-readonly": "error"
+            }
         }
     ],
     "ignorePatterns": [
