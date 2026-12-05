@@ -115,7 +115,11 @@ A run over the scaffold before the move to the catalog found 54 strings and miss
 - A string inside an expression in an attribute, such as `aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}`.
 - A string in an object literal that JSX reads later, such as `{ value: 'group', label: 'By group' }` passed as `options`.
 
-Code review catches these. Build such options inside the component with `t()`, so no learner text lives in a module-level constant.
+v1 adds many option arrays (Menu radio items, Tabs, Toggle Group, filter pills), so the second kind will be common. The linter's plugin API (`lintOnLoad`, `lintOnResult`) gets the source text and the issues, not the syntax tree (`i18next-cli/types/types.d.ts`, `LinterPlugin`), so it cannot be extended to see them.
+
+### Pseudo-locale render scan
+
+Pseudo-localization checks the rendered screen instead of the code. A test replaces every catalog value with a marked copy (`⟦Card queue⟧`), renders the screen, and fails on any visible text or text attribute with letters outside the marks, except data the test put there. It does not depend on how the code builds a string, so it catches both kinds above. It sees only the states a test renders, so each screen state gets a case, next to the axe check that the quality targets ask of every screen test. A planted `label: 'By group'` and a planted ternary `aria-label` both failed the scan while the linter passed.
 
 ### The cost
 
@@ -176,7 +180,7 @@ The catalog path keeps the words around a date ("Created on …") translatable a
 | Interpolation | `strictInterpolationChecks` on, the v27 default |
 | Plurals and numbers | `_one` and `_other` with `{{count, number}}` |
 | Dates | `{{date, datetime(...)}}` with `Temporal.Instant`, through `interpolationFormatTypeMap` |
-| Hardcoded text | `i18next-cli lint` with `acceptedTags: 'all'`, no Oxlint rule |
+| Hardcoded text | `i18next-cli lint` with `acceptedTags: 'all'`, no Oxlint rule, and a pseudo-locale render scan in tests |
 | Generated types | `i18next-cli types --ci` in `pnpm check` |
 | Temporal in tests | `temporal-polyfill/global` in the Vitest setup, `TZ=UTC` |
 | Temporal in the app | Native in Electron 45, with no polyfill in the bundle |
