@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useNewProject } from '@/components/new-project-dialog';
 import { Button } from '@/components/ui/button';
+import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
 import { cn } from '@/lib/utils';
 
@@ -117,6 +118,8 @@ export function AppSidebar() {
                             <Link
                                 to="/projects/$projectId"
                                 params={{ projectId: project.id }}
+                                // Covers the name, its initial on the rail and the tooltip.
+                                lang={textLang(project.name)}
                                 title={collapsed ? project.name : undefined}
                                 className={cn(
                                     'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm',
