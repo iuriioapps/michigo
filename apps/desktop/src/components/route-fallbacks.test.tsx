@@ -1,5 +1,6 @@
 import { EventPublisher } from '@orpc/client';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createApiStub, renderRoute } from '../test/render';
@@ -13,6 +14,7 @@ describe('route fallbacks', () => {
     });
 
     it('shows only the code of a main-process error in the content pane, and Try again clears it', async () => {
+        const user = userEvent.setup();
         const errors = new EventPublisher<{ error: string }>();
         renderRoute(
             '/',
@@ -37,7 +39,7 @@ describe('route fallbacks', () => {
         expect(screen.getByText('Error code: main.uncaught')).toBeInTheDocument();
         expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        await user.click(screen.getByRole('button', { name: 'Try again' }));
 
         expect(screen.queryByText('Error code: main.uncaught')).not.toBeInTheDocument();
     });

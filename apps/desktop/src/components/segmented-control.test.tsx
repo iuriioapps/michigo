@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { SegmentedControl } from './segmented-control';
@@ -23,13 +24,14 @@ describe('SegmentedControl', () => {
         expect(screen.getByRole('radio', { name: 'Easiest first' })).not.toBeChecked();
     });
 
-    it('reports the chosen value', () => {
+    it('reports the chosen value', async () => {
+        const user = userEvent.setup();
         const onChange = vi.fn<(value: 'group' | 'easiest') => void>();
 
         render(
             <SegmentedControl label="Sort" value="group" options={options} onChange={onChange} />
         );
-        fireEvent.click(screen.getByRole('radio', { name: 'Easiest first' }));
+        await user.click(screen.getByRole('radio', { name: 'Easiest first' }));
 
         expect(onChange).toHaveBeenCalledWith('easiest');
     });
