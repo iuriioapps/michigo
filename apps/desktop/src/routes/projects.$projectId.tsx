@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link, createFileRoute, notFound } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/page-header';
 import { buttonClasses } from '@/components/ui/button';
@@ -24,20 +25,23 @@ export const Route = createFileRoute('/projects/$projectId')({
 });
 
 function ProjectNotFound() {
+    const { t } = useTranslation();
+
     return (
         <PageHeader
-            title="Project not found"
-            description="It may have been removed, or lost when the app last quit."
+            title={t('project.notFoundTitle')}
+            description={t('project.notFoundDescription')}
         >
             <Link to="/" className={buttonClasses({ variant: 'outline' })}>
                 <ArrowLeft />
-                All projects
+                {t('project.allProjects')}
             </Link>
         </PageHeader>
     );
 }
 
 function ProjectPage() {
+    const { t } = useTranslation();
     const { projectId } = Route.useParams();
     // The loader awaited the list, so this never suspends on first render.
     const { data: projects } = useSuspenseQuery(projectsQuery);
@@ -50,24 +54,24 @@ function ProjectPage() {
 
     return (
         <>
-            <PageHeader title={project.name} description="Nothing analysed yet.">
+            <PageHeader title={project.name} description={t('project.description')}>
                 <Link to="/" className={buttonClasses({ variant: 'outline' })}>
                     <ArrowLeft />
-                    All projects
+                    {t('project.allProjects')}
                 </Link>
             </PageHeader>
 
             <div className="px-8 pb-8">
                 <section className="surface flex max-w-2xl flex-col gap-2 p-4">
-                    <h2 className="font-heading text-base font-medium">Details</h2>
+                    <h2 className="font-heading text-base font-medium">{t('project.details')}</h2>
                     <div className="flex items-baseline justify-between gap-4 text-sm">
-                        <span className="text-muted-foreground">created</span>
+                        <span className="text-muted-foreground">{t('project.created')}</span>
                         <span className="font-mono">
                             {new Date(project.createdAt).toLocaleString()}
                         </span>
                     </div>
                     <div className="flex items-baseline justify-between gap-4 text-sm">
-                        <span className="text-muted-foreground">id</span>
+                        <span className="text-muted-foreground">{t('project.id')}</span>
                         <span className="font-mono text-xs">{project.id}</span>
                     </div>
                 </section>

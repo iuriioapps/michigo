@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Folder, Layers, List, PanelLeft, Plus, Settings } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { useNewProject } from '@/components/new-project-dialog';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ const collapsedWidth = 'w-20';
 const expandedWidth = 'w-58';
 
 export function AppSidebar() {
+    const { t } = useTranslation();
     // The same query the projects grid reads. Neither view owns the data, so
     // creating a project updates both without either telling the other.
     const projects = useQuery(orpc.projects.list.queryOptions());
@@ -55,15 +57,17 @@ export function AppSidebar() {
                         >
                             <Layers className="size-4" />
                         </span>
-                        <span className="flex-1 font-heading text-base font-semibold">Michigo</span>
+                        <span className="flex-1 font-heading text-base font-semibold">
+                            {t('sidebar.appName')}
+                        </span>
                     </>
                 )}
                 <Button
                     variant="ghost"
                     size="icon"
                     onClick={toggleCollapsed}
-                    aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                    title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                    aria-label={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
+                    title={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
                 >
                     <PanelLeft />
                 </Button>
@@ -71,20 +75,20 @@ export function AppSidebar() {
 
             <SearchField collapsed={collapsed} onExpand={toggleCollapsed} />
 
-            <nav className="mt-4 flex flex-col gap-0.5 px-2.5" aria-label="Main">
-                <NavLink to="/" icon={<Folder />} label="Projects" collapsed={collapsed} />
-                <NavLink to="/lists" icon={<List />} label="Lists" collapsed={collapsed} />
+            <nav className="mt-4 flex flex-col gap-0.5 px-2.5" aria-label={t('nav.label')}>
+                <NavLink to="/" icon={<Folder />} label={t('nav.projects')} collapsed={collapsed} />
+                <NavLink to="/lists" icon={<List />} label={t('nav.lists')} collapsed={collapsed} />
                 <NavLink
                     to="/queue"
                     icon={<Layers />}
-                    label="Card queue"
+                    label={t('nav.cardQueue')}
                     count={5}
                     collapsed={collapsed}
                 />
                 <NavLink
                     to="/settings"
                     icon={<Settings />}
-                    label="Settings"
+                    label={t('nav.settings')}
                     collapsed={collapsed}
                 />
             </nav>
@@ -96,15 +100,15 @@ export function AppSidebar() {
                         <Button
                             variant="ghost"
                             size="icon"
-                            aria-label="New project"
-                            title="New project"
+                            aria-label={t('sidebar.newProject')}
+                            title={t('sidebar.newProject')}
                             onClick={openNewProject}
                         >
                             <Plus />
                         </Button>
                     }
                 >
-                    Projects
+                    {t('sidebar.projects')}
                 </SectionLabel>
 
                 <ul className="flex flex-col gap-0.5 overflow-y-auto px-2.5">
@@ -151,8 +155,11 @@ export function AppSidebar() {
             </div>
 
             <div className="border-t border-sidebar-border py-2">
-                <StatusRow label="AnkiConnect · connected" collapsed={collapsed} />
-                <StatusRow label="9 dictionaries loaded" collapsed={collapsed} />
+                <StatusRow label={t('sidebar.ankiConnected')} collapsed={collapsed} />
+                <StatusRow
+                    label={t('sidebar.dictionariesLoaded', { count: 9 })}
+                    collapsed={collapsed}
+                />
             </div>
         </aside>
     );

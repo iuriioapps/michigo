@@ -11,7 +11,8 @@
         "lint": "oxlint --deny-warnings --report-unused-disable-directives-severity=error",
         "fmt": "oxfmt",
         "fmt:check": "oxfmt --check",
-        "check": "pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test"
+        "i18n": "pnpm --filter @michigo/desktop i18n",
+        "check": "pnpm fmt:check && pnpm lint && pnpm i18n && pnpm typecheck && pnpm test"
     },
     "devDependencies": {
         "@types/node": "catalog:",

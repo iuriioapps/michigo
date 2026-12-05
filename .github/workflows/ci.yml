@@ -36,6 +36,8 @@ jobs:
         run: pnpm fmt:check
       - name: Lint
         run: pnpm lint
+      - name: Translation catalog
+        run: pnpm i18n
       - name: Typecheck
         run: pnpm typecheck
       - name: Test
