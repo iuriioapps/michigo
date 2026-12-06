@@ -3,6 +3,7 @@ import { BookOpen, Check, ChevronRight, Ellipsis, Upload } from 'lucide-react';
 import {
     useCallback,
     useMemo,
+    useRef,
     useState,
     type ComponentProps,
     type ReactElement,
@@ -11,6 +12,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
 import { CoverageBar } from '@/components/ui/coverage-bar';
 import {
     DataTable,
@@ -23,6 +25,8 @@ import { numericClasses } from '@/components/ui/table';
 import * as Tooltip from '@/components/ui/tooltip';
 import { textLang } from '@/lib/lang';
 import { cn } from '@/lib/utils';
+
+import { RowDrag, useSourcesTableDrag } from './sources-table-drag';
 
 /** The counts of a Source or a group; Coverage and Gap words arrive together in a second call. */
 export type SourcesTableCounts = {
@@ -71,6 +75,8 @@ export interface SourcesTableProps {
     /** A group moved by drag or menu, to `index` among the groups. */
     onMoveGroup: (groupId: string, index: number) => void;
     onImportHere: (groupId: string) => void;
+    /** Files from the OS dropped on a group row. */
+    onDropFiles: (groupId: string, files: File[]) => void;
     onRename: (kind: SourcesTableItemKind, id: string) => void;
     onDelete: (kind: SourcesTableItemKind, id: string) => void;
     /** Layout only; the scroll box needs a height. */
@@ -107,9 +113,9 @@ const linkClasses =
     'hover:[&>svg]:opacity-100 focus-visible:[&>svg]:opacity-100';
 
 /**
- * The Sources of a Project in their groups, then the Ungrouped ones, on the Data table. The row
- * menus move a row and a polite live region reads each move. Controlled: the feature keeps the
- * order and runs the import.
+ * The Sources of a Project in their groups, then the Ungrouped ones, on the Data table. Rows
+ * move by drag or by the row menus, a polite live region reads each move, and files from the
+ * OS drop on a group row. Controlled: the feature keeps the order and runs the import.
  */
 export function SourcesTable({
     groups,
@@ -121,6 +127,7 @@ export function SourcesTable({
     onMoveSource,
     onMoveGroup,
     onImportHere,
+    onDropFiles,
     onRename,
     onDelete,
     className
@@ -185,14 +192,18 @@ export function SourcesTable({
         [t, groups, ungrouped, onMoveGroup, onMoveSource]
     );
 
+    const scroll = useRef<HTMLDivElement>(null);
+    const table = useSourcesTableDrag(scroll, move, onDropFiles);
+
     const columns = useMemo(
         () =>
             helper.columns([
                 helper.display({
                     id: 'title',
                     header: t('patterns.sourcesTable.title'),
-                    cell: sourceCell(({ source }) => (
+                    cell: sourceCell(({ source, place }) => (
                         <div className="flex min-w-0 items-center gap-1">
+                            <RowDrag table={table} place={place} name={source.title} />
                             <Tooltip.Root>
                                 <Tooltip.Trigger
                                     render={renderSourceLink(source.id, {
@@ -324,13 +335,14 @@ export function SourcesTable({
                     ))
                 })
             ]),
-        [t, groups, ungrouped.length, renderSourceLink, move, onRename, onDelete]
+        [t, table, groups, ungrouped.length, renderSourceLink, move, onRename, onDelete]
     );
 
     function renderGroup(row: Row, colSpan: number) {
         if (row.kind === 'ungrouped') {
             return (
                 <td colSpan={colSpan} className={dataTableCellClasses}>
+                    <RowDrag table={table} place={row.place} />
                     {t('patterns.sourcesTable.ungrouped')}
                 </td>
             );
@@ -365,12 +377,16 @@ export function SourcesTable({
                                 )}
                             />
                         </Button>
+                        <RowDrag key={group.id} table={table} place={place} name={group.name} />
                         <span lang={textLang(group.name)} className="truncate">
                             {group.name}
                         </span>
                         <Meta>
                             {t('patterns.sourcesTable.sources', { count: group.sources.length })}
                         </Meta>
+                        <span className="ml-auto hidden in-data-files:inline">
+                            <Chip tone="selected">{t('patterns.sourcesTable.importHere')}</Chip>
+                        </span>
                     </div>
                 </td>
                 <td className={dataTableCellClasses}>
@@ -435,6 +451,7 @@ export function SourcesTable({
             renderGroup={renderGroup}
             empty={empty}
             summary={announcement}
+            scrollRef={scroll}
         />
     );
 }
