@@ -31,6 +31,43 @@ export default interface Resources {
       "title": "New project"
     },
     "patterns": {
+      "appSidebar": {
+        "anki": {
+          "connected": "Anki: connected",
+          "notConnected": "Anki: not connected",
+          "off": "Anki: off"
+        },
+        "appName": "Michigo",
+        "cardQueueOff": "Turn on Anki in Settings to use the Card Queue.",
+        "collapse": "Collapse sidebar",
+        "count": "{{count, number}}",
+        "expand": "Expand sidebar",
+        "main": "Main",
+        "newProject": "New Project",
+        "recent": "Recent projects",
+        "referenceData": {
+          "downloading_one": "Reference data: {{count, number}} downloading",
+          "downloading_other": "Reference data: {{count, number}} downloading",
+          "failed_one": "Reference data: {{count, number}} failed",
+          "failed_other": "Reference data: {{count, number}} failed",
+          "upToDate": "Reference data: up to date",
+          "updateAvailable_one": "Reference data: {{count, number}} update available",
+          "updateAvailable_other": "Reference data: {{count, number}} updates available"
+        },
+        "search": "Search",
+        "searchShortcut": {
+          "mac": "⌘K",
+          "other": "Ctrl K"
+        },
+        "sections": {
+          "cardQueue": "Card Queue",
+          "projects": "Projects",
+          "settings": "Settings",
+          "wordBank": "Word Bank",
+          "wordLists": "Word Lists"
+        },
+        "seeAll": "See all"
+      },
       "coverageMeter": {
         "changeProjectTarget": "Change the Project target",
         "changeTarget": "Change the target",
