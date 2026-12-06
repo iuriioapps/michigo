@@ -43,9 +43,7 @@ export function NavLink({ to, icon, label, count, collapsed = false }: NavLinkPr
         >
             {icon}
             <span className={cn('flex-1 truncate', collapsed && 'sr-only')}>{label}</span>
-            {count === undefined || collapsed ? null : (
-                <Badge variant="accent">{t('nav.count', { count })}</Badge>
-            )}
+            {count === undefined || collapsed ? null : <Badge>{t('nav.count', { count })}</Badge>}
         </Link>
     );
 }

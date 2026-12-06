@@ -65,7 +65,7 @@ export function AppSidebar() {
                 )}
                 <Button
                     variant="ghost"
-                    size="icon"
+                    icon={28}
                     onClick={toggleCollapsed}
                     aria-label={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
                     title={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
@@ -100,7 +100,7 @@ export function AppSidebar() {
                     action={
                         <Button
                             variant="ghost"
-                            size="icon"
+                            icon={24}
                             aria-label={t('sidebar.newProject')}
                             title={t('sidebar.newProject')}
                             onClick={openNewProject}

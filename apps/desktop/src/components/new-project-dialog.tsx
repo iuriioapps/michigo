@@ -60,10 +60,12 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
                 </DialogBody>
 
                 <DialogFooter>
-                    <Button variant="outline" onClick={close}>
-                        {t('newProject.cancel')}
-                    </Button>
-                    <Button type="submit" disabled={trimmed === '' || createProject.isPending}>
+                    <Button onClick={close}>{t('newProject.cancel')}</Button>
+                    <Button
+                        variant="primary"
+                        type="submit"
+                        disabled={trimmed === '' || createProject.isPending}
+                    >
                         {t('newProject.submit')}
                     </Button>
                 </DialogFooter>

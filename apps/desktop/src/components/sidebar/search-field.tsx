@@ -23,7 +23,7 @@ export function SearchField({ collapsed = false, onExpand }: SearchFieldProps) {
             <div className="flex justify-center">
                 <Button
                     variant="ghost"
-                    size="icon"
+                    icon={28}
                     aria-label={t('sidebar.search')}
                     title={t('sidebar.search')}
                     onClick={onExpand}

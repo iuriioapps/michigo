@@ -1,3 +1,5 @@
+import { Check, ChevronDown, ChevronRight, Folder, Search, X } from 'lucide-react';
+
 import preview from '../../.storybook/preview';
 
 const meta = preview.meta({ title: 'Theme' });
@@ -118,6 +120,19 @@ export const Elevation = meta.story({
             {['shadow-sm', 'shadow-lg', 'shadow-xl'].map(shadow => (
                 <div key={shadow} className={`h-10 w-20 rounded-lg bg-card ${shadow}`} />
             ))}
+        </div>
+    )
+});
+
+export const Icons = meta.story({
+    render: () => (
+        <div className="flex items-center gap-4 text-heading">
+            <Folder aria-hidden />
+            <Search aria-hidden />
+            <ChevronRight aria-hidden className="size-3.5" />
+            <ChevronDown aria-hidden className="size-3.5" />
+            <X aria-hidden className="size-3" />
+            <Check aria-hidden className="size-3" />
         </div>
     )
 });

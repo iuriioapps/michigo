@@ -37,7 +37,7 @@ function ProjectsPage() {
                         { value: 'easiest', label: t('projects.sortEasiest') }
                     ]}
                 />
-                <Button onClick={openNewProject}>
+                <Button variant="primary" onClick={openNewProject}>
                     <Plus />
                     {t('projects.newProject')}
                 </Button>

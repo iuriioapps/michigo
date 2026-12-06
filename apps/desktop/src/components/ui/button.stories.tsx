@@ -1,26 +1,107 @@
-import { Plus } from 'lucide-react';
+import { ChevronDown, Download, Ellipsis, Filter, Play, Plus, Type } from 'lucide-react';
 import { expect, fn } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
-import { Button } from './button';
+import { Badge } from './badge';
+import { Button, type ButtonVariant } from './button';
 
 const meta = preview.meta({
     component: Button,
     args: { children: 'New Project', onClick: fn() }
 });
 
-export const Primary = meta.story();
+const variants: ButtonVariant[] = ['default', 'primary', 'ghost', 'danger'];
 
-export const Outline = meta.story({ args: { variant: 'outline', children: 'Cancel' } });
+// Each row is one variant in its rest, disabled and open states; hover, active and focus are live.
+export const Variants = meta.story({
+    render: () => (
+        <div className="grid grid-cols-[repeat(3,max-content)] items-center gap-3">
+            {variants.map(variant => (
+                <div key={variant} className="contents">
+                    <Button variant={variant}>
+                        {variant === 'danger' ? 'Delete Project' : 'New Project'}
+                    </Button>
+                    <Button variant={variant} disabled>
+                        Disabled
+                    </Button>
+                    {variant === 'danger' ? (
+                        <span />
+                    ) : (
+                        <Button variant={variant} data-popup-open="" aria-expanded>
+                            More
+                            <ChevronDown aria-hidden />
+                        </Button>
+                    )}
+                </div>
+            ))}
+        </div>
+    )
+});
 
-export const Ghost = meta.story({ args: { variant: 'ghost', children: 'Clear filters' } });
+export const Small = meta.story({
+    render: () => (
+        <div className="flex gap-3">
+            <Button size="sm">
+                <Download aria-hidden />
+                Export CSV
+            </Button>
+            <Button size="sm" variant="primary">
+                Mark Known
+            </Button>
+            <Button size="sm" data-popup-open="" aria-expanded>
+                <span className="text-muted">Scope</span>
+                Whole Project
+                <ChevronDown aria-hidden />
+            </Button>
+        </div>
+    )
+});
 
-export const Small = meta.story({ args: { size: 'sm', children: 'Mark Known' } });
+export const Icons = meta.story({
+    render: () => (
+        <div className="flex items-center gap-3">
+            <Button variant="ghost" icon={24} aria-label="New Project">
+                <Plus aria-hidden />
+            </Button>
+            <Button variant="ghost" icon={28} aria-label="Play 魔法">
+                <Play aria-hidden />
+            </Button>
+            <Button icon={28} aria-label="Play sentence">
+                <Play aria-hidden />
+            </Button>
+            <Button icon={32} aria-label="Reading options">
+                <Type aria-hidden />
+            </Button>
+            <Button icon={32} aria-label="Source menu" data-popup-open="" aria-expanded>
+                <Ellipsis aria-hidden />
+            </Button>
+            <Button variant="ghost" icon={28} aria-label="Play ゼーリエ" disabled>
+                <Play aria-hidden />
+            </Button>
+        </div>
+    )
+});
 
-export const Disabled = meta.story({ args: { disabled: true } });
-
-export const Icon = meta.story({
-    args: { 'size': 'icon', 'aria-label': 'New Project', 'children': <Plus aria-hidden /> }
+export const WithBadge = meta.story({
+    render: () => (
+        <div className="flex gap-3">
+            <Button size="sm">
+                <Filter aria-hidden />
+                Filter
+                <Badge tone="muted">
+                    1<span className="sr-only"> active</span>
+                </Badge>
+            </Button>
+            <Button size="sm">
+                Add to Card Queue
+                <Badge aria-hidden>3</Badge>
+            </Button>
+            <Button size="sm" aria-disabled>
+                Add to Card Queue
+                <Badge aria-hidden>3</Badge>
+            </Button>
+        </div>
+    )
 });
 
 export const Clicked = meta.story({

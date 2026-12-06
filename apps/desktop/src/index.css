@@ -305,6 +305,14 @@
         text-wrap: pretty;
     }
 
+    /* Every lucide icon: 16 px at stroke 1.5. A context sets 14 or 12 with a size utility. */
+    .lucide {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        stroke-width: 1.5;
+    }
+
     @media (prefers-reduced-motion: reduce) {
         *,
         *::before,

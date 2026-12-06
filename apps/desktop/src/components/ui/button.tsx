@@ -3,46 +3,64 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 const base =
-    'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg text-sm font-medium ' +
-    'whitespace-nowrap transition-colors outline-none select-none ' +
-    'focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 ' +
-    'disabled:pointer-events-none disabled:opacity-50 ' +
-    '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0';
+    'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border font-medium ' +
+    'whitespace-nowrap transition-colors select-none ' +
+    'disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55 ' +
+    '[&_svg]:pointer-events-none [&_svg]:size-4';
 
+// The open state is Base UI's `data-popup-open` on the trigger of a Menu, Popover or Select.
 const variants = {
-    default: 'bg-primary text-on-accent hover:bg-primary-hover',
-    outline: 'border border-base bg-card text-heading hover:bg-muted',
-    ghost: 'text-muted hover:bg-muted hover:text-heading'
+    default:
+        'border-strong bg-card text-heading hover:bg-muted active:bg-border data-popup-open:bg-muted',
+    primary:
+        'border-transparent bg-primary text-on-accent hover:bg-primary-hover active:bg-primary-active ' +
+        'data-popup-open:bg-primary-active',
+    ghost:
+        'border-transparent bg-transparent text-muted hover:bg-muted hover:text-heading active:bg-border ' +
+        'data-popup-open:bg-muted data-popup-open:text-heading',
+    danger: 'border-strong bg-card text-danger hover:border-error hover:bg-error active:bg-error'
 } as const;
 
 const sizes = {
-    sm: 'h-7 px-2.5 text-xs',
     md: 'h-8 px-3',
-    icon: 'size-7 p-0'
+    sm: 'h-7 px-3 text-[13px]'
+} as const;
+
+// Square icon buttons: 24 inside a 32 px row, 28 by default and for play, 32 in a page header.
+const icons = {
+    24: 'size-6 [&_svg]:size-3.5',
+    28: 'size-7',
+    32: 'size-8'
 } as const;
 
 export type ButtonVariant = keyof typeof variants;
 export type ButtonSize = keyof typeof sizes;
+export type ButtonIcon = keyof typeof icons;
 
 export interface ButtonOptions {
     variant?: ButtonVariant;
     size?: ButtonSize;
+    /** A square button that holds only an icon; it needs an `aria-label`. Replaces `size`. */
+    icon?: ButtonIcon;
 }
 
 /**
- * The class string on its own.
- *
- * This is what replaces Radix's `asChild`: anything that needs to *look* like a
- * button but be another element — most often a router `<Link>` — takes these
- * classes directly instead of being wrapped in a polymorphic `Slot`.
+ * The class string on its own, for anything that looks like a button but is another
+ * element, most often a router `<Link>`.
  */
-export function buttonClasses({ variant = 'default', size = 'md' }: ButtonOptions = {}): string {
-    return cn(base, variants[variant], sizes[size]);
+export function buttonClasses({
+    variant = 'default',
+    size = 'md',
+    icon
+}: ButtonOptions = {}): string {
+    return cn(base, variants[variant], icon === undefined ? sizes[size] : icons[icon]);
 }
 
+/** A button. A count goes inside it as a `<Badge>`, which turns muted while the button is disabled. */
 export function Button({
     variant,
     size,
+    icon,
     className,
     type = 'button',
     ...props
@@ -51,7 +69,7 @@ export function Button({
         <button
             // oxlint-disable-next-line react/button-has-type -- defaults to "button" above; a caller passes "submit" on purpose
             type={type}
-            className={cn(buttonClasses({ variant, size }), className)}
+            className={cn(buttonClasses({ variant, size, icon }), className)}
             {...props}
         />
     );

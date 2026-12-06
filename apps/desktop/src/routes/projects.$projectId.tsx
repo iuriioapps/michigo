@@ -34,7 +34,7 @@ function ProjectNotFound() {
             title={t('project.notFoundTitle')}
             description={t('project.notFoundDescription')}
         >
-            <Link to="/" className={buttonClasses({ variant: 'outline' })}>
+            <Link to="/" className={buttonClasses()}>
                 <ArrowLeft />
                 {t('project.allProjects')}
             </Link>
@@ -61,7 +61,7 @@ function ProjectPage() {
                 titleLang={textLang(project.name)}
                 description={t('project.description')}
             >
-                <Link to="/" className={buttonClasses({ variant: 'outline' })}>
+                <Link to="/" className={buttonClasses()}>
                     <ArrowLeft />
                     {t('project.allProjects')}
                 </Link>
