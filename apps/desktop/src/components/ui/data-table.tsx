@@ -22,6 +22,7 @@ import {
     useCallback,
     useEffect,
     useEffectEvent,
+    useId,
     useImperativeHandle,
     useMemo,
     useRef,
@@ -34,6 +35,7 @@ import { cn } from '@/lib/utils';
 
 import { Checkbox } from './checkbox';
 import { numericClasses, rowClasses, stickyHeadClasses, tdClasses, thClasses } from './table';
+import * as Tooltip from './tooltip';
 
 declare module '@tanstack/react-table' {
     interface ColumnMeta<
@@ -43,6 +45,8 @@ declare module '@tanstack/react-table' {
     > {
         /** Right-aligned digits, on the header and the cells. */
         numeric?: boolean;
+        /** A tooltip on the header, which also describes it to screen readers. */
+        hint?: ReactNode;
     }
 }
 
@@ -283,6 +287,7 @@ export function DataTable<TRow extends RowData>({
     scrollRef
 }: DataTableProps<TRow>) {
     const { t } = useTranslation();
+    const hintId = useId();
     const boxRef = useRef<HTMLDivElement>(null);
     useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(
         scrollRef,
@@ -453,6 +458,19 @@ export function DataTable<TRow extends RowData>({
                             {table.getHeaderGroups()[0]?.headers.map(header => {
                                 const { column } = header;
                                 const sorted = column.getIsSorted();
+                                const sortable = column.getCanSort();
+                                const hint = column.columnDef.meta?.hint;
+                                const sortProps = {
+                                    className: sortClasses,
+                                    onClick: column.getToggleSortingHandler()
+                                };
+                                const name = (
+                                    <>
+                                        <FlexRender header={header} />
+                                        {sorted === 'asc' ? <ChevronUp aria-hidden /> : null}
+                                        {sorted === 'desc' ? <ChevronDown aria-hidden /> : null}
+                                    </>
+                                );
 
                                 return (
                                     <th
@@ -472,22 +490,33 @@ export function DataTable<TRow extends RowData>({
                                                 : ''
                                         )}
                                     >
-                                        {column.getCanSort() ? (
-                                            <button
-                                                type="button"
-                                                className={sortClasses}
-                                                onClick={column.getToggleSortingHandler()}
-                                            >
-                                                <FlexRender header={header} />
-                                                {sorted === 'asc' ? (
-                                                    <ChevronUp aria-hidden />
-                                                ) : null}
-                                                {sorted === 'desc' ? (
-                                                    <ChevronDown aria-hidden />
-                                                ) : null}
-                                            </button>
+                                        {hint === undefined ? (
+                                            sortable ? (
+                                                <button type="button" {...sortProps}>
+                                                    {name}
+                                                </button>
+                                            ) : (
+                                                name
+                                            )
                                         ) : (
-                                            <FlexRender header={header} />
+                                            // A Tooltip inside the sort button would nest a button, so the button is the trigger.
+                                            <Tooltip.Root>
+                                                <Tooltip.Trigger
+                                                    // The trigger is a button by default.
+                                                    render={sortable ? undefined : <span />}
+                                                    {...(sortable
+                                                        ? { type: 'button', ...sortProps }
+                                                        : { tabIndex: 0 })}
+                                                    aria-describedby={`${hintId}-${column.id}`}
+                                                >
+                                                    {name}
+                                                </Tooltip.Trigger>
+                                                <Tooltip.Popup>{hint}</Tooltip.Popup>
+                                                {/* Hidden, not sr-only, so the header's name stays the column name. */}
+                                                <span id={`${hintId}-${column.id}`} hidden>
+                                                    {hint}
+                                                </span>
+                                            </Tooltip.Root>
                                         )}
                                     </th>
                                 );

@@ -101,7 +101,8 @@ const wordColumns = helper.columns([
     helper.accessor('sources', {
         header: 'Sources',
         size: 80,
-        meta: { numeric: true }
+        // A header that does not sort shows its hint on the header text.
+        meta: { numeric: true, hint: 'Counts update when a Source is next loaded' }
     }),
     helper.display({
         id: 'known',
