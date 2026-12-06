@@ -31,6 +31,38 @@ export default interface Resources {
       "title": "New project"
     },
     "patterns": {
+      "coverageMeter": {
+        "changeProjectTarget": "Change the Project target",
+        "changeTarget": "Change the target",
+        "count": "{{count, number}}",
+        "countsAverage_one": "Known Occurrences in the {{count, number}} Source",
+        "countsAverage_other": "The mean of the Coverage of the {{count, number}} Sources",
+        "countsPooled_one": "Known Occurrences in the {{count, number}} Source",
+        "countsPooled_other": "Known Occurrences in all {{count, number}} Sources, counted as one text",
+        "countsSource": "Known Occurrences in this Source",
+        "coverage": "Coverage",
+        "coveragePercent": "{{value, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}}%",
+        "jlpt": "JLPT levels",
+        "known": "Known",
+        "knownWords_one": "{{known, number}} of {{count, number}} word",
+        "knownWords_other": "{{known, number}} of {{count, number}} words",
+        "label": "{{coverage, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}}% Coverage, {{known, number(maximumFractionDigits: 0)}}% Known, {{progress, number(maximumFractionDigits: 0)}}% Of target. Show the details",
+        "leftProject_one": "{{count, number}} word left to reach the {{target, number}}% target of the Project",
+        "leftProject_other": "{{count, number}} words left to reach the {{target, number}}% target of the Project",
+        "left_one": "{{count, number}} word left to reach the {{target, number}}% target",
+        "left_other": "{{count, number}} words left to reach the {{target, number}}% target",
+        "level": "Level",
+        "levelName": "N{{level, number}}",
+        "noLevel": "No level",
+        "ofTarget": "Of target",
+        "percent": "{{value, number(maximumFractionDigits: 0)}}%",
+        "projectTitle": "Coverage of this Project",
+        "reached": "Target of {{target, number}}% reached",
+        "showGapWords": "Show Gap words",
+        "sourceTitle": "Coverage of this Source",
+        "unofficial": "unofficial",
+        "words": "Words"
+      },
       "readerText": {
         "lineColumn": "Line",
         "marks": {
