@@ -377,6 +377,43 @@
         },
         "pageHeader": {
             "breadcrumb": "Breadcrumb"
+        },
+        "appSidebar": {
+            "appName": "Michigo",
+            "collapse": "Collapse sidebar",
+            "expand": "Expand sidebar",
+            "search": "Search",
+            "searchShortcut": {
+                "mac": "⌘K",
+                "other": "Ctrl K"
+            },
+            "main": "Main",
+            "sections": {
+                "projects": "Projects",
+                "wordBank": "Word Bank",
+                "wordLists": "Word Lists",
+                "cardQueue": "Card Queue",
+                "settings": "Settings"
+            },
+            "count": "{{count, number}}",
+            "newProject": "New Project",
+            "cardQueueOff": "Turn on Anki in Settings to use the Card Queue.",
+            "recent": "Recent projects",
+            "seeAll": "See all",
+            "anki": {
+                "connected": "Anki: connected",
+                "notConnected": "Anki: not connected",
+                "off": "Anki: off"
+            },
+            "referenceData": {
+                "upToDate": "Reference data: up to date",
+                "downloading_one": "Reference data: {{count, number}} downloading",
+                "downloading_other": "Reference data: {{count, number}} downloading",
+                "updateAvailable_one": "Reference data: {{count, number}} update available",
+                "updateAvailable_other": "Reference data: {{count, number}} updates available",
+                "failed_one": "Reference data: {{count, number}} failed",
+                "failed_other": "Reference data: {{count, number}} failed"
+            }
         }
     }
 }
