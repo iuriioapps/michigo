@@ -58,7 +58,7 @@ Every component and pattern has a `*.stories.tsx` beside it, with one story per 
 - Renderer tests (`src/**/*.test.tsx`) run in Chromium with the app's CSS (`vitest.renderer.config.ts`). Tests of `electron/` and `shared/` run in Node (`vitest.config.ts`).
 - Drive renderer tests with `userEvent` from `vitest/browser`. It sends real input through Chromium, so a test can click only what a person can click. Not `@testing-library/user-event` or `fireEvent`, which only simulate events.
 - A renderer test checks behavior: what a click or a key changes, where focus goes after an action. A story shows the look of each state.
-- A screen or screen state adds a case to `src/i18n/untranslated.test.tsx`, which runs both the catalog check and `findAxeViolations` from `src/test/axe.ts` on it, contrast included.
+- A screen or screen state adds a row to `screens` in `src/test/screens.tsx`. `src/i18n/untranslated.test.tsx` runs the catalog check on every row, and `src/screens.test.tsx` runs `findAxeViolations` from `src/test/axe.ts`, contrast included.
 - A check that needs the real main process or window (a second instance, a restart, the packaged menu) goes in `apps/desktop/e2e/`. `pnpm test:e2e` drives the built app with Playwright, so run `pnpm build` first. It runs axe with contrast on the real window.
 
 ## Lint
