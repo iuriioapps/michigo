@@ -272,6 +272,8 @@ export default interface Resources {
         "valueWithTarget": "{{value, number}}%, target {{target, number}}%"
       },
       "dataTable": {
+        "lastGapWord": "Last Gap word",
+        "lastGapWordTarget": "Last Gap word: the words up to here reach the {{target, number}}% target",
         "selectAll": "Select all",
         "selectAllCount": "Select all, {{selected, number}} of {{count, number}} selected",
         "selectRow": "Select {{name}}"
