@@ -1,69 +1,58 @@
-import { Menu as BaseMenu } from '@base-ui/react/menu';
-import { combine } from '@atlaskit/pragmatic-drag-and-drop/combine';
-import type { DragLocationHistory } from '@atlaskit/pragmatic-drag-and-drop/types';
-import {
-    draggable,
-    dropTargetForElements,
-    monitorForElements
-} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-import { pointerOutsideOfPreview } from '@atlaskit/pragmatic-drag-and-drop/element/pointer-outside-of-preview';
-import { setCustomNativeDragPreview } from '@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview';
-import {
-    dropTargetForExternal,
-    monitorForExternal
-} from '@atlaskit/pragmatic-drag-and-drop/external/adapter';
-import { containsFiles, getFiles } from '@atlaskit/pragmatic-drag-and-drop/external/file';
-import { autoScrollForElements } from '@atlaskit/pragmatic-drag-and-drop-auto-scroll/element';
-import { attachClosestEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge';
-import { extractClosestEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge';
-import type { Edge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
-import { getReorderDestinationIndex } from '@atlaskit/pragmatic-drag-and-drop-hitbox/util/get-reorder-destination-index';
 import { createColumnHelper } from '@tanstack/react-table';
 import { BookOpen, Check, ChevronRight, Ellipsis, Upload } from 'lucide-react';
-import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import {
+    useCallback,
+    useMemo,
+    useState,
+    type ComponentProps,
+    type ReactElement,
+    type ReactNode
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { Chip } from '@/components/ui/chip';
 import { CoverageBar } from '@/components/ui/coverage-bar';
 import {
     DataTable,
     dataTableCellClasses,
     type dataTableFeatures
 } from '@/components/ui/data-table';
-import { DragHandle, DragPreview } from '@/components/ui/drag-handle';
 import * as Menu from '@/components/ui/menu';
 import { Meta } from '@/components/ui/meta';
 import { numericClasses } from '@/components/ui/table';
+import * as Tooltip from '@/components/ui/tooltip';
 import { textLang } from '@/lib/lang';
 import { cn } from '@/lib/utils';
 
-/** The counts of a Source or a group; Coverage and Gap words arrive in a second call. */
-export interface SourcesTableCounts {
+/** The counts of a Source or a group; Coverage and Gap words arrive together in a second call. */
+export type SourcesTableCounts = {
     words: number;
     unknown: number;
-    /** Percent of Known Occurrences; undefined while it is still counted. */
-    coverage?: number;
     /** The Coverage target in percent: the Source's own, or the Project's for a group. */
     target: number;
-    /** Gap words left to reach the target; read only below the target. */
-    gapWords?: number;
-}
+} & (
+    | { coverage?: undefined; gapWords?: undefined }
+    | {
+          /** Percent of Known Occurrences. */
+          coverage: number;
+          /** Gap words left to reach the target; read only below the target. */
+          gapWords: number;
+      }
+);
 
-export interface SourcesTableSource extends SourcesTableCounts {
+export type SourcesTableSource = SourcesTableCounts & {
     id: string;
     title: string;
     /** The format as shown, such as "Subtitles (SRT)". */
     format: string;
-}
+};
 
-export interface SourcesTableGroup extends SourcesTableCounts {
+export type SourcesTableGroup = SourcesTableCounts & {
     id: string;
     name: string;
     collapsed: boolean;
     sources: readonly SourcesTableSource[];
-}
+};
 
 export type SourcesTableItemKind = 'group' | 'source';
 
@@ -74,15 +63,14 @@ export interface SourcesTableProps {
     loading?: boolean;
     /** Shown in place of the table for a Project with no Source and no group. */
     empty?: ReactNode;
-    onOpenSource: (id: string) => void;
+    /** Renders the link that opens a Source in the Reader, such as a router `<Link>`, spreading every prop. */
+    renderSourceLink: (id: string, props: ComponentProps<'a'>) => ReactElement;
     onCollapseChange: (groupId: string, collapsed: boolean) => void;
     /** A Source moved by drag or menu, to `index` among the Sources of the group (null: Ungrouped). */
     onMoveSource: (sourceId: string, groupId: string | null, index: number) => void;
     /** A group moved by drag or menu, to `index` among the groups. */
     onMoveGroup: (groupId: string, index: number) => void;
     onImportHere: (groupId: string) => void;
-    /** Files from the OS dropped on a group row. */
-    onDropFiles: (groupId: string, files: File[]) => void;
     onRename: (kind: SourcesTableItemKind, id: string) => void;
     onDelete: (kind: SourcesTableItemKind, id: string) => void;
     /** Layout only; the scroll box needs a height. */
@@ -90,69 +78,20 @@ export interface SourcesTableProps {
 }
 
 /** Where a row sits: what a drag carries and what a drop target reports. */
-type Place =
+export type SourcesTablePlace =
     | { kind: 'source'; id: string; group: string | null; index: number; size: number }
     | { kind: 'group'; id: string; index: number; size: number }
     | { kind: 'ungrouped'; index: number; size: number };
 
-type Row =
-    | { kind: 'source'; source: SourcesTableSource; place: Place & { kind: 'source' } }
-    | { kind: 'group'; group: SourcesTableGroup; place: Place & { kind: 'group' } }
-    | { kind: 'ungrouped'; place: Place & { kind: 'ungrouped' } };
-
-type Move =
+/** A move to report; `index` is where the row ends up. */
+export type SourcesTableMove =
     | { kind: 'source'; id: string; group: string | null; index: number }
     | { kind: 'group'; id: string; index: number };
 
-/**
- * The move a drop of `dragged` on `target` makes, or null where it would change nothing. A row
- * edge drops before or after that row; a group row or Ungrouped without an edge takes the Source
- * at its end. A group drops only on the top edge of a group row, or of Ungrouped for the end.
- */
-export function moveFor(dragged: Place, target: Place, edge: Edge | null): Move | null {
-    if (dragged.kind === 'group') {
-        if (target.kind === 'source' || edge === null) {
-            return null;
-        }
-        const index = getReorderDestinationIndex({
-            startIndex: dragged.index,
-            indexOfTarget: target.index,
-            closestEdgeOfTarget: edge,
-            axis: 'vertical'
-        });
-
-        return index === dragged.index ? null : { kind: 'group', id: dragged.id, index };
-    }
-    if (dragged.kind === 'ungrouped') {
-        return null;
-    }
-    const group =
-        target.kind === 'source' ? target.group : target.kind === 'group' ? target.id : null;
-    const same = group === dragged.group;
-    let index: number;
-    if (target.kind !== 'source') {
-        index = same ? target.size - 1 : target.size;
-    } else if (same) {
-        index = getReorderDestinationIndex({
-            startIndex: dragged.index,
-            indexOfTarget: target.index,
-            closestEdgeOfTarget: edge,
-            axis: 'vertical'
-        });
-    } else {
-        index = target.index + (edge === 'bottom' ? 1 : 0);
-    }
-
-    return same && index === dragged.index
-        ? null
-        : { kind: 'source', id: dragged.id, group, index };
-}
-
-// Pragmatic hands drag data back as unknown; only this table's rows carry a `place`.
-function placeIn(data: Record<string | symbol, unknown>, table: string): Place | undefined {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- RowDrag sets `place` with `table`
-    return data.table === table ? (data.place as Place) : undefined;
-}
+type Row =
+    | { kind: 'source'; source: SourcesTableSource; place: SourcesTablePlace & { kind: 'source' } }
+    | { kind: 'group'; group: SourcesTableGroup; place: SourcesTablePlace & { kind: 'group' } }
+    | { kind: 'ungrouped'; place: SourcesTablePlace & { kind: 'ungrouped' } };
 
 const helper = createColumnHelper<typeof dataTableFeatures, Row>();
 
@@ -161,35 +100,33 @@ function sourceCell(render: (row: Row & { kind: 'source' }) => ReactNode) {
         row.original.kind === 'source' ? render(row.original) : null;
 }
 
-const titleClasses =
-    'inline-flex min-w-0 cursor-pointer items-center gap-1.5 font-medium text-accent underline ' +
+const linkClasses =
+    'inline-flex min-w-0 items-center gap-1.5 font-medium text-accent underline ' +
     'decoration-transparent underline-offset-3 transition-colors duration-fast ease-default ' +
     'hover:decoration-current focus-visible:decoration-current [&>svg]:size-3.5 [&>svg]:opacity-0 ' +
     'hover:[&>svg]:opacity-100 focus-visible:[&>svg]:opacity-100';
 
 /**
- * The Sources of a Project in their groups, then the Ungrouped ones, on the Data table. Rows
- * move by drag (a drop on a group row moves a Source into it) or by the row menu, and files
- * from the OS drop on a group row. Controlled: the feature keeps the order and runs the import.
+ * The Sources of a Project in their groups, then the Ungrouped ones, on the Data table. The row
+ * menus move a row and a polite live region reads each move. Controlled: the feature keeps the
+ * order and runs the import.
  */
 export function SourcesTable({
     groups,
     ungrouped,
     loading = false,
     empty,
-    onOpenSource,
+    renderSourceLink,
     onCollapseChange,
     onMoveSource,
     onMoveGroup,
     onImportHere,
-    onDropFiles,
     onRename,
     onDelete,
     className
 }: SourcesTableProps) {
     const { t } = useTranslation();
-    const table = useId();
-    const box = useRef<HTMLDivElement>(null);
+    const [announcement, setAnnouncement] = useState('');
 
     const rows = useMemo(() => {
         const list: Row[] = [];
@@ -223,93 +160,30 @@ export function SourcesTable({
         return list;
     }, [groups, ungrouped]);
 
-    const move = useEffectEvent((next: Move) =>
-        next.kind === 'group'
-            ? onMoveGroup(next.id, next.index)
-            : onMoveSource(next.id, next.group, next.index)
+    // Reports a move and reads it out (WCAG 4.1.3), as the row may leave the screen.
+    const move = useCallback(
+        (next: SourcesTableMove) => {
+            const position = next.index + 1;
+            if (next.kind === 'group') {
+                onMoveGroup(next.id, next.index);
+                const name = groups.find(group => group.id === next.id)?.name ?? '';
+                setAnnouncement(t('patterns.sourcesTable.movedGroup', { name, position }));
+
+                return;
+            }
+            onMoveSource(next.id, next.group, next.index);
+            const name =
+                [...groups.flatMap(group => group.sources), ...ungrouped].find(
+                    source => source.id === next.id
+                )?.title ?? '';
+            const group =
+                next.group === null
+                    ? t('patterns.sourcesTable.ungrouped')
+                    : (groups.find(item => item.id === next.group)?.name ?? '');
+            setAnnouncement(t('patterns.sourcesTable.movedSource', { name, position, group }));
+        },
+        [t, groups, ungrouped, onMoveGroup, onMoveSource]
     );
-    const dropFiles = useEffectEvent(onDropFiles);
-
-    // The rows belong to the Data table, so the drag marks go on Pragmatic's elements directly.
-    useEffect(() => {
-        let marked: Element | undefined;
-        function unmark() {
-            marked?.removeAttribute('data-edge');
-            marked?.removeAttribute('data-drop-target');
-            marked?.removeAttribute('data-files');
-            marked = undefined;
-        }
-        function mark(element: Element, attributes: Record<string, string>) {
-            marked = element;
-            for (const [name, value] of Object.entries(attributes)) {
-                element.setAttribute(name, value);
-            }
-        }
-        // The move a drop here would make, marked on the row under the pointer.
-        function moveOver(location: DragLocationHistory, dragged: Place) {
-            unmark();
-            const target = location.current.dropTargets[0];
-            const place = target && placeIn(target.data, table);
-            const edge = target ? extractClosestEdge(target.data) : null;
-            const next = place ? moveFor(dragged, place, edge) : null;
-            if (target && next) {
-                mark(target.element, edge ? { 'data-edge': edge } : { 'data-drop-target': '' });
-            }
-
-            return next;
-        }
-        // The group under files from the OS, marked as their drop target.
-        function groupOver(location: DragLocationHistory) {
-            unmark();
-            const target = location.current.dropTargets[0];
-            const place = target && placeIn(target.data, table);
-            if (target && place?.kind === 'group') {
-                mark(target.element, { 'data-drop-target': '', 'data-files': '' });
-
-                return place.id;
-            }
-
-            return undefined;
-        }
-        // The Data table's scroll box, which it renders in every state.
-        const scroll = box.current!.querySelector<HTMLElement>(':scope > div')!;
-
-        return combine(
-            monitorForElements({
-                canMonitor: ({ source }) => placeIn(source.data, table) !== undefined,
-                onDragStart: ({ source }) => {
-                    source.element.setAttribute('data-dragging', '');
-                    source.dragHandle?.setAttribute('data-dragging', '');
-                },
-                onDrag: ({ source, location }) =>
-                    void moveOver(location, placeIn(source.data, table)!),
-                onDrop: ({ source, location }) => {
-                    source.element.removeAttribute('data-dragging');
-                    source.dragHandle?.removeAttribute('data-dragging');
-                    const next = moveOver(location, placeIn(source.data, table)!);
-                    unmark();
-                    if (next) {
-                        move(next);
-                    }
-                }
-            }),
-            monitorForExternal({
-                canMonitor: containsFiles,
-                onDrag: ({ location }) => void groupOver(location),
-                onDrop: ({ source, location }) => {
-                    const group = groupOver(location);
-                    unmark();
-                    if (group !== undefined) {
-                        dropFiles(group, getFiles({ source }));
-                    }
-                }
-            }),
-            autoScrollForElements({
-                element: scroll,
-                canScroll: ({ source }) => placeIn(source.data, table) !== undefined
-            })
-        );
-    }, [table]);
 
     const columns = useMemo(
         () =>
@@ -317,18 +191,25 @@ export function SourcesTable({
                 helper.display({
                     id: 'title',
                     header: t('patterns.sourcesTable.title'),
-                    cell: sourceCell(({ source, place }) => (
+                    cell: sourceCell(({ source }) => (
                         <div className="flex min-w-0 items-center gap-1">
-                            <RowDrag table={table} place={place} name={source.title} />
-                            <button
-                                type="button"
-                                lang={textLang(source.title)}
-                                className={titleClasses}
-                                onClick={() => onOpenSource(source.id)}
-                            >
-                                <span className="truncate">{source.title}</span>
-                                <BookOpen aria-hidden />
-                            </button>
+                            <Tooltip.Root>
+                                <Tooltip.Trigger
+                                    render={renderSourceLink(source.id, {
+                                        lang: textLang(source.title),
+                                        className: linkClasses,
+                                        children: (
+                                            <>
+                                                <span className="truncate">{source.title}</span>
+                                                <BookOpen aria-hidden />
+                                            </>
+                                        )
+                                    })}
+                                />
+                                <Tooltip.Popup>
+                                    {t('patterns.sourcesTable.open', { name: source.title })}
+                                </Tooltip.Popup>
+                            </Tooltip.Root>
                         </div>
                     ))
                 }),
@@ -385,53 +266,53 @@ export function SourcesTable({
                             </Menu.Item>
                             <Menu.Item
                                 disabled={place.index === 0}
-                                onClick={() =>
-                                    onMoveSource(source.id, place.group, place.index - 1)
-                                }
+                                onClick={() => move({ ...place, index: place.index - 1 })}
                             >
                                 {t('patterns.sourcesTable.moveUp')}
                             </Menu.Item>
                             <Menu.Item
                                 disabled={place.index === place.size - 1}
-                                onClick={() =>
-                                    onMoveSource(source.id, place.group, place.index + 1)
-                                }
+                                onClick={() => move({ ...place, index: place.index + 1 })}
                             >
                                 {t('patterns.sourcesTable.moveDown')}
                             </Menu.Item>
-                            <BaseMenu.SubmenuRoot>
-                                <BaseMenu.SubmenuTrigger className={Menu.menuItemClasses}>
-                                    {t('patterns.sourcesTable.moveTo')}
-                                    <ChevronRight aria-hidden className="ml-auto" />
-                                </BaseMenu.SubmenuTrigger>
-                                <Menu.Popup
-                                    side="right"
-                                    sideOffset={0}
-                                    aria-label={t('patterns.sourcesTable.moveTo')}
-                                >
-                                    {[...groups, undefined].map(group => (
-                                        <Menu.Item
-                                            key={group?.id ?? ''}
-                                            disabled={(group?.id ?? null) === place.group}
-                                            onClick={() =>
-                                                onMoveSource(
-                                                    source.id,
-                                                    group?.id ?? null,
-                                                    group?.sources.length ?? ungrouped.length
-                                                )
-                                            }
-                                        >
-                                            {group ? (
-                                                <span lang={textLang(group.name)}>
-                                                    {group.name}
-                                                </span>
-                                            ) : (
-                                                t('patterns.sourcesTable.ungrouped')
-                                            )}
-                                        </Menu.Item>
-                                    ))}
-                                </Menu.Popup>
-                            </BaseMenu.SubmenuRoot>
+                            {groups.length === 0 ? null : (
+                                <Menu.SubmenuRoot>
+                                    <Menu.SubmenuTrigger>
+                                        {t('patterns.sourcesTable.moveTo')}
+                                    </Menu.SubmenuTrigger>
+                                    <Menu.Popup
+                                        side="right"
+                                        sideOffset={0}
+                                        aria-label={t('patterns.sourcesTable.moveTo')}
+                                    >
+                                        {[...groups, undefined].map(group => (
+                                            <Menu.Item
+                                                key={group?.id ?? ''}
+                                                disabled={(group?.id ?? null) === place.group}
+                                                onClick={() =>
+                                                    move({
+                                                        kind: 'source',
+                                                        id: source.id,
+                                                        group: group?.id ?? null,
+                                                        index:
+                                                            group?.sources.length ??
+                                                            ungrouped.length
+                                                    })
+                                                }
+                                            >
+                                                {group ? (
+                                                    <span lang={textLang(group.name)}>
+                                                        {group.name}
+                                                    </span>
+                                                ) : (
+                                                    t('patterns.sourcesTable.ungrouped')
+                                                )}
+                                            </Menu.Item>
+                                        ))}
+                                    </Menu.Popup>
+                                </Menu.SubmenuRoot>
+                            )}
                             <Menu.Separator />
                             <Menu.Item
                                 variant="danger"
@@ -443,14 +324,13 @@ export function SourcesTable({
                     ))
                 })
             ]),
-        [t, table, groups, ungrouped.length, onOpenSource, onMoveSource, onRename, onDelete]
+        [t, groups, ungrouped.length, renderSourceLink, move, onRename, onDelete]
     );
 
-    function renderGroup(row: Row) {
+    function renderGroup(row: Row, colSpan: number) {
         if (row.kind === 'ungrouped') {
             return (
-                <td colSpan={7} className={dataTableCellClasses}>
-                    <RowDrag table={table} place={row.place} />
+                <td colSpan={colSpan} className={dataTableCellClasses}>
                     {t('patterns.sourcesTable.ungrouped')}
                 </td>
             );
@@ -485,16 +365,12 @@ export function SourcesTable({
                                 )}
                             />
                         </Button>
-                        <RowDrag key={group.id} table={table} place={place} name={group.name} />
                         <span lang={textLang(group.name)} className="truncate">
                             {group.name}
                         </span>
                         <Meta>
                             {t('patterns.sourcesTable.sources', { count: group.sources.length })}
                         </Meta>
-                        <span className="ml-auto hidden in-data-files:inline">
-                            <Chip tone="selected">{t('patterns.sourcesTable.importHere')}</Chip>
-                        </span>
                     </div>
                 </td>
                 <td className={dataTableCellClasses}>
@@ -519,13 +395,13 @@ export function SourcesTable({
                         </Menu.Item>
                         <Menu.Item
                             disabled={place.index === 0}
-                            onClick={() => onMoveGroup(group.id, place.index - 1)}
+                            onClick={() => move({ ...place, index: place.index - 1 })}
                         >
                             {t('patterns.sourcesTable.moveUp')}
                         </Menu.Item>
                         <Menu.Item
                             disabled={place.index === groups.length - 1}
-                            onClick={() => onMoveGroup(group.id, place.index + 1)}
+                            onClick={() => move({ ...place, index: place.index + 1 })}
                         >
                             {t('patterns.sourcesTable.moveDown')}
                         </Menu.Item>
@@ -540,118 +416,26 @@ export function SourcesTable({
     }
 
     return (
-        <div ref={box} className="contents">
-            <DataTable
-                label={t('patterns.sourcesTable.label')}
-                className={className}
-                columns={columns}
-                rowCount={loading ? undefined : rows.length}
-                getRow={index => rows[index]}
-                getRowId={row =>
-                    row.kind === 'ungrouped' ? 'ungrouped' : `${row.kind}:${row.place.id}`
-                }
-                getRowName={row =>
-                    row.kind === 'source'
-                        ? row.source.title
-                        : row.kind === 'group'
-                          ? row.group.name
-                          : ''
-                }
-                renderGroup={renderGroup}
-                empty={empty}
-            />
-        </div>
-    );
-}
-
-/**
- * Registers the row around it with Pragmatic: as a drop target, a group row also for files,
- * and with a `name` as a row that drags by this handle. Without a name it renders nothing.
- */
-function RowDrag({ table, place, name }: { table: string; place: Place; name?: string }) {
-    const { t } = useTranslation();
-    const anchor = useRef<HTMLElement>(null);
-    const [preview, setPreview] = useState<HTMLElement | null>(null);
-    const data = useEffectEvent(() => ({ table, place }));
-    const handle = name !== undefined;
-
-    useEffect(() => {
-        const element = anchor.current!.closest('tr')!;
-        const kind = place.kind;
-        const cleanups = [
-            dropTargetForElements({
-                element,
-                canDrop: ({ source }) => {
-                    const dragged = placeIn(source.data, table);
-
-                    return (
-                        dragged?.kind === 'source' ||
-                        (dragged?.kind === 'group' && kind !== 'source')
-                    );
-                },
-                getData: ({ input, source }) =>
-                    kind === 'source' || placeIn(source.data, table)?.kind === 'group'
-                        ? attachClosestEdge(data(), {
-                              element,
-                              input,
-                              allowedEdges: kind === 'source' ? ['top', 'bottom'] : ['top']
-                          })
-                        : data()
-            })
-        ];
-        if (kind === 'group') {
-            cleanups.push(
-                dropTargetForExternal({ element, canDrop: containsFiles, getData: data })
-            );
-        }
-        if (handle) {
-            cleanups.push(
-                draggable({
-                    element,
-                    dragHandle: anchor.current!,
-                    getInitialData: data,
-                    onGenerateDragPreview: ({ nativeSetDragImage }) => {
-                        setCustomNativeDragPreview({
-                            nativeSetDragImage,
-                            getOffset: pointerOutsideOfPreview({ x: '16px', y: '8px' }),
-                            render: ({ container }) => {
-                                setPreview(container);
-
-                                return () => setPreview(null);
-                            }
-                        });
-                    }
-                })
-            );
-        }
-
-        return combine(...cleanups);
-    }, [table, place.kind, handle]);
-
-    if (!handle) {
-        return (
-            <span
-                ref={element => {
-                    anchor.current = element;
-                }}
-                hidden
-            />
-        );
-    }
-
-    return (
-        <>
-            {/* Out of the tab order: the row menu moves the row from the keyboard (WCAG 2.5.7). */}
-            <DragHandle
-                ref={element => {
-                    anchor.current = element;
-                }}
-                tabIndex={-1}
-                aria-label={t('patterns.sourcesTable.drag', { name })}
-            />
-            {preview &&
-                createPortal(<DragPreview lang={textLang(name)}>{name}</DragPreview>, preview)}
-        </>
+        <DataTable
+            label={t('patterns.sourcesTable.label')}
+            className={className}
+            columns={columns}
+            rowCount={loading ? undefined : rows.length}
+            getRow={index => rows[index]}
+            getRowId={row =>
+                row.kind === 'ungrouped' ? 'ungrouped' : `${row.kind}:${row.place.id}`
+            }
+            getRowName={row =>
+                row.kind === 'source'
+                    ? row.source.title
+                    : row.kind === 'group'
+                      ? row.group.name
+                      : ''
+            }
+            renderGroup={renderGroup}
+            empty={empty}
+            summary={announcement}
+        />
     );
 }
 
@@ -716,5 +500,5 @@ function GapCell({ counts }: { counts: SourcesTableCounts }) {
         );
     }
 
-    return t('patterns.sourcesTable.number', { value: counts.gapWords ?? 0 });
+    return t('patterns.sourcesTable.number', { value: counts.gapWords });
 }
