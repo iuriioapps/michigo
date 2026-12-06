@@ -90,7 +90,9 @@
         "dataTable": {
             "selectAll": "Select all",
             "selectAllCount": "Select all, {{selected, number}} of {{count, number}} selected",
-            "selectRow": "Select {{name}}"
+            "selectRow": "Select {{name}}",
+            "lastGapWord": "Last Gap word",
+            "lastGapWordTarget": "Last Gap word: the words up to here reach the {{target, number}}% target"
         },
         "numberStepper": {
             "decrease": "Decrease",

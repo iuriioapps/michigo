@@ -41,18 +41,23 @@ const samples = [
     ['弟子', 'でし', 'apprentice']
 ] as const;
 
-/** A row of a fixture list, by its index in the "Occurrences, highest first" sort. */
+const loaded: Word[] = [];
+
+/**
+ * A row of a fixture list, by its index in the "Occurrences, highest first" sort. The same
+ * object each time, as rows from the query cache are.
+ */
 function fixtureWord(index: number): Word {
     const [word, reading, meaning] = samples[index % samples.length]!;
 
-    return {
+    return (loaded[index] ??= {
         id: `w${index}`,
         word,
         reading,
         meaning,
         occurrences: 50_000 - index,
         sources: (index % 28) + 1
-    };
+    });
 }
 
 const helper = createColumnHelper<typeof dataTableFeatures, Word>();
@@ -130,7 +135,9 @@ function Words({ initialSelection, ...overrides }: WordsProps) {
             onSortChange={setSort}
             selection={selection}
             onSelectionChange={setSelection}
-            summary={`${(rowCount ?? 0).toLocaleString('en')} words match`}
+            summary={
+                rowCount === undefined ? undefined : `${rowCount.toLocaleString('en')} words match`
+            }
             {...props}
         />
     );
@@ -190,7 +197,11 @@ export const SelectionAllMatching = meta.story({
 export const GapWords = meta.story({
     render: () => (
         <Words
-            gap={{ after: 4, label: 'Gap words end here: 4 above the line reach the 95% target' }}
+            gap={{
+                after: 4,
+                label: 'Gap words end here: 4 above the line reach the 95% target',
+                target: 95
+            }}
         />
     )
 });
