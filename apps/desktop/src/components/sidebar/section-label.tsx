@@ -19,7 +19,7 @@ export function SectionLabel({ children, action, collapsed = false }: SectionLab
         >
             <span
                 className={cn(
-                    'text-[0.6875rem] font-medium tracking-wider text-muted-foreground uppercase',
+                    'text-[0.6875rem] font-medium tracking-wider text-muted uppercase',
                     collapsed && 'sr-only'
                 )}
             >

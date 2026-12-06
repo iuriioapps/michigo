@@ -37,7 +37,7 @@ export function AppSidebar() {
     return (
         <aside
             className={cn(
-                'flex shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200',
+                'flex shrink-0 flex-col border-r border-base bg-side transition-[width] duration-200',
                 collapsed ? collapsedWidth : expandedWidth
             )}
         >
@@ -54,11 +54,11 @@ export function AppSidebar() {
                     <>
                         <span
                             aria-hidden="true"
-                            className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground"
+                            className="flex size-7 items-center justify-center rounded-lg bg-primary text-on-accent"
                         >
                             <Layers className="size-4" />
                         </span>
-                        <span className="flex-1 font-heading text-base font-semibold">
+                        <span className="flex-1 text-base font-semibold">
                             {t('sidebar.appName')}
                         </span>
                     </>
@@ -126,11 +126,10 @@ export function AppSidebar() {
                                     collapsed && 'justify-center'
                                 )}
                                 activeProps={{
-                                    className:
-                                        'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
+                                    className: 'bg-accent font-medium text-accent'
                                 }}
                                 inactiveProps={{
-                                    className: 'text-muted-foreground hover:bg-sidebar-accent/50'
+                                    className: 'text-muted hover:bg-muted'
                                 }}
                             >
                                 {collapsed ? (
@@ -157,7 +156,7 @@ export function AppSidebar() {
                 </ul>
             </div>
 
-            <div className="border-t border-sidebar-border py-2">
+            <div className="border-t border-base py-2">
                 <StatusRow label={t('sidebar.ankiConnected')} collapsed={collapsed} />
                 <StatusRow
                     label={t('sidebar.dictionariesLoaded', { count: 9 })}

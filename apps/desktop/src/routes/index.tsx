@@ -45,13 +45,13 @@ function ProjectsPage() {
 
             <div className="px-8 pb-8">
                 {projects.isError ? (
-                    <p className="text-sm text-destructive">
+                    <p className="text-sm text-danger">
                         {t('errors.inline', { code: errorCode(projects.error) })}
                     </p>
                 ) : null}
 
                 {projects.data?.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{t('projects.empty')}</p>
+                    <p className="text-sm text-muted">{t('projects.empty')}</p>
                 ) : (
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4">
                         {projects.data?.map(project => (

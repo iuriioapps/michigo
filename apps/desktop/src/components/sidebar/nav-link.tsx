@@ -37,9 +37,9 @@ export function NavLink({ to, icon, label, count, collapsed = false }: NavLinkPr
             title={collapsed ? label : undefined}
             className={cn(base, collapsed && 'justify-center')}
             activeProps={{
-                className: 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
+                className: 'bg-accent font-medium text-accent'
             }}
-            inactiveProps={{ className: 'text-muted-foreground hover:bg-sidebar-accent/50' }}
+            inactiveProps={{ className: 'text-muted hover:bg-muted' }}
         >
             {icon}
             <span className={cn('flex-1 truncate', collapsed && 'sr-only')}>{label}</span>

@@ -21,7 +21,7 @@ export default definePreview({
             return (
                 <div className="grid min-h-screen auto-cols-fr grid-flow-col">
                     {themes.map(theme => (
-                        <div key={theme} className={`${theme} bg-background p-6 text-foreground`}>
+                        <div key={theme} className={`${theme} bg-base p-6 text-body`}>
                             <Story />
                         </div>
                     ))}

@@ -69,9 +69,9 @@ function ProjectPage() {
 
             <div className="px-8 pb-8">
                 <section className="surface flex max-w-2xl flex-col gap-2 p-4">
-                    <h2 className="font-heading text-base font-medium">{t('project.details')}</h2>
+                    <h2 className="text-base font-medium">{t('project.details')}</h2>
                     <div className="flex items-baseline justify-between gap-4 text-sm">
-                        <span className="text-muted-foreground">{t('project.created')}</span>
+                        <span className="text-muted">{t('project.created')}</span>
                         <InstantTime
                             value={project.createdAt}
                             format="dateTime"
@@ -79,7 +79,7 @@ function ProjectPage() {
                         />
                     </div>
                     <div className="flex items-baseline justify-between gap-4 text-sm">
-                        <span className="text-muted-foreground">{t('project.id')}</span>
+                        <span className="text-muted">{t('project.id')}</span>
                         <span className="font-mono text-xs">{project.id}</span>
                     </div>
                 </section>
