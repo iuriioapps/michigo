@@ -1,4 +1,4 @@
-import { expect, fn, screen } from 'storybook/test';
+import { expect, fn, screen, waitFor, within } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
 import { Button } from '../ui/button';
@@ -74,6 +74,7 @@ const meta = preview.meta({
         onMoveSource: fn(),
         onMoveGroup: fn(),
         onImportHere: fn(),
+        onDropFiles: fn(),
         onRename: fn(),
         onDelete: fn()
     }
@@ -84,6 +85,30 @@ function withSources(...sources: SourcesTableSource[]): SourcesTableGroup[] {
     const [first, ...rest] = groups;
 
     return [{ ...first!, sources: [...sources, ...first!.sources.slice(sources.length)] }, ...rest];
+}
+
+/** A drag event at a point of `element`: `top`, `bottom` or its middle. */
+function fire(type: string, element: Element, init: DragEventInit, at?: 'top' | 'bottom') {
+    const box = element.getBoundingClientRect();
+    const y =
+        at === 'top' ? box.top + 2 : at === 'bottom' ? box.bottom - 2 : box.top + box.height / 2;
+    element.dispatchEvent(
+        new DragEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            clientX: box.left + box.width / 2,
+            clientY: y,
+            ...init
+        })
+    );
+}
+
+const frame = () => new Promise(requestAnimationFrame);
+
+// Pragmatic runs one drag per page, so a held drag ends before the next story starts.
+function endDrag() {
+    document.body.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true }));
+    document.body.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
 }
 
 // A one-theme story has the whole width; the Title column gets what the fixed columns leave.
@@ -145,4 +170,65 @@ export const GroupMenuOpen = meta.story({
 export const GroupMenuOpenDark = meta.story({
     ...GroupMenuOpen.input,
     parameters: { themes: 'dark' }
+});
+
+// Held still mid-drag: the Source lifts, and the line shows where it lands. The faded row
+// is a placeholder whose name travels in the preview, so contrast skips it.
+export const DragInProgress = meta.story({
+    parameters: {
+        themes: 'light',
+        a11y: { config: { rules: [{ id: 'color-contrast', selector: ':not([data-dragging] *)' }] } }
+    },
+    // A short Season 1, so the dragged row is on screen.
+    args: { className: wide, groups: [season(1, 3, false), groups[1]!] },
+    beforeEach: () => endDrag,
+    play: async ({ canvas }) => {
+        const dataTransfer = new DataTransfer();
+        // A drag starts on the draggable row, from a point over its handle, which is hidden
+        // from assistive technology and so has no name.
+        const row = canvas.getByRole('row', { name: /原作/ });
+        const handle = within(row).getByRole('button', { hidden: true, name: '' });
+        const { x, y } = handle.getBoundingClientRect();
+        fire('dragstart', row, { dataTransfer, clientX: x + 8, clientY: y + 8 });
+        await frame();
+        const target = canvas.getByRole('row', { name: /^S01E02/ });
+        fire('dragenter', target, { dataTransfer }, 'top');
+        fire('dragover', target, { dataTransfer }, 'top');
+        await waitFor(() => expect(target).toHaveAttribute('data-edge', 'top'));
+    }
+});
+
+export const DragInProgressDark = meta.story({
+    ...DragInProgress.input,
+    parameters: { ...DragInProgress.input.parameters, themes: 'dark' }
+});
+
+// Files from the OS held over a group row: they would import into Season 2.
+export const FileDropTarget = meta.story({
+    parameters: { themes: 'light' },
+    args: { className: wide },
+    beforeEach: () => endDrag,
+    play: async ({ canvas }) => {
+        const dataTransfer = new DataTransfer();
+        for (const name of ['frieren_s02e11.srt', 'frieren_s02e12.srt', 'frieren_s02e13.srt']) {
+            dataTransfer.items.add(new File([''], name));
+        }
+        const target = canvas.getByText('Season 2').closest('tr')!;
+        fire('dragenter', target, { dataTransfer });
+        fire('dragover', target, { dataTransfer });
+        await waitFor(() => expect(target).toHaveAttribute('data-files'));
+    }
+});
+
+export const FileDropTargetDark = meta.story({
+    ...FileDropTarget.input,
+    parameters: { themes: 'dark' }
+});
+
+// 3,000 Sources in 30 groups; only the rows in the scroll box are in the DOM.
+export const ThreeThousandSources = meta.story({
+    args: {
+        groups: Array.from({ length: 30 }, (_, g) => season(g + 1, 100, false)),
+        ungrouped: []
+    }
 });

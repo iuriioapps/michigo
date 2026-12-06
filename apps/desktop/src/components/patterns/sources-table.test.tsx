@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -54,6 +54,7 @@ function renderTable(props: Partial<SourcesTableProps>) {
             onMoveSource={vi.fn<() => void>()}
             onMoveGroup={vi.fn<() => void>()}
             onImportHere={vi.fn<() => void>()}
+            onDropFiles={vi.fn<() => void>()}
             onRename={vi.fn<() => void>()}
             onDelete={vi.fn<() => void>()}
             {...props}
@@ -114,5 +115,22 @@ describe('SourcesTable', () => {
         renderTable({});
 
         expect(screen.getByRole('link', { name: 'S01E02 別に' })).toHaveAttribute('href', '#s2');
+    });
+
+    it('moves a Source dropped on a group row into that group', async () => {
+        const onMoveSource = vi.fn<(id: string, group: string | null, index: number) => void>();
+        renderTable({ onMoveSource });
+        // The handle is hidden from assistive technology, so it has no name.
+        const row = screen.getByRole('row', { name: /原作/ });
+
+        await userEvent.dragAndDrop(
+            within(row).getByRole('button', { hidden: true, name: '' }),
+            screen.getByText('Season 2')
+        );
+
+        expect(onMoveSource).toHaveBeenCalledWith('s4', 'g2', 1);
+        expect(screen.getByRole('status')).toHaveTextContent(
+            'Moved 原作 第1巻 第1話 to position 2 in Season 2'
+        );
     });
 });
