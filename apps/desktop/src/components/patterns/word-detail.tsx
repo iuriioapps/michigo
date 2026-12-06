@@ -31,7 +31,7 @@ import {
     type RelatedEntry,
     Section
 } from './word-detail/entries';
-import { type PitchReading, Readings } from './word-detail/pitch';
+import { type PitchPattern, type PitchReading, Readings } from './word-detail/pitch';
 
 export type {
     CardQueueState,
@@ -39,6 +39,7 @@ export type {
     ExamplesScope,
     Headword,
     Kanji,
+    PitchPattern,
     PitchReading,
     RelatedEntry,
     WordListMembership
@@ -109,6 +110,7 @@ export interface WordDetailProps extends Omit<ComponentProps<'div'>, 'children'>
     onAction?: (action: WordAction) => void;
     onKnownChange?: (known: boolean) => void;
     onWordListChange?: (id: string, member: boolean) => void;
+    onNewWordList?: () => void;
     onTranslationChange?: (text: string) => void;
     onNoteChange?: (text: string) => void;
     /** A Compound's reading. */
@@ -187,6 +189,7 @@ export function WordDetail({
     onAction,
     onKnownChange,
     onWordListChange,
+    onNewWordList,
     onTranslationChange,
     onNoteChange,
     onReadingChange,
@@ -317,6 +320,7 @@ export function WordDetail({
                     <WordLists
                         lists={wordLists}
                         onChange={(id, member) => onWordListChange?.(id, member)}
+                        onNew={() => onNewWordList?.()}
                     />
                 )}
                 {cardQueue === undefined ? null : (
@@ -404,7 +408,7 @@ export function WordDetail({
                 actionLabel={t('patterns.wordDetail.makeCompound')}
                 onAction={id => onMakeCompound?.(id)}
             />
-            <KanjiCards kanji={kanji} />
+            <KanjiCards kanji={kanji} word={lemma ?? spelling} />
             {examples === undefined ? null : (
                 <>
                     <Separator />

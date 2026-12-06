@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Plus } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,28 +13,33 @@ export interface WordListMembership {
     id: string;
     name: string;
     member: boolean;
+    /** A list of this Project, or a global one. */
+    scope: 'project' | 'global';
 }
 
 export type CardQueueState = 'none' | 'queued' | 'inAnki' | 'ankiOff';
 
-/** "Add to Word List": a Menu of checkbox items that stays open while the learner picks. */
+/**
+ * "Add to Word List": a Menu of checkbox items, grouped by scope, that stays open while the
+ * learner picks, and a last item that starts a new list.
+ */
 export function WordLists({
     lists,
-    onChange
+    onChange,
+    onNew
 }: {
     lists: readonly WordListMembership[];
     onChange: (id: string, member: boolean) => void;
+    onNew: () => void;
 }) {
     const { t } = useTranslation();
+    const group = (scope: WordListMembership['scope'], label: string) => {
+        const members = lists.filter(list => list.scope === scope);
 
-    return (
-        <Menu.Root>
-            <Menu.Trigger render={<Button size="sm" />}>
-                {t('patterns.wordDetail.addToWordList')}
-                <ChevronDown aria-hidden />
-            </Menu.Trigger>
-            <Menu.Popup aria-label={t('patterns.wordDetail.addToWordList')}>
-                {lists.map(list => (
+        return members.length === 0 ? null : (
+            <Menu.Group>
+                <Menu.GroupLabel>{label}</Menu.GroupLabel>
+                {members.map(list => (
                     <Menu.CheckboxItem
                         key={list.id}
                         checked={list.member}
@@ -45,6 +50,24 @@ export function WordLists({
                         <span lang={textLang(list.name)}>{list.name}</span>
                     </Menu.CheckboxItem>
                 ))}
+            </Menu.Group>
+        );
+    };
+
+    return (
+        <Menu.Root>
+            <Menu.Trigger render={<Button size="sm" />}>
+                {t('patterns.wordDetail.addToWordList')}
+                <ChevronDown aria-hidden />
+            </Menu.Trigger>
+            <Menu.Popup aria-label={t('patterns.wordDetail.addToWordList')}>
+                {group('project', t('patterns.wordDetail.scope.project'))}
+                {group('global', t('patterns.wordDetail.globalLists'))}
+                <Menu.Separator />
+                <Menu.Item onClick={onNew}>
+                    <Plus aria-hidden />
+                    {t('patterns.wordDetail.newWordList')}
+                </Menu.Item>
             </Menu.Popup>
         </Menu.Root>
     );
@@ -89,7 +112,10 @@ export function CardQueue({
                     >
                         {t('patterns.wordDetail.addToCardQueue')}
                     </Tooltip.Trigger>
-                    <Tooltip.Popup id={reasonId}>{t('patterns.wordDetail.ankiOff')}</Tooltip.Popup>
+                    <span id={reasonId} className="sr-only">
+                        {t('patterns.wordDetail.ankiOff')}
+                    </span>
+                    <Tooltip.Popup>{t('patterns.wordDetail.ankiOff')}</Tooltip.Popup>
                 </Tooltip.Root>
             );
         }
