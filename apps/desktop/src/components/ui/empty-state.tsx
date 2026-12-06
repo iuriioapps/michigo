@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils';
 const base =
     'flex flex-col items-center gap-2 rounded-lg border border-dashed border-strong text-center';
 
-// The drop zone keeps its own padding whatever the size. The caller sets `data-over`
-// while files are dragged over it, so no drag library is needed here.
+// The drop zone keeps its own padding whatever the size. `over` draws files held over it,
+// so no drag library is needed here.
 const paddings = {
     view: 'px-6 py-10',
     compact: 'px-4 py-5',
@@ -33,8 +33,10 @@ export type EmptyStateSize = 'view' | 'compact';
 
 export interface EmptyStateProps extends ComponentProps<'div'> {
     size?: EmptyStateSize;
-    /** A drop zone for files, with an upload icon. Style the files-over state with `data-over`. */
+    /** A drop zone for files, with an upload icon. */
     variant?: 'drop';
+    /** Files are held over the drop zone. */
+    over?: boolean;
     heading?: ReactNode;
     description?: ReactNode;
     /** A button that resolves the empty state, such as "Clear filters". */
@@ -48,16 +50,23 @@ export function EmptyState({
     heading,
     description,
     action,
+    over = false,
     className,
     ...props
 }: EmptyStateProps) {
     const kind = variant ?? size;
 
     return (
-        <div className={cn(base, paddings[kind], className)} {...props}>
+        <div
+            data-over={over ? '' : undefined}
+            className={cn(base, paddings[kind], className)}
+            {...props}
+        >
             {kind === 'drop' ? <Upload aria-hidden className="size-4" /> : null}
-            {heading === undefined ? null : <span className={headings[kind]}>{heading}</span>}
-            {description === undefined ? null : (
+            {heading === undefined || heading === null ? null : (
+                <span className={headings[kind]}>{heading}</span>
+            )}
+            {description === undefined || description === null ? null : (
                 <span className={descriptions[kind]}>{description}</span>
             )}
             {action}

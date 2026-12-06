@@ -32,9 +32,9 @@ export const Drop = meta.story({
 
 export const DropFilesOver = meta.story({
     args: {
-        'variant': 'drop',
-        'heading': 'Drop to import 12 files',
-        'data-over': true,
-        'className': 'max-w-60'
+        variant: 'drop',
+        heading: 'Drop to import 12 files',
+        over: true,
+        className: 'max-w-60'
     }
 });
