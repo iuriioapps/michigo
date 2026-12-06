@@ -10,7 +10,14 @@ const meta = preview.meta({
     args: { children: 'New Project', onClick: fn() }
 });
 
-const variants: ButtonVariant[] = ['default', 'primary', 'ghost', 'danger'];
+const variants: ButtonVariant[] = [
+    'default',
+    'primary',
+    'ghost',
+    'danger',
+    'quiet',
+    'quiet-danger'
+];
 
 // Each row is one variant in its rest, disabled and open states; hover, active and focus are live.
 export const Variants = meta.story({
@@ -19,12 +26,12 @@ export const Variants = meta.story({
             {variants.map(variant => (
                 <div key={variant} className="contents">
                     <Button variant={variant}>
-                        {variant === 'danger' ? 'Delete Project' : 'New Project'}
+                        {variant.endsWith('danger') ? 'Delete Project' : 'New Project'}
                     </Button>
                     <Button variant={variant} disabled>
                         Disabled
                     </Button>
-                    {variant === 'danger' ? (
+                    {variant.endsWith('danger') ? (
                         <span />
                     ) : (
                         <Button variant={variant} data-popup-open="" aria-expanded>
