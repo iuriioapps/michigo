@@ -58,7 +58,7 @@
     --secondary: oklch(0.955 0.008 252);
     --secondary-foreground: oklch(0.32 0.025 265);
     --muted: oklch(0.962 0.006 252);
-    --muted-foreground: oklch(0.551 0.023 264);
+    --muted-foreground: oklch(0.52 0.023 264);
     /* The pale blue behind the active nav row and the selected pill. */
     --accent: oklch(0.925 0.032 256);
     --accent-foreground: oklch(0.478 0.185 263);
@@ -84,7 +84,7 @@
     --card-foreground: oklch(0.967 0.004 250);
     --popover: oklch(0.228 0.018 266);
     --popover-foreground: oklch(0.967 0.004 250);
-    --primary: oklch(0.62 0.19 263);
+    --primary: oklch(0.546 0.215 263);
     --primary-foreground: oklch(0.985 0.002 250);
     --secondary: oklch(0.285 0.02 266);
     --secondary-foreground: oklch(0.967 0.004 250);
