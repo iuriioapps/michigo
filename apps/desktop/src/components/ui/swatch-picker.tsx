@@ -13,6 +13,8 @@ const swatch =
 export interface SwatchOption {
     value: string;
     label: string;
+    /** The accessible name, when the visible label is a short form of it. */
+    name?: string;
     /** Any CSS background, a gradient included. Reader colors are not theme tokens. */
     background: string;
     /** The text color, shown on a sample glyph. Leave it out for a swatch without one. */
@@ -38,6 +40,7 @@ export function SwatchPicker({ options, customLabel, className, ...props }: Swat
                 >
                     <Radio.Root
                         value={option.value}
+                        aria-label={option.name}
                         className={swatch}
                         // Inline because the colors come from the caller, not the theme.
                         style={{ background: option.background, color: option.color }}

@@ -1,4 +1,4 @@
-import { fn } from 'storybook/test';
+import { expect, fn, within } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
 import { Button } from '../ui/button';
@@ -56,7 +56,19 @@ const custom = {
 } as const;
 
 /** Defaults, no JLPT list active: Color by JLPT level is not offered and Reset is disabled. */
-export const Defaults = meta.story({ ...light });
+export const Defaults = meta.story({
+    ...light,
+    // "Line spacing" stays on one line beside its three pills (it wraps at the kit's 320 px).
+    play: async ({ canvasElement }) => {
+        const label = await within(canvasElement.ownerDocument.body).findByText('Line spacing');
+        const row = label.parentElement!.getBoundingClientRect();
+        const control = label.nextElementSibling!.getBoundingClientRect();
+        const lineHeight = Number.parseFloat(getComputedStyle(label).lineHeight);
+
+        await expect(label.getBoundingClientRect().height).toBeLessThan(lineHeight * 1.5);
+        await expect(control.right).toBeLessThanOrEqual(row.right);
+    }
+});
 
 export const DefaultsDark = meta.story({ parameters: { themes: 'dark' } });
 

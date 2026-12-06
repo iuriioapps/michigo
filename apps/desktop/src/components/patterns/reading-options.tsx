@@ -1,8 +1,17 @@
 import { Type } from 'lucide-react';
-import { type ComponentProps, type ReactElement, type ReactNode, useId } from 'react';
+import {
+    type ComponentProps,
+    type ReactElement,
+    type ReactNode,
+    useEffect,
+    useId,
+    useRef,
+    useState
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
 import { NumberStepper } from '@/components/ui/number-stepper';
 import * as Popover from '@/components/ui/popover';
@@ -13,7 +22,44 @@ import { SwatchPicker } from '@/components/ui/swatch-picker';
 
 export type ReaderFont = 'mincho' | 'gothic';
 export type LineSpacing = 'tight' | 'normal' | 'loose';
-export type ReaderColors = 'theme' | 'sepia' | 'cream' | 'dark' | 'contrast' | 'custom';
+
+/**
+ * The fixed reader color pairs (#116), the same in both app themes. `scheme` says which set of
+ * reader marks reads on the paper. `nameKey` is the accessible name where the label is shortened.
+ */
+export const readerColorPresets = [
+    {
+        id: 'sepia',
+        labelKey: 'patterns.readingOptions.sepia',
+        background: '#f4ecd8',
+        text: '#5b4636',
+        scheme: 'light'
+    },
+    {
+        id: 'cream',
+        labelKey: 'patterns.readingOptions.cream',
+        background: '#f6f3e9',
+        text: '#39322b',
+        scheme: 'light'
+    },
+    {
+        id: 'dark',
+        labelKey: 'patterns.readingOptions.dark',
+        background: '#202124',
+        text: '#e3e3e3',
+        scheme: 'dark'
+    },
+    {
+        id: 'contrast',
+        labelKey: 'patterns.readingOptions.contrast',
+        nameKey: 'patterns.readingOptions.highContrast',
+        background: '#000000',
+        text: '#ffffff',
+        scheme: 'dark'
+    }
+] as const;
+
+export type ReaderColors = 'theme' | (typeof readerColorPresets)[number]['id'] | 'custom';
 
 export interface ReadingOptionsValues {
     /** 1 is 100%. */
@@ -39,14 +85,9 @@ export const readingOptionsKeys = {
     lineNumbers: 'N'
 } as const;
 
-// Fixed pairs (#116), the same in both app themes; Theme follows the app.
-const presets = [
-    { value: 'theme', background: 'linear-gradient(135deg, #ffffff 50%, #1c1b22 50%)' },
-    { value: 'sepia', background: '#f4ecd8', color: '#5b4636' },
-    { value: 'cream', background: '#f6f3e9', color: '#39322b' },
-    { value: 'dark', background: '#202124', color: '#e3e3e3' },
-    { value: 'contrast', background: '#000000', color: '#ffffff' }
-] as const;
+// Theme follows the app, so its swatch shows both themes and has no fixed pair.
+const themeSwatch = 'linear-gradient(135deg, #ffffff 50%, #1c1b22 50%)';
+const hexColor = /^#[\da-f]{6}$/i;
 
 const jlptLevels = [
     { level: 5, line: 'bg-jl5' },
@@ -61,7 +102,7 @@ const section = 'text-[13px] font-medium text-heading';
 const legend = 'flex flex-wrap gap-x-3 gap-y-1.5 pl-0.5 text-[12px] text-muted';
 const legendItem = 'inline-flex items-center gap-1.5';
 const colorInput =
-    'h-6 w-8 cursor-pointer rounded-sm border border-strong bg-transparent p-0 ' +
+    'h-7 w-8 shrink-0 cursor-pointer rounded-sm border border-strong bg-transparent p-0 ' +
     '[&::-webkit-color-swatch]:rounded-[3px] [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0';
 
 export interface ReadingOptionsPanelProps {
@@ -84,8 +125,6 @@ export function ReadingOptionsPanel({
 }: ReadingOptionsPanelProps) {
     const { t } = useTranslation();
     const colorsId = useId();
-    const textId = useId();
-    const backgroundId = useId();
     const defaultValues = new Map(Object.entries(defaults));
     const atDefaults = Object.entries(values).every(
         ([key, value]) => defaultValues.get(key) === value
@@ -142,32 +181,42 @@ export function ReadingOptionsPanel({
                 <SwatchPicker
                     aria-labelledby={colorsId}
                     className="justify-between gap-x-2"
-                    options={presets.map(preset => ({
-                        ...preset,
-                        label: t(`patterns.readingOptions.${preset.value}`)
-                    }))}
+                    options={[
+                        {
+                            value: 'theme',
+                            label: t('patterns.readingOptions.theme'),
+                            background: themeSwatch
+                        },
+                        ...readerColorPresets.map(preset => ({
+                            value: preset.id,
+                            label: t(preset.labelKey),
+                            name: 'nameKey' in preset ? t(preset.nameKey) : undefined,
+                            background: preset.background,
+                            color: preset.text
+                        }))
+                    ]}
                     customLabel={t('patterns.readingOptions.custom')}
                     value={values.colors}
                     onValueChange={(colors: ReaderColors) => onChange({ colors })}
                 />
             </div>
             {values.colors === 'custom' ? (
-                <div className="grid grid-cols-2 gap-2">
+                <>
                     <ColorField
-                        id={textId}
                         label={t('patterns.readingOptions.customText')}
-                        name={t('patterns.readingOptions.customTextName')}
+                        hexName={t('patterns.readingOptions.customTextHex')}
+                        pickName={t('patterns.readingOptions.customTextPick')}
                         value={values.customText}
                         onChange={customText => onChange({ customText })}
                     />
                     <ColorField
-                        id={backgroundId}
                         label={t('patterns.readingOptions.customBackground')}
-                        name={t('patterns.readingOptions.customBackgroundName')}
+                        hexName={t('patterns.readingOptions.customBackgroundHex')}
+                        pickName={t('patterns.readingOptions.customBackgroundPick')}
                         value={values.customBackground}
                         onChange={customBackground => onChange({ customBackground })}
                     />
-                </div>
+                </>
             ) : null}
             <Separator />
             <span className={section}>{t('patterns.readingOptions.display')}</span>
@@ -234,8 +283,13 @@ export function ReadingOptionsPanel({
                 variant="ghost"
                 size="sm"
                 className="self-start"
-                disabled={atDefaults}
-                onClick={onReset}
+                // Not `disabled`: a disabled button drops the focus to <body> right after a reset.
+                aria-disabled={atDefaults}
+                onClick={() => {
+                    if (!atDefaults) {
+                        onReset();
+                    }
+                }}
             >
                 {t('patterns.readingOptions.reset')}
             </Button>
@@ -266,35 +320,71 @@ function SwitchRow({
     );
 }
 
+/**
+ * A hex field beside the native picker. Both report on commit (the picker's `change`, the field's
+ * blur or Enter), not on every input tick, so the reader repaints and saves once per color.
+ */
 function ColorField({
-    id,
     label,
-    name,
+    hexName,
+    pickName,
     value,
     onChange
 }: {
-    id: string;
     label: string;
-    name: string;
+    hexName: string;
+    pickName: string;
     value: string;
     onChange: (value: string) => void;
 }) {
+    const [draft, setDraft] = useState(value);
+    const [shown, setShown] = useState(value);
+    if (shown !== value) {
+        setShown(value);
+        setDraft(value);
+    }
+    const valid = hexColor.test(draft);
+    const picker = useRef<HTMLInputElement>(null);
+    // React's onChange fires on every input tick; the native change fires once the pick is done.
+    useEffect(() => {
+        const input = picker.current!;
+        input.value = value;
+        const report = () => onChange(input.value);
+        input.addEventListener('change', report);
+        return () => input.removeEventListener('change', report);
+    }, [value, onChange]);
+    const commit = () => {
+        if (valid && draft.toLowerCase() !== value.toLowerCase()) {
+            onChange(draft.toLowerCase());
+        }
+    };
+
     return (
-        <div className="flex flex-col gap-1">
-            <label htmlFor={id} className="text-[12px] text-muted">
-                {label}
-            </label>
-            <span className="flex items-center gap-1.5">
-                <input
-                    id={id}
-                    type="color"
-                    aria-label={name}
-                    className={colorInput}
-                    value={value}
-                    onChange={event => onChange(event.target.value)}
-                />
-                <span className="font-mono text-[12px] text-body">{value}</span>
-            </span>
+        <div className={row}>
+            <span className="grow">{label}</span>
+            <Input
+                size="sm"
+                tone="code"
+                aria-label={hexName}
+                aria-invalid={!valid}
+                spellCheck={false}
+                className="w-21 text-[12px]"
+                value={draft}
+                onValueChange={setDraft}
+                onBlur={commit}
+                onKeyDown={event => {
+                    if (event.key === 'Enter') {
+                        commit();
+                    }
+                }}
+            />
+            <input
+                type="color"
+                aria-label={pickName}
+                className={colorInput}
+                defaultValue={value}
+                ref={picker}
+            />
         </div>
     );
 }
@@ -328,7 +418,7 @@ export function ReadingOptions({
                     )
                 }
             />
-            {/* 352 px, not the kit's 320: at 320 "Line spacing" wraps beside its three pills. */}
+            {/* 352 px, not the kit's 320: measured at 320, the pills leave 81 px for "Line spacing", which needs 84. */}
             <Popover.Popup
                 aria-label={t('patterns.readingOptions.title')}
                 align="end"
