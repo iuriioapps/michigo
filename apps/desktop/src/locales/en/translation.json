@@ -113,12 +113,12 @@
     },
     "patterns": {
         "coverageMeter": {
-            "label": "{{coverage, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}}% Coverage, {{known, number(maximumFractionDigits: 0)}}% Known, {{progress, number(maximumFractionDigits: 0)}}% Of target. Show the details",
+            "label": "{{coverage, number(minimumFractionDigits: 1; maximumFractionDigits: 1; roundingMode: floor)}}% Coverage, {{known, number(maximumFractionDigits: 0; roundingMode: floor)}}% Known, {{progress, number(maximumFractionDigits: 0)}}% Of target. The target is {{target, number}}%. Show the details",
             "coverage": "Coverage",
             "known": "Known",
             "ofTarget": "Of target",
-            "coveragePercent": "{{value, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}}%",
-            "percent": "{{value, number(maximumFractionDigits: 0)}}%",
+            "coveragePercent": "{{value, number(minimumFractionDigits: 1; maximumFractionDigits: 1; roundingMode: floor)}}%",
+            "percent": "{{value, number(maximumFractionDigits: 0; roundingMode: floor)}}%",
             "projectTitle": "Coverage of this Project",
             "sourceTitle": "Coverage of this Source",
             "countsSource": "Known Occurrences in this Source",

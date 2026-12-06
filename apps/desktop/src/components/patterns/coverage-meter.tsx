@@ -172,7 +172,12 @@ export function CoverageMeter({
         <Popover.Root open={open} onOpenChange={next => onOpenChange(next)}>
             <Popover.Trigger
                 // Starts with the visible text in its order (value, then name), so voice control finds it.
-                aria-label={t('patterns.coverageMeter.label', { coverage, known, progress })}
+                aria-label={t('patterns.coverageMeter.label', {
+                    coverage,
+                    known,
+                    progress,
+                    target
+                })}
                 className={
                     'flex cursor-pointer items-center gap-3 rounded-lg border border-transparent p-1 ' +
                     'hover:border-base hover:bg-muted data-popup-open:border-base data-popup-open:bg-muted'
@@ -232,7 +237,7 @@ export function CoverageMeter({
                         {left}
                     </Stat>
                 </div>
-                {jlpt === undefined ? null : (
+                {jlpt === undefined || jlpt.length === 0 ? null : (
                     <>
                         <Separator />
                         <div className="flex flex-col gap-1.5">
