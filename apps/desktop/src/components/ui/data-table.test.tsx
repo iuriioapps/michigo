@@ -40,7 +40,7 @@ const columns = helper.columns([
         size: 100,
         enableSorting: true,
         sortDescFirst: true,
-        meta: { numeric: true }
+        meta: { numeric: true, hint: 'Times the item appears' }
     })
 ]);
 
@@ -110,6 +110,16 @@ describe('DataTable', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Count' }));
 
         expect(onSortChange).toHaveBeenCalledExactlyOnceWith({ id: 'count', desc: true });
+    });
+
+    it('describes a sort header by its hint and shows the hint on hover', async () => {
+        render(<Items />);
+        const header = screen.getByRole('button', { name: 'Count' });
+
+        expect(header).toHaveAccessibleDescription('Times the item appears');
+        await userEvent.hover(header);
+        // The hidden description and the tooltip.
+        await expect.poll(() => screen.getAllByText('Times the item appears')).toHaveLength(2);
     });
 
     it('renders only a window of rows, and another window after a scroll', async () => {
