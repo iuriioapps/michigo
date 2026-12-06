@@ -8,13 +8,14 @@
     "scripts": {
         "dev": "vite",
         "storybook": "storybook dev --port 6006 --no-open",
-        "build-storybook": "storybook build",
         "build": "vite build",
+        "build:storybook": "storybook build",
         "package": "electron-builder --publish never",
         "release": "electron-builder --publish always",
         "i18n": "i18next-cli types --ci && i18next-cli lint",
         "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.node.json",
-        "test:e2e": "vitest run --config vitest.e2e.config.ts"
+        "test:e2e": "vitest run --config vitest.e2e.config.ts",
+        "setup:browsers": "playwright install chromium"
     },
     "devDependencies": {
         "@fontsource-variable/geist": "^5.3.0",

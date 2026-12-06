@@ -19,12 +19,17 @@ pnpm install
 
 ## Everyday commands
 
-| Command                                  | What it does                                    |
-| ---------------------------------------- | ----------------------------------------------- |
-| `pnpm dev`                               | Runs the Electron app with hot reload           |
-| `pnpm check`                             | Format, lint, typecheck and test — what CI runs |
-| `pnpm build`                             | Builds every workspace                          |
-| `pnpm --filter @michigo/desktop package` | Builds an installer for your OS into `release/` |
+Run every command from the repository root. Turbo runs it in each workspace that has a script of that name, and `lint`, `fmt` and `test` run once over the whole repository.
+
+| Command               | What it does                                               |
+| --------------------- | ---------------------------------------------------------- |
+| `pnpm dev`            | Runs the Electron app with hot reload                      |
+| `pnpm storybook`      | Serves the component stories on port 6006                  |
+| `pnpm check`          | Format, lint, catalog, typecheck and test: what CI runs    |
+| `pnpm build`          | Builds every workspace                                     |
+| `pnpm test:e2e`       | Builds the app and drives it with Playwright               |
+| `pnpm package`        | Builds an installer for your OS into `release/`            |
+| `pnpm setup:browsers` | Installs the Chromium that the tests use, once per machine |
 
 Run `pnpm fmt` to apply formatting; `pnpm check` only verifies it.
 
