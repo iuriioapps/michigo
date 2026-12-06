@@ -329,15 +329,8 @@
             "toAdd_other": "{{count, number}} words to add"
         },
         "wordViewBar": {
-            "scope": "Scope",
-            "wholeProject": "Whole Project",
-            "thisSource": "This Source",
-            "groups": "Groups",
-            "ungrouped": "Ungrouped",
             "words_one": "{{count, number}} word",
             "words_other": "{{count, number}} words",
-            "sources_one": "{{count, number}} Source",
-            "sources_other": "{{count, number}} Sources",
             "known": "Known",
             "knownValues": {
                 "unknown": "Unknown",
@@ -469,6 +462,15 @@
             "open": "Open {{name}} in the Reader",
             "movedSource": "Moved {{name}} to position {{position, number}} in {{group}}",
             "movedGroup": "Moved {{name}} to position {{position, number}}"
+        },
+        "scopePicker": {
+            "scope": "Scope",
+            "wholeProject": "Whole Project",
+            "thisSource": "This Source",
+            "groups": "Groups",
+            "ungrouped": "Ungrouped",
+            "sources_one": "{{count, number}} Source",
+            "sources_other": "{{count, number}} Sources"
         }
     },
     "wordBank": {
