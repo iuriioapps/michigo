@@ -1,0 +1,37 @@
+---
+paths:
+  - 'packages/storage/**'
+---
+
+# Storage
+
+The storage worker holds the only connection to `michigo.db` (ADR 0002). The measurements and reasons behind these rules are in `docs/research/storage-worker-and-search.md`.
+
+## Search and sort
+
+- Every text column that is searched or sorted has a stored folded key, computed in JavaScript at write time by one `fold()`: NFKC, then `toLowerCase()`, then katakana to hiragana.
+- A query folds the search text with the same `fold()` and matches with `instr(key, ?) > 0`. Never fold inside SQL with `db.function()`, which is about ten times slower and misses the 200 ms budget.
+- The word search key joins every Spelling, the reading, the gloss on display and the translation with `\n`, so a match cannot span two fields. The query fold drops `\n`.
+- Sort by the stored keys in SQLite's default `BINARY` order, with an index on `(key, id)`. With search text, write `ORDER BY +reading_key` so SQLite filters before it sorts. Do not sort with `Intl.Collator`.
+- Sentence search stays literal, as #47 decided, and stops at the first page.
+- A change to `fold()` is a migration that recomputes every key.
+
+## Migrations
+
+- One TypeScript module per migration in `src/migrations/`, exporting `{ version, up(db) }`, listed in order in `src/migrations/index.ts`. No `?raw` or `import.meta.glob`, so Vite, Vitest and `tsc` read them the same way.
+- `PRAGMA user_version` counts them. Before it reports ready, the worker refuses a newer database, takes a Snapshot of an older one, and runs each pending migration in its own `BEGIN IMMEDIATE` transaction with its `user_version`.
+- `PRAGMA foreign_keys` does nothing inside a transaction. A migration that rebuilds a table turns it off before `BEGIN` and runs `PRAGMA foreign_key_check` before `COMMIT`.
+
+## Snapshots and the file lock
+
+- A Snapshot is `backup()` from `node:sqlite` on the worker's own connection. Not `VACUUM INTO`, which blocks the worker.
+- The worker sets `PRAGMA locking_mode = EXCLUSIVE` before `journal_mode = WAL`, then runs `BEGIN IMMEDIATE; COMMIT` to take the lock. A second process gets `SQLITE_BUSY`, which is the "database in use" case. No lock file.
+
+## Workers in the bundle
+
+- Each worker is its own entry in the `main.entry` object of `vite-plugin-electron/simple` in `apps/desktop/vite.config.ts`. Main starts it by a path from its own folder, as it finds `preload.cjs`.
+- Never `new Worker(new URL('./x', import.meta.url))`: Vite builds that as a browser Web Worker.
+
+## Fixtures
+
+- The reference library generator (3,000 Sources, 50,000 words) lives in `src/fixtures/`. It runs the real migrations and writes through the store methods with synthetic tokens. It never calls the tokenizer.
