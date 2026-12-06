@@ -45,17 +45,18 @@ export function useShortcut(shortcuts: Shortcuts, target?: RefObject<HTMLElement
     });
 
     useEffect(() => {
-        const element: EventTarget = target?.current ?? window;
+        // An unmounted target listens nowhere; the window would catch keys meant for others.
+        const element: EventTarget | null = target === undefined ? window : target.current;
         const listener = (event: Event) => {
             if (event instanceof KeyboardEvent) {
                 onKeyDown(event);
             }
         };
 
-        element.addEventListener('keydown', listener);
+        element?.addEventListener('keydown', listener);
 
         return () => {
-            element.removeEventListener('keydown', listener);
+            element?.removeEventListener('keydown', listener);
         };
     }, [target]);
 }
