@@ -81,7 +81,7 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
 
 export function DialogHeader({ className, children, ...props }: ComponentProps<'h2'>) {
     return (
-        <h2 className={cn('text-base font-medium', className)} {...props}>
+        <h2 className={className} {...props}>
             {children}
         </h2>
     );

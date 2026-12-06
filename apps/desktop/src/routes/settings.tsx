@@ -42,7 +42,7 @@ function SettingsPage() {
 
             <div className="flex max-w-2xl flex-col gap-4 px-8 pb-8">
                 <section className="surface flex flex-col gap-2 p-4">
-                    <h2 className="text-base font-medium">{t('settings.runtime')}</h2>
+                    <h2>{t('settings.runtime')}</h2>
                     {info.isPending ? (
                         <p className="text-sm text-muted">{t('common.loading')}</p>
                     ) : null}
@@ -73,7 +73,7 @@ function SettingsPage() {
                 </section>
 
                 <section className="surface flex flex-col gap-2 p-4">
-                    <h2 className="text-base font-medium">{t('settings.modules')}</h2>
+                    <h2>{t('settings.modules')}</h2>
                     <p className="text-sm text-muted">{t('settings.modulesDescription')}</p>
                     <ul className="flex flex-col gap-2">
                         {info.data?.modules.map(module => (
