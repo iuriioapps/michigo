@@ -12,7 +12,11 @@ const base =
  * The path to the current page: links, then the last level as plain text. It needs
  * an `aria-label`. Each child is one level; chevrons go between them.
  */
-export function Breadcrumb({ className, children, ...props }: ComponentProps<'nav'>) {
+export function Breadcrumb({
+    className,
+    children,
+    ...props
+}: ComponentProps<'nav'> & { 'aria-label': string }) {
     return (
         <nav className={cn(base, className)} {...props}>
             <ol className="flex items-center gap-1">

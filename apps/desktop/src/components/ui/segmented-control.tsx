@@ -11,12 +11,13 @@ export interface SegmentedOption<T extends string> {
 
 export interface SegmentedControlProps<T extends string> extends Omit<
     ComponentProps<'fieldset'>,
-    'onChange' | 'defaultValue'
+    'onChange' | 'defaultValue' | 'name' | 'form'
 > {
-    options: readonly SegmentedOption<T>[];
-    value?: T;
-    defaultValue?: T;
-    onChange?: (value: T) => void;
+    'aria-label': string;
+    'options': readonly SegmentedOption<T>[];
+    'value'?: T;
+    'defaultValue'?: T;
+    'onChange'?: (value: T) => void;
 }
 
 const track = 'inline-flex gap-0.5 rounded-md bg-muted p-0.5 dark:bg-base';
@@ -34,7 +35,8 @@ const item =
  * Real radio inputs behind their labels, not Base UI Toggle Group: a Toggle Group is
  * a group of `aria-pressed` buttons whose arrow keys only move focus and whose
  * pressed item unpresses on a click. A radio group needs `aria-checked`, arrow keys
- * that select, and Tab landing on the checked item, which native radios give.
+ * that select, and Tab landing on the checked item, which native radios give with no
+ * library, where Base UI Radio Group would add only a second way to the same result.
  */
 export function SegmentedControl<T extends string>({
     options,

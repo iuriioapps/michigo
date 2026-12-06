@@ -4,7 +4,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * The class string of one item, for a router `<Link>`. The router sets
- * `aria-current="page"` on the current item. The first child is the label and
+ * `aria-current="page"` on the current item, matching by prefix, so an item for an
+ * index route needs `activeOptions={{ exact: true }}`. The first child is the label and
  * truncates; a `SectionNavCount` or a `Meta` after it keeps its width.
  */
 export const sectionNavItemClasses =
@@ -18,7 +19,10 @@ export const sectionNavItemClasses =
  * muted fill for the current item, kept apart from the raised item of the app
  * sidebar. It needs an `aria-label`; the caller sets its width.
  */
-export function SectionNav({ className, ...props }: ComponentProps<'nav'>) {
+export function SectionNav({
+    className,
+    ...props
+}: ComponentProps<'nav'> & { 'aria-label': string }) {
     return <nav className={cn('flex flex-col gap-0.5', className)} {...props} />;
 }
 
