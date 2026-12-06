@@ -3,6 +3,7 @@ import {
     type ComponentProps,
     Fragment,
     type MouseEvent,
+    type PointerEvent,
     type ReactNode,
     useEffect,
     useLayoutEffect,
@@ -338,10 +339,12 @@ export function ReaderText({
         open(position);
     };
 
-    const onPointerUp = () => {
+    const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
         const native = getSelection();
 
-        if (native === null || native.isCollapsed) {
+        // A shift-click extends from the focused word in onClick. Linux also extends the
+        // native selection from the caret, which can start in the next word.
+        if (event.shiftKey || native === null || native.isCollapsed) {
             return;
         }
         const anchor = tokenOf(native.anchorNode);
