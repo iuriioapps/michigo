@@ -19,13 +19,12 @@ const tones = {
 
 export type ChipTone = keyof typeof tones;
 
-export interface ChipProps extends ComponentProps<'span'> {
-    tone?: ChipTone;
-    /** Shows a remove button. */
-    onRemove?: () => void;
-    /** The accessible name of the remove button, from the catalog. */
-    removeLabel?: string;
-}
+/** A remove button needs its accessible name, from the catalog. */
+type Removable =
+    | { onRemove: () => void; removeLabel: string }
+    | { onRemove?: never; removeLabel?: never };
+
+export type ChipProps = ComponentProps<'span'> & { tone?: ChipTone } & Removable;
 
 /** A label for an exception: a state or a kind that differs from the usual. Counts are Meta text. */
 export function Chip({
@@ -44,7 +43,8 @@ export function Chip({
                     type="button"
                     aria-label={removeLabel}
                     onClick={onRemove}
-                    className="-mr-1 grid size-4 cursor-pointer place-items-center rounded-full hover:bg-base"
+                    // A 16 px look with a 24 px target: the pseudo-element widens the hit area.
+                    className="relative -mr-1 grid size-4 cursor-pointer place-items-center rounded-full after:absolute after:-inset-1 hover:bg-brand"
                 >
                     <X aria-hidden />
                 </button>

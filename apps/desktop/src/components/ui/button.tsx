@@ -6,7 +6,7 @@ const base =
     'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border font-medium ' +
     'whitespace-nowrap transition-colors select-none ' +
     'disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55 ' +
-    '[&_svg]:pointer-events-none [&_svg]:size-4';
+    '[&_svg]:pointer-events-none';
 
 // The open state is Base UI's `data-popup-open` on the trigger of a Menu, Popover or Select.
 const variants = {
@@ -16,7 +16,7 @@ const variants = {
         'border-transparent bg-primary text-on-accent hover:bg-primary-hover active:bg-primary-active ' +
         'data-popup-open:bg-primary-active',
     ghost:
-        'border-transparent bg-transparent text-muted hover:bg-muted hover:text-heading active:bg-border ' +
+        'border-transparent bg-transparent text-muted hover:bg-muted hover:text-heading ' +
         'data-popup-open:bg-muted data-popup-open:text-heading',
     danger: 'border-strong bg-card text-danger hover:border-error hover:bg-error active:bg-error'
 } as const;
@@ -27,6 +27,7 @@ const sizes = {
 } as const;
 
 // Square icon buttons: 24 inside a 32 px row, 28 by default and for play, 32 in a page header.
+// Icons are 16 px from the `.lucide` rule; only the 24 px button sets its own.
 const icons = {
     24: 'size-6 [&_svg]:size-3.5',
     28: 'size-7',

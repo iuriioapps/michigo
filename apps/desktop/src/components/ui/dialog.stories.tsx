@@ -15,7 +15,7 @@ const meta = preview.meta({
                 <DialogBody>The Project and its 28 Sources are removed.</DialogBody>
                 <DialogFooter>
                     <Button>Cancel</Button>
-                    <Button>Delete</Button>
+                    <Button variant="danger">Delete</Button>
                 </DialogFooter>
             </>
         )

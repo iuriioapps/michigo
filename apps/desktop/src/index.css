@@ -33,6 +33,7 @@
     --background-color-page: var(--page-bg);
     --background-color-card-stock: var(--color-card-stock);
     --background-color-knob: var(--color-knob);
+    --background-color-brand: var(--color-brand-200);
     --background-color-border: var(--color-border-base);
     --background-color-border-strong: var(--color-border-strong);
     --background-color-primary: var(--color-primary);
@@ -305,7 +306,8 @@
         text-wrap: pretty;
     }
 
-    /* Every lucide icon: 16 px at stroke 1.5. A context sets 14 or 12 with a size utility. */
+    /* Every lucide icon: 16 px at stroke 1.5. A context sets 14 or 12 with a size utility.
+       CSS beats SVG attributes, so lucide's size and strokeWidth props have no effect. */
     .lucide {
         width: 16px;
         height: 16px;
