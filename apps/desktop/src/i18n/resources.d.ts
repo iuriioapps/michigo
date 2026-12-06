@@ -172,6 +172,9 @@ export default interface Resources {
         "toAdd_one": "{{count, number}} word to add",
         "toAdd_other": "{{count, number}} words to add"
       },
+      "sidePanel": {
+        "close": "Close"
+      },
       "wordDetail": {
         "addPartOfSpeech": "Add",
         "addToCardQueue": "Add to Card Queue",
