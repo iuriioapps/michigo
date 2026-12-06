@@ -144,6 +144,18 @@ describe('the oRPC router', () => {
         );
     });
 
+    it('sends createdAt across the port as integer epoch milliseconds', async () => {
+        const client = connectPage(rpc, ports);
+        const before = Temporal.Now.instant().epochMilliseconds;
+
+        const created = await client.projects.create({ name: 'Frieren' });
+        const listed = (await client.projects.list()).find(project => project.id === created.id);
+
+        expect(Number.isInteger(listed?.createdAt)).toBe(true);
+        expect(listed?.createdAt).toBe(created.createdAt);
+        expect(created.createdAt).toBeGreaterThanOrEqual(before);
+    });
+
     it('hands the page the code of a Michigo error', async () => {
         getName.mockImplementationOnce(() => {
             throw new MichigoError('anki.closed');

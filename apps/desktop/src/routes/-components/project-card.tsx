@@ -1,5 +1,6 @@
 import type { Project } from '@michigo/core/schemas';
 import { Link } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Deliberately plain. The mock's card — progress bar, coverage stats, subtitle
@@ -9,6 +10,9 @@ import { Link } from '@tanstack/react-router';
  * The whole card is the link, so the hit target matches what looks clickable.
  */
 export function ProjectCard({ project }: { project: Project }) {
+    const { t } = useTranslation();
+    const created = Temporal.Instant.fromEpochMilliseconds(project.createdAt);
+
     return (
         <Link
             to="/projects/$projectId"
@@ -16,9 +20,9 @@ export function ProjectCard({ project }: { project: Project }) {
             className="surface flex flex-col gap-1 p-4 transition-shadow hover:ring-ring/40"
         >
             <h3 className="font-heading text-base font-medium">{project.name}</h3>
-            <p className="font-mono text-xs text-muted-foreground">
-                {new Date(project.createdAt).toLocaleDateString()}
-            </p>
+            <time dateTime={created.toString()} className="font-mono text-xs text-muted-foreground">
+                {t('project.createdDate', { date: created })}
+            </time>
         </Link>
     );
 }
