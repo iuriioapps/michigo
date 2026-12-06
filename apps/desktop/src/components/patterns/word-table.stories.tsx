@@ -84,8 +84,13 @@ type Fixture = Partial<WordTableProps> & {
 };
 
 /** Holds the state a feature would own: sort, selection and the Known values. */
-function Words({ list = rows, initialSelection, ...props }: Fixture) {
-    const [sort, setSort] = useState<DataTableSort>({ id: 'occurrences', desc: true });
+function Words({
+    list = rows,
+    initialSelection,
+    sort: initialSort = { id: 'occurrences', desc: true },
+    ...props
+}: Fixture) {
+    const [sort, setSort] = useState<DataTableSort>(initialSort);
     const [selection, setSelection] = useState(initialSelection);
     const [known, setKnown] = useState<Record<string, boolean>>({});
     const row = (index: number) => {
@@ -115,7 +120,7 @@ function Words({ list = rows, initialSelection, ...props }: Fixture) {
 
 const meta = preview.meta({ component: WordTable });
 
-/** view=project: every column, the Gap words line, an Unrecognized row, 2 selected. */
+/** view=project (ProjectWords): the Gap words line, an Unrecognized row, 2 selected. */
 export const Project = meta.story({
     render: () => (
         <Words
@@ -125,7 +130,7 @@ export const Project = meta.story({
     )
 });
 
-/** The words of one Source: no Sources column. */
+/** The words of one Source (SourceTabs): no Sources column. */
 export const Source = meta.story({
     render: () => <Words view="source" gap={{ after: 4, target: 95 }} />
 });
@@ -142,7 +147,7 @@ export const WordBank = meta.story({
     )
 });
 
-/** view=wordList: the Word Lists column shows, selection on. */
+/** view=wordList (WordLists): Kind and Sources, selection on. */
 export const WordList = meta.story({
     render: () => (
         <Words
@@ -153,8 +158,25 @@ export const WordList = meta.story({
     )
 });
 
+/** view=projectList (ProjectLists): Kind, and Occurrences in this Project. */
+export const ProjectList = meta.story({
+    render: () => <Words view="projectList" list={rows.slice(0, 4)} />
+});
+
 /** view=search: the Words section of the results page. */
 export const Search = meta.story({ render: () => <Words view="search" list={rows.slice(0, 2)} /> });
+
+/** The Search panel open keeps Word, Reading and Known (SearchPanel). */
+export const SearchPanelOpen = meta.story({
+    render: () => (
+        <Words view="search" columnSet="panel" openWordId="mahou" list={rows.slice(0, 2)} />
+    )
+});
+
+/** Every Audio Source is off: each Play button is disabled, with one shared tooltip. */
+export const AudioOff = meta.story({
+    render: () => <Words list={rows.map(row => ({ ...row, canPlay: false }))} />
+});
 
 /** The side panel is open: only Word, Reading, Occurrences and Known stay (Q36). */
 export const PanelOpen = meta.story({
@@ -186,6 +208,13 @@ export const Loading = meta.story({ render: () => <Words rowCount={undefined} />
 
 /** Unknown words of a Scope where every word is Known. */
 export const AllKnown = meta.story({ render: () => <Words list={[]} empty="allKnown" /> });
+
+export const WordBankAllKnown = meta.story({
+    render: () => <Words view="wordBank" list={[]} empty="allKnown" />
+});
+
+/** Gap words when Coverage already reaches the target (#52). */
+export const NoGapWords = meta.story({ render: () => <Words list={[]} empty="gapWords" /> });
 
 /** Known words of a Scope with none Known yet. */
 export const NoneKnown = meta.story({ render: () => <Words list={[]} empty="noneKnown" /> });

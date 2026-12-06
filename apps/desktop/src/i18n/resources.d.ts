@@ -312,15 +312,22 @@ export default interface Resources {
         },
         "empty": {
           "allKnown": "No unknown words",
-          "allKnownHint": "Every word in this Scope is Known.",
+          "allKnownHint": "Every word of this Project is Known.",
+          "allKnownWordBankHint": "Every word in the Word Bank is Known.",
           "emptyList": "This list is empty",
           "emptyListHint": "Add words from any word table or the Word detail.",
+          "gapWords": "Coverage already reaches the target",
           "noMatch": "No words match these filters",
           "noMatchHint": "Remove a pill or clear them all.",
           "noneKnown": "No Known words",
           "noneKnownHint": "No word in this Scope is Known yet."
         },
         "gap": "Gap words end here. Coverage reaches the {{target, number}}% target.",
+        "hints": {
+          "jlpt": "Unofficial JLPT level",
+          "occurrences": "Occurrences in this Project",
+          "sources": "Counts update when a Source is next loaded"
+        },
         "kind": {
           "compound": "Compound",
           "unrecognized": "Unrecognized"
@@ -328,11 +335,9 @@ export default interface Resources {
         "knownSwitch": "Known: {{word}}",
         "label": "Words",
         "level": "N{{level, number}}",
-        "noAudio": "No audio is available. Every Audio Source is off.",
         "noAudioUnrecognized": "No audio for Unrecognized text",
         "number": "{{value, number}}",
-        "play": "Play {{word}}",
-        "wordLists": "{{lists, list}}"
+        "play": "Play {{word}}"
       },
       "wordViewBar": {
         "count": "{{count, number}}",
