@@ -374,6 +374,9 @@
         },
         "sidePanel": {
             "close": "Close"
+        },
+        "pageHeader": {
+            "breadcrumb": "Breadcrumb"
         }
     }
 }
