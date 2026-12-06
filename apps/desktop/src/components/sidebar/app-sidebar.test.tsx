@@ -1,16 +1,10 @@
 import { screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { describe, expect, it } from 'vitest';
 
 import { createApiStub, renderRoute } from '@/test/render';
 
 describe('AppSidebar', () => {
-    // The collapsed state is persisted, so one test's toggle would otherwise
-    // decide how the next test's sidebar renders.
-    beforeEach(() => {
-        localStorage.clear();
-    });
-
     it('navigates to another route when a nav item is clicked', async () => {
         const user = userEvent.setup();
         renderRoute('/');

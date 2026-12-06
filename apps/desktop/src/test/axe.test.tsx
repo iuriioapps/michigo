@@ -16,4 +16,10 @@ describe('findAxeViolations', () => {
 
         expect(await findAxeViolations(container)).toEqual([]);
     });
+
+    it('reports text with too little contrast', async () => {
+        const { container } = render(<p className="bg-background text-border">Faint</p>);
+
+        expect(await findAxeViolations(container)).toEqual(['color-contrast: p']);
+    });
 });

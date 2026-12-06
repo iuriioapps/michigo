@@ -44,9 +44,9 @@ Michigo aims for WCAG 2.2 AA, as a best effort. Only the automated checks below 
 
 ### Automated axe check
 
-axe runs in two places, and a serious or critical violation fails the test in both:
+axe runs in three places, and a serious or critical violation fails the test in each:
 
-- The screen tests run it on every screen and screen state under happy-dom. Contrast is off there, because happy-dom does no layout.
+- The screen tests run it on every screen and screen state in Chromium with the app's CSS, contrast included.
 - Every Storybook story runs in Chromium with the full rule set, contrast included, in light and dark.
 - `pnpm test:e2e` runs it on the window of the built app, contrast included.
 
@@ -92,7 +92,7 @@ The reasons are in `docs/adr/0009-i18next-with-text-only-in-the-app-catalog.md`.
 - Use `Temporal` for all date and time code in the main process, the workers and the renderer. Use `Date` only where an API gives one, such as `fs.stat` or AnkiConnect, and convert it at once with `Temporal.Instant.fromEpochMilliseconds`.
 - Across IPC and in `michigo.db`, an instant is an integer of epoch milliseconds. The oRPC serializer has no Temporal type and would send a Temporal object as an ISO string, and `Temporal.Instant.toString()` varies its fraction digits, so ISO strings do not sort as text in SQLite.
 - Format dates with `Temporal` and `Intl` in the active language.
-- `lib` includes `esnext.temporal`, `esnext.intl` and `esnext.date`. Vitest runs on Node 24, which has no `Temporal`, so the test setup loads `temporal-polyfill/global`. The app always uses the native one in Electron 45.
+- `lib` includes `esnext.temporal`, `esnext.intl` and `esnext.date`. Node 24 has no `Temporal`, so tests that run in Node load `temporal-polyfill/global` in their setup. Renderer tests run in Chromium, which has the native one, as Electron 45 does.
 - The root Vitest config does not pass `setupFiles` to the projects. A package that uses `Temporal` adds a `vitest.config.ts` with the polyfill in `setupFiles`, as `packages/log` does.
 
 ## Logging

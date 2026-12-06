@@ -156,3 +156,6 @@ release/
 
 # Storybook static build
 storybook-static
+
+# Vitest browser failure screenshots
+.vitest

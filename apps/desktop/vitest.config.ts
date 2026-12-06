@@ -1,20 +1,13 @@
-import { URL, fileURLToPath } from 'node:url';
-
-import react from '@vitejs/plugin-react';
 import { defineProject } from 'vitest/config';
 
+// Main-process tests run in Node; the renderer tests run in Chromium (vitest.renderer.config.ts).
 // Deliberately separate from vite.config.ts: importing that would pull in
 // vite-plugin-electron and try to launch Electron during the test run.
 export default defineProject({
-    plugins: [react()],
-    resolve: {
-        alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
-    },
     test: {
-        environment: 'happy-dom',
+        include: ['electron/**/*.test.ts', 'shared/**/*.test.ts'],
         // Node 24 has no Temporal; Electron 45 does, so only tests load the polyfill.
-        setupFiles: ['./src/test/setup.ts'],
-        // Dates format in the local zone, so the text in tests must not depend on the machine.
+        setupFiles: ['temporal-polyfill/global'],
         env: { TZ: 'UTC' }
     }
 });

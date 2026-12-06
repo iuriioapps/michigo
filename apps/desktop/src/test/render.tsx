@@ -3,7 +3,7 @@ import { type Client, type ClientContext, type ClientLink, EventPublisher } from
 import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 
-// Loaded here, as main.tsx does: Electron tests share the setup file and have no `document`.
+// Loaded here, as main.tsx does.
 import '../i18n';
 import { followMainErrors } from '../lib/main-errors';
 import { type RpcClient, setRpcLink } from '../lib/rpc';

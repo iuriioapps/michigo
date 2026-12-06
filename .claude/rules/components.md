@@ -48,16 +48,17 @@ Every component and pattern has a `*.stories.tsx` beside it, with one story per 
 - `pnpm --filter @michigo/desktop storybook` serves them on port 6006. Configuration is in `.storybook/`, and `.storybook/vite.config.ts` leaves out the Electron and router plugins.
 - Each story renders in light and dark side by side. A modal story sets `parameters: { themes: 'light' }` or `'dark'`, one story per theme, because two modals cannot be open at once.
 - `pnpm test` runs every story in Chromium (`vitest.storybook.config.ts`) with axe, contrast included. A serious or critical violation fails it. Run `pnpm setup:browsers` once on a new machine, and again after a Playwright update.
-- A play function's `userEvent` from `storybook/test` simulates events. It cannot drive browser behavior such as Escape on a native `<dialog>`. Test that in the happy-dom tests or through Base UI, which handles the key itself.
+- A play function's `userEvent` from `storybook/test` simulates events. It cannot drive browser behavior such as Escape on a native `<dialog>`. Test that in a renderer test, whose `userEvent` is real, or through Base UI, which handles the key itself.
 - Stories use CSF 4: `preview.meta()` and `meta.story()`, with `preview` imported from `.storybook/preview`.
 - Docgen is off, because server docgen needs the TypeScript compiler API that TypeScript 7 lacks. Leave it off until Storybook reads props with TypeScript 7.
 
 ## Tests
 
 - Query by role and accessible name. Use `getByText` only for text that has no role.
-- Drive tests with `userEvent` from `@testing-library/user-event`, set up before the render: `const user = userEvent.setup()`. Not `fireEvent`, which skips the pointer and focus events Base UI listens to.
-- A happy-dom test checks behavior: what a click or a key changes, where focus goes after an action. A story checks the look and contrast. Positioning and layout are visible only in a story.
-- A screen or screen state adds a case to `src/i18n/untranslated.test.tsx`, which runs both the catalog check and `findAxeViolations` from `src/test/axe.ts` on it. That helper turns off `color-contrast`, because happy-dom does no layout.
+- Renderer tests (`src/**/*.test.tsx`) run in Chromium with the app's CSS (`vitest.renderer.config.ts`). Tests of `electron/` and `shared/` run in Node (`vitest.config.ts`).
+- Drive renderer tests with `userEvent` from `vitest/browser`. It sends real input through Chromium, so a test can click only what a person can click. Not `@testing-library/user-event` or `fireEvent`, which only simulate events.
+- A renderer test checks behavior: what a click or a key changes, where focus goes after an action. A story shows the look of each state.
+- A screen or screen state adds a case to `src/i18n/untranslated.test.tsx`, which runs both the catalog check and `findAxeViolations` from `src/test/axe.ts` on it, contrast included.
 - A check that needs the real main process or window (a second instance, a restart, the packaged menu) goes in `apps/desktop/e2e/`. `pnpm test:e2e` drives the built app with Playwright, so run `pnpm build` first. It runs axe with contrast on the real window.
 
 ## Lint
