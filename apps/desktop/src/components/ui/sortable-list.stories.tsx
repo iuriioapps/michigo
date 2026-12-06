@@ -124,7 +124,7 @@ export const Dragging = meta.story({
                         >
                             <TableCell>
                                 <DragHandle
-                                    aria-label={`Drag ${item.label} to reorder`}
+                                    aria-label={`Reorder ${item.label}`}
                                     data-dragging={index === 2 ? '' : undefined}
                                 />
                             </TableCell>
@@ -138,6 +138,67 @@ export const Dragging = meta.story({
             </Table>
             <DragPreview className="absolute top-[74px] left-24">JapanesePod101</DragPreview>
         </div>
+    )
+});
+
+const dictionaries: SortableItem[] = ['JMdict', 'JMnedict', 'Daijirin', 'KANJIDIC2'].map(name => ({
+    id: name,
+    label: name,
+    cells: [name]
+}));
+
+const pitch: SortableItem[] = ['NHK accent dictionary', 'UniDic'].map(name => ({
+    id: name,
+    label: name,
+    cells: [name]
+}));
+
+function Reorderable({ title, initial }: { title: string; initial: SortableItem[] }) {
+    const [items, setItems] = useState(initial);
+
+    return (
+        <SortableList
+            columns={[title]}
+            items={items}
+            onMove={(from, to) => {
+                const next = [...items];
+                next.splice(to, 0, ...next.splice(from, 1));
+                setItems(next);
+            }}
+        />
+    );
+}
+
+// Two lists in one scroll box, as on Reference data: a drag near either edge scrolls the box.
+export const TwoListsInOneScrollBox = meta.story({
+    render: () => (
+        // A scroll box takes focus so the keyboard can scroll it. A named group, not a region,
+        // because the light and dark copies of the story would repeat one landmark.
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex, jsx-a11y/prefer-tag-over-role -- see above
+        <div role="group" className="max-h-48 overflow-auto" tabIndex={0} aria-label="Reference">
+            <Reorderable title="Dictionary" initial={dictionaries} />
+            <Reorderable title="Pitch dictionary" initial={pitch} />
+        </div>
+    )
+});
+
+// A row that keeps its place: no handle, and its menu has no Move items.
+export const FixedRow = meta.story({
+    render: () => (
+        <SortableList
+            columns={['Frequency rank']}
+            items={[
+                {
+                    id: 'jiten',
+                    label: 'Jiten global list',
+                    cells: ['Jiten global list'],
+                    canMove: false
+                },
+                { id: 'bccwj', label: 'BCCWJ', cells: ['BCCWJ'] }
+            ]}
+            onMove={fn()}
+            renderMenu={() => <Menu.Item>Remove</Menu.Item>}
+        />
     )
 });
 
@@ -158,7 +219,7 @@ export const RowMenu = meta.story({
     parameters: { themes: 'light' },
     render: MenuOpen,
     play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('button', { name: 'Menu for Azure Speech' }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Reorder Azure Speech' }));
         await expect(await screen.findByRole('menuitem', { name: 'Move down' })).toHaveAttribute(
             'aria-disabled',
             'true'

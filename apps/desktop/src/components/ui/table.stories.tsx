@@ -1,6 +1,7 @@
 import { fn } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
+import { TextLink } from './link';
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from './table';
 
 const meta = preview.meta({ component: Table });
@@ -124,16 +125,67 @@ export const CutLine = meta.story({
 });
 
 // Rows that open something on click: hover is live, and the selected row keeps its color.
+// The name is the link that the keyboard and screen readers use.
 export const ClickableRows = meta.story({
     render: () => (
         <Table>
             <TableBody>
                 {files.map((file, index) => (
                     <TableRow key={file[0]} aria-selected={index === 1} onClick={fn()}>
-                        <TableCell lang="ja">{file[0]}</TableCell>
+                        <TableCell lang="ja">
+                            <TextLink tone="inherit" href={`#file-${index}`}>
+                                {file[0]}
+                            </TextLink>
+                        </TableCell>
                         <TableCell numeric>{file[3]}</TableCell>
                     </TableRow>
                 ))}
+            </TableBody>
+        </Table>
+    )
+});
+
+// Column widths from a `<colgroup>`; a long name wraps instead of widening its column.
+export const FixedLayout = meta.story({
+    render: () => (
+        <Table layout="fixed">
+            <colgroup>
+                <col />
+                <col className="w-20" />
+                <col className="w-20" />
+            </colgroup>
+            <TableHead>
+                <tr>
+                    <TableHeaderCell>File</TableHeaderCell>
+                    <TableHeaderCell numeric>Lines</TableHeaderCell>
+                    <TableHeaderCell numeric>Words</TableHeaderCell>
+                </tr>
+            </TableHead>
+            <TableBody>
+                {files.map(file => (
+                    <TableRow key={file[0]}>
+                        <TableCell lang="ja">{file[0]}</TableCell>
+                        <TableCell numeric>{file[2]}</TableCell>
+                        <TableCell numeric>{file[3]}</TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    )
+});
+
+// Files dragged over the group row Season 1, which takes the drop.
+export const GroupDropTarget = meta.story({
+    render: () => (
+        <Table>
+            <TableBody>
+                <TableRow variant="group" data-drop-target="">
+                    <TableCell colSpan={4}>Season 1</TableCell>
+                </TableRow>
+                <FileRow file={files[0]!} />
+                <TableRow variant="group">
+                    <TableCell colSpan={4}>Season 2</TableCell>
+                </TableRow>
             </TableBody>
         </Table>
     )

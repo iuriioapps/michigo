@@ -10,8 +10,9 @@ const handleClasses =
     'data-dragging:cursor-grabbing data-dragging:bg-muted data-dragging:text-heading';
 
 /**
- * The grip that starts a drag. It needs an `aria-label` ("Drag JMdict to reorder"); the
- * row menu holds the keyboard alternative. `data-dragging` marks the drag in flight.
+ * The grip that starts a drag. It needs an `aria-label` ("Reorder JMdict"). It is also the
+ * trigger of the row menu with Move up and Move down, the keyboard alternative to a drag.
+ * `data-dragging` marks the drag in flight.
  */
 export function DragHandle({ className, type = 'button', ...props }: ComponentProps<'button'>) {
     return (
