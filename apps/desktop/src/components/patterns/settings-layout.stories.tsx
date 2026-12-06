@@ -102,7 +102,7 @@ export const ProjectSettings = meta.story({
                 </Field>
             </SettingsGroup>
             <SettingsGroup heading="Coverage">
-                <SettingRow label="How Project Coverage is counted">
+                <SettingRow label="How Project Coverage is counted" fieldset>
                     <RadioGroup value="pooled">
                         <label className="inline-flex items-center gap-2 text-[13px]">
                             <Radio value="pooled" />
@@ -189,4 +189,24 @@ export const DisabledButtonRow = meta.story({
 
 export const LabelOnly = meta.story({
     render: () => <SettingRow label="Show pitch accent" control={<Switch checked />} />
+});
+
+// The full width and the 16 px gap of Audio Sources and Anki, with an action beside a heading.
+export const FullWidthWithAction = meta.story({
+    render: () => (
+        <SettingsLayout nav={nav} width="full" gap={16}>
+            <SettingsGroup heading="Connection">
+                <SettingRow
+                    label="Use Anki"
+                    description="When off, nothing can be added to the Card Queue. Cards already queued are kept."
+                    control={<Switch checked />}
+                />
+            </SettingsGroup>
+            <SettingsGroup heading="Update from Anki" action={<Button>Update from Anki</Button>}>
+                <span className="text-[13px] text-muted">
+                    Words with a mature card become Known. Pickers need a running Anki.
+                </span>
+            </SettingsGroup>
+        </SettingsLayout>
+    )
 });

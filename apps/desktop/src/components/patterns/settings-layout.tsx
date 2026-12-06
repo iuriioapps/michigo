@@ -1,32 +1,67 @@
 import { Field as BaseField } from '@base-ui/react/field';
+import { Fieldset as BaseFieldset } from '@base-ui/react/fieldset';
 import { type ComponentProps, type ReactNode, useId } from 'react';
 
 import { cn } from '@/lib/utils';
 
+const widths = {
+    narrow: 'max-w-180',
+    /** For the tables of Reference data, Audio Sources and Anki. */
+    full: ''
+} as const;
+
+const gaps = {
+    12: 'gap-3',
+    16: 'gap-4'
+} as const;
+
+export type SettingsLayoutWidth = keyof typeof widths;
+export type SettingsLayoutGap = keyof typeof gaps;
+
 export interface SettingsLayoutProps extends ComponentProps<'div'> {
     /** The Section nav, with the caller's router links. Left out on a Project's Settings tab. */
     nav?: ReactNode;
+    width?: SettingsLayoutWidth;
+    /** The space between groups: 16 on Audio Sources and Anki. */
+    gap?: SettingsLayoutGap;
 }
 
 /** The Section nav on the left and the groups of the current section on the right. */
-export function SettingsLayout({ nav, className, children, ...props }: SettingsLayoutProps) {
+export function SettingsLayout({
+    nav,
+    width = 'narrow',
+    gap = 12,
+    className,
+    children,
+    ...props
+}: SettingsLayoutProps) {
     return (
         <div className={cn('flex gap-8', className)} {...props}>
             {nav === undefined ? null : <div className="w-50 flex-none">{nav}</div>}
-            <div className="flex max-w-180 min-w-0 flex-1 flex-col gap-3">{children}</div>
+            <div className={cn('flex min-w-0 flex-1 flex-col', widths[width], gaps[gap])}>
+                {children}
+            </div>
         </div>
     );
 }
 
 export interface SettingsGroupProps extends ComponentProps<'section'> {
     heading: ReactNode;
+    /** A button beside the heading, such as Update from Anki. */
+    action?: ReactNode;
 }
 
 /**
  * A heading and its rows, set off from the group above by a rule instead of a card.
  * A Field-based form (Anki, Audio, Backup) goes in as a plain child.
  */
-export function SettingsGroup({ heading, className, children, ...props }: SettingsGroupProps) {
+export function SettingsGroup({
+    heading,
+    action,
+    className,
+    children,
+    ...props
+}: SettingsGroupProps) {
     return (
         <section
             className={cn(
@@ -35,7 +70,14 @@ export function SettingsGroup({ heading, className, children, ...props }: Settin
             )}
             {...props}
         >
-            <h2>{heading}</h2>
+            {action === undefined ? (
+                <h2>{heading}</h2>
+            ) : (
+                <div className="flex items-center gap-2">
+                    <h2 className="min-w-0 flex-1">{heading}</h2>
+                    {action}
+                </div>
+            )}
             {children}
         </section>
     );
@@ -59,8 +101,18 @@ export interface SettingRowProps extends Omit<BaseField.Root.Props, 'className' 
     control?: ReactNode | ((aria: SettingRowAria) => ReactNode);
     /** Content under the label, such as a RadioGroup of long options. */
     children?: ReactNode;
+    /**
+     * Labels the row as a fieldset with a legend, for a RadioGroup in `children`. A Field label
+     * would name every Radio after the row; a fieldset names the group and leaves each option
+     * its own name.
+     */
+    fieldset?: boolean;
     className?: string;
 }
+
+const rowClasses = 'flex flex-col gap-1.5';
+const labelClasses = 'font-semibold text-heading';
+const descriptionClasses = 'text-[13px] text-muted';
 
 /** A label and a description on the left, the control on the right. */
 export function SettingRow({
@@ -68,6 +120,7 @@ export function SettingRow({
     description,
     control,
     children,
+    fieldset,
     className,
     ...props
 }: SettingRowProps) {
@@ -78,18 +131,25 @@ export function SettingRow({
         'aria-describedby': description === undefined ? undefined : descriptionId
     };
 
-    return (
-        <BaseField.Root className={cn('flex flex-col gap-1.5', className)} {...props}>
+    const body = (
+        <>
             <div className={cn('flex items-center gap-4', control === undefined ? '' : 'min-h-10')}>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <BaseField.Label id={labelId} className="font-semibold text-heading">
-                        {label}
-                    </BaseField.Label>
-                    {description === undefined ? null : (
-                        <BaseField.Description
-                            id={descriptionId}
-                            className="text-[13px] text-muted"
-                        >
+                    {fieldset ? (
+                        <BaseFieldset.Legend id={labelId} className={labelClasses}>
+                            {label}
+                        </BaseFieldset.Legend>
+                    ) : (
+                        <BaseField.Label id={labelId} className={labelClasses}>
+                            {label}
+                        </BaseField.Label>
+                    )}
+                    {description === undefined ? null : fieldset ? (
+                        <p id={descriptionId} className={descriptionClasses}>
+                            {description}
+                        </p>
+                    ) : (
+                        <BaseField.Description id={descriptionId} className={descriptionClasses}>
                             {description}
                         </BaseField.Description>
                     )}
@@ -97,6 +157,20 @@ export function SettingRow({
                 {typeof control === 'function' ? control(aria) : control}
             </div>
             {children}
+        </>
+    );
+
+    return fieldset ? (
+        <BaseFieldset.Root
+            className={cn(rowClasses, className)}
+            disabled={props.disabled}
+            aria-describedby={aria['aria-describedby']}
+        >
+            {body}
+        </BaseFieldset.Root>
+    ) : (
+        <BaseField.Root className={cn(rowClasses, className)} {...props}>
+            {body}
         </BaseField.Root>
     );
 }
