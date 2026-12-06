@@ -130,6 +130,8 @@ export function WordViewBar({
                     onChange={event => onSearchChange(event.target.value)}
                     onKeyDown={event => {
                         if (event.key === 'Escape') {
+                            // Escape closes the search only, not an open Side panel or dialog around it.
+                            event.stopPropagation();
                             onSearchChange('');
                             close();
                         }
