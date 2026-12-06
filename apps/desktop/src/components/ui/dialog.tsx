@@ -1,96 +1,149 @@
-import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react';
+import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog';
+import { Dialog as BaseDialog } from '@base-ui/react/dialog';
+import { X } from 'lucide-react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
+import { Button } from './button';
+
+const backdrop =
+    'fixed inset-0 bg-scrim transition-opacity duration-normal data-ending-style:opacity-0 data-starting-style:opacity-0';
+
+const popup =
+    'fixed top-1/2 left-1/2 flex max-h-[calc(100vh-48px)] max-w-[calc(100vw-48px)] -translate-1/2 flex-col gap-4 ' +
+    'overflow-auto rounded-xl border border-base bg-card p-6 text-body shadow-xl transition duration-normal ' +
+    'data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0';
+
+const widths = {
+    sm: 'w-[400px]',
+    md: 'w-[520px]',
+    lg: 'w-[700px]'
+} as const;
+
+export type DialogWidth = keyof typeof widths;
+
 export interface DialogProps {
     open: boolean;
-    /** Called for every exit route: the Cancel button, Escape, or a backdrop click. */
+    /** Called for every exit route: Escape, a click on the scrim, the close button or a Cancel button. */
     onClose: () => void;
-    title: string;
+    title: ReactNode;
+    width?: DialogWidth;
+    /** The accessible name of the close button in the header. Without it, the header has none. */
+    closeLabel?: string;
     children: ReactNode;
-    className?: string;
 }
 
-/**
- * A modal built on the native `<dialog>` element.
- *
- * `showModal()` is why there is no dependency here: Chromium gives us the focus
- * trap, Escape-to-close, the `::backdrop` pseudo-element and top-layer stacking
- * for free. All this component does is keep the element in step with `open`.
- */
-export function Dialog({ open, onClose, title, children, className }: DialogProps) {
-    const ref = useRef<HTMLDialogElement>(null);
-    const headingId = useId();
-
-    useEffect(() => {
-        const dialog = ref.current;
-
-        if (dialog === null) {
-            return;
-        }
-
-        // Guarded both ways: calling showModal() on an open dialog throws, and
-        // close() on a closed one would fire a spurious `close` event.
-        if (open && !dialog.open) {
-            dialog.showModal();
-        } else if (!open && dialog.open) {
-            dialog.close();
-        }
-    }, [open]);
-
-    useEffect(() => {
-        const dialog = ref.current;
-
-        // One listener covers every exit. Escape and a backdrop click both fire
-        // `cancel` then `close`, and the Cancel button closes by setting `open` to
-        // false, which lands here too.
-        const handleClose = () => {
-            onClose();
-        };
-
-        dialog?.addEventListener('close', handleClose);
-
-        return () => {
-            dialog?.removeEventListener('close', handleClose);
-        };
-    }, [onClose]);
-
+/** A modal over the scrim, with its title in the header and the actions last. */
+export function Dialog({ open, onClose, title, width = 'sm', closeLabel, children }: DialogProps) {
     return (
-        <dialog
-            ref={ref}
-            aria-labelledby={headingId}
-            // Light dismiss: Chromium closes on a backdrop click, firing the same
-            // `cancel`/`close` pair as Escape, so no click handler is needed. On a
-            // renderer too old to know the attribute, Escape still closes it.
-            closedby="any"
-            className={cn(
-                'm-auto w-full max-w-sm rounded-xl bg-card p-0 text-body shadow-xl',
-                'backdrop:bg-scrim',
-                className
-            )}
+        <BaseDialog.Root
+            open={open}
+            onOpenChange={next => {
+                if (!next) {
+                    onClose();
+                }
+            }}
         >
-            {open ? (
-                <div className="flex flex-col gap-4 p-5">
-                    <DialogHeader id={headingId}>{title}</DialogHeader>
+            <BaseDialog.Portal>
+                <BaseDialog.Backdrop className={backdrop} />
+                <BaseDialog.Popup className={cn(popup, widths[width])}>
+                    <div className="flex items-start gap-2">
+                        <BaseDialog.Title className="flex-1">{title}</BaseDialog.Title>
+                        {closeLabel === undefined ? null : (
+                            <BaseDialog.Close
+                                render={
+                                    <Button variant="ghost" icon={28} className="-mt-1 -mr-2" />
+                                }
+                                aria-label={closeLabel}
+                            >
+                                <X aria-hidden />
+                            </BaseDialog.Close>
+                        )}
+                    </div>
                     {children}
-                </div>
-            ) : null}
-        </dialog>
+                </BaseDialog.Popup>
+            </BaseDialog.Portal>
+        </BaseDialog.Root>
     );
 }
 
-export function DialogHeader({ className, children, ...props }: ComponentProps<'h2'>) {
+/** The row of actions at the end of a dialog, the primary one last. A `ml-auto` child sits at the start. */
+export function DialogActions({ className, ...props }: ComponentProps<'div'>) {
+    return <div className={cn('flex flex-wrap justify-end gap-2', className)} {...props} />;
+}
+
+export interface ConfirmDialogProps {
+    open: boolean;
+    onClose: () => void;
+    title: ReactNode;
+    /** What happens, in one or two sentences, plus an optional checkbox or Banner. */
+    children: ReactNode;
+    /** `danger` for an action that deletes or replaces data. */
+    tone?: 'primary' | 'danger';
+    confirmLabel: string;
+    onConfirm: () => void;
+    cancelLabel: string;
+    /** More actions, placed between Cancel and the confirm action. */
+    actions?: ReactNode;
+    /** While the action runs: Cancel is disabled and a repeat is ignored. */
+    pending?: boolean;
+    /** The confirm label while pending, such as "Deleting". */
+    pendingLabel?: string;
+    /** The confirm action cannot run, and the text says why. */
+    disabled?: boolean;
+}
+
+/** A question before an action that is hard to undo. Focus starts on Cancel. */
+export function ConfirmDialog({
+    open,
+    onClose,
+    title,
+    children,
+    tone = 'primary',
+    confirmLabel,
+    onConfirm,
+    cancelLabel,
+    actions,
+    pending = false,
+    pendingLabel,
+    disabled = false
+}: ConfirmDialogProps) {
     return (
-        <h2 className={className} {...props}>
-            {children}
-        </h2>
+        <BaseAlertDialog.Root
+            open={open}
+            onOpenChange={next => {
+                if (!next && !pending) {
+                    onClose();
+                }
+            }}
+        >
+            <BaseAlertDialog.Portal>
+                <BaseAlertDialog.Backdrop className={backdrop} />
+                <BaseAlertDialog.Popup className={cn(popup, widths.sm)}>
+                    <BaseAlertDialog.Title>{title}</BaseAlertDialog.Title>
+                    <div className="flex flex-col gap-4 text-[13px]">{children}</div>
+                    <DialogActions>
+                        <BaseAlertDialog.Close render={<Button />} disabled={pending}>
+                            {cancelLabel}
+                        </BaseAlertDialog.Close>
+                        {actions}
+                        <Button
+                            variant={tone}
+                            disabled={disabled}
+                            aria-disabled={pending || undefined}
+                            aria-busy={pending || undefined}
+                            onClick={() => {
+                                if (!pending) {
+                                    onConfirm();
+                                }
+                            }}
+                        >
+                            {pending ? (pendingLabel ?? confirmLabel) : confirmLabel}
+                        </Button>
+                    </DialogActions>
+                </BaseAlertDialog.Popup>
+            </BaseAlertDialog.Portal>
+        </BaseAlertDialog.Root>
     );
-}
-
-export function DialogBody({ className, ...props }: ComponentProps<'div'>) {
-    return <div className={cn('flex flex-col gap-2 text-sm', className)} {...props} />;
-}
-
-export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
-    return <div className={cn('flex justify-end gap-2', className)} {...props} />;
 }

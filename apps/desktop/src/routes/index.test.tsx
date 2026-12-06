@@ -32,7 +32,10 @@ describe('projects route', () => {
         await waitFor(() => {
             expect(screen.getAllByText('Frieren')).toHaveLength(2);
         });
-        expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
+        // The dialog leaves the DOM after its exit transition.
+        await waitFor(() => {
+            expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
+        });
     });
 
     it('refuses to submit a blank name', async () => {

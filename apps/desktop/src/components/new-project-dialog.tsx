@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogBody, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { errorCode } from '@/lib/error-code';
 import { orpc } from '@/lib/rpc';
@@ -39,7 +39,7 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
                     createProject.mutate({ name: trimmed }, { onSuccess: close });
                 }}
             >
-                <DialogBody>
+                <div className="flex flex-col gap-2">
                     <label htmlFor="project-name" className="text-muted">
                         {t('newProject.name')}
                     </label>
@@ -57,9 +57,9 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
                             {t('errors.inline', { code: errorCode(createProject.error) })}
                         </p>
                     ) : null}
-                </DialogBody>
+                </div>
 
-                <DialogFooter>
+                <DialogActions>
                     <Button onClick={close}>{t('newProject.cancel')}</Button>
                     <Button
                         variant="primary"
@@ -68,7 +68,7 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
                     >
                         {t('newProject.submit')}
                     </Button>
-                </DialogFooter>
+                </DialogActions>
             </form>
         </Dialog>
     );

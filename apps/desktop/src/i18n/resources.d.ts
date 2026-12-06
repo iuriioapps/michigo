@@ -96,6 +96,10 @@ export default interface Resources {
       "numberStepper": {
         "decrease": "Decrease",
         "increase": "Increase"
+      },
+      "toast": {
+        "close": "Close",
+        "region": "Notifications"
       }
     }
   }
