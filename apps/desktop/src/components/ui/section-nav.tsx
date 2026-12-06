@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { cn } from '@/lib/utils';
+import { cn, type AccessibleName } from '@/lib/utils';
 
 /**
  * The class string of one item, for a router `<Link>`. The router sets
@@ -22,7 +22,7 @@ export const sectionNavItemClasses =
 export function SectionNav({
     className,
     ...props
-}: ComponentProps<'nav'> & { 'aria-label': string }) {
+}: Omit<ComponentProps<'nav'>, 'aria-label' | 'aria-labelledby'> & AccessibleName) {
     return <nav className={cn('flex flex-col gap-0.5', className)} {...props} />;
 }
 

@@ -10,3 +10,8 @@
 export function cn(...parts: (string | false | null | undefined)[]): string {
     return parts.filter(Boolean).join(' ');
 }
+
+/** An accessible name, by text or by reference; a control or landmark needs one of the two. */
+export type AccessibleName =
+    | { 'aria-label': string; 'aria-labelledby'?: never }
+    | { 'aria-labelledby': string; 'aria-label'?: never };

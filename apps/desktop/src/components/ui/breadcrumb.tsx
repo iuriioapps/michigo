@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { Children, type ComponentProps } from 'react';
 
-import { cn } from '@/lib/utils';
+import { cn, type AccessibleName } from '@/lib/utils';
 
 // Styled from the nav, so a router `<Link>` child needs no class of its own.
 const base =
@@ -16,7 +16,7 @@ export function Breadcrumb({
     className,
     children,
     ...props
-}: ComponentProps<'nav'> & { 'aria-label': string }) {
+}: Omit<ComponentProps<'nav'>, 'aria-label' | 'aria-labelledby'> & AccessibleName) {
     return (
         <nav className={cn(base, className)} {...props}>
             <ol className="flex items-center gap-1">

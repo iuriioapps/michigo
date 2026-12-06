@@ -1,6 +1,6 @@
 import { type ComponentProps, type ReactNode, useId } from 'react';
 
-import { cn } from '@/lib/utils';
+import { cn, type AccessibleName } from '@/lib/utils';
 
 export interface SegmentedOption<T extends string> {
     value: T;
@@ -9,16 +9,16 @@ export interface SegmentedOption<T extends string> {
     count?: ReactNode;
 }
 
-export interface SegmentedControlProps<T extends string> extends Omit<
+export type SegmentedControlProps<T extends string> = Omit<
     ComponentProps<'fieldset'>,
-    'onChange' | 'defaultValue' | 'name' | 'form'
-> {
-    'aria-label': string;
-    'options': readonly SegmentedOption<T>[];
-    'value'?: T;
-    'defaultValue'?: T;
-    'onChange'?: (value: T) => void;
-}
+    'onChange' | 'defaultValue' | 'name' | 'form' | 'aria-label' | 'aria-labelledby'
+> &
+    AccessibleName & {
+        options: readonly SegmentedOption<T>[];
+        value?: T;
+        defaultValue?: T;
+        onChange?: (value: T) => void;
+    };
 
 const track = 'inline-flex gap-0.5 rounded-md bg-muted p-0.5 dark:bg-base';
 
