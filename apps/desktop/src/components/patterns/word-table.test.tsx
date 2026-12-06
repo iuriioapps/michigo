@@ -16,7 +16,7 @@ const rows: WordTableRow[] = [
         sources: 28,
         jlpt: 3,
         frequencyRank: 1204,
-        wordLists: [],
+        wordLists: ['魔法の言葉', 'Fantasy'],
         known: false,
         canPlay: true
     },
@@ -72,6 +72,39 @@ describe('WordTable', () => {
         const unrecognized = screen.getByRole('button', { name: 'Play ゼーリエ' });
         expect(unrecognized).toHaveAttribute('aria-disabled', 'true');
         expect(unrecognized).toHaveAccessibleDescription('No audio for Unrecognized text');
+    });
+
+    it('sorts by Word, and by Freq. rank lowest first, on the first click', async () => {
+        const onSortChange = vi.fn<(sort: { id: string; desc: boolean }) => void>();
+        renderTable({ view: 'wordBank', onSortChange });
+
+        await userEvent.click(screen.getByRole('button', { name: 'Word' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Freq. rank' }));
+
+        expect(onSortChange.mock.calls).toStrictEqual([
+            [{ id: 'word', desc: false }],
+            [{ id: 'frequencyRank', desc: false }]
+        ]);
+    });
+
+    it('describes a disabled Play button by why it cannot play, in the shared tooltip too', async () => {
+        const reason = 'No audio is available. Every Audio Source is off.';
+        renderTable({
+            getRow: index => (rows[index] ? { ...rows[index], canPlay: false } : undefined)
+        });
+        const play = screen.getByRole('button', { name: 'Play 魔法' });
+
+        expect(play).toHaveAccessibleDescription(reason);
+        await userEvent.hover(play);
+        // The hidden description and the tooltip.
+        await expect.poll(() => screen.getAllByText(reason)).toHaveLength(2);
+    });
+
+    it('gives each Word List name its own language', () => {
+        renderTable({ view: 'wordBank' });
+
+        expect(screen.getByText('魔法の言葉')).toHaveAttribute('lang', 'ja');
+        expect(screen.getByText('Fantasy')).not.toHaveAttribute('lang');
     });
 
     it('keeps only Word, Reading, Occurrences and Known while the side panel is open', () => {
