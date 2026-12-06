@@ -150,7 +150,7 @@ export const Unrecognized = meta.story({
         kind: 'unrecognized',
         spelling: 'ゼーリエ',
         likelyName: true,
-        headwords: [],
+        noEntryIn: 'JMnedict',
         examples: [],
         exampleCount: 39
     }
