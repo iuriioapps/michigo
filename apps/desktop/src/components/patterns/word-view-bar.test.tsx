@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 
 import '../../i18n';
+import { SidePanel } from './side-panel';
 import { WordViewBar, type KnownValue } from './word-view-bar';
 
 function renderBar(props: {
@@ -26,6 +28,38 @@ function renderBar(props: {
     );
 }
 
+// The search beside an open Word detail, as a word view draws them.
+function View() {
+    const [search, setSearch] = useState('魔法');
+    const [searchOpen, setSearchOpen] = useState(true);
+    const [panelOpen, setPanelOpen] = useState(true);
+
+    return (
+        <div className="relative flex">
+            <WordViewBar
+                scope="source"
+                known="unknown"
+                knownCounts={{ unknown: 188, gap: 41, known: 467, all: 655 }}
+                search={search}
+                searchOpen={searchOpen}
+                pillCount={0}
+                addable={['jlpt']}
+                onKnownChange={vi.fn<() => void>()}
+                onSearchChange={setSearch}
+                onSearchOpenChange={setSearchOpen}
+                onAddFilter={vi.fn<() => void>()}
+            />
+            <SidePanel
+                open={panelOpen}
+                aria-label="Word detail"
+                onClose={() => setPanelOpen(false)}
+            >
+                <p>Detail</p>
+            </SidePanel>
+        </div>
+    );
+}
+
 describe('WordViewBar', () => {
     it('reports the Known value a person picks', async () => {
         const onKnownChange = vi.fn<(value: KnownValue) => void>();
@@ -44,5 +78,15 @@ describe('WordViewBar', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Search this table' }));
 
         expect(onSearchOpenChange).toHaveBeenCalledWith(true);
+    });
+
+    it('closes only the search on Escape, not an open Side panel', async () => {
+        render(<View />);
+
+        await userEvent.click(screen.getByRole('textbox', { name: 'Search this table' }));
+        await userEvent.keyboard('{Escape}');
+
+        expect(screen.queryByRole('textbox')).toBeNull();
+        expect(screen.getByRole('dialog', { name: 'Word detail' })).toBeInTheDocument();
     });
 });
