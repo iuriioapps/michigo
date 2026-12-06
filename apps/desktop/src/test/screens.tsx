@@ -19,6 +19,13 @@ function api() {
     return createApiStub({}, projectNames);
 }
 
+/** Waits for the enter transition, so axe reads the colors at full opacity. */
+async function settled(element: Element) {
+    await Promise.all(
+        element.getAnimations({ subtree: true }).map(async animation => animation.finished)
+    );
+}
+
 async function show(path: string, heading: RegExp) {
     renderRoute(path, api());
     await screen.findByRole('heading', { name: heading, level: 1 });
@@ -40,7 +47,7 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await userEvent.click(
                 within(screen.getByRole('main')).getByRole('button', { name: /New project/ })
             );
-            await screen.findByRole('dialog');
+            await settled(await screen.findByRole('dialog'));
         }
     ],
     [
