@@ -1,6 +1,7 @@
 import { PROJECT_NAME_MAX_LENGTH } from '@michigo/core/schemas';
 import { useMutation } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogBody, DialogFooter } from '@/components/ui/dialog';
@@ -13,6 +14,7 @@ interface NewProjectDialogProps {
 }
 
 function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
+    const { t } = useTranslation();
     const [name, setName] = useState('');
     // The refresh after every write updates the grid and the sidebar.
     const createProject = useMutation(orpc.projects.create.mutationOptions());
@@ -28,7 +30,7 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
     const trimmed = name.trim();
 
     return (
-        <Dialog open={open} onClose={close} title="New project">
+        <Dialog open={open} onClose={close} title={t('newProject.title')}>
             <form
                 className="flex flex-col gap-4"
                 onSubmit={event => {
@@ -38,7 +40,7 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
             >
                 <DialogBody>
                     <label htmlFor="project-name" className="text-muted-foreground">
-                        Name
+                        {t('newProject.name')}
                     </label>
                     <Input
                         id="project-name"
@@ -56,10 +58,10 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
 
                 <DialogFooter>
                     <Button variant="outline" onClick={close}>
-                        Cancel
+                        {t('newProject.cancel')}
                     </Button>
                     <Button type="submit" disabled={trimmed === '' || createProject.isPending}>
-                        OK
+                        {t('newProject.submit')}
                     </Button>
                 </DialogFooter>
             </form>

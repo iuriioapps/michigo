@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useNewProject } from '@/components/new-project-dialog';
 import { PageHeader } from '@/components/page-header';
@@ -13,33 +14,31 @@ import { ProjectCard } from './-components/project-card';
 
 export const Route = createFileRoute('/')({ component: ProjectsPage });
 
-const sortOptions = [
-    { value: 'group', label: 'By group' },
-    { value: 'easiest', label: 'Easiest first' }
-] as const;
+type Sort = 'group' | 'easiest';
 
 function ProjectsPage() {
+    const { t } = useTranslation();
     const projects = useQuery(orpc.projects.list.queryOptions());
     const openNewProject = useNewProject();
     // Nothing reads this yet — the card design and its ordering are a separate
     // effort. It is here so the control is wired rather than decorative.
-    const [sort, setSort] = useState<(typeof sortOptions)[number]['value']>('group');
+    const [sort, setSort] = useState<Sort>('group');
 
     return (
         <>
-            <PageHeader
-                title="Projects"
-                description="A project is a set of texts you want to understand — a show, a book, a blog."
-            >
+            <PageHeader title={t('projects.title')} description={t('projects.description')}>
                 <SegmentedControl
-                    label="Sort projects"
+                    label={t('projects.sortLabel')}
                     value={sort}
                     onChange={setSort}
-                    options={sortOptions}
+                    options={[
+                        { value: 'group', label: t('projects.sortByGroup') },
+                        { value: 'easiest', label: t('projects.sortEasiest') }
+                    ]}
                 />
                 <Button onClick={openNewProject}>
                     <Plus />
-                    New project
+                    {t('projects.newProject')}
                 </Button>
             </PageHeader>
 
@@ -49,9 +48,7 @@ function ProjectsPage() {
                 ) : null}
 
                 {projects.data?.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                        No projects yet. Create one to get started.
-                    </p>
+                    <p className="text-sm text-muted-foreground">{t('projects.empty')}</p>
                 ) : (
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4">
                         {projects.data?.map(project => (

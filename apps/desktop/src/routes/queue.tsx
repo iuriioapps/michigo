@@ -1,9 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/page-header';
 
 export const Route = createFileRoute('/queue')({ component: QueuePage });
 
 function QueuePage() {
-    return <PageHeader title="Card queue" description="Cards staged for export to Anki." />;
+    const { t } = useTranslation();
+
+    return <PageHeader title={t('queue.title')} description={t('queue.description')} />;
 }

@@ -1,5 +1,6 @@
 import { Link, type LinkProps } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -28,6 +29,8 @@ const base =
  * `title` gives them a tooltip back.
  */
 export function NavLink({ to, icon, label, count, collapsed = false }: NavLinkProps) {
+    const { t } = useTranslation();
+
     return (
         <Link
             to={to}
@@ -40,7 +43,9 @@ export function NavLink({ to, icon, label, count, collapsed = false }: NavLinkPr
         >
             {icon}
             <span className={cn('flex-1 truncate', collapsed && 'sr-only')}>{label}</span>
-            {count === undefined || collapsed ? null : <Badge variant="accent">{count}</Badge>}
+            {count === undefined || collapsed ? null : (
+                <Badge variant="accent">{t('nav.count', { count })}</Badge>
+            )}
         </Link>
     );
 }

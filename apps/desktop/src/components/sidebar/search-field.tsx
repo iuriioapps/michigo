@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,14 +16,16 @@ export interface SearchFieldProps {
  * obvious place to attach.
  */
 export function SearchField({ collapsed = false, onExpand }: SearchFieldProps) {
+    const { t } = useTranslation();
+
     if (collapsed) {
         return (
             <div className="flex justify-center">
                 <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Search"
-                    title="Search"
+                    aria-label={t('sidebar.search')}
+                    title={t('sidebar.search')}
                     onClick={onExpand}
                 >
                     <Search />
@@ -34,10 +37,10 @@ export function SearchField({ collapsed = false, onExpand }: SearchFieldProps) {
     return (
         <Input
             type="search"
-            placeholder="Search"
-            aria-label="Search"
+            placeholder={t('sidebar.search')}
+            aria-label={t('sidebar.search')}
             icon={<Search aria-hidden="true" />}
-            hint={<kbd className="font-mono">⌘K</kbd>}
+            hint={<kbd className="font-mono">{t('sidebar.searchShortcut')}</kbd>}
             className="mx-2.5"
         />
     );

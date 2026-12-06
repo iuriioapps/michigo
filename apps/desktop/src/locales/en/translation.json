@@ -1,0 +1,81 @@
+{
+    "common": {
+        "loading": "Loading…"
+    },
+    "nav": {
+        "label": "Main",
+        "projects": "Projects",
+        "lists": "Lists",
+        "cardQueue": "Card queue",
+        "settings": "Settings",
+        "count": "{{count, number}}"
+    },
+    "sidebar": {
+        "appName": "Michigo",
+        "expand": "Expand sidebar",
+        "collapse": "Collapse sidebar",
+        "projects": "Projects",
+        "newProject": "New project",
+        "search": "Search",
+        "searchShortcut": "⌘K",
+        "ankiConnected": "AnkiConnect · connected",
+        "dictionariesLoaded_one": "{{count, number}} dictionary loaded",
+        "dictionariesLoaded_other": "{{count, number}} dictionaries loaded"
+    },
+    "projects": {
+        "title": "Projects",
+        "description": "A project is a set of texts you want to understand: a show, a book, a blog.",
+        "sortLabel": "Sort projects",
+        "sortByGroup": "By group",
+        "sortEasiest": "Easiest first",
+        "newProject": "New project",
+        "empty": "No projects yet. Create one to get started."
+    },
+    "newProject": {
+        "title": "New project",
+        "name": "Name",
+        "cancel": "Cancel",
+        "submit": "OK"
+    },
+    "project": {
+        "description": "Nothing analyzed yet.",
+        "allProjects": "All projects",
+        "details": "Details",
+        "created": "created",
+        "id": "id",
+        "notFoundTitle": "Project not found",
+        "notFoundDescription": "It may have been removed, or lost when the app last quit."
+    },
+    "routes": {
+        "errorTitle": "Something went wrong",
+        "tryAgain": "Try again",
+        "notFoundTitle": "Page not found",
+        "notFoundDescription": "Nothing lives at this address.",
+        "backToProjects": "Back to projects"
+    },
+    "lists": {
+        "title": "Lists",
+        "description": "Word lists that count as already known across every project."
+    },
+    "queue": {
+        "title": "Card queue",
+        "description": "Cards staged for export to Anki."
+    },
+    "settings": {
+        "title": "Settings",
+        "description": "Reported by the main process over IPC.",
+        "refresh": "Refresh",
+        "runtime": "Runtime",
+        "app": "app",
+        "node": "node",
+        "platform": "platform",
+        "electron": "electron",
+        "appVersion": "{{app}} {{version}}",
+        "modules": "Modules",
+        "modulesDescription": "Shared packages loaded by the main process.",
+        "moduleStatus": {
+            "scaffold": "scaffold",
+            "ready": "ready"
+        }
+    }
+}
