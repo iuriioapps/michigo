@@ -438,6 +438,35 @@
                 "failed_one": "Reference data: {{count, number}} failed",
                 "failed_other": "Reference data: {{count, number}} failed"
             }
+        },
+        "sourcesTable": {
+            "label": "Sources",
+            "title": "Title",
+            "kind": "Kind",
+            "coverage": "Coverage",
+            "words": "Words",
+            "unknown": "Unknown",
+            "gapWords": "Gap words",
+            "menu": "Menu",
+            "number": "{{value, number}}",
+            "percent": "{{value, number(maximumFractionDigits: 1; roundingMode: floor)}}%",
+            "coverageOf": "Coverage of {{name}}",
+            "counting": "Counting",
+            "reached": "Reached",
+            "ungrouped": "Ungrouped",
+            "sources_one": "{{count, number}} Source",
+            "sources_other": "{{count, number}} Sources",
+            "collapse": "Collapse {{name}}",
+            "expand": "Expand {{name}}",
+            "drag": "Drag {{name}} to reorder",
+            "menuFor": "Menu for {{name}}",
+            "importHere": "Import here",
+            "rename": "Rename",
+            "moveUp": "Move up",
+            "moveDown": "Move down",
+            "moveTo": "Move to",
+            "delete": "Delete",
+            "deleteGroup": "Delete group"
         }
     },
     "wordBank": {
