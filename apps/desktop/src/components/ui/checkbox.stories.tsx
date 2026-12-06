@@ -24,7 +24,6 @@ export const DisabledChecked = meta.story({ args: { disabled: true, defaultCheck
 
 export const Labeled = meta.story({
     render: () => (
-        // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the label wraps a Base UI control, which the rule cannot see
         <label className="inline-flex items-start gap-2 text-[13px]">
             <Checkbox className="mt-0.5" />
             Also delete 412 words that occur in no other Source

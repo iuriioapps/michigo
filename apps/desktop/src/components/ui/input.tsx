@@ -1,6 +1,4 @@
 import { Input as BaseInput } from '@base-ui/react/input';
-import type { ComponentProps } from 'react';
-
 import { cn } from '@/lib/utils';
 
 // Shared with Textarea. Field sets `aria-invalid` on the control, or a caller sets it directly.
@@ -14,9 +12,10 @@ const sizes = {
     sm: 'h-7 px-2 text-[13px]'
 } as const;
 
+// The code tone sets the face only; the size key keeps the font size.
 const tones = {
     default: '',
-    code: 'font-mono text-xs'
+    code: 'font-mono'
 } as const;
 
 export type InputSize = keyof typeof sizes;
@@ -33,17 +32,19 @@ export function Input({ size = 'md', tone = 'default', className, ...props }: In
     return <BaseInput className={cn(base, sizes[size], tones[tone], className)} {...props} />;
 }
 
+export interface TextareaProps extends Omit<BaseInput.Props, 'size' | 'className' | 'render'> {
+    rows?: number;
+    className?: string;
+}
+
 /** A multi-line text field with the states of Input; `rows` sets its height. */
-export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
-    // Base UI renders its Field control as the textarea, so Field links it as it links Input.
+export function Textarea({ rows, className, ...props }: TextareaProps) {
+    // The props go to Base UI, not the render element, so Field still owns the id and the disabled state.
     return (
         <BaseInput
-            render={
-                <textarea
-                    className={cn(base, 'resize-none px-3 py-2 leading-[1.6]', className)}
-                    {...props}
-                />
-            }
+            render={<textarea rows={rows} />}
+            className={cn(base, 'resize-none px-3 py-2 leading-[1.6]', className)}
+            {...props}
         />
     );
 }

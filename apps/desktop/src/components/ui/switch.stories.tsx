@@ -20,7 +20,6 @@ export const DisabledOn = meta.story({ args: { disabled: true, defaultChecked: t
 
 export const Labeled = meta.story({
     render: () => (
-        // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the label wraps a Base UI control, which the rule cannot see
         <label className="inline-flex items-center gap-2 text-[13px]">
             <Switch defaultChecked />
             Known

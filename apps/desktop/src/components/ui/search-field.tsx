@@ -5,7 +5,14 @@ import { cn } from '@/lib/utils';
 
 import { Kbd } from './kbd';
 
+// The sidebar sets its field on the base color, a shade off its own surface in dark.
+const surfaces = {
+    card: 'bg-card',
+    side: 'bg-base'
+} as const;
+
 export interface SearchFieldProps extends ComponentProps<'input'> {
+    surface?: keyof typeof surfaces;
     /** The shortcut that focuses the field, drawn as a key on the trailing edge, e.g. ⌘K. */
     hint?: ReactNode;
 }
@@ -16,11 +23,12 @@ export interface SearchFieldProps extends ComponentProps<'input'> {
  * The wrapper carries the border and the focus outline, so the glyph and the hint sit within them.
  * `className` goes to the wrapper, the other props to the input.
  */
-export function SearchField({ hint, className, ...props }: SearchFieldProps) {
+export function SearchField({ hint, surface = 'card', className, ...props }: SearchFieldProps) {
     return (
         <label
             className={cn(
-                'flex h-8 items-center gap-2 rounded-md border border-input bg-card px-3 text-muted',
+                'flex h-8 items-center gap-2 rounded-md border border-input px-3 text-muted',
+                surfaces[surface],
                 'focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus',
                 className
             )}

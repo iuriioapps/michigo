@@ -28,12 +28,10 @@ export const Group = meta.story({
     args: { defaultValue: 'pooled' },
     render: args => (
         <RadioGroup {...args}>
-            {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the label wraps a Base UI control, which the rule cannot see */}
             <label className="inline-flex items-center gap-2 text-[13px]">
                 <Radio value="pooled" />
                 Pooled: all words of all Sources
             </label>
-            {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the label wraps a Base UI control, which the rule cannot see */}
             <label className="inline-flex items-center gap-2 text-[13px]">
                 <Radio value="average" />
                 Average of the Sources

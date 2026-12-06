@@ -80,4 +80,16 @@ describe('Field', () => {
 
         expect(screen.getByRole('textbox', { name: 'My note' })).toHaveValue('spicy');
     });
+
+    it('keeps the label linked when a Textarea gets its own id', async () => {
+        render(
+            <Field label="My note">
+                <Textarea id="note" />
+            </Field>
+        );
+
+        await userEvent.click(screen.getByText('My note'));
+
+        expect(screen.getByRole('textbox', { name: 'My note' })).toHaveFocus();
+    });
 });

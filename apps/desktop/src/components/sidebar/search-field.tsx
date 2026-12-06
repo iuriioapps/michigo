@@ -40,6 +40,7 @@ export function SearchField({ collapsed = false, onExpand }: SearchFieldProps) {
             placeholder={t('sidebar.search')}
             aria-label={t('sidebar.search')}
             hint={t('sidebar.searchShortcut')}
+            surface="side"
             className="mx-3"
         />
     );
