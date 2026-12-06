@@ -94,7 +94,9 @@ export const Type = meta.story({
         <div className="flex flex-col gap-4">
             <h1>Projects</h1>
             <h1 lang="ja">葬送のフリーレン</h1>
-            <h2>Delete 葬送のフリーレン?</h2>
+            <h2>
+                Delete <span lang="ja">葬送のフリーレン</span>?
+            </h2>
             <h3>Appearance</h3>
             <p lang="ja" className="font-read text-[22px]/[2.2] text-heading">
                 旅の魔法使いは、小さな村に着いた。
