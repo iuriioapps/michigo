@@ -347,6 +347,30 @@
             "clear": "Clear selection",
             "toAdd_one": "{{count, number}} word to add",
             "toAdd_other": "{{count, number}} words to add"
+        },
+        "wordViewBar": {
+            "scope": "Scope",
+            "wholeProject": "Whole Project",
+            "thisSource": "This Source",
+            "groups": "Groups",
+            "ungrouped": "Ungrouped",
+            "words_one": "{{count, number}} word",
+            "words_other": "{{count, number}} words",
+            "sources_one": "{{count, number}} Source",
+            "sources_other": "{{count, number}} Sources",
+            "known": "Known",
+            "knownValues": {
+                "unknown": "Unknown",
+                "gap": "Gap words",
+                "known": "Known",
+                "all": "All"
+            },
+            "count": "{{count, number}}",
+            "search": "Search this table",
+            "filter": "Filter",
+            "filterActive_one": "Filter, {{count, number}} active",
+            "filterActive_other": "Filter, {{count, number}} active",
+            "export": "Export CSV"
         }
     }
 }
