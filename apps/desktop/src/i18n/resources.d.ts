@@ -87,6 +87,12 @@ export default interface Resources {
       "projects": "Projects",
       "search": "Search",
       "searchShortcut": "⌘K"
+    },
+    "ui": {
+      "numberStepper": {
+        "decrease": "Decrease",
+        "increase": "Increase"
+      }
     }
   }
 }

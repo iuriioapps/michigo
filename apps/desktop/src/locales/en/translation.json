@@ -85,5 +85,11 @@
             "scaffold": "scaffold",
             "ready": "ready"
         }
+    },
+    "ui": {
+        "numberStepper": {
+            "decrease": "Decrease",
+            "increase": "Increase"
+        }
     }
 }

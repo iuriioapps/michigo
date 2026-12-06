@@ -34,6 +34,7 @@
     --background-color-card-stock: var(--color-card-stock);
     --background-color-knob: var(--color-knob);
     --background-color-brand: var(--color-brand-200);
+    --background-color-heading: var(--color-fg-heading);
     --background-color-border: var(--color-border-base);
     --background-color-border-strong: var(--color-border-strong);
     --background-color-primary: var(--color-primary);
@@ -76,6 +77,7 @@
     --border-color-body: var(--color-fg-base);
 
     --outline-color-focus: var(--color-border-focus);
+    --outline-color-primary: var(--color-primary);
     --ring-color-base: var(--color-border-base);
     --ring-color-focus: var(--color-border-focus);
 
