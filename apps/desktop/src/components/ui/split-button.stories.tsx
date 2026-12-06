@@ -1,5 +1,4 @@
 import preview from '../../../.storybook/preview';
-import { dark } from '../../test/dark-root';
 import * as Menu from './menu';
 import { SplitButton } from './split-button';
 
@@ -36,4 +35,4 @@ export const States = meta.story({
 // The menu portals out of the side-by-side panels, so the open state has a light and a dark twin.
 export const Open = meta.story({ args: { defaultOpen: true }, parameters: { themes: 'light' } });
 
-export const OpenDark = meta.story({ ...dark, args: { defaultOpen: true } });
+export const OpenDark = meta.story({ parameters: { themes: 'dark' }, args: { defaultOpen: true } });

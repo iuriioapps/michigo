@@ -1,7 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 
 import preview from '../../../.storybook/preview';
-import { dark } from '../../test/dark-root';
 import { Button } from './button';
 import { Input } from './input';
 import { TextLink } from './link';
@@ -64,8 +63,8 @@ function GrammarPattern() {
 
 export const Default = meta.story({ parameters: { themes: 'light' }, render: FilterValue });
 
-export const DefaultDark = meta.story({ ...dark, render: FilterValue });
+export const DefaultDark = meta.story({ parameters: { themes: 'dark' }, render: FilterValue });
 
 export const Compact = meta.story({ parameters: { themes: 'light' }, render: GrammarPattern });
 
-export const CompactDark = meta.story({ ...dark, render: GrammarPattern });
+export const CompactDark = meta.story({ parameters: { themes: 'dark' }, render: GrammarPattern });

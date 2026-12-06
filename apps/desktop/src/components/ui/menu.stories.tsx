@@ -1,7 +1,6 @@
 import { ArrowRight, ChevronDown, Download, Ellipsis, Folder, Pencil, Trash2 } from 'lucide-react';
 
 import preview from '../../../.storybook/preview';
-import { dark } from '../../test/dark-root';
 import { Button } from './button';
 import * as Menu from './menu';
 
@@ -111,12 +110,12 @@ function LevelMenu() {
 
 export const Items = meta.story({ parameters: { themes: 'light' }, render: SourceMenu });
 
-export const ItemsDark = meta.story({ ...dark, render: SourceMenu });
+export const ItemsDark = meta.story({ parameters: { themes: 'dark' }, render: SourceMenu });
 
 export const RadioItems = meta.story({ parameters: { themes: 'light' }, render: ScopeMenu });
 
-export const RadioItemsDark = meta.story({ ...dark, render: ScopeMenu });
+export const RadioItemsDark = meta.story({ parameters: { themes: 'dark' }, render: ScopeMenu });
 
 export const CheckboxItems = meta.story({ parameters: { themes: 'light' }, render: LevelMenu });
 
-export const CheckboxItemsDark = meta.story({ ...dark, render: LevelMenu });
+export const CheckboxItemsDark = meta.story({ parameters: { themes: 'dark' }, render: LevelMenu });

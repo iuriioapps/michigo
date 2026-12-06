@@ -9,10 +9,10 @@ export const Root = BaseTooltip.Root;
 
 /**
  * The element the tooltip describes. Base UI keeps the tooltip visual only, so the
- * trigger's own name carries the same text. A disabled control cannot take focus, so it
- * sits inside a focusable wrapper that is the trigger, and the wrapper's
- * `aria-describedby` names the popup's `id` to read the reason out:
- * `<Tooltip.Trigger render={<span tabIndex={0} aria-describedby={id} />}><Button disabled>…`.
+ * trigger's own name carries the same text. A disabled control keeps its focus: it is the
+ * trigger with `aria-disabled` (not `disabled`), the caller ignores its click, and its
+ * `aria-describedby` names a `sr-only` span that holds the reason, because the popup is
+ * not in the DOM while closed.
  */
 export const Trigger = BaseTooltip.Trigger;
 

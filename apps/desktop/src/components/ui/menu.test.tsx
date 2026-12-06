@@ -29,4 +29,23 @@ describe('Menu', () => {
 
         expect(screen.getByRole('menuitemcheckbox', { name: 'N3' })).not.toBeChecked();
     });
+
+    it('closes when a radio item is picked', async () => {
+        render(
+            <Menu.Root>
+                <Menu.Trigger render={<Button />}>Scope</Menu.Trigger>
+                <Menu.Popup aria-label="Scope">
+                    <Menu.RadioGroup defaultValue="project">
+                        <Menu.RadioItem value="project">Whole Project</Menu.RadioItem>
+                        <Menu.RadioItem value="volume">Volume 1</Menu.RadioItem>
+                    </Menu.RadioGroup>
+                </Menu.Popup>
+            </Menu.Root>
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: 'Scope' }));
+        await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Volume 1' }));
+
+        await expect.poll(() => screen.queryByRole('menu', { name: 'Scope' })).toBeNull();
+    });
 });

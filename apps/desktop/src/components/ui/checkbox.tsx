@@ -24,9 +24,9 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
                 render={(indicatorProps, state) => (
                     <span {...indicatorProps}>
                         {state.indeterminate ? (
-                            <Minus aria-hidden className="size-3" strokeWidth={3} />
+                            <Minus aria-hidden className="size-3 stroke-3" />
                         ) : (
-                            <Check aria-hidden className="size-3" strokeWidth={3} />
+                            <Check aria-hidden className="size-3 stroke-3" />
                         )}
                     </span>
                 )}

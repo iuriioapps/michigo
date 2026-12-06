@@ -13,6 +13,7 @@ const variants = {
     primary: 'ml-px'
 } as const;
 
+// The menu half is the icon button's height with 8 px sides: 34 px wide.
 const icons = { md: 32, sm: 28 } as const;
 
 export type SplitButtonVariant = keyof typeof variants;
@@ -60,7 +61,7 @@ export function SplitButton({
                             variant={variant}
                             icon={icons[size]}
                             aria-label={menuLabel}
-                            className={cn('rounded-l-none', variants[variant])}
+                            className={cn('w-auto rounded-l-none px-2', variants[variant])}
                         />
                     }
                 >

@@ -12,7 +12,10 @@ export const Group = BaseMenu.Group;
 export const RadioGroup = BaseMenu.RadioGroup;
 
 /** The list surface, for any popup that lists items (Menu, Select). */
-export const menuPopupClasses = cn(floatingClasses, 'flex min-w-[180px] flex-col p-1');
+export const menuPopupClasses = cn(
+    floatingClasses,
+    'flex max-h-(--available-height) min-w-[180px] flex-col overflow-y-auto p-1'
+);
 
 // The highlight follows both the pointer and the arrow keys; the ring shows for keys only.
 const itemBase =
@@ -32,6 +35,9 @@ export const menuItemClasses = cn(itemBase, variants.default);
 
 /** The check mark before a chosen item; it keeps its space while hidden. */
 export const menuCheckClasses = 'text-accent data-unchecked:invisible';
+
+/** The same check mark in a Select, whose indicator has no `data-unchecked`. */
+export const selectCheckClasses = 'invisible text-accent in-data-selected:visible';
 
 export interface PopupProps
     extends
@@ -64,10 +70,19 @@ export function Item({
     return <BaseMenu.Item className={cn(itemBase, variants[variant], className)} {...props} />;
 }
 
-/** One choice of a `RadioGroup`, with the check mark. */
-export function RadioItem({ className, children, ...props }: Styled<BaseMenu.RadioItem.Props>) {
+/** One choice of a `RadioGroup`, with the check mark. A pick closes the menu. */
+export function RadioItem({
+    closeOnClick = true,
+    className,
+    children,
+    ...props
+}: Styled<BaseMenu.RadioItem.Props>) {
     return (
-        <BaseMenu.RadioItem className={cn(menuItemClasses, className)} {...props}>
+        <BaseMenu.RadioItem
+            closeOnClick={closeOnClick}
+            className={cn(menuItemClasses, className)}
+            {...props}
+        >
             <BaseMenu.RadioItemIndicator keepMounted className={menuCheckClasses}>
                 <Check aria-hidden />
             </BaseMenu.RadioItemIndicator>
@@ -78,17 +93,12 @@ export function RadioItem({ className, children, ...props }: Styled<BaseMenu.Rad
 
 /** A value of a multi-select. The menu stays open on a click, so several can be picked. */
 export function CheckboxItem({
-    closeOnClick = false,
     className,
     children,
     ...props
 }: Styled<BaseMenu.CheckboxItem.Props>) {
     return (
-        <BaseMenu.CheckboxItem
-            closeOnClick={closeOnClick}
-            className={cn(menuItemClasses, className)}
-            {...props}
-        >
+        <BaseMenu.CheckboxItem className={cn(menuItemClasses, className)} {...props}>
             <BaseMenu.CheckboxItemIndicator
                 keepMounted
                 className={
