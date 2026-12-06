@@ -29,6 +29,8 @@ export interface SidePanelProps {
     /** The window size class. */
     'size'?: keyof typeof sizes;
     'aria-label': string;
+    /** Where focus goes on close, such as the open word when another word opened the panel. The opener by default. */
+    'finalFocus'?: BaseDialog.Popup.Props['finalFocus'];
     'className'?: string;
     'children': ReactNode;
 }
@@ -36,7 +38,8 @@ export interface SidePanelProps {
 /**
  * A panel at the right edge, such as the Word detail. A non-modal Base UI Dialog: focus moves
  * to the first control on open, and Escape closes it and returns focus to the opener, while the
- * page beside it stays usable. The close button comes last in the focus order.
+ * page beside it stays usable. The close button comes last in the focus order and stays in view
+ * while the panel scrolls.
  */
 export function SidePanel({
     open,
@@ -44,6 +47,7 @@ export function SidePanel({
     mode = 'docked',
     size = 'default',
     'aria-label': label,
+    finalFocus,
     className,
     children
 }: SidePanelProps) {
@@ -74,11 +78,20 @@ export function SidePanel({
                 )}
             />
             <BaseDialog.Portal container={container}>
-                <BaseDialog.Popup aria-label={label} className="relative p-5 pr-14 outline-none">
-                    {children}
+                <BaseDialog.Popup
+                    aria-label={label}
+                    finalFocus={finalFocus}
+                    className="flex flex-col p-5 pr-14 outline-none"
+                >
+                    <div>{children}</div>
+                    {/* Drawn first in the padding gutter, so it sticks to the top; it stays last in the DOM for focus. */}
                     <BaseDialog.Close
                         render={
-                            <Button variant="ghost" icon={28} className="absolute top-5 right-5" />
+                            <Button
+                                variant="ghost"
+                                icon={28}
+                                className="sticky top-5 order-first -mr-9 -mb-7 self-end"
+                            />
                         }
                         aria-label={t('patterns.sidePanel.close')}
                     >
