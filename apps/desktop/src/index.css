@@ -177,7 +177,7 @@
     --page-bg: var(--color-bg-base);
 
     /* Clears the window controls of macOS, where the title bar is hidden; 16 px elsewhere.
-       shortcut: nothing sets data-platform yet; the App shell (#152) sets it on the root. */
+       main.tsx sets data-platform on the root. */
     --titlebar-inset: 16px;
 }
 

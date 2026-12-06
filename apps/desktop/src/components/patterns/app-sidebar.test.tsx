@@ -1,10 +1,115 @@
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createApiStub, renderRoute } from '@/test/render';
 
-describe('AppSidebar', () => {
+import { AppSidebar } from './app-sidebar';
+
+describe('AppSidebar pattern', () => {
+    it('reports the rail toggle and leaves the rail to its caller', async () => {
+        const onToggleRail = vi.fn<() => void>();
+        render(
+            <AppSidebar
+                projects={[]}
+                anki="off"
+                referenceData={{ status: 'upToDate' }}
+                renderLink={(_link, { children, ...props }) => (
+                    <a href="#link" {...props}>
+                        {children}
+                    </a>
+                )}
+                onToggleRail={onToggleRail}
+                onNewProject={vi.fn<() => void>()}
+                onSearch={vi.fn<(query: string) => void>()}
+                searchOpen={false}
+                onSearchOpenChange={vi.fn<() => void>()}
+            />
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+
+        expect(onToggleRail).toHaveBeenCalledOnce();
+        expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBeInTheDocument();
+    });
+
+    it('submits the search text', async () => {
+        const onSearch = vi.fn<(query: string) => void>();
+        render(
+            <AppSidebar
+                projects={[]}
+                anki="off"
+                referenceData={{ status: 'upToDate' }}
+                renderLink={(_link, { children, ...props }) => (
+                    <a href="#link" {...props}>
+                        {children}
+                    </a>
+                )}
+                onToggleRail={vi.fn<() => void>()}
+                onNewProject={vi.fn<() => void>()}
+                onSearch={onSearch}
+                searchOpen={false}
+                onSearchOpenChange={vi.fn<() => void>()}
+            />
+        );
+
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'まほう{Enter}');
+
+        expect(onSearch).toHaveBeenCalledWith('まほう');
+    });
+
+    it('says why a disabled Card Queue is off, in its description and tooltip', async () => {
+        render(
+            <AppSidebar
+                projects={[]}
+                cardQueueDisabled
+                anki="off"
+                referenceData={{ status: 'upToDate' }}
+                renderLink={(_link, { children, ...props }) => (
+                    <a href="#link" {...props}>
+                        {children}
+                    </a>
+                )}
+                onToggleRail={vi.fn<() => void>()}
+                onNewProject={vi.fn<() => void>()}
+                onSearch={vi.fn<(query: string) => void>()}
+                searchOpen={false}
+                onSearchOpenChange={vi.fn<() => void>()}
+            />
+        );
+        const reason = 'Turn on Anki in Settings to use the Card Queue.';
+        const cardQueue = screen.getByRole('link', { name: 'Card Queue' });
+
+        await userEvent.hover(cardQueue);
+
+        expect(cardQueue).toHaveAccessibleDescription(reason);
+        // The tooltip is visual only, beside the sr-only reason the link already names.
+        await expect.poll(() => screen.queryAllByText(reason)).toHaveLength(2);
+    });
+});
+
+describe('AppSidebar in the shell', () => {
+    it('focuses the search field on Mod+K', async () => {
+        renderRoute('/');
+        const field = await screen.findByRole('searchbox', { name: 'Search' });
+
+        await userEvent.keyboard('{Control>}k{/Control}');
+
+        expect(field).toHaveFocus();
+    });
+
+    it('opens the rail search popover on Mod+K and focuses its field', async () => {
+        const user = userEvent.setup();
+        renderRoute('/');
+        const sidebar = await screen.findByRole('complementary');
+        await user.click(within(sidebar).getByRole('button', { name: 'Collapse sidebar' }));
+
+        await userEvent.keyboard('{Control>}k{/Control}');
+
+        const field = await screen.findByRole('searchbox', { name: 'Search' });
+        await expect.poll(() => document.activeElement).toBe(field);
+    });
+
     it('navigates to another route when a nav item is clicked', async () => {
         const user = userEvent.setup();
         renderRoute('/');
@@ -26,7 +131,7 @@ describe('AppSidebar', () => {
     it('marks the matched route as the active nav item', async () => {
         renderRoute('/queue');
 
-        expect(await screen.findByRole('link', { name: /Card queue/ })).toHaveAttribute(
+        expect(await screen.findByRole('link', { name: /Card Queue/ })).toHaveAttribute(
             'data-status',
             'active'
         );
@@ -37,7 +142,7 @@ describe('AppSidebar', () => {
         renderRoute('/');
 
         const sidebar = await screen.findByRole('complementary');
-        await user.click(within(sidebar).getByRole('button', { name: 'New project' }));
+        await user.click(within(sidebar).getByRole('button', { name: 'New Project' }));
 
         expect(await screen.findByLabelText('Name')).toBeInTheDocument();
     });
@@ -49,7 +154,7 @@ describe('AppSidebar', () => {
         renderRoute('/settings');
 
         const sidebar = await screen.findByRole('complementary');
-        await user.click(within(sidebar).getByRole('button', { name: 'New project' }));
+        await user.click(within(sidebar).getByRole('button', { name: 'New Project' }));
 
         expect(await screen.findByLabelText('Name')).toBeInTheDocument();
     });
@@ -59,7 +164,7 @@ describe('AppSidebar', () => {
         renderRoute('/settings');
 
         const sidebar = await screen.findByRole('complementary');
-        await user.click(within(sidebar).getByRole('button', { name: 'New project' }));
+        await user.click(within(sidebar).getByRole('button', { name: 'New Project' }));
 
         await user.type(await screen.findByLabelText('Name'), 'Frieren');
         await user.click(screen.getByRole('button', { name: 'OK' }));
@@ -92,7 +197,7 @@ describe('AppSidebar', () => {
 
         // The labels are hidden visually, not removed, so navigation still works
         // and assistive technology still announces each destination.
-        for (const name of ['Projects', 'Lists', 'Card queue', 'Settings']) {
+        for (const name of ['Projects', 'Word Bank', 'Word Lists', 'Card Queue', 'Settings']) {
             expect(within(sidebar).getByRole('link', { name })).toBeInTheDocument();
         }
 

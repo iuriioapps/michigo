@@ -4,15 +4,19 @@ import { i18n } from './index';
 
 describe('the English catalog', () => {
     it('picks the plural form from the count', () => {
-        expect(i18n.t('sidebar.dictionariesLoaded', { count: 1 })).toBe('1 dictionary loaded');
-        expect(i18n.t('sidebar.dictionariesLoaded', { count: 0 })).toBe('0 dictionaries loaded');
+        expect(i18n.t('patterns.appSidebar.referenceData.updateAvailable', { count: 1 })).toBe(
+            'Reference data: 1 update available'
+        );
+        expect(i18n.t('patterns.appSidebar.referenceData.updateAvailable', { count: 0 })).toBe(
+            'Reference data: 0 updates available'
+        );
     });
 
     it('formats numbers with Intl in the active language', () => {
-        expect(i18n.t('sidebar.dictionariesLoaded', { count: 1234 })).toBe(
-            '1,234 dictionaries loaded'
+        expect(i18n.t('patterns.appSidebar.referenceData.updateAvailable', { count: 1234 })).toBe(
+            'Reference data: 1,234 updates available'
         );
-        expect(i18n.t('nav.count', { count: 1_000_000 })).toBe('1,000,000');
+        expect(i18n.t('patterns.appSidebar.count', { count: 1_000_000 })).toBe('1,000,000');
     });
 
     it('fills in variables', () => {
@@ -23,9 +27,13 @@ describe('the English catalog', () => {
 
     it('rejects a misspelled key and a missing variable at compile time', () => {
         // @ts-expect-error -- a key that is not in the catalog
-        expect(i18n.t('sidebar.dictionariesLoade', { count: 1 })).toBe('sidebar.dictionariesLoade');
+        expect(i18n.t('patterns.appSidebar.referenceData.updateAvailabl', { count: 1 })).toBe(
+            'patterns.appSidebar.referenceData.updateAvailabl'
+        );
         // @ts-expect-error -- the plural forms take `count`
-        expect(i18n.t('sidebar.dictionariesLoaded')).toBe('sidebar.dictionariesLoaded');
+        expect(i18n.t('patterns.appSidebar.referenceData.updateAvailable')).toBe(
+            'patterns.appSidebar.referenceData.updateAvailable'
+        );
     });
 
     it('formats a Temporal instant with Intl in the active language', () => {
