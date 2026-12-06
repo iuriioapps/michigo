@@ -9,6 +9,11 @@ import { followMainErrors } from './lib/main-errors';
 import { connectRpc, rpc } from './lib/rpc';
 import { createAppRouter, createQueryClient } from './router';
 
+// Only macOS hides the title bar, so only there does --titlebar-inset clear the window controls.
+if (navigator.userAgent.includes('Macintosh')) {
+    document.documentElement.dataset.platform = 'darwin';
+}
+
 connectRpc();
 logUncaughtErrors(window, line => rpc.log.write(line));
 void followMainErrors();

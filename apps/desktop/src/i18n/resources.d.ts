@@ -16,14 +16,6 @@ export default interface Resources {
       "description": "Word lists that count as already known across every project.",
       "title": "Lists"
     },
-    "nav": {
-      "cardQueue": "Card queue",
-      "count": "{{count, number}}",
-      "label": "Main",
-      "lists": "Lists",
-      "projects": "Projects",
-      "settings": "Settings"
-    },
     "newProject": {
       "cancel": "Cancel",
       "name": "Name",
@@ -374,18 +366,6 @@ export default interface Resources {
       "runtime": "Runtime",
       "title": "Settings"
     },
-    "sidebar": {
-      "ankiConnected": "AnkiConnect · connected",
-      "appName": "Michigo",
-      "collapse": "Collapse sidebar",
-      "dictionariesLoaded_one": "{{count, number}} dictionary loaded",
-      "dictionariesLoaded_other": "{{count, number}} dictionaries loaded",
-      "expand": "Expand sidebar",
-      "newProject": "New project",
-      "projects": "Projects",
-      "search": "Search",
-      "searchShortcut": "⌘K"
-    },
     "ui": {
       "coverageBar": {
         "value": "{{value, number}}%",
@@ -417,6 +397,10 @@ export default interface Resources {
         "close": "Close",
         "region": "Notifications"
       }
+    },
+    "wordBank": {
+      "description": "Every word met across all projects.",
+      "title": "Word Bank"
     }
   }
 }
