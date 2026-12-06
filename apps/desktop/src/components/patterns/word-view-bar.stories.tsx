@@ -1,23 +1,24 @@
 import { expect, fn, screen } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
-import { WordViewBar, type ScopeTree } from './word-view-bar';
+import { WordViewBar } from './word-view-bar';
+import type { ScopeTree } from './scope-picker';
 
 const tree: ScopeTree = {
     id: 'project',
-    words: 4812,
+    count: 4812,
     groups: [
         {
             id: 'volume',
             name: '原作 第1巻',
             lang: 'ja',
             sources: [
-                { id: 'chapter-1', title: '第1話', lang: 'ja', words: 655 },
-                { id: 'chapter-2', title: '第2話', lang: 'ja', words: 702 }
+                { id: 'chapter-1', title: '第1話', lang: 'ja', count: 655 },
+                { id: 'chapter-2', title: '第2話', lang: 'ja', count: 702 }
             ]
         }
     ],
-    ungrouped: [{ id: 'special', title: '特別編', lang: 'ja', words: 318 }]
+    ungrouped: [{ id: 'special', title: '特別編', lang: 'ja', count: 318 }]
 };
 
 const meta = preview.meta({
