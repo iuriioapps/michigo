@@ -1,9 +1,11 @@
-import type { Preview } from '@storybook/react-vite';
+import addonA11y from '@storybook/addon-a11y';
+import { definePreview } from '@storybook/react-vite';
 
 import '../src/i18n';
 import '../src/index.css';
 
-const preview: Preview = {
+export default definePreview({
+    addons: [addonA11y()],
     parameters: {
         layout: 'fullscreen',
         // A serious or critical violation fails the story's test, contrast included.
@@ -27,6 +29,4 @@ const preview: Preview = {
             );
         }
     ]
-};
-
-export default preview;
+});

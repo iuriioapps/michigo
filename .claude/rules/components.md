@@ -47,7 +47,8 @@ Every component and pattern has a `*.stories.tsx` beside it, with one story per 
 - Each story renders in light and dark side by side. A modal story sets `parameters: { themes: 'light' }` or `'dark'`, one story per theme, because two modals cannot be open at once.
 - `pnpm test` runs every story in Chromium (`vitest.storybook.config.ts`) with axe, contrast included. A serious or critical violation fails it. Run `pnpm setup:browsers` once on a new machine, and again after a Playwright update.
 - A play function's `userEvent` from `storybook/test` simulates events. It cannot drive browser behavior such as Escape on a native `<dialog>`. Test that in the happy-dom tests or through Base UI, which handles the key itself.
-- Stay on Storybook 10. Storybook 11 refuses TypeScript 7.
+- Stories use CSF 4: `preview.meta()` and `meta.story()`, with `preview` imported from `.storybook/preview`.
+- Docgen is off, because server docgen needs the TypeScript compiler API that TypeScript 7 lacks. Leave it off until Storybook reads props with TypeScript 7.
 
 ## Tests
 

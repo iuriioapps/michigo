@@ -1,36 +1,32 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Plus } from 'lucide-react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 
+import preview from '../../../.storybook/preview';
 import { Button } from './button';
 
-const meta = {
+const meta = preview.meta({
     component: Button,
     args: { children: 'New Project', onClick: fn() }
-} satisfies Meta<typeof Button>;
+});
 
-export default meta;
+export const Primary = meta.story();
 
-type Story = StoryObj<typeof meta>;
+export const Outline = meta.story({ args: { variant: 'outline', children: 'Cancel' } });
 
-export const Primary: Story = {};
+export const Ghost = meta.story({ args: { variant: 'ghost', children: 'Clear filters' } });
 
-export const Outline: Story = { args: { variant: 'outline', children: 'Cancel' } };
+export const Small = meta.story({ args: { size: 'sm', children: 'Mark Known' } });
 
-export const Ghost: Story = { args: { variant: 'ghost', children: 'Clear filters' } };
+export const Disabled = meta.story({ args: { disabled: true } });
 
-export const Small: Story = { args: { size: 'sm', children: 'Mark Known' } };
-
-export const Disabled: Story = { args: { disabled: true } };
-
-export const Icon: Story = {
+export const Icon = meta.story({
     args: { 'size': 'icon', 'aria-label': 'New Project', 'children': <Plus aria-hidden /> }
-};
+});
 
-export const Clicked: Story = {
+export const Clicked = meta.story({
     parameters: { themes: 'light' },
-    play: async ({ args, canvasElement }) => {
-        await userEvent.click(within(canvasElement).getByRole('button', { name: 'New Project' }));
+    play: async ({ args, canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole('button', { name: 'New Project' }));
         await expect(args.onClick).toHaveBeenCalledOnce();
     }
-};
+});

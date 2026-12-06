@@ -1,18 +1,13 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
-
+import preview from '../../../.storybook/preview';
 import { Badge } from './badge';
 
-const meta = {
+const meta = preview.meta({
     component: Badge,
     args: { children: '12' }
-} satisfies Meta<typeof Badge>;
+});
 
-export default meta;
+export const Accent = meta.story({ args: { variant: 'accent' } });
 
-type Story = StoryObj<typeof meta>;
+export const Muted = meta.story({ args: { variant: 'muted' } });
 
-export const Accent: Story = { args: { variant: 'accent' } };
-
-export const Muted: Story = { args: { variant: 'muted' } };
-
-export const Outline: Story = { args: { variant: 'outline', children: '99+' } };
+export const Outline = meta.story({ args: { variant: 'outline', children: '99+' } });

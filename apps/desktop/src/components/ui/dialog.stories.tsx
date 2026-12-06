@@ -1,10 +1,10 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
 
+import preview from '../../../.storybook/preview';
 import { Button } from './button';
 import { Dialog, DialogBody, DialogFooter } from './dialog';
 
-const meta = {
+const meta = preview.meta({
     component: Dialog,
     args: {
         open: true,
@@ -20,12 +20,8 @@ const meta = {
             </>
         )
     }
-} satisfies Meta<typeof Dialog>;
+});
 
-export default meta;
+export const Light = meta.story({ parameters: { themes: 'light' } });
 
-type Story = StoryObj<typeof meta>;
-
-export const Light: Story = { parameters: { themes: 'light' } };
-
-export const Dark: Story = { parameters: { themes: 'dark' } };
+export const Dark = meta.story({ parameters: { themes: 'dark' } });
