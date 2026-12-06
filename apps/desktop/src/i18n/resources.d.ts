@@ -89,6 +89,10 @@ export default interface Resources {
       "searchShortcut": "⌘K"
     },
     "ui": {
+      "coverageBar": {
+        "value": "{{value, number}}%",
+        "valueWithTarget": "{{value, number}}%, target {{target, number}}%"
+      },
       "numberStepper": {
         "decrease": "Decrease",
         "increase": "Increase"

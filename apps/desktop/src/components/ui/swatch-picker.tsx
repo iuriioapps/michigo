@@ -6,7 +6,9 @@ import { cn } from '@/lib/utils';
 
 const swatch =
     'grid h-8 w-10 cursor-pointer place-items-center rounded-md border border-strong font-read text-[15px]/none ' +
-    'data-checked:outline-2 data-checked:outline-offset-2 data-checked:outline-primary';
+    // Selection is a ring in the box shadow, so the focus outline, further out, stays visible on it.
+    'data-checked:shadow-[0_0_0_2px_var(--color-bg-base),0_0_0_4px_var(--color-primary)] ' +
+    'focus-visible:outline-offset-[6px]';
 
 export interface SwatchOption {
     value: string;
@@ -37,7 +39,7 @@ export function SwatchPicker({ options, customLabel, className, ...props }: Swat
                     <Radio.Root
                         value={option.value}
                         className={swatch}
-                        // The one inline style: the colors come from the caller, not the theme.
+                        // Inline because the colors come from the caller, not the theme.
                         style={{ background: option.background, color: option.color }}
                     >
                         {option.color === undefined ? null : (

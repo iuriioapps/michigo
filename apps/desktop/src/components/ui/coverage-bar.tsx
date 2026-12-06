@@ -1,4 +1,5 @@
 import { Meter } from '@base-ui/react/meter';
+import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
 
@@ -13,47 +14,49 @@ const notches = {
     6: 'h-4'
 } as const;
 
-const tones = {
-    default: 'bg-primary',
-    reached: 'bg-success-solid'
-} as const;
-
 export type CoverageBarSize = keyof typeof tracks;
-export type CoverageBarTone = keyof typeof tones;
 
 export interface CoverageBarProps extends Meter.Root.Props {
     size?: CoverageBarSize;
-    /** `reached` once the value meets the target. */
-    tone?: CoverageBarTone;
-    /** The Coverage target, in the range of `value`, drawn as a notch. */
+    /** The Coverage target, in percent, drawn as a notch. The bar turns green once it is met. */
     target?: number;
 }
 
 /**
- * The share of a text the learner knows, against the Coverage target. The caller names it with
- * `aria-label` and puts the target in the value text (`getAriaValueText`).
+ * The share of a text the learner knows, in percent, against the Coverage target. The caller
+ * names it with `aria-label`; the value text says the target unless `getAriaValueText` replaces it.
  */
-export function CoverageBar({
-    size = 4,
-    tone = 'default',
-    target,
-    min = 0,
-    max = 100,
-    ...props
-}: CoverageBarProps) {
+export function CoverageBar({ size = 4, target, value, ...props }: CoverageBarProps) {
+    const { t } = useTranslation();
+    const reached = target !== undefined && value >= target;
+
     return (
-        <Meter.Root min={min} max={max} {...props}>
+        <Meter.Root
+            value={value}
+            getAriaValueText={(_formatted, current) =>
+                target === undefined
+                    ? t('ui.coverageBar.value', { value: current })
+                    : t('ui.coverageBar.valueWithTarget', { value: current, target })
+            }
+            {...props}
+        >
             <Meter.Track className={cn('relative block min-w-20 bg-border', tracks[size])}>
-                <Meter.Indicator className={cn('h-full rounded-[inherit]', tones[tone])} />
+                <Meter.Indicator
+                    className={cn(
+                        'h-full rounded-[inherit]',
+                        reached ? 'bg-success-solid' : 'bg-primary'
+                    )}
+                />
                 {target === undefined ? null : (
                     <span
                         aria-hidden
                         className={cn(
-                            'absolute -top-[5px] -ml-px w-0.5 rounded-[1px] bg-heading',
+                            'absolute -top-[5px] -ms-px w-0.5 rounded-[1px] bg-heading',
                             notches[size]
                         )}
                         style={{
-                            insetInlineStart: `${String(((target - min) / (max - min)) * 100)}%`
+                            // Inline because the position is computed.
+                            insetInlineStart: `${String(Math.min(Math.max(target, 0), 100))}%`
                         }}
                     />
                 )}

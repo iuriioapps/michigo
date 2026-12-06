@@ -9,13 +9,7 @@ const meta = preview.meta({
 export const Size4 = meta.story({
     render: () => (
         <div className="flex items-center gap-2">
-            <CoverageBar
-                aria-label="Coverage"
-                value={88}
-                target={95}
-                getAriaValueText={() => '88%, target 95%'}
-                className="grow"
-            />
+            <CoverageBar aria-label="Coverage" value={88} target={95} className="grow" />
             <span className="w-12 text-right text-[13px] tabular-nums">88%</span>
         </div>
     )
@@ -23,4 +17,4 @@ export const Size4 = meta.story({
 
 export const Size6 = meta.story();
 
-export const Reached = meta.story({ args: { value: 96.1, tone: 'reached' } });
+export const Reached = meta.story({ args: { value: 96.1 } });

@@ -90,6 +90,10 @@
         "numberStepper": {
             "decrease": "Decrease",
             "increase": "Increase"
+        },
+        "coverageBar": {
+            "value": "{{value, number}}%",
+            "valueWithTarget": "{{value, number}}%, target {{target, number}}%"
         }
     }
 }
