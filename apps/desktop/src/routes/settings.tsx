@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { PageHeader } from '@/components/page-header';
+import { PageHeader } from '@/components/patterns/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { errorCode } from '@/lib/error-code';
@@ -27,17 +27,23 @@ function SettingsPage() {
 
     return (
         <>
-            <PageHeader title={t('settings.title')} description={t('settings.description')}>
-                <Button
-                    disabled={info.isFetching}
-                    onClick={() => {
-                        void queryClient.invalidateQueries({ queryKey: orpc.app.info.key() });
-                    }}
-                >
-                    <RefreshCw className={info.isFetching ? 'animate-spin' : undefined} />
-                    {t('settings.refresh')}
-                </Button>
-            </PageHeader>
+            <PageHeader
+                title={t('settings.title')}
+                description={t('settings.description')}
+                actions={
+                    <Button
+                        disabled={info.isFetching}
+                        onClick={() => {
+                            void queryClient.invalidateQueries({
+                                queryKey: orpc.app.info.key()
+                            });
+                        }}
+                    >
+                        <RefreshCw className={info.isFetching ? 'animate-spin' : undefined} />
+                        {t('settings.refresh')}
+                    </Button>
+                }
+            />
 
             <div className="flex max-w-2xl flex-col gap-4 px-8 pb-8">
                 <section className="surface flex flex-col gap-2 p-4">

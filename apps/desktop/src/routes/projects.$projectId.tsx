@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { InstantTime } from '@/components/instant-time';
-import { PageHeader } from '@/components/page-header';
+import { PageHeader } from '@/components/patterns/page-header';
 import { buttonClasses } from '@/components/ui/button';
 import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
@@ -33,12 +33,13 @@ function ProjectNotFound() {
         <PageHeader
             title={t('project.notFoundTitle')}
             description={t('project.notFoundDescription')}
-        >
-            <Link to="/" className={buttonClasses()}>
-                <ArrowLeft />
-                {t('project.allProjects')}
-            </Link>
-        </PageHeader>
+            actions={
+                <Link to="/" className={buttonClasses()}>
+                    <ArrowLeft />
+                    {t('project.allProjects')}
+                </Link>
+            }
+        />
     );
 }
 
@@ -60,12 +61,13 @@ function ProjectPage() {
                 title={project.name}
                 titleLang={textLang(project.name)}
                 description={t('project.description')}
-            >
-                <Link to="/" className={buttonClasses()}>
-                    <ArrowLeft />
-                    {t('project.allProjects')}
-                </Link>
-            </PageHeader>
+                actions={
+                    <Link to="/" className={buttonClasses()}>
+                        <ArrowLeft />
+                        {t('project.allProjects')}
+                    </Link>
+                }
+            />
 
             <div className="px-8 pb-8">
                 <section className="surface flex max-w-2xl flex-col gap-2 p-4">
