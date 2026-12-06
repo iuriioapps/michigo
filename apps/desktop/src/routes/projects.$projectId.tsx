@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/page-header';
 import { buttonClasses } from '@/components/ui/button';
+import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
 
 // Derived from the list rather than fetched on its own. A `projects.get`
@@ -56,7 +57,11 @@ function ProjectPage() {
 
     return (
         <>
-            <PageHeader title={project.name} description={t('project.description')}>
+            <PageHeader
+                title={project.name}
+                titleLang={textLang(project.name)}
+                description={t('project.description')}
+            >
                 <Link to="/" className={buttonClasses({ variant: 'outline' })}>
                     <ArrowLeft />
                     {t('project.allProjects')}
