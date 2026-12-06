@@ -3,8 +3,13 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
     test: {
         // Each workspace supplies its own config where it needs one (the desktop
-        // app needs a DOM environment); the rest run with Vitest defaults.
-        projects: ['packages/*', 'apps/*', 'apps/desktop/vitest.storybook.config.ts'],
+        // renderer runs in Chromium); the rest run with Vitest defaults.
+        projects: [
+            'packages/*',
+            'apps/*',
+            'apps/desktop/vitest.renderer.config.ts',
+            'apps/desktop/vitest.storybook.config.ts'
+        ],
         // Reported, not enforced: thresholds wait until there is real domain code.
         coverage: {
             provider: 'v8',

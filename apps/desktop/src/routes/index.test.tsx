@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 
 import { renderRoute } from '../test/render';

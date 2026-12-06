@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 
 import { SegmentedControl } from './segmented-control';
@@ -31,7 +31,8 @@ describe('SegmentedControl', () => {
         render(
             <SegmentedControl label="Sort" value="group" options={options} onChange={onChange} />
         );
-        await user.click(screen.getByRole('radio', { name: 'Easiest first' }));
+        // The radio is visually hidden, so a person clicks its label.
+        await user.click(screen.getByText('Easiest first'));
 
         expect(onChange).toHaveBeenCalledWith('easiest');
     });
