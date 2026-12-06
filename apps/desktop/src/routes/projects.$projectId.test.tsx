@@ -1,6 +1,8 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { ORPCError } from '@orpc/client';
+
 import { createApiStub, renderRoute } from '../test/render';
 
 describe('project detail route', () => {
@@ -100,18 +102,35 @@ describe('project detail route', () => {
                     ...api.projects,
                     list: (input, options) =>
                         failures-- > 0
-                            ? Promise.reject(new Error('storage.busy'))
+                            ? Promise.reject(new ORPCError('storage.busy'))
                             : list(input, options)
                 }
             })
         );
 
-        expect(await screen.findByText('storage.busy')).toBeInTheDocument();
+        expect(await screen.findByText('Error code: storage.busy')).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
         expect(
             await screen.findByRole('heading', { name: 'Frieren', level: 1 })
         ).toBeInTheDocument();
+    });
+
+    it('shows a code, never the message, when the page itself fails', async () => {
+        const api = createApiStub({}, ['Frieren']);
+
+        renderRoute(
+            '/projects/project-0',
+            createApiStub({
+                projects: {
+                    ...api.projects,
+                    list: () => Promise.reject(new TypeError("Cannot read 'MyShow.srt'"))
+                }
+            })
+        );
+
+        expect(await screen.findByText('Error code: renderer.uncaught')).toBeInTheDocument();
+        expect(screen.queryByText(/MyShow/)).not.toBeInTheDocument();
     });
 });

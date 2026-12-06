@@ -2,6 +2,10 @@
     "common": {
         "loading": "Loading…"
     },
+    "errors": {
+        "code": "Error code: {{code}}",
+        "inline": "Something went wrong. Error code: {{code}}"
+    },
     "nav": {
         "label": "Main",
         "projects": "Projects",

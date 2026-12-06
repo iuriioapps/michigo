@@ -34,11 +34,11 @@ describe('route fallbacks', () => {
         });
 
         expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
-        expect(screen.getByText('main.uncaught')).toBeInTheDocument();
+        expect(screen.getByText('Error code: main.uncaught')).toBeInTheDocument();
         expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-        expect(screen.queryByText('main.uncaught')).not.toBeInTheDocument();
+        expect(screen.queryByText('Error code: main.uncaught')).not.toBeInTheDocument();
     });
 });

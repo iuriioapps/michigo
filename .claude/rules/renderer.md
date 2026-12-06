@@ -74,7 +74,8 @@ Every string the learner sees is a key in `src/locales/en/translation.json`, rea
 - After a change to the catalog, run `pnpm --filter @michigo/desktop exec i18next-cli types`. It rewrites `src/i18n/resources.d.ts`, which is generated, committed and excluded from lint and format like `routeTree.gen.ts`. `src/i18n/i18next.d.ts` is ours to edit.
 - `pnpm i18n` fails on stale types and on hardcoded text. It misses a string inside an expression (`aria-label={a ? 'x' : 'y'}`) and in an object literal, so call `t()` in both branches and build option arrays inside the component.
 - A count is a plural key with `_one` and `_other` and `{{count, number}}`. Never build a sentence by concatenation.
-- An error code from main is shown as the code. A package or main never sends a sentence.
+- A failure shows its code, never its message, through `errorCode()` from `src/lib/error-code.ts`. An `ORPCError` gives its code (a Michigo code, `BAD_REQUEST` or `INTERNAL_SERVER_ERROR`), and any other error gives `renderer.uncaught`, because its message can be oRPC's English or the learner's text.
+- A failure the feature expects (`anki.closed`, a failed download) shows its own sentence from an `errors.<code>` key, with a retry, as ADR 0009 says. Any other failure shows `errors.inline` in the page, or the route error screen with `errors.code`.
 - A date is a `Temporal.Instant` passed to a catalog string with `{{date, datetime(dateStyle: medium)}}`, rendered inside `<time dateTime={instant.toString()}>`.
 - Japanese text has `lang="ja"`. Text the learner typed, which may or may not be Japanese, gets `lang={textLang(text)}` from `src/lib/lang.ts`.
 - `src/test/render.tsx` loads the catalog, as `main.tsx` does, and the tests run with `TZ=UTC`.
