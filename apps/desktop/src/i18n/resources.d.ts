@@ -295,6 +295,45 @@ export default interface Resources {
         "unrecognizedHint": "Michigo did not identify this text as a word. It counts as unknown until you act.",
         "useAsTranslation": "Use “{{sense}}” as my translation"
       },
+      "wordTable": {
+        "addWord": "Add word",
+        "clearFilters": "Clear filters",
+        "columns": {
+          "frequencyRank": "Freq. rank",
+          "jlpt": "JLPT",
+          "kind": "Kind",
+          "known": "Known",
+          "meaning": "Meaning",
+          "occurrences": "Occurrences",
+          "reading": "Reading",
+          "sources": "Sources",
+          "word": "Word",
+          "wordLists": "Word Lists"
+        },
+        "empty": {
+          "allKnown": "No unknown words",
+          "allKnownHint": "Every word in this Scope is Known.",
+          "emptyList": "This list is empty",
+          "emptyListHint": "Add words from any word table or the Word detail.",
+          "noMatch": "No words match these filters",
+          "noMatchHint": "Remove a pill or clear them all.",
+          "noneKnown": "No Known words",
+          "noneKnownHint": "No word in this Scope is Known yet."
+        },
+        "gap": "Gap words end here. Coverage reaches the {{target, number}}% target.",
+        "kind": {
+          "compound": "Compound",
+          "unrecognized": "Unrecognized"
+        },
+        "knownSwitch": "Known: {{word}}",
+        "label": "Words",
+        "level": "N{{level, number}}",
+        "noAudio": "No audio is available. Every Audio Source is off.",
+        "noAudioUnrecognized": "No audio for Unrecognized text",
+        "number": "{{value, number}}",
+        "play": "Play {{word}}",
+        "wordLists": "{{lists, list}}"
+      },
       "wordViewBar": {
         "count": "{{count, number}}",
         "export": "Export CSV",
