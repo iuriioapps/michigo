@@ -45,7 +45,7 @@ There is no `asChild`. A component whose look others borrow exports its class st
 
 Every component and pattern has a `*.stories.tsx` beside it, with one story per state on its artboard. Stories are fixtures, so their text stays out of the catalog, as test text does.
 
-- `pnpm --filter @michigo/desktop storybook` serves them on port 6006. Configuration is in `.storybook/`, and `.storybook/vite.config.ts` leaves out the Electron and router plugins.
+- `pnpm storybook` serves them on port 6006. Configuration is in `.storybook/`, and `.storybook/vite.config.ts` leaves out the Electron and router plugins.
 - Each story renders in light and dark side by side. A modal story sets `parameters: { themes: 'light' }` or `'dark'`, one story per theme, because two modals cannot be open at once.
 - `pnpm test` runs every story in Chromium (`vitest.storybook.config.ts`) with axe, contrast included. A serious or critical violation fails it. Run `pnpm setup:browsers` once on a new machine, and again after a Playwright update.
 - A play function's `userEvent` from `storybook/test` simulates events. It cannot drive browser behavior such as Escape on a native `<dialog>`. Test that in a renderer test, whose `userEvent` is real, or through Base UI, which handles the key itself.
@@ -59,7 +59,7 @@ Every component and pattern has a `*.stories.tsx` beside it, with one story per 
 - Drive renderer tests with `userEvent` from `vitest/browser`. It sends real input through Chromium, so a test can click only what a person can click. Not `@testing-library/user-event` or `fireEvent`, which only simulate events.
 - A renderer test checks behavior: what a click or a key changes, where focus goes after an action. A story shows the look of each state.
 - A screen or screen state adds a row to `screens` in `src/test/screens.tsx`. `src/i18n/untranslated.test.tsx` runs the catalog check on every row, and `src/screens.test.tsx` runs `findAxeViolations` from `src/test/axe.ts`, contrast included.
-- A check that needs the real main process or window (a second instance, a restart, the packaged menu) goes in `apps/desktop/e2e/`. `pnpm test:e2e` drives the built app with Playwright, so run `pnpm build` first. It runs axe with contrast on the real window.
+- A check that needs the real main process or window (a second instance, a restart, the packaged menu) goes in `apps/desktop/e2e/`. `pnpm test:e2e` builds the app and drives it with Playwright. It runs axe with contrast on the real window.
 
 ## Lint
 
