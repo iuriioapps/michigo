@@ -1,7 +1,7 @@
 import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
-import { X } from 'lucide-react';
-import type { ComponentProps, ReactNode } from 'react';
+import { LoaderCircle, X } from 'lucide-react';
+import { useRef, type ComponentProps, type ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -94,7 +94,7 @@ export interface ConfirmDialogProps {
     disabled?: boolean;
 }
 
-/** A question before an action that is hard to undo. Focus starts on Cancel. */
+/** A question before an action that is hard to undo. Focus starts on Cancel, even when the text holds a control. */
 export function ConfirmDialog({
     open,
     onClose,
@@ -109,6 +109,8 @@ export function ConfirmDialog({
     pendingLabel,
     disabled = false
 }: ConfirmDialogProps) {
+    const cancel = useRef<HTMLButtonElement>(null);
+
     return (
         <BaseAlertDialog.Root
             open={open}
@@ -120,11 +122,16 @@ export function ConfirmDialog({
         >
             <BaseAlertDialog.Portal>
                 <BaseAlertDialog.Backdrop className={backdrop} />
-                <BaseAlertDialog.Popup className={cn(popup, widths.sm)}>
+                <BaseAlertDialog.Popup initialFocus={cancel} className={cn(popup, widths.sm)}>
                     <BaseAlertDialog.Title>{title}</BaseAlertDialog.Title>
-                    <div className="flex flex-col gap-4 text-[13px]">{children}</div>
+                    <BaseAlertDialog.Description
+                        render={<div />}
+                        className="flex flex-col gap-4 text-[13px]"
+                    >
+                        {children}
+                    </BaseAlertDialog.Description>
                     <DialogActions>
-                        <BaseAlertDialog.Close render={<Button />} disabled={pending}>
+                        <BaseAlertDialog.Close ref={cancel} render={<Button />} disabled={pending}>
                             {cancelLabel}
                         </BaseAlertDialog.Close>
                         {actions}
@@ -139,7 +146,17 @@ export function ConfirmDialog({
                                 }
                             }}
                         >
-                            {pending ? (pendingLabel ?? confirmLabel) : confirmLabel}
+                            {pending ? (
+                                <>
+                                    <LoaderCircle
+                                        aria-hidden
+                                        className="animate-spin motion-reduce:animate-none"
+                                    />
+                                    {pendingLabel ?? confirmLabel}
+                                </>
+                            ) : (
+                                confirmLabel
+                            )}
                         </Button>
                     </DialogActions>
                 </BaseAlertDialog.Popup>

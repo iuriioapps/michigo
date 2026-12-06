@@ -1,10 +1,9 @@
 import { Progress } from '@base-ui/react/progress';
 import { Toast as BaseToast } from '@base-ui/react/toast';
-import { CircleAlert, CircleCheck, LoaderCircle, X } from 'lucide-react';
+import { Check, CircleAlert, LoaderCircle, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from './button';
 import { linkClasses } from './link';
 
 /**
@@ -19,7 +18,7 @@ export interface ToastData {
 }
 
 const icons: Record<string, ReactNode> = {
-    success: <CircleCheck aria-hidden className="text-inherit" />,
+    success: <Check aria-hidden />,
     error: <CircleAlert aria-hidden />,
     loading: <LoaderCircle aria-hidden className="animate-spin motion-reduce:animate-none" />
 };
@@ -35,7 +34,9 @@ function ToastItem({ toast }: { toast: BaseToast.Root.ToastObject<ToastData> }) 
         <BaseToast.Root
             toast={toast}
             className={
-                'flex w-[360px] flex-col gap-2 rounded-md bg-inverse py-2 pr-2 pl-4 text-[13px] text-inverse shadow-lg ' +
+                'flex flex-col gap-2 rounded-md bg-inverse py-2 pr-2 pl-4 text-[13px] text-inverse shadow-lg ' +
+                // A progress toast is a fixed width, so its bar does not jump as the text changes.
+                'data-[type=loading]:w-[360px] data-[type=loading]:pt-2.5 data-[type=loading]:pb-3 ' +
                 'transition duration-normal data-ending-style:translate-y-2 data-ending-style:opacity-0 ' +
                 'data-starting-style:translate-y-2 data-starting-style:opacity-0'
             }
@@ -43,7 +44,8 @@ function ToastItem({ toast }: { toast: BaseToast.Root.ToastObject<ToastData> }) 
             <div className="flex items-center gap-3">
                 {icons[toast.type ?? 'info']}
                 <div className="min-w-0 flex-1">
-                    <BaseToast.Title className="font-semibold" />
+                    {/* A div, not Base UI's h2, which the base layer would size as a page heading. */}
+                    <BaseToast.Title render={<div />} />
                     <BaseToast.Description />
                 </div>
                 {toast.actionProps === undefined ? null : (
@@ -51,14 +53,11 @@ function ToastItem({ toast }: { toast: BaseToast.Root.ToastObject<ToastData> }) 
                 )}
                 {toast.type === 'loading' ? null : (
                     <BaseToast.Close
-                        render={
-                            <Button
-                                variant="ghost"
-                                icon={24}
-                                className="text-inherit hover:bg-[color-mix(in_oklch,var(--color-fg-inverse)_16%,transparent)] hover:text-inherit"
-                            />
-                        }
                         aria-label={t('ui.toast.close')}
+                        className={
+                            'grid size-6 shrink-0 cursor-pointer place-items-center rounded-md ' +
+                            'hover:bg-[color-mix(in_oklch,var(--color-fg-inverse)_16%,transparent)] [&_svg]:size-3.5'
+                        }
                     >
                         <X aria-hidden />
                     </BaseToast.Close>

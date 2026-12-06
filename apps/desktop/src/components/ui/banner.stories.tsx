@@ -1,3 +1,5 @@
+import { Download } from 'lucide-react';
+
 import preview from '../../../.storybook/preview';
 import { Banner } from './banner';
 import { Button } from './button';
@@ -27,6 +29,7 @@ export const Titled = meta.story({
     render: () => (
         <Banner
             tone="info"
+            icon={Download}
             title="Michigo 1.2.0 is available"
             action={
                 <Button size="sm" variant="primary">

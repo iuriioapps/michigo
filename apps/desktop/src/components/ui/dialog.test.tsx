@@ -57,6 +57,24 @@ function Confirm({ pending, onConfirm }: { pending: boolean; onConfirm: () => vo
     );
 }
 
+function WithCheckbox({ pending, onClose }: { pending: boolean; onClose: () => void }) {
+    return (
+        <ConfirmDialog
+            open
+            onClose={onClose}
+            title="Delete 葬送のフリーレン?"
+            confirmLabel="Delete Project"
+            cancelLabel="Cancel"
+            onConfirm={vi.fn<() => void>()}
+            pending={pending}
+        >
+            <label>
+                <input type="checkbox" /> Also delete 412 words
+            </label>
+        </ConfirmDialog>
+    );
+}
+
 describe('ConfirmDialog', () => {
     it('confirms once, and ignores a repeat while pending', async () => {
         const onConfirm = vi.fn<() => void>();
@@ -69,5 +87,24 @@ describe('ConfirmDialog', () => {
 
         expect(onConfirm).toHaveBeenCalledOnce();
         expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    });
+
+    it('starts on Cancel even when the text holds a control', async () => {
+        render(<WithCheckbox pending={false} onClose={vi.fn<() => void>()} />);
+
+        await expect
+            .poll(() => document.activeElement)
+            .toBe(screen.getByRole('button', { name: 'Cancel' }));
+        expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(/Also delete/);
+    });
+
+    it('stays open on Escape while pending', async () => {
+        const onClose = vi.fn<() => void>();
+
+        render(<WithCheckbox pending onClose={onClose} />);
+        await screen.findByRole('alertdialog');
+        await userEvent.keyboard('{Escape}');
+
+        expect(onClose).not.toHaveBeenCalled();
     });
 });

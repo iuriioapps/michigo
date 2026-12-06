@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Check, CircleAlert, Info, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -16,7 +16,7 @@ const icons: Record<keyof typeof tones, LucideIcon> = {
     info: Info,
     warn: TriangleAlert,
     error: CircleAlert,
-    success: CircleCheck
+    success: Check
 };
 
 export type BannerTone = keyof typeof tones;
@@ -27,6 +27,8 @@ export interface BannerProps extends Omit<ComponentProps<'div'>, 'title'> {
     title?: ReactNode;
     /** A button at the end of the banner. */
     action?: ReactNode;
+    /** Replaces the icon of the tone, such as Download for an update. */
+    icon?: LucideIcon;
 }
 
 /** A message that stays in the page until its cause is gone. */
@@ -34,11 +36,12 @@ export function Banner({
     tone = 'neutral',
     title,
     action,
+    icon,
     className,
     children,
     ...props
 }: BannerProps) {
-    const Icon = icons[tone];
+    const Icon = icon ?? icons[tone];
 
     return (
         <div
