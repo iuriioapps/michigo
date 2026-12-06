@@ -9,6 +9,8 @@
         "vite.config.ts",
         "vitest.config.ts",
         "vitest.storybook.config.ts",
+        "vitest.e2e.config.ts",
+        "e2e",
         ".storybook/main.ts",
         ".storybook/vite.config.ts"
     ]

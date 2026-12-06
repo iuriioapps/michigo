@@ -50,6 +50,10 @@ jobs:
         run: pnpm test --coverage
       - name: Build
         run: pnpm build
+      # Drives the built app with Playwright. The runner has no display, so
+      # xvfb-run gives Electron a virtual one.
+      - name: End-to-end
+        run: xvfb-run -a pnpm test:e2e
       # Catches broken files globs, a missing preload and fuse or ASAR
       # problems on every PR instead of at release time.
       - name: Package
