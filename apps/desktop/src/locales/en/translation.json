@@ -99,5 +99,45 @@
             "close": "Close",
             "region": "Notifications"
         }
+    },
+    "patterns": {
+        "readingOptions": {
+            "title": "Reading options",
+            "text": "Text",
+            "textSize": "Text size",
+            "smaller": "Smaller text",
+            "larger": "Larger text",
+            "font": "Font",
+            "mincho": "Mincho",
+            "gothic": "Gothic",
+            "lineSpacing": "Line spacing",
+            "tight": "Tight",
+            "normal": "Normal",
+            "loose": "Loose",
+            "colors": "Colors",
+            "theme": "Theme",
+            "sepia": "Sepia",
+            "cream": "Cream",
+            "dark": "Dark",
+            "contrast": "Contrast",
+            "custom": "Custom",
+            "customText": "Text",
+            "customTextName": "Text color",
+            "customBackground": "Background",
+            "customBackgroundName": "Background color",
+            "display": "Display",
+            "highlightUnknown": "Highlight unknown words",
+            "jlptColors": "Color by JLPT level",
+            "lineNumbers": "Line numbers",
+            "jlptLegend": "JLPT colors",
+            "level": "N{{level, number}}",
+            "noLevel": "No level",
+            "marksLegend": "What the marks mean",
+            "unknown": "Unknown",
+            "unrecognized": "Unrecognized",
+            "grammar": "Grammar",
+            "stopword": "Stopword (dimmed)",
+            "reset": "Reset to defaults"
+        }
     }
 }
