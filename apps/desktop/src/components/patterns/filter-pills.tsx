@@ -95,7 +95,7 @@ export function FilterPills({
     return (
         <fieldset
             aria-label={t('patterns.filterPills.label')}
-            className={cn('flex flex-wrap items-center gap-2', className)}
+            className={cn('flex min-w-0 flex-wrap items-center gap-2', className)}
         >
             {pills.map(item => {
                 const name = t(`patterns.filterPills.properties.${item.property}`);
