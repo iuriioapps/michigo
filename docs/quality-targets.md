@@ -44,7 +44,10 @@ Michigo aims for WCAG 2.2 AA, as a best effort. Only the automated checks below 
 
 ### Automated axe check
 
-The component tests run axe on each rendered screen. A serious or critical violation fails the test.
+axe runs in two places, and a serious or critical violation fails the test in both:
+
+- The screen tests run it on every screen and screen state under happy-dom. Contrast is off there, because happy-dom does no layout.
+- Every Storybook story runs in Chromium with the full rule set, contrast included, in light and dark.
 
 ### Screenshot baselines
 

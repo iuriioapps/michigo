@@ -1,0 +1,61 @@
+---
+paths:
+  - 'apps/desktop/src/components/**'
+  - 'apps/desktop/.storybook/**'
+  - '**/*.stories.tsx'
+---
+
+# Components
+
+Components live in `src/components/ui/`, patterns in `src/components/patterns/`. The inventory, the build order (U1 to U18) and the accepted artboards are in [#133](https://github.com/iuriioapps/michigo/issues/133). The reasons and sources behind this file are in `docs/research/react-components-and-ui-checks.md`.
+
+## Styling
+
+Styling is hand-written, with no shadcn and no `cva`. Behavior (focus, anchoring, keyboard) comes from Base UI, a headless library. See `docs/adr/0008-base-ui-for-behavior-and-tanstack-for-state-and-tables.md`. A variant is a plain lookup object, keyed as the artboard captions it (`variant=primary size=sm`):
+
+```ts
+const variants = { default: '…', primary: '…' } as const;
+```
+
+`cn()` is a plain join with no `tailwind-merge`, so two rules follow:
+
+- A variant map sets only the utilities that the base string leaves unset.
+- `className` from a caller is for layout only (margin, width, grid placement). Padding and color come from the variant.
+
+There is no `asChild`. A component whose look others borrow exports its class string too, as `button.tsx` exports `buttonClasses()`. A router `<Link>` takes that string directly.
+
+### State
+
+- State is never a variant key. Hover, focus, disabled, open and checked come from the element or from Base UI data attributes: `data-popup-open:bg-…`, `data-checked:…`. Check the part's API page for its attributes.
+- Every focusable element shows `:focus-visible`. Base UI does not draw focus.
+- Motion is a CSS transition on `data-starting-style` and `data-ending-style`, never a keyframe animation, and it stops under `prefers-reduced-motion`.
+
+## Props
+
+- Type props as `ComponentProps<'element'>` plus the component's own keys, and spread the rest onto that element. React 19 passes `ref` as a prop, so no `forwardRef`.
+- A component that Base UI renders through `render={<Button />}` must spread every prop it receives, or the trigger loses its ARIA and handlers.
+- A primitive passes both the controlled (`open`, `onOpenChange`) and the uncontrolled (`defaultOpen`) form through. A pattern is controlled only: it draws every state from its props, and the feature owns the state.
+- Ids that link elements come from `useId`, unless Base UI Field links them.
+- An icon-only control has an `aria-label` from the catalog. An icon next to text is `aria-hidden`.
+- Keep the control sizes of the canvas. The smallest target is 24 by 24 px, the WCAG 2.2 AA minimum.
+
+## Stories
+
+Every component and pattern has a `*.stories.tsx` beside it, with one story per state on its artboard. Stories are fixtures, so their text stays out of the catalog, as test text does.
+
+- `pnpm --filter @michigo/desktop storybook` serves them on port 6006. Configuration is in `.storybook/`, and `.storybook/vite.config.ts` leaves out the Electron and router plugins.
+- Each story renders in light and dark side by side. A modal story sets `parameters: { themes: 'light' }` or `'dark'`, one story per theme, because two modals cannot be open at once.
+- `pnpm test` runs every story in Chromium (`vitest.storybook.config.ts`) with axe, contrast included. A serious or critical violation fails it. Run `pnpm --filter @michigo/desktop exec playwright install chromium` once on a new machine.
+- A play function's `userEvent` from `storybook/test` simulates events. It cannot drive browser behavior such as Escape on a native `<dialog>`. Test that in the happy-dom tests or through Base UI, which handles the key itself.
+- Stay on Storybook 10. Storybook 11 refuses TypeScript 7.
+
+## Tests
+
+- Query by role and accessible name. Use `getByText` only for text that has no role.
+- Drive tests with `userEvent` from `@testing-library/user-event`, set up before the render: `const user = userEvent.setup()`. Not `fireEvent`, which skips the pointer and focus events Base UI listens to.
+- A happy-dom test checks behavior: what a click or a key changes, where focus goes after an action. A story checks the look and contrast. Positioning and layout are visible only in a story.
+- A screen or screen state adds a case to `src/i18n/untranslated.test.tsx`, which runs both the catalog check and `findAxeViolations` from `src/test/axe.ts` on it. That helper turns off `color-contrast`, because happy-dom does no layout.
+
+## Lint
+
+The renderer lint rules beyond `correctness` are in the `apps/desktop/src/**` override of `.oxlintrc.json`. The `jsx-a11y` rules check only plain elements such as `<button>`. They cannot see into a Base UI part or a Michigo component, so axe on the rendered output is the check that counts.
