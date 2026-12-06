@@ -98,6 +98,16 @@
         "toast": {
             "close": "Close",
             "region": "Notifications"
+        },
+        "sortableList": {
+            "drag": "Drag {{name}} to reorder",
+            "menu": "Menu",
+            "moveDown": "Move down",
+            "moveUp": "Move up",
+            "on": "On",
+            "order": "Order",
+            "rowMenu": "Menu for {{name}}",
+            "toggle": "{{name}} on"
         }
     },
     "patterns": {

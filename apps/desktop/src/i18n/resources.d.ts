@@ -140,6 +140,16 @@ export default interface Resources {
         "decrease": "Decrease",
         "increase": "Increase"
       },
+      "sortableList": {
+        "drag": "Drag {{name}} to reorder",
+        "menu": "Menu",
+        "moveDown": "Move down",
+        "moveUp": "Move up",
+        "on": "On",
+        "order": "Order",
+        "rowMenu": "Menu for {{name}}",
+        "toggle": "{{name}} on"
+      },
       "toast": {
         "close": "Close",
         "region": "Notifications"

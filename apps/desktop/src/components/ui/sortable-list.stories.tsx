@@ -1,0 +1,169 @@
+import { useState } from 'react';
+import { expect, fn, screen } from 'storybook/test';
+
+import preview from '../../../.storybook/preview';
+import { DragHandle, DragPreview } from './drag-handle';
+import { TextLink } from './link';
+import * as Menu from './menu';
+import { SortableList, type SortableItem } from './sortable-list';
+import { Switch } from './switch';
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from './table';
+
+const meta = preview.meta({ component: SortableList });
+
+const setup = 'text-[13px] text-muted';
+
+const sources: SortableItem[] = [
+    {
+        id: 'recorded',
+        label: 'Recorded words',
+        on: true,
+        cells: [
+            'Recorded words (Tofugu)',
+            <span key="setup" className={setup}>
+                Downloaded, 312 MB
+            </span>,
+            <TextLink key="terms" href="#terms">
+                CC BY-SA 4.0
+            </TextLink>
+        ]
+    },
+    {
+        id: 'os',
+        label: 'OS voice',
+        on: true,
+        cells: [
+            'OS voice',
+            <span key="setup" className={setup}>
+                Kyoko (ja-JP)
+            </span>,
+            <span key="terms" className={setup}>
+                Built in
+            </span>
+        ]
+    },
+    {
+        id: 'pod',
+        label: 'JapanesePod101',
+        on: true,
+        cells: [
+            'JapanesePod101',
+            <span key="setup" className={setup}>
+                Online
+            </span>,
+            <TextLink key="terms" href="#terms">
+                Terms of use
+            </TextLink>
+        ]
+    },
+    {
+        id: 'azure',
+        label: 'Azure Speech',
+        on: false,
+        cells: [
+            'Azure Speech',
+            <span key="setup" className={setup}>
+                No key
+            </span>,
+            <TextLink key="terms" href="#terms">
+                Terms of use
+            </TextLink>
+        ]
+    }
+];
+
+// A live list: drag a row by its grip, or use Move up and Move down in its menu.
+function AudioSources() {
+    const [items, setItems] = useState(sources);
+
+    return (
+        <SortableList
+            columns={['Audio Source', 'Setup', 'Terms']}
+            items={items}
+            onMove={(from, to) => {
+                const next = [...items];
+                next.splice(to, 0, ...next.splice(from, 1));
+                setItems(next);
+            }}
+            onToggle={(id, on) =>
+                setItems(items.map(item => (item.id === id ? { ...item, on } : item)))
+            }
+            renderMenu={item => (item.id === 'azure' ? <Menu.Item>Enter key</Menu.Item> : null)}
+        />
+    );
+}
+
+export const Idle = meta.story({ render: AudioSources });
+
+// The look while JapanesePod101 is in flight and would land under Recorded words.
+// The faded row is a placeholder whose name travels in the preview, so contrast skips its cells.
+export const Dragging = meta.story({
+    parameters: {
+        a11y: {
+            config: { rules: [{ id: 'color-contrast', selector: ':not([data-dragging] > td)' }] }
+        }
+    },
+    render: () => (
+        <div className="relative">
+            <Table>
+                <TableHead>
+                    <tr>
+                        <TableHeaderCell className="w-11">
+                            <span className="sr-only">Order</span>
+                        </TableHeaderCell>
+                        <TableHeaderCell className="w-14">On</TableHeaderCell>
+                        <TableHeaderCell>Audio Source</TableHeaderCell>
+                    </tr>
+                </TableHead>
+                <TableBody>
+                    {sources.slice(0, 3).map((item, index) => (
+                        <TableRow
+                            key={item.id}
+                            data-edge={index === 0 ? 'bottom' : undefined}
+                            data-dragging={index === 2 ? '' : undefined}
+                        >
+                            <TableCell>
+                                <DragHandle
+                                    aria-label={`Drag ${item.label} to reorder`}
+                                    data-dragging={index === 2 ? '' : undefined}
+                                />
+                            </TableCell>
+                            <TableCell>
+                                <Switch defaultChecked aria-label={`${item.label} on`} />
+                            </TableCell>
+                            <TableCell>{item.label}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+            <DragPreview className="absolute top-[74px] left-24">JapanesePod101</DragPreview>
+        </div>
+    )
+});
+
+// The menu of the last row: Move down is disabled there.
+function MenuOpen() {
+    return (
+        <SortableList
+            columns={['Audio Source', 'Setup', 'Terms']}
+            items={sources}
+            onMove={fn()}
+            onToggle={fn()}
+            renderMenu={() => <Menu.Item>Enter key</Menu.Item>}
+        />
+    );
+}
+
+export const RowMenu = meta.story({
+    parameters: { themes: 'light' },
+    render: MenuOpen,
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole('button', { name: 'Menu for Azure Speech' }));
+        await expect(await screen.findByRole('menuitem', { name: 'Move down' })).toHaveAttribute(
+            'aria-disabled',
+            'true'
+        );
+    }
+});
+
+export const RowMenuDark = meta.story({ ...RowMenu.input, parameters: { themes: 'dark' } });
