@@ -2,9 +2,10 @@ import { Switch as BaseSwitch } from '@base-ui/react/switch';
 
 import { cn } from '@/lib/utils';
 
-// The ::after grows the 16 px tall track to a 24 px target.
+// The ::after grows the 16 px tall track to a 24 px target. Block-level like Checkbox:
+// inline-flex sits on the text baseline, about 1 px above the middle of a table cell.
 const base =
-    'relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full bg-border-strong p-0.5 ' +
+    'relative flex h-4 w-7 shrink-0 cursor-pointer rounded-full bg-border-strong p-0.5 ' +
     'transition-colors duration-fast ease-default after:absolute after:-inset-1 ' +
     'data-checked:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-55';
 
