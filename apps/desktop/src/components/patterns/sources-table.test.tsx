@@ -45,12 +45,15 @@ function renderTable(props: Partial<SourcesTableProps>) {
                 }
             ]}
             ungrouped={[source('s4', '原作 第1巻 第1話')]}
-            onOpenSource={vi.fn<() => void>()}
+            renderSourceLink={(id, { children, ...link }) => (
+                <a href={`#${id}`} {...link}>
+                    {children}
+                </a>
+            )}
             onCollapseChange={vi.fn<() => void>()}
             onMoveSource={vi.fn<() => void>()}
             onMoveGroup={vi.fn<() => void>()}
             onImportHere={vi.fn<() => void>()}
-            onDropFiles={vi.fn<() => void>()}
             onRename={vi.fn<() => void>()}
             onDelete={vi.fn<() => void>()}
             {...props}
@@ -73,7 +76,7 @@ describe('SourcesTable', () => {
         expect(onCollapseChange).toHaveBeenCalledWith('g1', true);
     });
 
-    it('moves a Source to a group from its menu', async () => {
+    it('moves a Source to a group from its menu and reads the move out', async () => {
         const onMoveSource = vi.fn<(id: string, group: string | null, index: number) => void>();
         renderTable({ onMoveSource });
 
@@ -82,26 +85,34 @@ describe('SourcesTable', () => {
         await userEvent.click(await screen.findByRole('menuitem', { name: 'Season 2' }));
 
         expect(onMoveSource).toHaveBeenCalledWith('s4', 'g2', 1);
-    });
-
-    it('opens a Source from its title', async () => {
-        const onOpenSource = vi.fn<(id: string) => void>();
-        renderTable({ onOpenSource });
-
-        await userEvent.click(screen.getByRole('button', { name: 'S01E02 別に' }));
-
-        expect(onOpenSource).toHaveBeenCalledWith('s2');
-    });
-
-    it('moves a Source dropped on a group row into that group', async () => {
-        const onMoveSource = vi.fn<(id: string, group: string | null, index: number) => void>();
-        renderTable({ onMoveSource });
-
-        await userEvent.dragAndDrop(
-            screen.getByRole('button', { name: 'Drag 原作 第1巻 第1話 to reorder' }),
-            screen.getByText('Season 2')
+        expect(screen.getByRole('status')).toHaveTextContent(
+            'Moved 原作 第1巻 第1話 to position 2 in Season 2'
         );
+    });
 
-        expect(onMoveSource).toHaveBeenCalledWith('s4', 'g2', 1);
+    it('moves a group down from its menu', async () => {
+        const onMoveGroup = vi.fn<(id: string, index: number) => void>();
+        renderTable({ onMoveGroup });
+
+        await userEvent.click(screen.getByRole('button', { name: 'Menu for Season 1' }));
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Move down' }));
+
+        expect(onMoveGroup).toHaveBeenCalledWith('g1', 1);
+        expect(screen.getByRole('status')).toHaveTextContent('Moved Season 1 to position 2');
+    });
+
+    it('leaves out Move to when the Project has no group', async () => {
+        renderTable({ groups: [] });
+
+        await userEvent.click(screen.getByRole('button', { name: 'Menu for 原作 第1巻 第1話' }));
+
+        expect(await screen.findByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', { name: 'Move to' })).toBeNull();
+    });
+
+    it('links a Source title to the Reader', () => {
+        renderTable({});
+
+        expect(screen.getByRole('link', { name: 'S01E02 別に' })).toHaveAttribute('href', '#s2');
     });
 });

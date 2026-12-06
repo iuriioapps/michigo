@@ -458,7 +458,6 @@
             "sources_other": "{{count, number}} Sources",
             "collapse": "Collapse {{name}}",
             "expand": "Expand {{name}}",
-            "drag": "Drag {{name}} to reorder",
             "menuFor": "Menu for {{name}}",
             "importHere": "Import here",
             "rename": "Rename",
@@ -466,7 +465,10 @@
             "moveDown": "Move down",
             "moveTo": "Move to",
             "delete": "Delete",
-            "deleteGroup": "Delete group"
+            "deleteGroup": "Delete group",
+            "open": "Open {{name}} in the Reader",
+            "movedSource": "Moved {{name}} to position {{position, number}} in {{group}}",
+            "movedGroup": "Moved {{name}} to position {{position, number}}"
         }
     },
     "wordBank": {

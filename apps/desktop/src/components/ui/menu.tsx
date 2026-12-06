@@ -1,5 +1,5 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu';
-import { Check } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import type { ComponentProps } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -10,6 +10,7 @@ export const Root = BaseMenu.Root;
 export const Trigger = BaseMenu.Trigger;
 export const Group = BaseMenu.Group;
 export const RadioGroup = BaseMenu.RadioGroup;
+export const SubmenuRoot = BaseMenu.SubmenuRoot;
 
 /** The list surface, for any popup that lists items (Menu, Select). */
 export const menuPopupClasses = cn(
@@ -68,6 +69,23 @@ export function Item({
     ...props
 }: Styled<BaseMenu.Item.Props> & { variant?: MenuItemVariant }) {
     return <BaseMenu.Item className={cn(itemBase, variants[variant], className)} {...props} />;
+}
+
+/** The item that opens a `SubmenuRoot`'s own `Popup`; it stays lit while that popup is open. */
+export function SubmenuTrigger({
+    className,
+    children,
+    ...props
+}: Styled<BaseMenu.SubmenuTrigger.Props>) {
+    return (
+        <BaseMenu.SubmenuTrigger
+            className={cn(menuItemClasses, 'data-popup-open:bg-muted', className)}
+            {...props}
+        >
+            {children}
+            <ChevronRight aria-hidden className="ml-auto" />
+        </BaseMenu.SubmenuTrigger>
+    );
 }
 
 /** One choice of a `RadioGroup`, with the check mark. A pick closes the menu. */
