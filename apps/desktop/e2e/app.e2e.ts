@@ -40,9 +40,11 @@ afterAll(async () => {
 
 describe('the built app', () => {
     it('opens the Projects screen', async () => {
-        await expect(
-            window.getByRole('heading', { level: 1, name: 'Projects' }).isVisible()
-        ).resolves.toBe(true);
+        const heading = window.getByRole('heading', { level: 1, name: 'Projects' });
+
+        // isVisible() checks once and does not wait, so on a slow runner it ran before the first render.
+        await heading.waitFor();
+        await expect(heading.isVisible()).resolves.toBe(true);
     });
 
     it('keeps its user data in the folder the test chose', async () => {
