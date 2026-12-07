@@ -7,7 +7,7 @@
     "main": "dist-electron/main.js",
     "scripts": {
         "dev": "vite",
-        "storybook": "storybook dev --port 6006 --no-open",
+        "storybook": "storybook dev --port 6006",
         "build": "vite build",
         "build:storybook": "storybook build",
         "package": "electron-builder --publish never",
