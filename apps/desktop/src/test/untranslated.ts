@@ -59,6 +59,11 @@ export function findUntranslatedText(root: Element, allowed: readonly string[]):
         if (
             node.parentElement?.closest('time') === null &&
             !(text.trim() === 'x' && node.parentElement?.closest('[role="meter"]') !== null) &&
+            // Data split by a <mark>, such as a Sentence with a search match, is whole in its parent.
+            !(
+                node.parentElement?.querySelector(':scope > mark') !== null &&
+                allow.has(node.parentElement?.textContent?.trim() ?? '')
+            ) &&
             untranslated(text, allow)
         ) {
             found.push(text.trim());

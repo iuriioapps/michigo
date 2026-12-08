@@ -764,6 +764,41 @@ export default interface Resources {
       "notFoundTitle": "Page not found",
       "tryAgain": "Try again"
     },
+    "search": {
+      "detail": "Word detail",
+      "empty": {
+        "addWord": "Add it as a word",
+        "description": "No word in the Word Bank has this Spelling or reading, and no Sentence holds this text.",
+        "everything": "Search everything",
+        "exact": "Search matches the exact characters, so 食べる does not find 食べた. The word detail lists every form under Examples.",
+        "heading": "Nothing matches",
+        "where": {
+          "everything": "<query>{{query}}</query> anywhere",
+          "project": "<query>{{query}}</query> in this Project",
+          "source": "<query>{{query}}</query> in this Source"
+        }
+      },
+      "more_one": "{{count, number}} more Sentence",
+      "more_other": "{{count, number}} more Sentences",
+      "openHint": "Click a word to open its detail",
+      "scope": "Search in",
+      "scopes": {
+        "everything": "Everything",
+        "project": "This Project",
+        "source": "This Source"
+      },
+      "sentence": "Sentence",
+      "sentencesHeading": "Sentences",
+      "sentences_one": "{{count, number}} Sentence",
+      "sentences_other": "{{count, number}} Sentences",
+      "showAll": "Show all",
+      "source": "Source",
+      "summary": "{{words}}, {{sentences}}",
+      "title": "Search: {{query}}",
+      "wordsHeading": "Words",
+      "words_one": "{{count, number}} word",
+      "words_other": "{{count, number}} words"
+    },
     "settings": {
       "app": "app",
       "appVersion": "{{app}} {{version}}",

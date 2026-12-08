@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ListsRouteImport } from './routes/lists'
 import { Route as QueueRouteImport } from './routes/queue'
+import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as WordsRouteImport } from './routes/words'
 import { Route as ListsIndexRouteImport } from './routes/lists.index'
@@ -44,6 +45,11 @@ const ListsRoute = ListsRouteImport.update({
 const QueueRoute = QueueRouteImport.update({
   id: '/queue',
   path: '/queue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/lists': typeof ListsRouteWithChildren
   '/queue': typeof QueueRoute
+  '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/words': typeof WordsRoute
   '/lists/$listId': typeof ListsListIdRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/queue': typeof QueueRoute
+  '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/words': typeof WordsRoute
   '/lists/$listId': typeof ListsListIdRoute
@@ -194,6 +202,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/lists': typeof ListsRouteWithChildren
   '/queue': typeof QueueRoute
+  '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/words': typeof WordsRoute
   '/lists/$listId': typeof ListsListIdRoute
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
     | '/'
     | '/lists'
     | '/queue'
+    | '/search'
     | '/settings'
     | '/words'
     | '/lists/$listId'
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/queue'
+    | '/search'
     | '/settings'
     | '/words'
     | '/lists/$listId'
@@ -261,6 +272,7 @@ export interface FileRouteTypes {
     | '/'
     | '/lists'
     | '/queue'
+    | '/search'
     | '/settings'
     | '/words'
     | '/lists/$listId'
@@ -285,6 +297,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ListsRoute: typeof ListsRouteWithChildren
   QueueRoute: typeof QueueRoute
+  SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   WordsRoute: typeof WordsRoute
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRouteWithChildren
@@ -312,6 +325,13 @@ declare module '@tanstack/react-router' {
       path: '/queue'
       fullPath: '/queue'
       preLoaderRoute: typeof QueueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -520,6 +540,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ListsRoute: ListsRouteWithChildren,
   QueueRoute: QueueRoute,
+  SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   WordsRoute: WordsRoute,
   ProjectsProjectIdRoute: ProjectsProjectIdRouteWithChildren,

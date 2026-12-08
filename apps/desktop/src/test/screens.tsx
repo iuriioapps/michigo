@@ -33,6 +33,9 @@ export const stubText = [
     ...projects.map(project => (Array.from(project.name)[0] ?? '').toUpperCase()),
     // The Reading options sample and the reader keys it names.
     'あ',
+    // The queries the Search rows type.
+    '魔法',
+    'ぬるぽ',
     ...Object.values(readingOptionsKeys),
     runtimeInfo.platform,
     ...runtimeInfo.modules.map(module => module.name)
@@ -189,6 +192,8 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     ['the Card Queue', () => show('/queue', /Card Queue/)],
+    ['Search', () => show('/search?q=魔法', /Search/)],
+    ['Search with no match', () => show('/search?q=ぬるぽ', /Search/)],
     [
         'an empty Card Queue',
         async () => {
