@@ -209,6 +209,20 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'the Grammar tab of a Project',
+        async () => {
+            await show('/projects/hoshi/grammar', /星降る森の旅人/);
+            await screen.findByRole('region', { name: /Unknown patterns/ });
+        }
+    ],
+    [
+        'the Grammar tab of a Source',
+        async () => {
+            await show('/projects/hoshi/sources/notes-1/grammar', /旅のメモ/);
+            await screen.findByRole('region', { name: /Known patterns/ });
+        }
+    ],
+    [
         'the Words tab of a Source',
         async () => {
             await show('/projects/hoshi/sources/notes-1/words', /旅のメモ/);
