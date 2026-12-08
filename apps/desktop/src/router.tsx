@@ -118,5 +118,7 @@ declare module '@tanstack/react-router' {
     // view state out of the URL.
     interface HistoryState {
         known?: 'unknown' | 'gap' | 'known' | 'all';
+        /** When the preset was asked for, so asking again from the same page is a new navigation. */
+        presetAt?: number;
     }
 }

@@ -14,7 +14,11 @@ const project = getRouteApi('/projects/$projectId');
 function WordsTab() {
     const { id: projectId, target } = project.useLoaderData();
     // Show Gap words in the coverage details opens the tab on that Known value.
-    const preset = useLocation({ select: location => location.state.known });
+    const location = useLocation();
+    const preset =
+        location.state.known === undefined
+            ? undefined
+            : { known: location.state.known, key: String(location.state.presetAt ?? 0) };
     const [scope, setScope] = useState(projectId);
     const sources = sourcesOf(projectId);
     const ids = sources.map(source => source.id);
@@ -50,13 +54,13 @@ function WordsTab() {
 
     return (
         <WordView
-            // A preset from another screen starts the view over on its Known value.
-            key={preset ?? 'unknown'}
             view="project"
             rows={wordsIn(ids, scopeIds)}
             scope={{ tree: scopeTree, value: scope }}
             onScopeChange={setScope}
-            defaultKnown={preset ?? 'unknown'}
+            defaultKnown="unknown"
+            preset={preset}
+            targetReached={project.useLoaderData().wordsLeft === 0}
             defaultSort={{ id: 'occurrences', desc: true }}
             target={target}
             properties={['partOfSpeech', 'wordList', 'names', 'kind', 'jlpt', 'frequency']}

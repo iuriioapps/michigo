@@ -50,7 +50,7 @@ describe('word view', () => {
         const table = screen.getByRole('table', { name: 'Words' });
 
         await expect.poll(() => within(table).queryByRole('button', { name: '魔法' })).toBeNull();
-        expect(within(table).getByRole('button', { name: '杖' })).toBeInTheDocument();
+        expect(within(table).getByRole('button', { name: '手紙' })).toBeInTheDocument();
     });
 
     it('opens on Gap words from Show Gap words in the coverage details', async () => {
@@ -61,5 +61,67 @@ describe('word view', () => {
         await user.click(await screen.findByRole('button', { name: 'Show Gap words' }));
 
         expect(await screen.findByRole('radio', { name: /Gap words/ })).toBeChecked();
+    });
+
+    it('returns focus to the word open now, not the one that opened the panel', async () => {
+        const user = userEvent.setup();
+        const table = await openWords();
+
+        await user.click(within(table).getByRole('button', { name: '雪' }));
+        await screen.findByRole('dialog', { name: 'Word detail' });
+        const magic = within(table).getByRole('button', { name: '魔法' });
+        await user.click(magic);
+        await user.keyboard('{Escape}');
+
+        await expect.poll(() => document.activeElement).toBe(magic);
+    });
+
+    it('drops a word from the selection once its Known switch moves it out of the view', async () => {
+        const user = userEvent.setup();
+        await openWords();
+
+        await user.click(screen.getByRole('checkbox', { name: 'Select 雪' }));
+
+        expect(screen.getByText('1 selected')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('switch', { name: 'Known: 雪' }));
+
+        await expect.poll(() => screen.queryByText('1 selected')).toBeNull();
+    });
+
+    it('moves focus to the table after a bulk action removes the selection bar', async () => {
+        const user = userEvent.setup();
+        await openWords();
+
+        await user.click(screen.getByRole('checkbox', { name: 'Select 雪' }));
+        await user.click(screen.getByRole('button', { name: 'Mark Known' }));
+
+        await expect
+            .poll(() => document.activeElement?.getAttribute('aria-label'))
+            .toMatch(/^Select all/);
+    });
+
+    it('applies Show Gap words again after the learner picked another Known value', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/words');
+
+        const showGapWords = async () => {
+            await user.click(await screen.findByRole('button', { name: /Show the details/ }));
+            await user.click(await screen.findByRole('button', { name: 'Show Gap words' }));
+        };
+
+        await showGapWords();
+        expect(await screen.findByRole('radio', { name: /Gap words/ })).toBeChecked();
+
+        // The radio itself is visually hidden; its label takes the click.
+        const unknown = screen.getByRole('radio', { name: /Unknown/ }).closest('label');
+
+        if (unknown === null) {
+            throw new Error('The Unknown option has no label');
+        }
+        await user.click(unknown);
+        await showGapWords();
+
+        await expect.poll(() => screen.getByRole('radio', { name: /Gap words/ })).toBeChecked();
     });
 });
