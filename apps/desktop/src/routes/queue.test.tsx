@@ -1,10 +1,15 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import { setAnkiStatus } from '../fake/anki-status';
 import { renderRoute } from '../test/render';
 
 describe('Card Queue', () => {
+    afterEach(() => {
+        setAnkiStatus('connected');
+    });
+
     it('previews the card a word opens, in the chosen format', async () => {
         const user = userEvent.setup();
         renderRoute('/queue');
@@ -38,11 +43,54 @@ describe('Card Queue', () => {
 
         expect(screen.queryByRole('button', { name: '雪' })).not.toBeInTheDocument();
 
-        // The 2 cards already in Anki are skipped, and leave the Card Queue too.
+        // The 2 cards already in Anki are skipped and leave too; the one Anki refuses stays.
         await user.click(screen.getByRole('button', { name: 'Send all (10)' }));
 
-        expect(await screen.findByText('Sent 8 cards as Expression notes')).toBeInTheDocument();
+        expect(
+            await screen.findByRole(
+                'heading',
+                { name: '7 created, 2 already in Anki, 1 failed' },
+                { timeout: 5000 }
+            )
+        ).toBeInTheDocument();
 
-        expect(await screen.findByRole('heading', { name: 'No Queued cards' })).toBeVisible();
+        await user.click(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
+
+        expect(await screen.findByText('1 Queued card')).toBeVisible();
+    });
+
+    it('keeps Send off while Anki is closed, with the reason', async () => {
+        setAnkiStatus('closed');
+        renderRoute('/queue');
+
+        const send = await screen.findByRole('button', { name: 'Send all (12)' });
+
+        expect(send).toHaveAttribute('aria-disabled', 'true');
+        expect(send).toHaveAccessibleDescription(
+            'Anki is not running. You can still add and remove Queued cards. Start Anki to send them.'
+        );
+    });
+
+    it('sends to Settings when Anki is off', async () => {
+        setAnkiStatus('off');
+        renderRoute('/queue');
+
+        expect(await screen.findByRole('heading', { name: 'Anki is off' })).toBeVisible();
+        expect(screen.getByRole('link', { name: 'Open Anki settings' })).toHaveAttribute(
+            'href',
+            '/settings/anki'
+        );
+    });
+
+    it('asks to set up a card format that has no deck yet', async () => {
+        const user = userEvent.setup();
+        renderRoute('/queue');
+
+        await user.click(await screen.findByRole('button', { name: 'Card format' }));
+        await user.click(await screen.findByRole('menuitemradio', { name: 'Reading note' }));
+
+        expect(
+            await screen.findByText('The Reading note has no deck and no note type yet.')
+        ).toBeVisible();
     });
 });

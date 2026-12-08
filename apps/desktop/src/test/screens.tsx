@@ -1,10 +1,11 @@
 import { ORPCError } from '@orpc/client';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 
 import { createApiStub, renderRoute, runtimeInfo } from './render';
 
 import { readingOptionsKeys } from '../components/patterns/reading-options';
+import { setAnkiStatus } from '../fake/anki-status';
 import { projects } from '../fake/projects';
 
 // Every fixture module, so a new one is covered without a list to keep up to date.
@@ -59,6 +60,8 @@ async function settled(element: Element) {
 }
 
 async function show(path: string, heading: RegExp) {
+    // Each row starts with Anki connected; a row about another state sets it after.
+    setAnkiStatus('connected');
     renderRoute(path, api());
     await screen.findByRole('heading', { name: heading, level: 1 });
 }
@@ -192,18 +195,50 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     ['the Card Queue', () => show('/queue', /Card Queue/)],
+    [
+        'the Card Queue while Anki is closed',
+        async () => {
+            await show('/queue', /Card Queue/);
+            act(() => {
+                setAnkiStatus('closed');
+            });
+            await screen.findByText(/Anki is not running/);
+        }
+    ],
+    [
+        'the Card Queue while Anki is off',
+        async () => {
+            await show('/queue', /Card Queue/);
+            act(() => {
+                setAnkiStatus('off');
+            });
+            await screen.findByRole('heading', { name: /Anki is off/ });
+        }
+    ],
+    [
+        'the Card Queue Send result',
+        async () => {
+            await show('/queue', /Card Queue/);
+            await userEvent.click(screen.getByRole('button', { name: /Send all/ }));
+            await screen.findByRole('heading', { name: /created/ }, { timeout: 5000 });
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
     ['Search', () => show('/search?q=魔法', /Search/)],
     ['Search with no match', () => show('/search?q=ぬるぽ', /Search/)],
     [
         'an empty Card Queue',
         async () => {
             await show('/queue', /Card Queue/);
-            await userEvent.click(screen.getByRole('button', { name: /Send all/ }));
+            await userEvent.click(
+                screen.getByRole('checkbox', { name: /Select all Queued cards/ })
+            );
+            await userEvent.click(screen.getByRole('button', { name: /Remove/ }));
             await screen.findByRole('heading', { name: /No Queued cards/ });
-            // The row is the empty state: close the Send toast and wait until it is gone.
+            // The row is the empty state: close the Remove toast and wait until it is gone.
             // Base UI hides the close button from assistive tech until the stack expands, so it
             // has no name to find it by; it is the toast's only button.
-            const toast = await screen.findByText(/Sent 10 cards/);
+            const toast = await screen.findByText(/Removed 12 Queued cards/);
             const close = toast.closest(':has(> button)')?.querySelector(':scope > button');
 
             if (close === null || close === undefined) {
@@ -211,7 +246,7 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             }
             await userEvent.click(close);
             await waitFor(() => {
-                if (screen.queryByText(/Sent 10 cards/) !== null) {
+                if (screen.queryByText(/Removed 12 Queued cards/) !== null) {
                     throw new Error('The toast is still open');
                 }
             });
