@@ -54,4 +54,19 @@ describe('Word Bank', () => {
 
         expect(await screen.findByText('4 words marked Known')).toBeInTheDocument();
     });
+
+    it('keeps focus on a CSV option while it is ticked', async () => {
+        const user = userEvent.setup();
+        renderRoute('/words');
+
+        await user.click(await screen.findByRole('button', { name: 'Import CSV' }));
+        await user.upload(await screen.findByLabelText('Choose a file'), csv);
+
+        const overwrite = await screen.findByRole('checkbox', {
+            name: 'Overwrite my existing translations and notes'
+        });
+        await user.click(overwrite);
+
+        expect(overwrite).toHaveFocus();
+    });
 });
