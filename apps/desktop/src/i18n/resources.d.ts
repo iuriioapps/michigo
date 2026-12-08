@@ -398,7 +398,7 @@ export default interface Resources {
       }
     },
     "project": {
-      "allProjects": "All projects",
+      "allProjects": "All Projects",
       "notFoundDescription": "It may have been removed, or lost when the app last quit.",
       "notFoundTitle": "Project not found"
     },
@@ -408,8 +408,6 @@ export default interface Resources {
         "coverageOf": "Coverage of {{name}}",
         "percent": "{{value, number(minimumFractionDigits: 1; maximumFractionDigits: 1; roundingMode: floor)}}%",
         "reached": "Target of {{target, number}}% reached",
-        "sources_one": "{{count, number}} Source",
-        "sources_other": "{{count, number}} Sources",
         "wordsLeft_one": "{{count, number}} word to reach {{target, number}}%",
         "wordsLeft_other": "{{count, number}} words to reach {{target, number}}%",
         "words_one": "{{count, number}} word, {{unknown, number}} unknown",

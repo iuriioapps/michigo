@@ -15,8 +15,7 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
     const { t } = useTranslation();
     const [name, setName] = useState('');
 
-    // Every exit funnels through here, so reopening always starts clean — a
-    // stale name or a stale error from the last attempt would both be confusing.
+    // Every exit funnels through here, so the dialog always opens with an empty name.
     function close() {
         setName('');
         onClose();

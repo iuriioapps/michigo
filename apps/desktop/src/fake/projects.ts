@@ -1,4 +1,4 @@
-// shortcut: fixture data until the Project and Coverage features read it from main.
+// shortcut: fixture data, until the Project and Coverage features read it from main.
 
 export interface FakeProject {
     id: string;

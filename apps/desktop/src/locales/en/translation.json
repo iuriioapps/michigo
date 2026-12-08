@@ -20,8 +20,6 @@
         "sources_one": "{{count, number}} Source",
         "sources_other": "{{count, number}} Sources",
         "card": {
-            "sources_one": "{{count, number}} Source",
-            "sources_other": "{{count, number}} Sources",
             "percent": "{{value, number(minimumFractionDigits: 1; maximumFractionDigits: 1; roundingMode: floor)}}%",
             "coverage": "Coverage",
             "coverageOf": "Coverage of {{name}}",
@@ -56,7 +54,7 @@
         "submit": "Create"
     },
     "project": {
-        "allProjects": "All projects",
+        "allProjects": "All Projects",
         "notFoundTitle": "Project not found",
         "notFoundDescription": "It may have been removed, or lost when the app last quit."
     },
