@@ -114,6 +114,34 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await settled(await screen.findByRole('dialog'));
         }
     ],
+    [
+        'the CSV import mapping',
+        async () => {
+            await show('/words', /Word Bank/);
+            await userEvent.click(screen.getByRole('button', { name: /Import CSV/ }));
+            await userEvent.click(await screen.findByRole('button', { name: /Choose a file/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'the CSV import preview',
+        async () => {
+            await show('/words', /Word Bank/);
+            await userEvent.click(screen.getByRole('button', { name: /Import CSV/ }));
+            await userEvent.click(await screen.findByRole('button', { name: /Choose a file/ }));
+            await userEvent.click(await screen.findByRole('button', { name: /Preview/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'the Update from Anki preview',
+        async () => {
+            await show('/words', /Word Bank/);
+            await userEvent.click(screen.getByRole('button', { name: /Update from Anki/ }));
+            await userEvent.click(await screen.findByRole('button', { name: /Continue/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
     ['Lists', () => show('/lists', /Lists/)],
     ['the Card queue', () => show('/queue', /Card queue/)],
     [
