@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 
 import { renderRoute } from '../test/render';
@@ -102,5 +102,27 @@ describe('project tabs', () => {
         renderRoute('/projects/hoshi/sources/nope');
 
         expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeVisible();
+    });
+
+    it('keeps the title readable in a narrow window', async () => {
+        // The 1100 px window at 200% zoom.
+        await page.viewport(550, 750);
+
+        try {
+            renderRoute('/projects/hoshi');
+
+            const title = await screen.findByRole('heading', { level: 1 });
+
+            // The whole title shows: the meter wraps under it instead of squeezing it.
+            expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
+            expect(title.clientWidth).toBeGreaterThan(0);
+            expect(
+                within(screen.getByRole('navigation', { name: 'Project' })).getByRole('link', {
+                    name: 'Settings'
+                })
+            ).toBeInTheDocument();
+        } finally {
+            await page.viewport(1100, 750);
+        }
     });
 });
