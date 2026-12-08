@@ -1,6 +1,6 @@
 import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { NameDialog } from '@/components/name-dialog';
@@ -39,6 +39,8 @@ interface Pending {
     orphanWords: number;
 }
 
+const noop = () => undefined;
+
 function SourcesTab() {
     const { t } = useTranslation();
     const { id: projectId, target } = project.useLoaderData();
@@ -49,41 +51,105 @@ function SourcesTab() {
     const [dialog, setDialog] = useState<'rename' | 'delete'>();
     const [pending, setPending] = useState<Pending>();
     const [alsoWords, setAlsoWords] = useState(false);
-    // Focus lands here after a delete, since the row and its menu button are gone.
+    // After a delete the row and its menu button are gone, so focus lands on New group instead.
     const newGroupRef = useRef<HTMLButtonElement>(null);
+    const deleted = useRef(false);
 
-    const row = (source: FakeSource): SourcesTableSource => ({
-        ...source,
-        target,
-        format: t(`sources.format.${source.format}`)
-    });
-    const open = (action: 'rename' | 'delete', kind: SourcesTableItemKind, id: string) => {
-        const group = tree.groups.find(candidate => candidate.id === id);
-        const source = [
-            ...tree.groups.flatMap(candidate => candidate.sources),
-            ...tree.ungrouped
-        ].find(candidate => candidate.id === id);
-
-        setPending({
-            kind,
-            id,
-            name: (kind === 'group' ? group?.name : source?.title) ?? '',
-            size: group?.sources.length ?? 0,
-            orphanWords: source?.orphanWords ?? 0
+    // The table rebuilds its cells when a prop changes identity, which would replace the row
+    // menu buttons that focus returns to, so every prop it gets is memoized.
+    const tableItems = useMemo(() => {
+        const row = (source: FakeSource): SourcesTableSource => ({
+            ...source,
+            target,
+            format: t(`sources.format.${source.format}`)
         });
-        setAlsoWords(false);
-        setDialog(action);
-    };
+
+        return {
+            groups: tree.groups.map(group => ({
+                ...group,
+                target,
+                sources: group.sources.map(row)
+            })),
+            ungrouped: tree.ungrouped.map(row)
+        };
+    }, [tree, target, t]);
+    const renderSourceLink = useCallback(
+        (sourceId: string, props: ComponentProps<'a'>) => (
+            <Link
+                to="/projects/$projectId/sources/$sourceId"
+                params={{ projectId, sourceId }}
+                {...props}
+            />
+        ),
+        [projectId]
+    );
+    const open = useCallback(
+        (action: 'rename' | 'delete', kind: SourcesTableItemKind, id: string) => {
+            const group = tree.groups.find(candidate => candidate.id === id);
+            const source = [
+                ...tree.groups.flatMap(candidate => candidate.sources),
+                ...tree.ungrouped
+            ].find(candidate => candidate.id === id);
+
+            setPending({
+                kind,
+                id,
+                name: (kind === 'group' ? group?.name : source?.title) ?? '',
+                size: group?.sources.length ?? 0,
+                orphanWords: source?.orphanWords ?? 0
+            });
+            setAlsoWords(false);
+            deleted.current = false;
+            setDialog(action);
+        },
+        [tree]
+    );
+    const onRename = useCallback(
+        (kind: SourcesTableItemKind, id: string) => {
+            open('rename', kind, id);
+        },
+        [open]
+    );
+    const onDelete = useCallback(
+        (kind: SourcesTableItemKind, id: string) => {
+            open('delete', kind, id);
+        },
+        [open]
+    );
+    const onCollapseChange = useCallback((groupId: string, collapsed: boolean) => {
+        setTree(current => ({
+            ...current,
+            groups: current.groups.map(group =>
+                group.id === groupId ? { ...group, collapsed } : group
+            )
+        }));
+    }, []);
+    const onMoveSource = useCallback((sourceId: string, groupId: string | null, index: number) => {
+        setTree(current => moveSource(current, sourceId, groupId, index));
+    }, []);
+    const onMoveGroup = useCallback((groupId: string, index: number) => {
+        setTree(current => moveGroup(current, groupId, index));
+    }, []);
     const close = () => {
         setDialog(undefined);
     };
     const named = { name: <span lang={textLang(pending?.name ?? '')} /> };
+    const empty = useMemo(
+        () => (
+            <EmptyState
+                heading={t('sources.empty.heading')}
+                headingLevel={3}
+                description={t('sources.empty.description')}
+            />
+        ),
+        [t]
+    );
     const isGroup = pending?.kind === 'group';
 
     return (
         <section aria-labelledby="sources-heading" className="flex min-h-0 flex-1 flex-col gap-3">
             <div className="flex items-center gap-2">
-                <h2 id="sources-heading" className="flex-1">
+                <h2 id="sources-heading" className="flex-1 text-[13px] font-medium">
                     {t('sources.heading')}
                 </h2>
                 <Button
@@ -100,49 +166,18 @@ function SourcesTab() {
 
             <SourcesTable
                 className="min-h-0 flex-1"
-                groups={tree.groups.map(group => ({
-                    ...group,
-                    target,
-                    sources: group.sources.map(row)
-                }))}
-                ungrouped={tree.ungrouped.map(row)}
-                empty={
-                    <EmptyState
-                        heading={t('sources.empty.heading')}
-                        headingLevel={3}
-                        description={t('sources.empty.description')}
-                    />
-                }
-                renderSourceLink={(sourceId, props) => (
-                    <Link
-                        to="/projects/$projectId/sources/$sourceId"
-                        params={{ projectId, sourceId }}
-                        {...props}
-                    />
-                )}
-                onCollapseChange={(groupId, collapsed) => {
-                    setTree(current => ({
-                        ...current,
-                        groups: current.groups.map(group =>
-                            group.id === groupId ? { ...group, collapsed } : group
-                        )
-                    }));
-                }}
-                onMoveSource={(sourceId, groupId, index) => {
-                    setTree(current => moveSource(current, sourceId, groupId, index));
-                }}
-                onMoveGroup={(groupId, index) => {
-                    setTree(current => moveGroup(current, groupId, index));
-                }}
+                groups={tableItems.groups}
+                ungrouped={tableItems.ungrouped}
+                empty={empty}
+                renderSourceLink={renderSourceLink}
+                onCollapseChange={onCollapseChange}
+                onMoveSource={onMoveSource}
+                onMoveGroup={onMoveGroup}
                 // shortcut: no import yet, until the Add Source slice opens its dialog from here.
-                onImportHere={() => undefined}
-                onDropFiles={() => undefined}
-                onRename={(kind, id) => {
-                    open('rename', kind, id);
-                }}
-                onDelete={(kind, id) => {
-                    open('delete', kind, id);
-                }}
+                onImportHere={noop}
+                onDropFiles={noop}
+                onRename={onRename}
+                onDelete={onDelete}
             />
 
             <NameDialog
@@ -171,7 +206,8 @@ function SourcesTab() {
             <ConfirmDialog
                 open={dialog === 'delete'}
                 onClose={close}
-                finalFocus={newGroupRef}
+                // After a delete the row is gone, so focus goes to New group; otherwise to the opener.
+                finalFocus={() => (deleted.current ? newGroupRef.current : true)}
                 tone="danger"
                 title={
                     <Trans
@@ -189,6 +225,7 @@ function SourcesTab() {
                 onConfirm={() => {
                     if (pending !== undefined) {
                         setTree(current => removeItem(current, pending.kind, pending.id));
+                        deleted.current = true;
                     }
                     close();
                 }}
