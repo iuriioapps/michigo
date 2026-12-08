@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { FilePicker } from '@/components/file-picker';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -54,6 +55,8 @@ function CsvImport({
 }) {
     const { t } = useTranslation();
     const [step, setStep] = useState<Step>('choose');
+    // shortcut: the chosen file names the import; its columns are the fixture's, until main reads it.
+    const [fileName, setFileName] = useState(csvFile.name);
     const [mapping, setMapping] = useState<Record<string, Target>>(() =>
         Object.fromEntries(csvFile.columns.map(column => [column.name, column.target]))
     );
@@ -65,7 +68,7 @@ function CsvImport({
     const close = onClose;
     const titles: Record<Step, string> = {
         choose: t('csvImport.title'),
-        map: t('csvImport.mapTitle', { file: csvFile.name }),
+        map: t('csvImport.mapTitle', { file: fileName }),
         preview: t('csvImport.previewTitle', { count: preview.rows }),
         done: t('csvImport.doneTitle')
     };
@@ -79,14 +82,17 @@ function CsvImport({
                         heading={t('csvImport.drop')}
                         description={t('csvImport.limit')}
                         action={
-                            <Button
-                                size="sm"
-                                onClick={() => {
+                            <FilePicker
+                                label={t('csvImport.choose')}
+                                accept=".csv,.tsv,.txt"
+                                onPick={([file]) => {
+                                    setFileName(file?.name ?? csvFile.name);
                                     setStep('map');
                                 }}
+                                size="sm"
                             >
                                 {t('csvImport.choose')}
-                            </Button>
+                            </FilePicker>
                         }
                     />
                     <p className="text-[13px] text-muted">{t('csvImport.about')}</p>

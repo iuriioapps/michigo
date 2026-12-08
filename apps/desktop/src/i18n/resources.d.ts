@@ -962,7 +962,6 @@ export default interface Resources {
           "day": "Once a day",
           "week": "Once a week"
         },
-        "folderChosen": "Chose the Backup folder",
         "keep": "Keep the last",
         "keepBackups": "Keep the last Backups",
         "last": "Last Backup: {{date, datetime(dateStyle: medium)}}. Backups leave out the sentence audio cache.",
