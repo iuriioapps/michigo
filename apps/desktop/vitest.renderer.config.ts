@@ -16,6 +16,8 @@ export default mergeConfig(
                 headless: true,
                 // Dates format in the local zone, so the text in tests must not depend on the machine.
                 provider: playwright({ contextOptions: { timezoneId: 'UTC' } }),
+                // The size of a new app window (electron/main.ts), so pages lay out as they ship.
+                viewport: { width: 1100, height: 750 },
                 instances: [{ browser: 'chromium' }]
             }
         }

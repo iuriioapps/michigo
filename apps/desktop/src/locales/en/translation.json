@@ -56,7 +56,15 @@
     "project": {
         "allProjects": "All Projects",
         "notFoundTitle": "Project not found",
-        "notFoundDescription": "It may have been removed, or lost when the app last quit."
+        "notFoundDescription": "It may have been removed, or lost when the app last quit.",
+        "tabs": {
+            "label": "Project",
+            "sources": "Sources",
+            "words": "Words",
+            "grammar": "Grammar",
+            "lists": "Lists",
+            "settings": "Settings"
+        }
     },
     "routes": {
         "errorTitle": "Something went wrong",
@@ -500,5 +508,15 @@
     "wordBank": {
         "title": "Word Bank",
         "description": "Every word met across all projects."
+    },
+    "sources": {
+        "format": {
+            "srt": "Subtitles (SRT)",
+            "ass": "Subtitles (ASS)",
+            "vtt": "Subtitles (WebVTT)",
+            "lrc": "Lyrics (LRC)",
+            "txt": "Text (TXT)",
+            "pasted": "Text (pasted)"
+        }
     }
 }
