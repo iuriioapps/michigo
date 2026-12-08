@@ -25,7 +25,12 @@ export interface PopupProps
 export function Popup({ side = 'top', align, sideOffset = 8, className, ...props }: PopupProps) {
     return (
         <BaseTooltip.Portal>
-            <BaseTooltip.Positioner side={side} align={align} sideOffset={sideOffset}>
+            <BaseTooltip.Positioner
+                className="z-50"
+                side={side}
+                align={align}
+                sideOffset={sideOffset}
+            >
                 <BaseTooltip.Popup
                     className={cn(
                         floatingClasses,

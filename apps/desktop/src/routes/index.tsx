@@ -105,7 +105,7 @@ function ProjectsPage() {
                 ) : (
                     <ul
                         aria-label={t('projects.title')}
-                        className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4"
+                        className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4"
                     >
                         {projects.map(project => (
                             <li key={project.id} className="grid">

@@ -19,16 +19,19 @@ export function ProjectCard({ project }: { project: FakeProject }) {
         <Link
             to="/projects/$projectId"
             params={{ projectId: project.id }}
-            className={cn(cardClasses(), 'flex flex-col gap-4')}
+            className={cn(cardClasses({ padding: 'large' }), 'flex flex-col gap-4')}
         >
-            <div className="flex items-baseline justify-between gap-3">
-                <h2 lang={textLang(project.name)} className="truncate">
+            <div className="flex items-start justify-between gap-3">
+                <h2
+                    lang={textLang(project.name)}
+                    className="min-w-0 text-[18px]/[1.3] font-semibold [overflow-wrap:anywhere]"
+                >
                     {project.name}
                 </h2>
                 <Meta>{t('projects.sources', { count: project.sourceCount })}</Meta>
             </div>
             <div className="flex flex-col gap-1">
-                <span className="text-2xl font-semibold text-heading tabular-nums">
+                <span className="text-[40px]/none font-semibold tracking-[-0.02em] text-heading tabular-nums">
                     {t('projects.card.percent', { value: project.coverage })}
                 </span>
                 <span className="text-[13px] text-muted">{t('projects.card.coverage')}</span>

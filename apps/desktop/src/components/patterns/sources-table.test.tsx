@@ -30,7 +30,7 @@ function renderTable(props: Partial<SourcesTableProps>) {
                     coverage: 88,
                     target: 95,
                     gapWords: 131,
-                    sources: [source('s1', 'S01E01 長い旅のあと'), source('s2', 'S01E02 別に')]
+                    sources: [source('s1', 'S01E01 長い旅のあと'), source('s2', 'S01E02 春の')]
                 },
                 {
                     id: 'g2',
@@ -114,7 +114,7 @@ describe('SourcesTable', () => {
     it('links a Source title to the Reader', () => {
         renderTable({});
 
-        expect(screen.getByRole('link', { name: 'S01E02 別に' })).toHaveAttribute('href', '#s2');
+        expect(screen.getByRole('link', { name: 'S01E02 春の' })).toHaveAttribute('href', '#s2');
     });
 
     it('moves a Source dropped on a group row into that group', async () => {

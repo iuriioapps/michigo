@@ -5,7 +5,7 @@ import { Button } from '../ui/button';
 import { EmptyState } from '../ui/empty-state';
 import { SourcesTable, type SourcesTableGroup, type SourcesTableSource } from './sources-table';
 
-const titles = ['長い旅のあと', '魔法の花畑', '古い村の雪', '討伐の旅', '森の図書館'];
+const titles = ['長い旅のあと', '春の花畑', '古い村の雪', '討伐の旅', '森の図書館'];
 
 function episode(
     number: number,
