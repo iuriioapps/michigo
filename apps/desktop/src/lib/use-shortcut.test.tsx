@@ -40,4 +40,33 @@ describe('useShortcut', () => {
         await userEvent.keyboard('{Meta>}k{/Meta}');
         expect(onFocusSearch).toHaveBeenCalledOnce();
     });
+
+    it('leaves keys inside a menu or a modal dialog to them', async () => {
+        const onRun = vi.fn<(...args: unknown[]) => void>();
+
+        function Page() {
+            useShortcut({ u: onRun });
+
+            return (
+                <>
+                    <div role="menu" aria-label="Menu">
+                        <button type="button" role="menuitem">
+                            Item
+                        </button>
+                    </div>
+                    <dialog open aria-modal="true" aria-label="Dialog">
+                        <button type="button">Inside</button>
+                    </dialog>
+                </>
+            );
+        }
+
+        render(<Page />);
+        screen.getByRole('menuitem', { name: 'Item' }).focus();
+        await userEvent.keyboard('u');
+        screen.getByRole('button', { name: 'Inside' }).focus();
+        await userEvent.keyboard('u');
+
+        expect(onRun).not.toHaveBeenCalled();
+    });
 });
