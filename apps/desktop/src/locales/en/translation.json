@@ -633,5 +633,34 @@
         "withUnrecognized_other": "{{summary}} ({{count, number}} Unrecognized)",
         "deleteBody_one": "You lose its Known value, Word List memberships, translation and note. If the word appears in a Source again, it enters as a new word.",
         "deleteBody_other": "You lose their Known values, Word List memberships, translations and notes. A word that appears in a Source again enters as a new word."
+    },
+    "source": {
+        "tabs": {
+            "label": "Source",
+            "reader": "Reader",
+            "words": "Words",
+            "grammar": "Grammar"
+        },
+        "menu": {
+            "label": "Source menu",
+            "rename": "Rename",
+            "moveToGroup": "Move to group",
+            "moveToProject": "Move to another Project",
+            "export": "Export words as CSV",
+            "delete": "Delete Source"
+        },
+        "moved": "Moved the Source",
+        "exported": "Exported the words of this Source as CSV",
+        "renamed": "Renamed the Source"
+    },
+    "reader": {
+        "pattern": {
+            "kind": "Grammar Pattern",
+            "markKnown": "Mark Known",
+            "markUnknown": "Mark unknown",
+            "showInGrammar": "Show in the Grammar tab",
+            "counts_one": "{{count, number}} time in this Source, {{project, number}} in this Project",
+            "counts_other": "{{count, number}} times in this Source, {{project, number}} in this Project"
+        }
     }
 }
