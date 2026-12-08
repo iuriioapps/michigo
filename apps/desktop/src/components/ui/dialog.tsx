@@ -47,7 +47,8 @@ export function Dialog({ open, onClose, title, width = 'sm', closeLabel, childre
         >
             <BaseDialog.Portal>
                 <BaseDialog.Backdrop className={backdrop} />
-                <BaseDialog.Popup className={cn(popup, widths[width])}>
+                {/* Base UI sets no aria-modal; page shortcuts read it to leave the dialog's keys alone. */}
+                <BaseDialog.Popup aria-modal="true" className={cn(popup, widths[width])}>
                     <div className="flex items-start gap-2">
                         <BaseDialog.Title className="flex-1">{title}</BaseDialog.Title>
                         {closeLabel === undefined ? null : (
@@ -126,6 +127,7 @@ export function ConfirmDialog({
             <BaseAlertDialog.Portal>
                 <BaseAlertDialog.Backdrop className={backdrop} />
                 <BaseAlertDialog.Popup
+                    aria-modal="true"
                     initialFocus={cancel}
                     finalFocus={finalFocus}
                     className={cn(popup, widths.sm)}
