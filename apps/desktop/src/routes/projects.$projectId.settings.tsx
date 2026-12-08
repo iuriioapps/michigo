@@ -1,5 +1,5 @@
 import { createFileRoute, getRouteApi, useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { SettingRow, SettingsGroup, SettingsLayout } from '@/components/patterns/settings-layout';
@@ -29,10 +29,16 @@ function ProjectSettingsTab() {
         current.targetSetOn === 'project' ? String(current.target) : ''
     );
     const [deleteOpen, setDeleteOpen] = useState(false);
+    const targetRef = useRef<HTMLInputElement>(null);
+    const deleteBody = t('projectSettings.deleteBody', {
+        sources: t('projects.sources', { count: current.sourceCount }),
+        lists: t('projectSettings.lists', { count: current.lists })
+    });
     const [alsoWords, setAlsoWords] = useState(false);
 
     return (
-        <SettingsLayout className="overflow-y-auto">
+        // The padding keeps focus rings inside the scroll box, which clips at its edges.
+        <SettingsLayout className="-mx-1 overflow-y-auto px-1">
             <SettingsGroup heading={t('projectSettings.project')}>
                 <Field label={t('projectSettings.name')} className="max-w-90">
                     <Input
@@ -71,7 +77,9 @@ function ProjectSettingsTab() {
                     description={t('projectSettings.targetDescription', { value: globalTarget })}
                     control={
                         <div className="flex items-center gap-2">
+                            {/* shortcut: any text is accepted, until the Project feature validates 1 to 100. */}
                             <Input
+                                ref={targetRef}
                                 size="sm"
                                 inputMode="numeric"
                                 className="w-17.5 text-right"
@@ -87,6 +95,8 @@ function ProjectSettingsTab() {
                                 disabled={target === ''}
                                 onClick={() => {
                                     setTarget('');
+                                    // The button disables itself, so focus moves to the emptied field.
+                                    targetRef.current?.focus();
                                 }}
                             >
                                 {t('projectSettings.useGlobal')}
@@ -97,7 +107,7 @@ function ProjectSettingsTab() {
             </SettingsGroup>
             <SettingsGroup heading={t('projectSettings.delete')}>
                 <p className="text-[13px]">
-                    {t('projectSettings.deleteDescription', { count: current.sourceCount })}
+                    {deleteBody} {t('projectSettings.wordBankKept')}
                 </p>
                 <Button
                     variant="danger"
@@ -132,10 +142,18 @@ function ProjectSettingsTab() {
                     void navigate({ to: '/' });
                 }}
             >
-                <p>{t('projectSettings.deleteDescription', { count: current.sourceCount })}</p>
+                <p>
+                    {current.listWords === 0
+                        ? deleteBody
+                        : t('projectSettings.deleteHeld', {
+                              body: deleteBody,
+                              words: t('projectSettings.words', { count: current.listWords })
+                          })}
+                </p>
+                <p>{t('projectSettings.wordBankKept')}</p>
                 <label className="flex items-start gap-2">
                     <Checkbox checked={alsoWords} onCheckedChange={setAlsoWords} />
-                    {t('projectSettings.alsoWords', { count: 412 })}
+                    {t('projectSettings.alsoWords', { count: current.orphanWords })}
                 </label>
             </ConfirmDialog>
         </SettingsLayout>
