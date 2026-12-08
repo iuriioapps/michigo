@@ -156,8 +156,12 @@ export function WordView({
             return next;
         });
     };
+    // The table's select-all box, or the checked Known value when the view is empty and has no
+    // table header.
     const headerCheckbox = () =>
-        root.current?.querySelector<HTMLElement>('thead [role="checkbox"]') ?? null;
+        root.current?.querySelector<HTMLElement>('thead [role="checkbox"]') ??
+        root.current?.querySelector<HTMLElement>('input[type="radio"]:checked') ??
+        null;
     // The selection bar leaves with the selection, so focus moves to the table's select-all box.
     const focusTable = () => {
         requestAnimationFrame(() => {
@@ -456,7 +460,8 @@ export function WordView({
                     getRow={index => shown[index]}
                     sort={sort}
                     onSortChange={setSort}
-                    selection={selection}
+                    // The rows a Known switch moved away leave the table's selection too.
+                    selection={selection.kind === 'ids' ? { kind: 'ids', ids: reached } : selection}
                     onSelectionChange={setSelection}
                     gap={
                         gapAfter === undefined || target === undefined
@@ -501,11 +506,22 @@ export function WordView({
                 }}
                 // Back to the word that is open now, which may not be the one that opened the
                 // panel; to the table when a Known switch moved that word out of the view.
-                finalFocus={() =>
-                    openWordButton.current?.isConnected === true
+                finalFocus={() => {
+                    const active = document.activeElement;
+
+                    // Focus the learner moved into the page stays where it is.
+                    if (
+                        active !== null &&
+                        active !== document.body &&
+                        active.closest('[role="dialog"]') === null
+                    ) {
+                        return false;
+                    }
+
+                    return openWordButton.current?.isConnected === true
                         ? openWordButton.current
-                        : headerCheckbox()
-                }
+                        : headerCheckbox();
+                }}
                 aria-label={t('wordView.detail')}
             >
                 {openRow === undefined ? null : (

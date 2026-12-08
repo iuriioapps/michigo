@@ -71,6 +71,12 @@ describe('word view', () => {
         await screen.findByRole('dialog', { name: 'Word detail' });
         const magic = within(table).getByRole('button', { name: '魔法' });
         await user.click(magic);
+        // From inside the panel, so the return is the panel's doing and not focus left on the row.
+        await user.click(
+            within(await screen.findByRole('dialog', { name: 'Word detail' })).getByRole('button', {
+                name: 'Play'
+            })
+        );
         await user.keyboard('{Escape}');
 
         await expect.poll(() => document.activeElement).toBe(magic);
@@ -123,5 +129,41 @@ describe('word view', () => {
         await showGapWords();
 
         await expect.poll(() => screen.getByRole('radio', { name: /Gap words/ })).toBeChecked();
+    });
+
+    it('leaves focus where the learner put it outside the panel', async () => {
+        const user = userEvent.setup();
+        const table = await openWords();
+
+        await user.click(within(table).getByRole('button', { name: '雪' }));
+        await screen.findByRole('dialog', { name: 'Word detail' });
+        const checkbox = screen.getByRole('checkbox', { name: 'Select 魔法' });
+        await user.click(checkbox);
+        await user.keyboard('{Escape}');
+
+        await expect.poll(() => screen.queryByRole('dialog', { name: 'Word detail' })).toBeNull();
+        expect(document.activeElement).toBe(checkbox);
+    });
+
+    it('keeps focus in the view when a bulk action empties it', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/words');
+
+        await user.click(await screen.findByRole('button', { name: 'Select all 35' }));
+        await user.click(screen.getByRole('button', { name: 'Mark Known' }));
+
+        await expect.poll(() => document.activeElement?.getAttribute('type')).toBe('radio');
+    });
+
+    it('clears the header checkbox when a Known switch moves the only selected word away', async () => {
+        const user = userEvent.setup();
+        await openWords();
+
+        await user.click(screen.getByRole('checkbox', { name: 'Select 雪' }));
+        await user.click(screen.getByRole('switch', { name: 'Known: 雪' }));
+
+        await expect
+            .poll(() => screen.getByRole('checkbox', { name: /^Select all/ }))
+            .not.toBePartiallyChecked();
     });
 });
