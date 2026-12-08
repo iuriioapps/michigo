@@ -24,6 +24,7 @@ import { useToastManager } from '@/components/ui/toast';
 import { readyFormats, useAnkiStatus } from '@/fake/anki-status';
 import { queuedCards, type CardFormat, type QueuedCard } from '@/fake/queue';
 import { textLang } from '@/lib/lang';
+import { useMediaQuery } from '@/lib/use-media-query';
 
 import { CardPreview } from './-components/card-preview';
 import { SendDialog } from './-components/send-dialog';
@@ -62,6 +63,7 @@ function QueuePage() {
         });
     };
     const anki = useAnkiStatus();
+    const wide = useMediaQuery('(min-width: 1100px)');
     const formatReady = readyFormats.has(format);
     // Send needs a running Anki and a set-up format; the rest of the page works without them.
     const sendable = anki === 'connected' && formatReady;
@@ -219,10 +221,14 @@ function QueuePage() {
                                 {cards.map(card => (
                                     <TableRow
                                         key={card.id}
-                                        aria-selected={card.id === open.id}
-                                        onClick={() => {
-                                            setOpenId(card.id);
-                                        }}
+                                        aria-selected={wide && card.id === open.id}
+                                        onClick={
+                                            wide
+                                                ? () => {
+                                                      setOpenId(card.id);
+                                                  }
+                                                : undefined
+                                        }
                                     >
                                         <TableCell>
                                             <Checkbox
@@ -240,18 +246,27 @@ function QueuePage() {
                                         </TableCell>
                                         <TableCell>
                                             {/* The row click is for the pointer; this button opens the preview for everyone. */}
-                                            <button
-                                                type="button"
-                                                lang="ja"
-                                                aria-current={card.id === open.id || undefined}
-                                                className="text-left text-[17px] whitespace-nowrap text-heading"
-                                                onClick={event => {
-                                                    event.stopPropagation();
-                                                    setOpenId(card.id);
-                                                }}
-                                            >
-                                                {card.spelling}
-                                            </button>
+                                            {wide ? (
+                                                <button
+                                                    type="button"
+                                                    lang="ja"
+                                                    aria-current={card.id === open.id || undefined}
+                                                    className="text-left text-[17px] whitespace-nowrap text-heading"
+                                                    onClick={event => {
+                                                        event.stopPropagation();
+                                                        setOpenId(card.id);
+                                                    }}
+                                                >
+                                                    {card.spelling}
+                                                </button>
+                                            ) : (
+                                                <span
+                                                    lang="ja"
+                                                    className="text-[17px] whitespace-nowrap text-heading"
+                                                >
+                                                    {card.spelling}
+                                                </span>
+                                            )}
                                         </TableCell>
                                         <TableCell lang="ja" className="whitespace-nowrap">
                                             {card.reading}
@@ -275,22 +290,24 @@ function QueuePage() {
                             </TableBody>
                         </Table>
                     </div>
-                    <aside
-                        aria-label={t('queue.preview')}
-                        // A narrow window leaves the table the room; the preview needs a wide one.
-                        className="hidden w-90 flex-none flex-col gap-3 overflow-y-auto border-l border-base bg-surface px-6 pb-8 min-[1100px]:flex"
-                    >
-                        <div className="flex items-baseline justify-between gap-2">
-                            <h2 className="text-[13px] font-medium">{t('queue.preview')}</h2>
-                            <span className="text-[13px] text-muted">
-                                {t(`queue.formats.${format}`)}
-                            </span>
-                        </div>
-                        <CardPreview card={open} format={format} />
-                        <Link to="/settings" className={linkClasses()}>
-                            {t('queue.editFormats')}
-                        </Link>
-                    </aside>
+                    {/* A narrow window leaves the table the room; the preview needs a wide one. */}
+                    {wide ? (
+                        <aside
+                            aria-label={t('queue.preview')}
+                            className="flex w-90 flex-none flex-col gap-3 overflow-y-auto border-l border-base bg-surface px-6 pb-8"
+                        >
+                            <div className="flex items-baseline justify-between gap-2">
+                                <h2 className="text-[13px] font-medium">{t('queue.preview')}</h2>
+                                <span className="text-[13px] text-muted">
+                                    {t(`queue.formats.${format}`)}
+                                </span>
+                            </div>
+                            <CardPreview card={open} format={format} />
+                            <Link to="/settings" className={linkClasses()}>
+                                {t('queue.editFormats')}
+                            </Link>
+                        </aside>
+                    ) : null}
                 </div>
             )}
             <SendDialog
