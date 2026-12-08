@@ -28,18 +28,15 @@ function subscribe(listener: () => void) {
     };
 }
 
+function setReadingOptions(change: Partial<ReadingOptionsValues>) {
+    current = { ...current, ...change };
+    listeners.forEach(listener => listener());
+}
+
 /** The Reading options the reader and Settings share, and the function that changes them. */
 export function useReadingOptions(): [
     ReadingOptionsValues,
     (change: Partial<ReadingOptionsValues>) => void
 ] {
-    const values = useSyncExternalStore(subscribe, () => current);
-
-    return [
-        values,
-        change => {
-            current = { ...current, ...change };
-            listeners.forEach(listener => listener());
-        }
-    ];
+    return [useSyncExternalStore(subscribe, () => current), setReadingOptions];
 }
