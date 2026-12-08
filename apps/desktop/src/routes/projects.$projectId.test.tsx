@@ -158,10 +158,10 @@ describe('project tabs', () => {
         renderRoute('/projects/kaze/sources');
 
         await user.click(await screen.findByRole('button', { name: 'New group' }));
-        await user.type(screen.getByLabelText('Name'), 'Short stories');
+        await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Short stories');
         await user.click(screen.getByRole('button', { name: 'Create group' }));
 
-        expect(await screen.findByText('Short stories')).toBeVisible();
+        expect(await screen.findByRole('row', { name: /Short stories/ })).toBeVisible();
     });
 
     it('renames a Source, starting from its current title', async () => {
@@ -171,7 +171,7 @@ describe('project tabs', () => {
         await user.click(await screen.findByRole('button', { name: 'Menu for 海辺の歌' }));
         await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
 
-        const name = screen.getByLabelText('Name');
+        const name = screen.getByRole('textbox', { name: 'Name' });
 
         expect(name).toHaveValue('海辺の歌');
 
@@ -199,5 +199,70 @@ describe('project tabs', () => {
             .poll(() => screen.queryByRole('link', { name: /夜明けの歌/ }))
             .not.toBeInTheDocument();
         expect(screen.getByRole('link', { name: /海辺の歌/ })).toBeVisible();
+    });
+
+    it('moves a Source with its row menu', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/jpop/sources');
+
+        await user.click(await screen.findByRole('button', { name: 'Menu for 夜明けの歌' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Move down' }));
+
+        const titles = screen.getAllByRole('link', { name: /の歌/ }).map(link => link.textContent);
+
+        expect(titles).toEqual(['海辺の歌', '夜明けの歌']);
+    });
+
+    it('deletes a group and moves its Sources to Ungrouped', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources');
+
+        await user.click(await screen.findByRole('button', { name: 'Menu for Season 2' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Delete group' }));
+
+        const dialog = await screen.findByRole('alertdialog', {
+            name: 'Delete the group Season 2?'
+        });
+
+        expect(
+            within(dialog).getByText('Its 3 Sources move to Ungrouped. No Source is deleted.')
+        ).toBeVisible();
+
+        await user.click(within(dialog).getByRole('button', { name: 'Delete group' }));
+
+        await expect
+            .poll(() => screen.queryByRole('button', { name: 'Menu for Season 2' }))
+            .toBeNull();
+        // Rendered past the bottom of the table's scroll box, so present rather than visible.
+        expect(screen.getByRole('link', { name: /第13話 雨の日の約束/ })).toBeInTheDocument();
+        await expect
+            .poll(() => document.activeElement)
+            .toBe(screen.getByRole('button', { name: 'New group' }));
+    });
+
+    it('shows the empty state once the last Source is deleted', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/kaze/sources');
+
+        await user.click(await screen.findByRole('button', { name: 'Menu for 言葉の国' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+        await user.click(await screen.findByRole('button', { name: 'Delete Source' }));
+
+        expect(
+            await screen.findByRole('heading', { name: 'No Sources yet', level: 3 })
+        ).toBeVisible();
+    });
+
+    it('shows the Sources of the Project that opens next', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources');
+
+        await screen.findByRole('link', { name: /第1話/ });
+        await user.click(
+            within(screen.getByRole('complementary')).getByRole('link', { name: /J-pop lyrics/ })
+        );
+
+        expect(await screen.findByRole('link', { name: /夜明けの歌/ })).toBeVisible();
+        expect(screen.queryByRole('link', { name: /第1話/ })).not.toBeInTheDocument();
     });
 });

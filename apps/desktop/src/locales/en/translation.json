@@ -511,7 +511,6 @@
         "heading": "Sources",
         "newGroup": "New group",
         "createGroup": "Create group",
-        "rename": "Rename",
         "save": "Save",
         "cancel": "Cancel",
         "format": {
@@ -534,11 +533,14 @@
             "confirm": "Delete Source"
         },
         "deleteGroup": {
-            "title": "Delete <name>{{name}}</name>?",
+            "title": "Delete the group <name>{{name}}</name>?",
             "body_one": "Its {{count, number}} Source moves to Ungrouped. No Source is deleted.",
             "body_other": "Its {{count, number}} Sources move to Ungrouped. No Source is deleted.",
-            "confirm": "Delete group"
-        }
+            "confirm": "Delete group",
+            "empty": "The group is empty. No Source is deleted."
+        },
+        "renameSource": "Rename Source",
+        "renameGroup": "Rename group"
     },
     "nameDialog": {
         "name": "Name",

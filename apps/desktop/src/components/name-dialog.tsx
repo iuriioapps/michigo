@@ -21,10 +21,21 @@ export interface NameDialogProps {
 
 /** One Name field with Cancel and a submit button, for New Project, New group and Rename. */
 export function NameDialog({ open, onClose, title, ...props }: NameDialogProps) {
+    // A new form on each opening starts from `initialName`; closing keeps the text while it fades.
+    const [opening, setOpening] = useState(0);
+    const [wasOpen, setWasOpen] = useState(open);
+
+    if (open !== wasOpen) {
+        setWasOpen(open);
+
+        if (open) {
+            setOpening(opening + 1);
+        }
+    }
+
     return (
         <Dialog open={open} onClose={onClose} title={title}>
-            {/* Keyed by `open`, so each opening starts from `initialName`. */}
-            <NameForm key={String(open)} onClose={onClose} {...props} />
+            <NameForm key={opening} onClose={onClose} {...props} />
         </Dialog>
     );
 }

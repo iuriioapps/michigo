@@ -1,6 +1,6 @@
 import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { NameDialog } from '@/components/name-dialog';
@@ -28,7 +28,16 @@ export const Route = createFileRoute('/projects/$projectId/sources')({ component
 
 const project = getRouteApi('/projects/$projectId');
 
-type Pending = { kind: SourcesTableItemKind; id: string; action: 'rename' | 'delete' } | undefined;
+/** What a Rename or Delete dialog is about, kept while the dialog fades out. */
+interface Pending {
+    kind: SourcesTableItemKind;
+    id: string;
+    name: string;
+    /** The Sources of a group. */
+    size: number;
+    /** Words that only this Source holds. */
+    orphanWords: number;
+}
 
 function SourcesTab() {
     const { t } = useTranslation();
@@ -37,25 +46,39 @@ function SourcesTab() {
         () => projectSources[projectId] ?? { groups: [], ungrouped: [] }
     );
     const [newGroupOpen, setNewGroupOpen] = useState(false);
+    const [dialog, setDialog] = useState<'rename' | 'delete'>();
     const [pending, setPending] = useState<Pending>();
     const [alsoWords, setAlsoWords] = useState(false);
+    // Focus lands here after a delete, since the row and its menu button are gone.
+    const newGroupRef = useRef<HTMLButtonElement>(null);
 
     const row = (source: FakeSource): SourcesTableSource => ({
         ...source,
         target,
         format: t(`sources.format.${source.format}`)
     });
-    const allSources = [...tree.groups.flatMap(group => group.sources), ...tree.ungrouped];
-    const pendingName =
-        pending?.kind === 'group'
-            ? tree.groups.find(group => group.id === pending.id)?.name
-            : allSources.find(source => source.id === pending?.id)?.title;
-    const pendingGroupSize =
-        tree.groups.find(group => group.id === pending?.id)?.sources.length ?? 0;
-    const close = () => {
-        setPending(undefined);
+    const open = (action: 'rename' | 'delete', kind: SourcesTableItemKind, id: string) => {
+        const group = tree.groups.find(candidate => candidate.id === id);
+        const source = [
+            ...tree.groups.flatMap(candidate => candidate.sources),
+            ...tree.ungrouped
+        ].find(candidate => candidate.id === id);
+
+        setPending({
+            kind,
+            id,
+            name: (kind === 'group' ? group?.name : source?.title) ?? '',
+            size: group?.sources.length ?? 0,
+            orphanWords: source?.orphanWords ?? 0
+        });
         setAlsoWords(false);
+        setDialog(action);
     };
+    const close = () => {
+        setDialog(undefined);
+    };
+    const named = { name: <span lang={textLang(pending?.name ?? '')} /> };
+    const isGroup = pending?.kind === 'group';
 
     return (
         <section aria-labelledby="sources-heading" className="flex min-h-0 flex-1 flex-col gap-3">
@@ -64,6 +87,7 @@ function SourcesTab() {
                     {t('sources.heading')}
                 </h2>
                 <Button
+                    ref={newGroupRef}
                     size="sm"
                     onClick={() => {
                         setNewGroupOpen(true);
@@ -110,14 +134,14 @@ function SourcesTab() {
                 onMoveGroup={(groupId, index) => {
                     setTree(current => moveGroup(current, groupId, index));
                 }}
-                // shortcut: no import yet; the Add Source slice opens its dialog from here.
+                // shortcut: no import yet, until the Add Source slice opens its dialog from here.
                 onImportHere={() => undefined}
                 onDropFiles={() => undefined}
                 onRename={(kind, id) => {
-                    setPending({ kind, id, action: 'rename' });
+                    open('rename', kind, id);
                 }}
                 onDelete={(kind, id) => {
-                    setPending({ kind, id, action: 'delete' });
+                    open('delete', kind, id);
                 }}
             />
 
@@ -133,10 +157,10 @@ function SourcesTab() {
                 }}
             />
             <NameDialog
-                open={pending?.action === 'rename'}
+                open={dialog === 'rename'}
                 onClose={close}
-                title={t('sources.rename')}
-                initialName={pendingName}
+                title={isGroup ? t('sources.renameGroup') : t('sources.renameSource')}
+                initialName={pending?.name}
                 submitLabel={t('sources.save')}
                 onSubmit={name => {
                     if (pending !== undefined) {
@@ -145,24 +169,21 @@ function SourcesTab() {
                 }}
             />
             <ConfirmDialog
-                open={pending?.action === 'delete'}
+                open={dialog === 'delete'}
                 onClose={close}
+                finalFocus={newGroupRef}
                 tone="danger"
                 title={
                     <Trans
                         i18nKey={
-                            pending?.kind === 'group'
-                                ? 'sources.deleteGroup.title'
-                                : 'sources.deleteSource.title'
+                            isGroup ? 'sources.deleteGroup.title' : 'sources.deleteSource.title'
                         }
-                        values={{ name: pendingName }}
-                        components={{ name: <span lang={textLang(pendingName ?? '')} /> }}
+                        values={{ name: pending?.name }}
+                        components={named}
                     />
                 }
                 confirmLabel={
-                    pending?.kind === 'group'
-                        ? t('sources.deleteGroup.confirm')
-                        : t('sources.deleteSource.confirm')
+                    isGroup ? t('sources.deleteGroup.confirm') : t('sources.deleteSource.confirm')
                 }
                 cancelLabel={t('sources.cancel')}
                 onConfirm={() => {
@@ -172,15 +193,23 @@ function SourcesTab() {
                     close();
                 }}
             >
-                {pending?.kind === 'group' ? (
-                    <p>{t('sources.deleteGroup.body', { count: pendingGroupSize })}</p>
+                {isGroup ? (
+                    <p>
+                        {pending.size === 0
+                            ? t('sources.deleteGroup.empty')
+                            : t('sources.deleteGroup.body', { count: pending.size })}
+                    </p>
                 ) : (
                     <>
                         <p>{t('sources.deleteSource.body')}</p>
-                        <label className="flex items-start gap-2">
-                            <Checkbox checked={alsoWords} onCheckedChange={setAlsoWords} />
-                            {t('sources.deleteSource.alsoWords', { count: 31 })}
-                        </label>
+                        {pending === undefined || pending.orphanWords === 0 ? null : (
+                            <label className="flex items-start gap-2">
+                                <Checkbox checked={alsoWords} onCheckedChange={setAlsoWords} />
+                                {t('sources.deleteSource.alsoWords', {
+                                    count: pending.orphanWords
+                                })}
+                            </label>
+                        )}
                     </>
                 )}
             </ConfirmDialog>

@@ -19,6 +19,8 @@ export interface FakeSource extends FakeCounts {
     format: SourceFormat;
     /** Subtitles and lyrics read as numbered Lines, text as prose. */
     layout: 'lines' | 'prose';
+    /** Words that occur in no other Source, are not Known and were never touched. */
+    orphanWords: number;
 }
 
 export interface FakeGroup extends FakeCounts {
@@ -41,7 +43,9 @@ function source(
 ): FakeSource {
     const layout = format === 'txt' || format === 'pasted' ? 'prose' : 'lines';
 
-    return { id, title, format, layout, words, unknown, coverage, gapWords };
+    const orphanWords = Math.round(unknown / 3);
+
+    return { id, title, format, layout, words, unknown, coverage, gapWords, orphanWords };
 }
 
 export const projectSources: Record<string, FakeProjectSources> = {
