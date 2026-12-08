@@ -49,6 +49,8 @@ export interface WordViewProps {
     /** The bulk actions the view offers. */
     actions: readonly SelectionActionKind[];
     onAddWord?: () => void;
+    /** Shows Export CSV in the bar; a page that exports from its header leaves it out. */
+    exportable?: boolean;
     /** Coverage has reached the target, so the view has no Gap words. */
     targetReached?: boolean;
     /**
@@ -78,6 +80,7 @@ export function WordView({
     properties,
     actions,
     onAddWord,
+    exportable = true,
     targetReached = false,
     preset,
     className
@@ -302,7 +305,7 @@ export function WordView({
                     onAddFilter={addFilter}
                     // The open panel leaves the bar no room for Export CSV, as the canvas draws it.
                     onExport={
-                        openRow === undefined
+                        exportable && openRow === undefined
                             ? () => {
                                   toasts.add({
                                       title: t('wordView.exported', { count: shown.length })
