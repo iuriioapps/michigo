@@ -12,6 +12,8 @@ interface ProjectFixture {
     /** The Coverage target in percent, and where the nearest set value comes from. */
     target: number;
     targetSetOn: 'global' | 'project';
+    /** Pooled counts every Source as one text; average takes the mean of the Source percents. */
+    counting: 'pooled' | 'average';
     /** Gap words still unknown on the way to the target. */
     wordsLeft: number;
 }
@@ -29,6 +31,7 @@ const fixtures: ProjectFixture[] = [
         knownWords: 3707,
         target: 95,
         targetSetOn: 'global',
+        counting: 'pooled',
         wordsLeft: 214
     },
     {
@@ -39,6 +42,7 @@ const fixtures: ProjectFixture[] = [
         knownWords: 1977,
         target: 95,
         targetSetOn: 'global',
+        counting: 'pooled',
         wordsLeft: 0
     },
     {
@@ -49,6 +53,7 @@ const fixtures: ProjectFixture[] = [
         knownWords: 267,
         target: 90,
         targetSetOn: 'project',
+        counting: 'average',
         wordsLeft: 64
     }
 ];

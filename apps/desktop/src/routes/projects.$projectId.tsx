@@ -71,7 +71,11 @@ function ProjectLayout() {
                     <CoverageMeter
                         open={coverageOpen}
                         onOpenChange={setCoverageOpen}
-                        scope={{ kind: 'project', sources: project.sourceCount, average: false }}
+                        scope={{
+                            kind: 'project',
+                            sources: project.sourceCount,
+                            average: project.counting === 'average'
+                        }}
                         coverage={project.coverage}
                         knownWords={project.knownWords}
                         totalWords={project.totalWords}
@@ -107,7 +111,8 @@ function ProjectLayout() {
                     </Link>
                 ))}
             </Tabs>
-            <div className="flex min-h-0 flex-1 flex-col px-8 pt-4 pb-8">
+            {/* Keyed by the Project, so a tab's state starts over when another Project opens. */}
+            <div key={project.id} className="flex min-h-0 flex-1 flex-col px-8 pt-4 pb-8">
                 <Outlet />
             </div>
         </div>
