@@ -367,6 +367,8 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     ['a missing project', () => show('/projects/missing', /Project not found/)],
     ['a missing page', () => show('/no-such-page', /Page not found/)],
     ['Settings, General', () => show('/settings/general', /Settings/)],
+    ['Settings, Reference data', () => show('/settings/reference', /Settings/)],
+    ['Settings, Backup', () => show('/settings/backup', /Settings/)],
     [
         'Settings, About',
         async () => {

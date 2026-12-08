@@ -169,7 +169,9 @@
         "sectionsLabel": "Settings sections",
         "sections": {
             "general": "General",
-            "about": "About"
+            "about": "About",
+            "reference": "Reference data",
+            "backup": "Backup"
         },
         "general": {
             "appearance": "Appearance",
@@ -214,6 +216,83 @@
             "credits": "Credits for installed data",
             "reportLink": "Open a bug report on GitHub",
             "noRuntime": "The runtime details are not available."
+        },
+        "reference": {
+            "manifestHeading": "Manifest",
+            "import": "Import from a file",
+            "change": "Change",
+            "reset": "Reset to Michigo’s Manifest",
+            "checked": "checked today",
+            "dictionaries": "Dictionaries",
+            "dictionariesNote": "The order sets the order in the word detail.",
+            "pitch": "Pitch dictionaries",
+            "pitchNote": "Imported ones lead.",
+            "jlpt": "JLPT level",
+            "jlptNote": "One active list gives the JLPT level.",
+            "frequency": "Frequency rank",
+            "frequencyNote": "One active list gives the Frequency rank.",
+            "name": "Name",
+            "origin": "From",
+            "state": "State",
+            "actions": "Actions",
+            "active": "Active",
+            "file": "File, rev. {{revision, number}}",
+            "manifest": "Manifest",
+            "manifestDated": "Manifest, {{date, datetime(dateStyle: medium)}}",
+            "status": {
+                "installed": "Installed",
+                "off": "Installed, off",
+                "update": "Update available",
+                "building": "Building index",
+                "skipped_one": "{{count, number}} row skipped",
+                "skipped_other": "{{count, number}} rows skipped",
+                "downloading": "{{done, number}} of {{total, number}} MB"
+            },
+            "downloadOf": "Download of {{name}}",
+            "update": "Update",
+            "refresh": "Refresh",
+            "remove": "Remove",
+            "cancel": "Cancel",
+            "queued": "Michigo will do this in the background"
+        },
+        "backup": {
+            "snapshots": "Snapshots",
+            "snapshotsNote": "A copy of the database alone, kept beside the data.",
+            "snapshotEvery": "Take a Snapshot",
+            "every": {
+                "day": "Once a day",
+                "week": "Once a week"
+            },
+            "keep": "Keep the last",
+            "taken": "Taken",
+            "reason": "Reason",
+            "actions": "Actions",
+            "reasons": {
+                "daily": "Daily",
+                "import_one": "Before Source import ({{count, number}} file)",
+                "import_other": "Before Source import ({{count, number}} files)",
+                "update": "Before update of Michigo"
+            },
+            "restore": "Restore",
+            "restoring": "Michigo restarts to restore",
+            "alsoTaken": "Michigo also takes one before a migration, an import and a restore.",
+            "backup": "Backup",
+            "backupNote": "One zip with everything needed to restore Michigo.",
+            "media": "Include media (word Clips)",
+            "reference": "Include Dictionaries and other Reference data",
+            "schedule": "Schedule",
+            "schedules": {
+                "off": "Off",
+                "week": "Weekly",
+                "month": "Monthly"
+            },
+            "keepBackups": "Keep the last Backups",
+            "chooseFolder": "Choose folder",
+            "folderChosen": "Chose the Backup folder",
+            "create": "Create Backup now",
+            "creating": "Creating a Backup",
+            "restoreFrom": "Restore from a Backup",
+            "last": "Last Backup: {{date, datetime(dateStyle: medium)}}. Backups leave out the sentence audio cache."
         }
     },
     "ui": {
