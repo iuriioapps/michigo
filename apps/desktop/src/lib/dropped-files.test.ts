@@ -20,9 +20,10 @@ describe('droppedFiles', () => {
     it('counts a dropped folder instead of reading it as a file', () => {
         const file = new File(['雪'], 'notes.txt');
         const { files, folders } = droppedFiles([
+            // Chromium hands a folder over as an empty File too.
             {
                 kind: 'file',
-                getAsFile: () => null,
+                getAsFile: () => new File([], 'Season 1'),
                 webkitGetAsEntry: () => ({ isDirectory: true })
             },
             {
