@@ -43,7 +43,6 @@ const focusFirstControl = (element: HTMLElement | null) => {
  * adds words and marks them Known.
  * shortcut: every step shows the fixture file, until the CSV feature reads and imports one in main.
  */
-
 export function CsvImportDialog(props: { open: boolean; onClose: () => void }) {
     const [round, onClosed] = useDialogRound(props.open);
 
