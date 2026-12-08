@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog, DialogActions, type DialogProps } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { noAudioIds } from '@/fake/anki-status';
 import type { CardFormat, QueuedCard } from '@/fake/queue';
@@ -22,6 +22,7 @@ export interface SendDialogProps {
     format: CardFormat;
     /** Called once the run ends, stopped or not, with what changed. */
     onSent: (result: SendResult) => void;
+    finalFocus?: DialogProps['finalFocus'];
 }
 
 // One card a tick: the fake run takes a few seconds.
@@ -45,7 +46,8 @@ function Send({
     onClosed,
     cards,
     format,
-    onSent
+    onSent,
+    finalFocus
 }: SendDialogProps & { onClosed: () => void }) {
     const { t } = useTranslation();
     // The duplicate scan comes first: cards already in Anki are skipped.
@@ -55,7 +57,8 @@ function Send({
     const [done, setDone] = useState(0);
     const [stopped, setStopped] = useState(false);
     // Closed, the dialog has nothing to send yet.
-    const finished = open && (stopped || done >= toSend.length);
+    // Finished stays finished while the dialog fades out on its result.
+    const finished = stopped || done >= toSend.length;
     const sent = toSend.slice(0, done);
     const failed = sent.filter(card => card.status === 'failed');
     const noAudio = sent.filter(card => noAudioIds.has(card.id));
@@ -87,16 +90,17 @@ function Send({
 
     // Reports the result once, when the run ends.
     useEffect(() => {
-        if (finished) {
+        if (open && finished) {
             report();
         }
-    }, [finished]);
+    }, [open, finished]);
 
     return (
         <Dialog
             open={open}
             onClose={finished ? onClose : () => setStopped(true)}
             onClosed={onClosed}
+            finalFocus={finalFocus}
             // The run is blocking: Stop and Escape end it, a click beside it does not.
             dismissible={finished}
             title={

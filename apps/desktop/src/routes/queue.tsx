@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/patterns/page-header';
@@ -65,7 +65,11 @@ function QueuePage() {
     const formatReady = readyFormats.has(format);
     // Send needs a running Anki and a set-up format; the rest of the page works without them.
     const sendable = anki === 'connected' && formatReady;
-    const [sending, setSending] = useState<readonly QueuedCard[]>();
+    // The cards of the last Send, kept while the dialog fades out on its result.
+    const [sending, setSending] = useState<readonly QueuedCard[]>([]);
+    const [sendOpen, setSendOpen] = useState(false);
+    // Focus goes back to Send, or to the empty Card Queue when every card left.
+    const emptyQueue = useRef<HTMLDivElement>(null);
     const retry = () => {
         toasts.add({ title: t('queue.anki.retried') });
     };
@@ -106,6 +110,7 @@ function QueuePage() {
                                                 ? cards
                                                 : cards.filter(card => selected.has(card.id))
                                         );
+                                        setSendOpen(true);
                                     }
                                 }}
                                 menu={
@@ -147,6 +152,8 @@ function QueuePage() {
                 />
             ) : cards.length === 0 || open === undefined ? (
                 <EmptyState
+                    ref={emptyQueue}
+                    tabIndex={-1}
                     className="m-8"
                     heading={t('queue.empty.heading')}
                     headingLevel={2}
@@ -286,11 +293,12 @@ function QueuePage() {
                 </div>
             )}
             <SendDialog
-                open={sending !== undefined}
+                open={sendOpen}
                 onClose={() => {
-                    setSending(undefined);
+                    setSendOpen(false);
                 }}
-                cards={sending ?? []}
+                finalFocus={() => emptyQueue.current ?? true}
+                cards={sending}
                 format={format}
                 onSent={({ leaving }) => {
                     // A created card and one already in Anki leave; a failed one stays, marked.
