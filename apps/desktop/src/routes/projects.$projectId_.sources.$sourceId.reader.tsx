@@ -1,5 +1,5 @@
 import { createFileRoute, getRouteApi } from '@tanstack/react-router';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { readerColorPresets, textSizeRange } from '@/components/patterns/reading-options';
@@ -119,42 +119,37 @@ function ReaderTab() {
         setOptions({ textSize: Math.min(textSizeRange.max, Math.max(textSizeRange.min, next)) });
     };
 
-    const area = useRef<HTMLDivElement>(null);
     // The keys Reading options shows beside its switches, and ⌘ + and ⌘ − for the text size.
-    useShortcut(
-        {
-            'u': () => {
-                setOptions({ highlightUnknown: !options.highlightUnknown });
-            },
-            'j': () => {
-                setOptions({ jlptColors: !options.jlptColors });
-            },
-            'n': () => {
-                setOptions({ lineNumbers: !options.lineNumbers });
-            },
-            // ⌘ + is ⌘ = on most layouts, ⌘ ⇧ = on some, and its own key on others and the numpad.
-            'Mod+=': () => {
-                textSize(textSizeRange.step);
-            },
-            'Mod+Shift+=': () => {
-                textSize(textSizeRange.step);
-            },
-            'Mod++': () => {
-                textSize(textSizeRange.step);
-            },
-            'Mod+Shift++': () => {
-                textSize(textSizeRange.step);
-            },
-            'Mod+-': () => {
-                textSize(-textSizeRange.step);
-            }
-            // Only while focus is in the text or the Word detail: menus and dialogs portal outside it.
+    useShortcut({
+        'u': () => {
+            setOptions({ highlightUnknown: !options.highlightUnknown });
         },
-        area
-    );
+        'j': () => {
+            setOptions({ jlptColors: !options.jlptColors });
+        },
+        'n': () => {
+            setOptions({ lineNumbers: !options.lineNumbers });
+        },
+        // ⌘ + is ⌘ = on most layouts, ⌘ ⇧ = on some, and its own key on others and the numpad.
+        'Mod+=': () => {
+            textSize(textSizeRange.step);
+        },
+        'Mod+Shift+=': () => {
+            textSize(textSizeRange.step);
+        },
+        'Mod++': () => {
+            textSize(textSizeRange.step);
+        },
+        'Mod+Shift++': () => {
+            textSize(textSizeRange.step);
+        },
+        'Mod+-': () => {
+            textSize(-textSizeRange.step);
+        }
+    });
 
     return (
-        <div ref={area} className="relative flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1">
             <div
                 // The text keeps its own 40 px gutter for the play buttons and line numbers.
                 // A color set brings its own scheme, so the marks keep their contrast on it.

@@ -116,8 +116,6 @@ describe('source route', () => {
         // The text box itself, not the app, takes the set's scheme.
         expect(word.closest('.overflow-y-auto')).toHaveClass('dark');
 
-        // The keys act while focus is in the text.
-        word.focus();
         await user.keyboard('u');
 
         // The popover closed with Escape; it shows the new value when it opens again.
