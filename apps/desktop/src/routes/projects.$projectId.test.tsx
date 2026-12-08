@@ -224,17 +224,21 @@ describe('project tabs', () => {
             name: 'Delete the group Season 2?'
         });
 
-        expect(
-            within(dialog).getByText('Its 3 Sources move to Ungrouped. No Source is deleted.')
-        ).toBeVisible();
+        await expect
+            .poll(() =>
+                within(dialog).getByText('Its 3 Sources move to Ungrouped. No Source is deleted.')
+            )
+            .toBeVisible();
 
         await user.click(within(dialog).getByRole('button', { name: 'Delete group' }));
 
         await expect
             .poll(() => screen.queryByRole('button', { name: 'Menu for Season 2' }))
             .toBeNull();
-        // Rendered past the bottom of the table's scroll box, so present rather than visible.
-        expect(screen.getByRole('link', { name: /第13話 雨の日の約束/ })).toBeInTheDocument();
+        const rows = screen.getAllByRole('row').map(row => row.textContent);
+        const moved = rows.findIndex(text => text?.includes('第13話 雨の日の約束'));
+
+        expect(moved).toBeGreaterThan(rows.findIndex(text => text?.startsWith('Ungrouped')));
         await expect
             .poll(() => document.activeElement)
             .toBe(screen.getByRole('button', { name: 'New group' }));
@@ -264,5 +268,17 @@ describe('project tabs', () => {
 
         expect(await screen.findByRole('link', { name: /夜明けの歌/ })).toBeVisible();
         expect(screen.queryByRole('link', { name: /第1話/ })).not.toBeInTheDocument();
+    });
+
+    it('returns focus to the row menu after Cancel', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/jpop/sources');
+
+        const menu = await screen.findByRole('button', { name: 'Menu for 夜明けの歌' });
+        await user.click(menu);
+        await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+        await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+        await expect.poll(() => document.activeElement).toBe(menu);
     });
 });
