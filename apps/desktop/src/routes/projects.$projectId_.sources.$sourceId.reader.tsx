@@ -2,7 +2,7 @@ import { createFileRoute, getRouteApi } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { readerColorPresets } from '@/components/patterns/reading-options';
+import { readerColorPresets, textSizeRange } from '@/components/patterns/reading-options';
 import { ReaderText, type ReaderBlock } from '@/components/patterns/reader-text';
 import { SidePanel } from '@/components/patterns/side-panel';
 import { WordDetail } from '@/components/patterns/word-detail';
@@ -11,6 +11,7 @@ import { lineBlocks, proseBlocks } from '@/fake/reader';
 import { sourcesOf } from '@/fake/sources';
 import { fakeWordDetail, wordsIn, type FakeWordRow } from '@/fake/words';
 import { useReadingOptions } from '@/lib/reading-options';
+import { useShortcut } from '@/lib/use-shortcut';
 
 import { PatternPopover } from './-components/pattern-popover';
 
@@ -20,11 +21,22 @@ export const Route = createFileRoute('/projects/$projectId_/sources/$sourceId/re
 
 const sourceRoute = getRouteApi('/projects/$projectId_/sources/$sourceId');
 
-const presets = new Map<string, { text: string; background: string }>(
+const presets = new Map<string, { text: string; background: string; scheme: 'light' | 'dark' }>(
     readerColorPresets.map(preset => [preset.id, preset])
 );
 
-// A token that no fixture word covers, such as a particle, opens as a Known word.
+// A custom background is dark when its relative luminance is under the middle.
+function schemeOf(hex: string): 'light' | 'dark' {
+    const value = Number.parseInt(hex.slice(1), 16);
+    const luminance =
+        (0.2126 * ((value >> 16) & 255) + 0.7152 * ((value >> 8) & 255) + 0.0722 * (value & 255)) /
+        255;
+
+    return luminance < 0.5 ? 'dark' : 'light';
+}
+
+// shortcut: a token that no fixture word covers, such as a particle, opens as a Known expression,
+// until the reader reads each token's word from main.
 function plainRow(id: string, text: string): FakeWordRow {
     return {
         id,
@@ -43,7 +55,7 @@ function plainRow(id: string, text: string): FakeWordRow {
 function ReaderTab() {
     const { t } = useTranslation();
     const { project, source } = sourceRoute.useLoaderData();
-    const [options] = useReadingOptions();
+    const [options, setOptions] = useReadingOptions();
     // shortcut: the reader's state and Known edits live here, until the reader reads and writes main.
     const [focused, setFocused] = useState<number | null>(null);
     const [openWord, setOpenWord] = useState<string>();
@@ -87,14 +99,43 @@ function ReaderTab() {
     const pattern = openPattern === undefined ? undefined : fakePattern(openPattern);
     const colors =
         options.colors === 'custom'
-            ? { text: options.customText, background: options.customBackground }
+            ? {
+                  text: options.customText,
+                  background: options.customBackground,
+                  scheme: schemeOf(options.customBackground)
+              }
             : presets.get(options.colors);
+    const textSize = (step: number) => {
+        const next = Math.round((options.textSize + step) * 10) / 10;
+
+        setOptions({ textSize: Math.min(textSizeRange.max, Math.max(textSizeRange.min, next)) });
+    };
+
+    // The keys Reading options shows beside its switches, and ⌘ + and ⌘ − for the text size.
+    useShortcut({
+        'u': () => {
+            setOptions({ highlightUnknown: !options.highlightUnknown });
+        },
+        'j': () => {
+            setOptions({ jlptColors: !options.jlptColors });
+        },
+        'n': () => {
+            setOptions({ lineNumbers: !options.lineNumbers });
+        },
+        'Mod+=': () => {
+            textSize(textSizeRange.step);
+        },
+        'Mod+-': () => {
+            textSize(-textSizeRange.step);
+        }
+    });
 
     return (
         <div className="relative flex min-h-0 flex-1">
             <div
                 // The text keeps its own 40 px gutter for the play buttons and line numbers.
-                className="min-w-0 flex-1 overflow-y-auto py-8 pr-12 pl-2"
+                // A color set brings its own scheme, so the marks keep their contrast on it.
+                className={`min-w-0 flex-1 overflow-y-auto py-8 pr-12 pl-2 ${colors?.scheme ?? ''}`}
                 style={colors === undefined ? undefined : { background: colors.background }}
             >
                 <ReaderText
@@ -120,6 +161,7 @@ function ReaderTab() {
                                   content: (
                                       <PatternPopover
                                           pattern={pattern}
+                                          // shortcut: a third of the Project's count stands in, until Grammar counts per Source.
                                           inSource={Math.ceil(pattern.occurrences / 3)}
                                           projectId={project.id}
                                           known={knownPatterns.has(pattern.id) || pattern.known}
@@ -164,6 +206,24 @@ function ReaderTab() {
                 open={openRow !== undefined}
                 onClose={() => {
                     setOpenWord(undefined);
+                }}
+                // To the word that is open now, which may not be the one that opened the panel;
+                // focus the learner moved into the page stays there.
+                finalFocus={() => {
+                    const active = document.activeElement;
+
+                    if (
+                        active !== null &&
+                        active !== document.body &&
+                        active.closest('[role="dialog"]') === null
+                    ) {
+                        return false;
+                    }
+
+                    return (
+                        document.querySelector<HTMLElement>(`[data-token="${String(focused)}"]`) ??
+                        true
+                    );
                 }}
                 aria-label={t('wordView.detail')}
             >

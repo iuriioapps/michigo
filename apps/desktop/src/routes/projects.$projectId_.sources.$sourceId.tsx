@@ -123,7 +123,7 @@ function SourceLayout() {
                         >
                             <Ellipsis aria-hidden />
                         </Menu.Trigger>
-                        <Menu.Popup align="end">
+                        <Menu.Popup align="end" aria-label={t('source.menu.label')}>
                             <Menu.Item
                                 onClick={() => {
                                     setDialog('rename');

@@ -78,4 +78,43 @@ describe('source route', () => {
         expect(await screen.findByText('This Source')).toBeInTheDocument();
         expect(screen.getByRole('table', { name: 'Words' })).toBeInTheDocument();
     });
+
+    it('returns focus to the word open now when the Word detail closes', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources/notes-1');
+
+        await user.click(await screen.findByRole('button', { name: '魔法使い' }));
+        // A word left of the panel, which floats over the right of the text.
+        const journey = screen.getAllByRole('button', { name: '旅' })[0];
+
+        if (journey === undefined) {
+            throw new Error('No 旅 in the text');
+        }
+        await user.click(journey);
+        const panel = await screen.findByRole('dialog', { name: 'Word detail' });
+        await user.click(within(panel).getByRole('button', { name: 'Play' }));
+        await user.keyboard('{Escape}');
+
+        await expect.poll(() => document.activeElement).toBe(journey);
+    });
+
+    it('gives the text the scheme of a dark color set and toggles marks with U', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources/notes-1');
+
+        const word = await screen.findByRole('button', { name: '魔法使い' });
+        await user.click(screen.getByRole('button', { name: 'Reading options' }));
+        await user.click(await screen.findByRole('radio', { name: 'Dark' }));
+        await user.keyboard('{Escape}');
+
+        expect(word.closest('.dark')).not.toBeNull();
+
+        await user.keyboard('u');
+
+        await expect
+            .poll(() =>
+                screen.getByRole('switch', { name: /Highlight unknown words/, hidden: true })
+            )
+            .not.toBeChecked();
+    });
 });
