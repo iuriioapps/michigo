@@ -131,14 +131,16 @@ function compare(a: FakeWordRow, b: FakeWordRow, id: string): number {
 /** Rows in the order of a column, missing values last in both directions, ties as they came in. */
 export function sorted(rows: readonly FakeWordRow[], sort: DataTableSort): FakeWordRow[] {
     const missing = (row: FakeWordRow) => {
-        const numbers = new Map([
+        const values = new Map<string, number | string | undefined>([
+            ['reading', row.reading],
+            ['meaning', row.meaning],
             ['occurrences', row.occurrences],
             ['sources', row.sources],
             ['jlpt', row.jlpt],
             ['frequencyRank', row.frequencyRank]
         ]);
 
-        return numbers.has(sort.id) && numbers.get(sort.id) === undefined;
+        return values.has(sort.id) && values.get(sort.id) === undefined;
     };
 
     return rows.toSorted((a, b) => {
