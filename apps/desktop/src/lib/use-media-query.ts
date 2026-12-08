@@ -1,9 +1,9 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 /** Whether a media query matches the window now, kept current as the window resizes. */
 export function useMediaQuery(query: string): boolean {
-    return useSyncExternalStore(
-        listener => {
+    const subscribe = useCallback(
+        (listener: () => void) => {
             const list = window.matchMedia(query);
 
             list.addEventListener('change', listener);
@@ -12,6 +12,8 @@ export function useMediaQuery(query: string): boolean {
                 list.removeEventListener('change', listener);
             };
         },
-        () => window.matchMedia(query).matches
+        [query]
     );
+
+    return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches);
 }

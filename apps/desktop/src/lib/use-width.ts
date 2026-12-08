@@ -12,8 +12,9 @@ export function useWidth(ref: RefObject<HTMLElement | null>): number | undefined
             return undefined;
         }
         setWidth(element.getBoundingClientRect().width);
-        const observer = new ResizeObserver(([entry]) => {
-            setWidth(entry?.contentRect.width);
+        // The same border-box measure on the first paint and on every resize.
+        const observer = new ResizeObserver(() => {
+            setWidth(element.getBoundingClientRect().width);
         });
 
         observer.observe(element);
