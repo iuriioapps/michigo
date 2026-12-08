@@ -1,3 +1,4 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,9 +10,10 @@ import { NumberStepper } from '@/components/ui/number-stepper';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Switch } from '@/components/ui/switch';
 import { useToastManager } from '@/components/ui/toast';
-import { dataFolder } from '@/fake/about';
 import { globalTarget } from '@/fake/projects';
+import { errorCode } from '@/lib/error-code';
 import { readingDefaults, useReadingOptions } from '@/lib/reading-options';
+import { orpc } from '@/lib/rpc';
 
 export const Route = createFileRoute('/settings/general')({ component: General });
 
@@ -32,6 +34,18 @@ function General() {
     const [jlpt, setJlpt] = useState(true);
     const [pitch, setPitch] = useState(true);
     const [options, setOptions] = useReadingOptions();
+    const folder = useQuery(orpc.folders.data.queryOptions());
+    const showFolder = useMutation(
+        orpc.folders.showData.mutationOptions({
+            meta: { refresh: false },
+            onError: error => {
+                toasts.add({
+                    title: t('errors.inline', { code: errorCode(error) }),
+                    type: 'error'
+                });
+            }
+        })
+    );
 
     return (
         <>
@@ -107,11 +121,14 @@ function General() {
             </SettingsGroup>
             <SettingsGroup heading={t('settings.general.dataFolder')}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    {/* shortcut: a fixture path, until main reports the real folder. */}
-                    <code className="font-mono text-[13px]">{dataFolder}</code>
+                    <code className="font-mono text-[13px]">
+                        {folder.data?.path ?? t('common.loading')}
+                    </code>
                     <Button
+                        // A repeat while the file manager opens is ignored.
+                        disabled={showFolder.isPending}
                         onClick={() => {
-                            toasts.add({ title: t('settings.general.shown') });
+                            showFolder.mutate(undefined);
                         }}
                     >
                         {t('settings.general.showInFinder')}
