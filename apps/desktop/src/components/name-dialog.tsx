@@ -1,6 +1,4 @@
 import { useState } from 'react';
-
-import { useOpening } from '@/lib/use-opening';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -8,6 +6,7 @@ import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { textLang } from '@/lib/lang';
+import { useOpening } from '@/lib/use-opening';
 
 export interface NameDialogProps {
     open: boolean;
