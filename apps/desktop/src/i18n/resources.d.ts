@@ -412,6 +412,26 @@ export default interface Resources {
         "words": "Words"
       }
     },
+    "projectSettings": {
+      "alsoWords_one": "Also delete {{count, number}} word that occurs in no other Source, is not Known and that you never touched",
+      "alsoWords_other": "Also delete {{count, number}} words that occur in no other Source, are not Known and that you never touched",
+      "average": "Average of the Source percents",
+      "cancel": "Cancel",
+      "counting": "Coverage of this Project",
+      "countingDescription": "A group view follows this choice.",
+      "coverage": "Coverage",
+      "delete": "Delete Project",
+      "deleteDescription_one": "This deletes the {{count, number}} Source and the Word Lists of this Project. Your Word Bank does not change.",
+      "deleteDescription_other": "This deletes the {{count, number}} Sources and the Word Lists of this Project. Your Word Bank does not change.",
+      "deleteTitle": "Delete <name>{{name}}</name>?",
+      "name": "Name",
+      "percent": "{{value, number}}%",
+      "pooled": "Pooled: all Sources count as one text",
+      "project": "Project",
+      "target": "Coverage target",
+      "targetDescription": "Empty: the global value, {{value, number}}%",
+      "useGlobal": "Use the global target"
+    },
     "projects": {
       "card": {
         "coverage": "Coverage",
