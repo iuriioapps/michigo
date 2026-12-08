@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/table';
 import { csvFile } from '@/fake/imports';
 import { textLang } from '@/lib/lang';
+import { useDialogRound } from '@/lib/use-opening';
 
 type Step = 'choose' | 'map' | 'preview' | 'done';
 type Target = 'word' | 'reading' | 'translation' | 'note' | 'known' | 'wordLists' | 'ignore';
@@ -37,18 +38,9 @@ const targets: Target[] = [
  * shortcut: every step shows the fixture file, until the CSV feature reads and imports one in main.
  */
 export function CsvImportDialog(props: { open: boolean; onClose: () => void }) {
-    // A new body after each closing fade, so the next opening starts over and still fades in.
-    const [round, setRound] = useState(0);
+    const [round, onClosed] = useDialogRound(props.open);
 
-    return (
-        <CsvImport
-            key={round}
-            {...props}
-            onClosed={() => {
-                setRound(count => count + 1);
-            }}
-        />
-    );
+    return <CsvImport key={round} {...props} onClosed={onClosed} />;
 }
 
 function CsvImport({
