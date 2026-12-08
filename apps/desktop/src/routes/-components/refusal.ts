@@ -16,7 +16,11 @@ const otherArchive = /\.(rar|7z|tar|gz|tgz|bz2|xz)$/i;
  * or returns undefined for a selection that goes on to the preview.
  * shortcut: checks names and sizes in the renderer, until main reads the files and refuses them.
  */
-export function refusalOf(files: readonly { name: string; size: number }[]): Refusal | undefined {
+export function refusalOf(
+    files: readonly { name: string; size: number }[],
+    /** Folders dropped beside the files, which their own import reads. */
+    folders = 0
+): Refusal | undefined {
     const archive = files.find(file => otherArchive.test(file.name));
     const large = files.find(file => file.size > limits.file);
     const total = files.reduce((sum, file) => sum + file.size, 0);
@@ -34,7 +38,7 @@ export function refusalOf(files: readonly { name: string; size: number }[]): Ref
         return { kind: 'fileTooLarge', file: large.name };
     }
     // One empty file has no text to read; several go on, and the run reports the empty ones.
-    if (files.length === 1 && files[0]?.size === 0) {
+    if (folders === 0 && files.length === 1 && files[0]?.size === 0) {
         return { kind: 'unreadable', file: files[0].name };
     }
 

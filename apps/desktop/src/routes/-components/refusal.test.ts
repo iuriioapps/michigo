@@ -38,4 +38,9 @@ describe('refusalOf', () => {
         });
         expect(refusalOf([file('broken.srt', 0), file('a.srt')])).toBeUndefined();
     });
+
+    it('leaves a dropped folder to its import', () => {
+        expect(refusalOf([], 1)).toBeUndefined();
+        expect(refusalOf([file('notes.txt', 0)], 1)).toBeUndefined();
+    });
 });
