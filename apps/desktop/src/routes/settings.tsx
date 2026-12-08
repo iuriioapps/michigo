@@ -10,6 +10,8 @@ export const Route = createFileRoute('/settings')({ component: SettingsPage });
 const sections = linkOptions([
     { to: '/settings/general', label: 'general' },
     { to: '/settings/reference', label: 'reference' },
+    { to: '/settings/audio', label: 'audio' },
+    { to: '/settings/anki', label: 'anki' },
     { to: '/settings/backup', label: 'backup' },
     { to: '/settings/about', label: 'about' }
 ]);
