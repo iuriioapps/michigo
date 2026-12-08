@@ -68,13 +68,13 @@ export interface WordViewProps {
 const noRange: RankRange = { from: null, to: null, includeUnranked: true };
 const emptySelection: DataTableSelection = { kind: 'ids', ids: new Set() };
 
+// Below this width the table drops to its narrow columns.
+const narrowWidth = 960;
+
 /**
  * One word view: the bar, the filter pills, the selection bar, the Word table and the Word
  * detail in a side panel. It keeps its view state for as long as it is mounted.
  */
-// Below this width the table drops to its narrow columns.
-const narrowWidth = 960;
-
 export function WordView({
     view,
     rows,

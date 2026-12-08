@@ -42,7 +42,13 @@ function Backup() {
         toasts.add({ title });
     };
     // A Snapshot or a Backup to restore, asked about first: a restore replaces the data.
-    const [restoring, setRestoring] = useState<FakeSnapshot | 'backup'>();
+    const [restoring, setRestoringValue] = useState<FakeSnapshot | 'backup'>('backup');
+    // The target stays while the dialog fades, so its title does not change on the way out.
+    const [restoreOpen, setRestoreOpen] = useState(false);
+    const setRestoring = (target: FakeSnapshot | 'backup') => {
+        setRestoringValue(target);
+        setRestoreOpen(true);
+    };
 
     return (
         <>
@@ -192,13 +198,13 @@ function Backup() {
                 </p>
             </SettingsGroup>
             <ConfirmDialog
-                open={restoring !== undefined}
+                open={restoreOpen}
                 onClose={() => {
-                    setRestoring(undefined);
+                    setRestoreOpen(false);
                 }}
                 tone="danger"
                 title={
-                    restoring === 'backup' || restoring === undefined
+                    restoring === 'backup'
                         ? t('settings.backup.restoreBackupTitle')
                         : t('settings.backup.restoreSnapshotTitle', {
                               date: Temporal.Instant.fromEpochMilliseconds(restoring.at)
@@ -208,7 +214,7 @@ function Backup() {
                 cancelLabel={t('settings.backup.cancel')}
                 // shortcut: only confirms, until the Backup feature restores and restarts.
                 onConfirm={() => {
-                    setRestoring(undefined);
+                    setRestoreOpen(false);
                     confirm(t('settings.backup.restoring'));
                 }}
             >
