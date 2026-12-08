@@ -87,7 +87,7 @@ function ProjectLayout() {
                             void navigate({
                                 to: '/projects/$projectId/words',
                                 params: { projectId: project.id },
-                                state: { known: 'gap' }
+                                state: { known: 'gap', presetAt: Date.now() }
                             });
                         }}
                         onChangeTarget={() => {

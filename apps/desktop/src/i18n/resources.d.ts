@@ -577,7 +577,8 @@ export default interface Resources {
     },
     "wordView": {
       "cancel": "Cancel",
-      "deleteBody": "You lose their Known values, Word List memberships, translations and notes. A word that appears in a Source again enters as a new word.",
+      "deleteBody_one": "You lose its Known value, Word List memberships, translation and note. If the word appears in a Source again, it enters as a new word.",
+      "deleteBody_other": "You lose their Known values, Word List memberships, translations and notes. A word that appears in a Source again enters as a new word.",
       "deleteConfirm_one": "Delete {{count, number}} word",
       "deleteConfirm_other": "Delete {{count, number}} words",
       "deleteTitle_one": "Delete {{count, number}} word?",
@@ -632,8 +633,8 @@ export default interface Resources {
         "unknown_one": "{{count, number}} of {{total, number}} unknown word match",
         "unknown_other": "{{count, number}} of {{total, number}} unknown words match"
       },
-      "unrecognized_one": "({{count, number}} Unrecognized)",
-      "unrecognized_other": "({{count, number}} Unrecognized)"
+      "withUnrecognized_one": "{{summary}} ({{count, number}} Unrecognized)",
+      "withUnrecognized_other": "{{summary}} ({{count, number}} Unrecognized)"
     }
   }
 }

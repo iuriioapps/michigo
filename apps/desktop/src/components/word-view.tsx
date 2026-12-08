@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -26,7 +26,6 @@ import {
     byKnown,
     gapWords,
     matching,
-    selectedCount,
     selectedIds,
     sorted,
     valuesOf,
@@ -50,6 +49,13 @@ export interface WordViewProps {
     /** The bulk actions the view offers. */
     actions: readonly SelectionActionKind[];
     onAddWord?: () => void;
+    /** Coverage has reached the target, so the view has no Gap words. */
+    targetReached?: boolean;
+    /**
+     * A Known value an entry point opens the view with, such as Show Gap words. `key` names the
+     * navigation that carried it, so each new one applies once and the rest of the state stays.
+     */
+    preset?: { known: KnownValue; key: string };
     /** Layout only; the view fills a column of the page. */
     className?: string;
 }
@@ -72,13 +78,15 @@ export function WordView({
     properties,
     actions,
     onAddWord,
+    targetReached = false,
+    preset,
     className
 }: WordViewProps) {
     const { t } = useTranslation();
     const toasts = useToastManager();
     // shortcut: view state and edits live in this component, until the word features keep the
     // view state per view and write edits to main.
-    const [known, setKnown] = useState(defaultKnown);
+    const [known, setKnown] = useState(preset?.known ?? defaultKnown);
     const [search, setSearch] = useState('');
     const [searchOpen, setSearchOpen] = useState(false);
     const [filters, setFilters] = useState<ActiveFilter[]>([]);
@@ -91,12 +99,24 @@ export function WordView({
     const [deleteOpen, setDeleteOpen] = useState(false);
     // Kept apart from the selection, so the title holds while the dialog fades out.
     const [deleteCount, setDeleteCount] = useState(0);
+    const [presetKey, setPresetKey] = useState(preset?.key);
+    const root = useRef<HTMLDivElement>(null);
+    // The open word's button, read as the panel closes, while its row is still marked open.
+    const openWordButton = useRef<HTMLElement | null>(null);
+    const deleted = useRef(false);
+
+    // A new preset sets only the Known value, as the spec says, and clears the selection.
+    if (preset !== undefined && preset.key !== presetKey) {
+        setPresetKey(preset.key);
+        setKnown(preset.known);
+        setSelection(emptySelection);
+    }
 
     const scoped = useMemo(
         () => rows.map(row => ({ ...row, known: knownOverrides.get(row.id) ?? row.known })),
         [rows, knownOverrides]
     );
-    const gapIds = useMemo(() => gapWords(scoped), [scoped]);
+    const gapIds = useMemo(() => gapWords(scoped, targetReached), [scoped, targetReached]);
     const ofKnown = useMemo(() => byKnown(scoped, known, gapIds), [scoped, known, gapIds]);
     const shown = useMemo(
         () => sorted(matching(ofKnown, filters, search), sort),
@@ -108,21 +128,19 @@ export function WordView({
         known: scoped.filter(row => row.known).length,
         all: scoped.length
     };
-    const count = selectedCount(selection, shown.length);
+    // Only rows still on screen count, so a word that a Known switch moved away is not reached.
+    const reached = selectedIds(selection, shown);
+    const count = reached.size;
     const openRow = scoped.find(row => row.id === openWordId);
     const defaultOrder = sort.id === defaultSort.id && sort.desc === defaultSort.desc;
     // The line sits under the Gap words while the view lists unknown words in Occurrence order.
     const gapAfter =
-        target !== undefined &&
-        known === 'unknown' &&
-        defaultOrder &&
-        search === '' &&
-        filters.length === 0
+        target !== undefined && known === 'unknown' && defaultOrder
             ? shown.filter(row => gapIds.has(row.id)).length
             : undefined;
 
-    // Any change to what the view lists clears the selection, so a bulk action never reaches
-    // a row the learner cannot see.
+    // A change to the Scope, the Known value, a pill or the search text clears the selection, so a
+    // bulk action never reaches a row the learner cannot see. A sort keeps it.
     const changeView = (apply: () => void) => {
         apply();
         setSelection(emptySelection);
@@ -138,12 +156,21 @@ export function WordView({
             return next;
         });
     };
-    const done = (key: 'listed' | 'queued' | 'named' | 'stopped', name?: string) => {
-        toasts.add({
-            title: t(`wordView.done.${key}`, { count, name: name ?? '' }),
-            type: 'success'
+    const headerCheckbox = () =>
+        root.current?.querySelector<HTMLElement>('thead [role="checkbox"]') ?? null;
+    // The selection bar leaves with the selection, so focus moves to the table's select-all box.
+    const focusTable = () => {
+        requestAnimationFrame(() => {
+            headerCheckbox()?.focus();
         });
+    };
+    const clearSelection = () => {
         setSelection(emptySelection);
+        focusTable();
+    };
+    const done = (key: 'listed' | 'queued' | 'named' | 'stopped', words: number, name = '') => {
+        toasts.add({ title: t(`wordView.done.${key}`, { count: words, name }), type: 'success' });
+        clearSelection();
     };
 
     const labels = {
@@ -222,6 +249,8 @@ export function WordView({
         column: columnLabels.get(sort.id) ?? sort.id
     });
     const unrecognized = shown.filter(row => row.kind === 'unrecognized').length;
+    const summary = t(`wordView.summary.${known}`, { count: shown.length, total: ofKnown.length });
+    const toAdd = [...reached].filter(id => !queued.has(id)).length;
     const addFilter = (property: FilterProperty) => {
         changeView(() => {
             setFilters(current => [
@@ -233,7 +262,7 @@ export function WordView({
     };
 
     return (
-        <div className={className ?? 'flex min-h-0 flex-1'}>
+        <div ref={root} className={className ?? 'flex min-h-0 flex-1'}>
             <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <WordViewBar
                     scope={scope}
@@ -326,16 +355,16 @@ export function WordView({
                         onMarkKnown={
                             actions.includes('markKnown')
                                 ? () => {
-                                      setKnownOf(selectedIds(selection, shown), true);
-                                      setSelection(emptySelection);
+                                      setKnownOf(reached, true);
+                                      clearSelection();
                                   }
                                 : undefined
                         }
                         onMarkUnknown={
                             actions.includes('markUnknown')
                                 ? () => {
-                                      setKnownOf(selectedIds(selection, shown), false);
-                                      setSelection(emptySelection);
+                                      setKnownOf(reached, false);
+                                      clearSelection();
                                   }
                                 : undefined
                         }
@@ -346,7 +375,7 @@ export function WordView({
                                         <Menu.Item
                                             key={list.id}
                                             onClick={() => {
-                                                done('listed', list.name);
+                                                done('listed', count, list.name);
                                             }}
                                         >
                                             <span lang={textLang(list.name)}>{list.name}</span>
@@ -358,61 +387,43 @@ export function WordView({
                         onAddToNames={
                             actions.includes('addToNames')
                                 ? () => {
-                                      done('named');
+                                      done('named', count);
                                   }
                                 : undefined
                         }
                         onAddToStopwords={
                             actions.includes('addToStopwords')
                                 ? () => {
-                                      done('stopped');
+                                      done('stopped', count);
                                   }
                                 : undefined
                         }
                         onAddToCardQueue={
                             actions.includes('addToCardQueue')
                                 ? () => {
-                                      setQueued(
-                                          current =>
-                                              new Set([
-                                                  ...current,
-                                                  ...selectedIds(selection, shown)
-                                              ])
-                                      );
-                                      done('queued');
+                                      setQueued(current => new Set([...current, ...reached]));
+                                      done('queued', toAdd);
                                   }
                                 : undefined
                         }
-                        cardQueueToAdd={
-                            [...selectedIds(selection, shown)].filter(id => !queued.has(id)).length
-                        }
+                        cardQueueToAdd={toAdd}
                         onDelete={
                             actions.includes('delete')
                                 ? () => {
+                                      deleted.current = false;
                                       setDeleteCount(count);
                                       setDeleteOpen(true);
                                   }
                                 : undefined
                         }
-                        onClearSelection={() => {
-                            setSelection(emptySelection);
-                        }}
+                        onClearSelection={clearSelection}
                     />
                 )}
                 <div className="flex items-center gap-2 text-[13px]">
                     <span>
-                        {t(`wordView.summary.${known}`, {
-                            count: shown.length,
-                            total: ofKnown.length
-                        })}
-                        {unrecognized === 0 ? null : (
-                            <>
-                                {' '}
-                                <span className="text-muted">
-                                    {t('wordView.unrecognized', { count: unrecognized })}
-                                </span>
-                            </>
-                        )}
+                        {unrecognized === 0
+                            ? summary
+                            : t('wordView.withUnrecognized', { count: unrecognized, summary })}
                     </span>
                     {shown.length === 0 || selection.kind === 'all' ? null : (
                         <Button
@@ -470,17 +481,25 @@ export function WordView({
                         });
                     }}
                     onAddWord={onAddWord}
-                    summary={t(`wordView.summary.${known}`, {
-                        count: shown.length,
-                        total: ofKnown.length
-                    })}
+                    summary={summary}
                 />
             </div>
             <SidePanel
                 open={openRow !== undefined}
                 onClose={() => {
+                    openWordButton.current =
+                        root.current?.querySelector<HTMLElement>(
+                            'tr[aria-current] button:not([aria-label])'
+                        ) ?? null;
                     setOpenWordId(undefined);
                 }}
+                // Back to the word that is open now, which may not be the one that opened the
+                // panel; to the table when a Known switch moved that word out of the view.
+                finalFocus={() =>
+                    openWordButton.current?.isConnected === true
+                        ? openWordButton.current
+                        : headerCheckbox()
+                }
                 aria-label={t('wordView.detail')}
             >
                 {openRow === undefined ? null : (
@@ -510,17 +529,20 @@ export function WordView({
                 onClose={() => {
                     setDeleteOpen(false);
                 }}
+                // After a delete the selection bar is gone, so focus goes to the table.
+                finalFocus={() => (deleted.current ? headerCheckbox() : true)}
                 tone="danger"
                 title={t('wordView.deleteTitle', { count: deleteCount })}
                 confirmLabel={t('wordView.deleteConfirm', { count: deleteCount })}
                 cancelLabel={t('wordView.cancel')}
                 // shortcut: nothing is deleted, until the word features delete words in main.
                 onConfirm={() => {
+                    deleted.current = true;
                     setDeleteOpen(false);
                     setSelection(emptySelection);
                 }}
             >
-                <p>{t('wordView.deleteBody')}</p>
+                <p>{t('wordView.deleteBody', { count: deleteCount })}</p>
             </ConfirmDialog>
         </div>
     );

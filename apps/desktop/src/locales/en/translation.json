@@ -617,7 +617,6 @@
         "deleteTitle_other": "Delete {{count, number}} words?",
         "deleteConfirm_one": "Delete {{count, number}} word",
         "deleteConfirm_other": "Delete {{count, number}} words",
-        "deleteBody": "You lose their Known values, Word List memberships, translations and notes. A word that appears in a Source again enters as a new word.",
         "cancel": "Cancel",
         "summary": {
             "unknown_one": "{{count, number}} of {{total, number}} unknown word match",
@@ -629,8 +628,10 @@
             "all_one": "{{count, number}} of {{total, number}} word match",
             "all_other": "{{count, number}} of {{total, number}} words match"
         },
-        "unrecognized_one": "({{count, number}} Unrecognized)",
-        "unrecognized_other": "({{count, number}} Unrecognized)",
-        "sortedBy": "Sorted by {{order}}"
+        "sortedBy": "Sorted by {{order}}",
+        "withUnrecognized_one": "{{summary}} ({{count, number}} Unrecognized)",
+        "withUnrecognized_other": "{{summary}} ({{count, number}} Unrecognized)",
+        "deleteBody_one": "You lose its Known value, Word List memberships, translation and note. If the word appears in a Source again, it enters as a new word.",
+        "deleteBody_other": "You lose their Known values, Word List memberships, translations and notes. A word that appears in a Source again enters as a new word."
     }
 }
