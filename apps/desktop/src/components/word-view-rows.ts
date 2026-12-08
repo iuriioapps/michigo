@@ -17,7 +17,7 @@ const readers: Record<ValueProperty, (row: FakeWordRow) => string[]> = {
     jlpt: row => [row.jlpt === undefined ? 'none' : String(row.jlpt)],
     kind: row => [row.kind],
     names: row => [row.name ? 'only' : 'without'],
-    likelyName: row => [row.name && row.kind === 'unrecognized' ? 'yes' : 'no'],
+    likelyName: row => [row.likelyName ? 'yes' : 'no'],
     wordList: row => [...row.wordLists],
     partOfSpeech: row => [row.partOfSpeech]
 };
@@ -35,13 +35,23 @@ function inRange(rank: number | undefined, range: RankRange): boolean {
     return (range.from === null || rank >= range.from) && (range.to === null || rank <= range.to);
 }
 
+/** Folds width and case, and katakana to hiragana, so マホウ finds 魔法 by its reading. */
+function fold(text: string): string {
+    return text
+        .normalize('NFKC')
+        .toLowerCase()
+        .replaceAll(/[\u30a1-\u30f6]/gu, kana =>
+            String.fromCodePoint((kana.codePointAt(0) ?? 0) - 0x60)
+        );
+}
+
 /** Rows that every active filter and the search text let through. */
 export function matching(
     rows: readonly FakeWordRow[],
     filters: readonly ActiveFilter[],
     search: string
 ): FakeWordRow[] {
-    const text = search.trim().toLowerCase();
+    const text = fold(search.trim());
 
     return rows.filter(
         row =>
@@ -53,8 +63,8 @@ export function matching(
                       valuesOf(row, filter.property).some(value => filter.values.includes(value))
             ) &&
             (text === '' ||
-                [row.spelling, row.reading, row.meaning].some(field =>
-                    field?.toLowerCase().includes(text)
+                [row.spelling, row.reading, row.meaning].some(
+                    field => field !== undefined && fold(field).includes(text)
                 ))
     );
 }
@@ -77,9 +87,13 @@ export function byKnown(
 
 /**
  * The Gap words: the unknown words by Occurrences, highest first, until Coverage reaches the
- * target. With fixture counts, a third of the unknown words stand in for that cut.
+ * target, and none once it has.
  */
-export function gapWords(rows: readonly FakeWordRow[]): Set<string> {
+export function gapWords(rows: readonly FakeWordRow[], reached: boolean): Set<string> {
+    if (reached) {
+        return new Set();
+    }
+    // shortcut: a third of the unknown words stands in for the cut, until Coverage is counted from Occurrences.
     const unknown = rows
         .filter(row => !row.known)
         .toSorted((a, b) => (b.occurrences ?? 0) - (a.occurrences ?? 0));
@@ -91,8 +105,9 @@ const collator = new Intl.Collator('ja');
 
 function compare(a: FakeWordRow, b: FakeWordRow, id: string): number {
     switch (id) {
+        // The Word column sorts by reading, as #52 decides, so kanji fall in kana order.
         case 'word': {
-            return collator.compare(a.spelling, b.spelling);
+            return collator.compare(a.reading ?? a.spelling, b.reading ?? b.spelling);
         }
         case 'reading':
         case 'meaning': {
@@ -113,9 +128,24 @@ function compare(a: FakeWordRow, b: FakeWordRow, id: string): number {
     }
 }
 
-/** Rows in the order of a column, ties to the order they came in. */
+/** Rows in the order of a column, missing values last in both directions, ties as they came in. */
 export function sorted(rows: readonly FakeWordRow[], sort: DataTableSort): FakeWordRow[] {
-    return rows.toSorted((a, b) => (sort.desc ? -1 : 1) * compare(a, b, sort.id));
+    const missing = (row: FakeWordRow) => {
+        const numbers = new Map([
+            ['occurrences', row.occurrences],
+            ['sources', row.sources],
+            ['jlpt', row.jlpt],
+            ['frequencyRank', row.frequencyRank]
+        ]);
+
+        return numbers.has(sort.id) && numbers.get(sort.id) === undefined;
+    };
+
+    return rows.toSorted((a, b) => {
+        const gap = Number(missing(a)) - Number(missing(b));
+
+        return gap === 0 ? (sort.desc ? -1 : 1) * compare(a, b, sort.id) : gap;
+    });
 }
 
 /** How many rows a selection reaches among `total` matching rows. */

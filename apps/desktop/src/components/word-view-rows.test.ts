@@ -14,14 +14,15 @@ function row(id: string, values: Partial<FakeWordRow> = {}): FakeWordRow {
         canPlay: true,
         partOfSpeech: 'noun',
         name: false,
+        likelyName: false,
         ...values
     };
 }
 
 const rows = [
-    row('a', { occurrences: 9, jlpt: 5, frequencyRank: 100, meaning: 'snow' }),
+    row('a', { occurrences: 9, jlpt: 5, frequencyRank: 100, meaning: 'snow', reading: 'ゆき' }),
     row('b', { occurrences: 7, jlpt: 3, known: true, wordLists: ['Cooking'] }),
-    row('c', { occurrences: 5, kind: 'unrecognized' }),
+    row('c', { occurrences: 5, kind: 'unrecognized', likelyName: true }),
     row('d', { occurrences: 3, name: true, frequencyRank: 9000 }),
     row('e', { occurrences: 1, jlpt: 3, partOfSpeech: 'verb' })
 ];
@@ -58,6 +59,11 @@ describe('word view rows', () => {
             'b'
         ]);
         expect(ids(matching(rows, [], 'SNO'))).toEqual(['a']);
+        // Katakana and full-width input find a word by its reading.
+        expect(ids(matching(rows, [], 'ユキ'))).toEqual(['a']);
+        expect(ids(matching(rows, [{ property: 'likelyName', values: ['yes'] }], ''))).toEqual([
+            'c'
+        ]);
     });
 
     it('takes a frequency range, with or without unranked words', () => {
@@ -75,8 +81,10 @@ describe('word view rows', () => {
         ).toEqual(['a', 'b', 'c', 'e']);
     });
 
-    it('takes the first third of the unknown words by Occurrences as the Gap words', () => {
-        const gap = gapWords(rows);
+    it('stands in a third of the unknown words by Occurrences for the Gap words, none once reached', () => {
+        expect(gapWords(rows, true).size).toBe(0);
+
+        const gap = gapWords(rows, false);
 
         expect([...gap]).toEqual(['a', 'c']);
         expect(ids(byKnown(rows, 'gap', gap))).toEqual(['a', 'c']);
@@ -84,7 +92,8 @@ describe('word view rows', () => {
         expect(ids(byKnown(rows, 'unknown', gap))).toEqual(['a', 'c', 'd', 'e']);
     });
 
-    it('sorts by a column, missing values last when ascending', () => {
+    it('sorts by a column with missing values last in both directions', () => {
+        expect(ids(sorted(rows, { id: 'jlpt', desc: true }))).toEqual(['a', 'b', 'e', 'c', 'd']);
         expect(ids(sorted(rows, { id: 'occurrences', desc: false }))).toEqual([
             'e',
             'd',
