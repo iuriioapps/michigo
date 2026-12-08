@@ -45,6 +45,19 @@ describe('GrammarList', () => {
         expect(onShowAll).toHaveBeenCalledWith('a');
     });
 
+    it('leaves out Show all and the Source names on a Source tab', () => {
+        render(
+            <GrammarList
+                patterns={patterns}
+                showSource={false}
+                onKnownChange={vi.fn<() => void>()}
+            />
+        );
+
+        expect(screen.queryByText('第2話')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument();
+    });
+
     it('says so when every pattern is Known', () => {
         render(
             <GrammarList

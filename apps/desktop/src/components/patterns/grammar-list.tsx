@@ -25,7 +25,7 @@ export interface GrammarListPattern {
     /** Times it occurs in the Scope. */
     count: number;
     known: boolean;
-    /** A few Sentences that use it; an unknown pattern shows them. */
+    /** A few Sentences that use it; an unknown pattern shows them all, a Known one the first. */
     examples: readonly GrammarExample[];
 }
 
@@ -34,13 +34,17 @@ export interface GrammarListProps {
     /** The Scope picker of a Project, beside the Unknown heading; a Source has none. */
     scope?: ReactNode;
     onKnownChange: (id: string, known: boolean) => void;
-    onShowAll: (id: string) => void;
+    /** Offers Show all for a pattern with more Sentences than it shows; a Source's tab has none. */
+    onShowAll?: (id: string) => void;
+    /** Names the Source of each Sentence, which a Source's own tab leaves out. */
+    showSource?: boolean;
     className?: string;
 }
 
 // The double amber line the reader draws under a Grammar Pattern.
 const patternMark =
-    'underline decoration-double decoration-(--color-warning-line) decoration-[1.5px] underline-offset-[6px]';
+    'underline decoration-double decoration-(--color-warning-line) decoration-1 underline-offset-[6px] ' +
+    '[text-decoration-skip-ink:none]';
 
 function Section({
     heading,
@@ -76,15 +80,21 @@ function PatternHead({
     onKnownChange: GrammarListProps['onKnownChange'];
 }) {
     const { t } = useTranslation();
+    const nameId = useId();
 
     return (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span lang="ja" className="font-semibold text-heading">
+            <span id={nameId} lang="ja" className="font-semibold text-heading">
                 {item.pattern}
             </span>
             <span className="min-w-0 flex-1">{item.meaning}</span>
             <Meta>{t('patterns.grammarList.times', { count: item.count })}</Meta>
-            <Button size="sm" onClick={() => onKnownChange(item.id, !item.known)}>
+            {/* Every row has the same button, so the pattern describes which one it is. */}
+            <Button
+                size="sm"
+                aria-describedby={nameId}
+                onClick={() => onKnownChange(item.id, !item.known)}
+            >
                 {item.known
                     ? t('patterns.grammarList.markUnknown')
                     : t('patterns.grammarList.markKnown')}
@@ -93,15 +103,46 @@ function PatternHead({
     );
 }
 
+function Examples({
+    examples,
+    showSource
+}: {
+    examples: readonly GrammarExample[];
+    showSource: boolean;
+}) {
+    return (
+        <ul className="flex flex-col">
+            {examples.map(example => (
+                <li key={example.id} className="flex items-baseline gap-3 py-1 text-[15px]">
+                    <span lang="ja" className="min-w-0 flex-1">
+                        {example.before}
+                        <span className={patternMark}>{example.match}</span>
+                        {example.after}
+                    </span>
+                    {showSource ? (
+                        <span
+                            lang={textLang(example.source)}
+                            className="shrink-0 text-[13px] text-muted"
+                        >
+                            {example.source}
+                        </span>
+                    ) : null}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
 /**
  * The Grammar Patterns of a Scope: the unknown ones with a few Sentences each, then the Known
- * ones. Controlled: the feature keeps the Known values.
+ * ones with one. Controlled: the feature keeps the Known values.
  */
 export function GrammarList({
     patterns,
     scope,
     onKnownChange,
     onShowAll,
+    showSource = true,
     className
 }: GrammarListProps) {
     const { t } = useTranslation();
@@ -124,27 +165,8 @@ export function GrammarList({
                         {unknown.map(item => (
                             <li key={item.id} className={cn(cardClasses(), 'flex flex-col gap-2')}>
                                 <PatternHead item={item} onKnownChange={onKnownChange} />
-                                <ul className="flex flex-col">
-                                    {item.examples.map(example => (
-                                        <li
-                                            key={example.id}
-                                            className="flex items-baseline gap-3 py-1 text-[15px]"
-                                        >
-                                            <span lang="ja" className="min-w-0 flex-1">
-                                                {example.before}
-                                                <span className={patternMark}>{example.match}</span>
-                                                {example.after}
-                                            </span>
-                                            <span
-                                                lang={textLang(example.source)}
-                                                className="shrink-0 text-[13px] text-muted"
-                                            >
-                                                {example.source}
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ul>
-                                {item.count > item.examples.length ? (
+                                <Examples examples={item.examples} showSource={showSource} />
+                                {onShowAll !== undefined && item.count > item.examples.length ? (
                                     <Button
                                         size="sm"
                                         className="self-start"
@@ -162,8 +184,12 @@ export function GrammarList({
                 <Section heading={t('patterns.grammarList.known')} count={known.length}>
                     <ul className="flex flex-col gap-3">
                         {known.map(item => (
-                            <li key={item.id} className={cardClasses()}>
+                            <li key={item.id} className={cn(cardClasses(), 'flex flex-col gap-2')}>
                                 <PatternHead item={item} onKnownChange={onKnownChange} />
+                                <Examples
+                                    examples={item.examples.slice(0, 1)}
+                                    showSource={showSource}
+                                />
                             </li>
                         ))}
                     </ul>
