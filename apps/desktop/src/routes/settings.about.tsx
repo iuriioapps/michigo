@@ -96,7 +96,12 @@ function About() {
                 <p className="text-[13px] text-muted">{t('settings.about.diagnosticsNote')}</p>
             </SettingsGroup>
             <SettingsGroup heading={t('settings.runtime')}>
-                {info.data === undefined ? null : (
+                {info.data === undefined ? (
+                    // The error itself shows once, at the top of About.
+                    <p className="text-[13px] text-muted">
+                        {info.isError ? t('settings.about.noRuntime') : t('common.loading')}
+                    </p>
+                ) : (
                     <div className="flex flex-col gap-2">
                         <DetailRow
                             label={t('settings.app')}
