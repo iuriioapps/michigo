@@ -22,11 +22,10 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type RefObject } fr
 import { createPortal } from 'react-dom';
 
 import { DragHandle, DragPreview } from '@/components/ui/drag-handle';
+import { droppedFiles } from '@/lib/dropped-files';
 import { textLang } from '@/lib/lang';
 
 import type { SourcesTableMove as Move, SourcesTablePlace as Place } from './sources-table';
-
-import { droppedFiles } from '@/lib/dropped-files';
 
 /**
  * The move a drop of `dragged` on `target` makes, or null where it would change nothing. A row

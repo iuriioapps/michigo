@@ -29,8 +29,8 @@ import {
     type ImportFile,
     type ImportGroup
 } from '@/fake/add-source';
-import { textLang } from '@/lib/lang';
 import { droppedFiles } from '@/lib/dropped-files';
+import { textLang } from '@/lib/lang';
 import { useDialogRound } from '@/lib/use-opening';
 
 import { refusalOf, type Refusal } from './refusal';
