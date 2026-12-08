@@ -93,4 +93,19 @@ describe('Card Queue', () => {
             await screen.findByText('The Reading note has no deck and no note type yet.')
         ).toBeVisible();
     });
+
+    it('stops a Send and keeps the cards it did not reach', async () => {
+        const user = userEvent.setup();
+        renderRoute('/queue');
+
+        await user.click(await screen.findByRole('button', { name: 'Send all (12)' }));
+        await user.click(await screen.findByRole('button', { name: 'Stop' }));
+
+        expect(await screen.findByRole('heading', { name: /created/ })).toBeInTheDocument();
+
+        await user.click(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
+
+        // Some cards are left, so focus goes back to Send.
+        await expect.poll(() => document.activeElement?.textContent).toMatch(/Send all/);
+    });
 });
