@@ -49,6 +49,9 @@ function AudioSources() {
                     count: source.setup?.voices ?? 0
                 });
             }
+            case 'recordedB': {
+                return t('settings.audio.sources.recordedB.setup');
+            }
             default: {
                 return t('settings.audio.sources.recordedA.setup');
             }
