@@ -171,7 +171,9 @@
             "general": "General",
             "about": "About",
             "reference": "Reference data",
-            "backup": "Backup"
+            "backup": "Backup",
+            "audio": "Audio Sources",
+            "anki": "Anki"
         },
         "general": {
             "appearance": "Appearance",
@@ -293,6 +295,97 @@
             "creating": "Creating a Backup",
             "restoreFrom": "Restore from a Backup",
             "last": "Last Backup: {{date, datetime(dateStyle: medium)}}. Backups leave out the sentence audio cache."
+        },
+        "audio": {
+            "heading": "Audio Sources",
+            "intro": "Michigo asks the Audio Sources from top to bottom and takes the first audio it gets. Every one is off after install. Michigo ships no audio. A Sentence skips recorded and custom Audio Sources and uses a generated voice.",
+            "addCustom": "Add custom URL",
+            "customAdded": "Added a custom URL",
+            "source": "Audio Source",
+            "setup": "Setup",
+            "terms": "Terms",
+            "kinds": {
+                "recorded": "Recorded",
+                "custom": "Custom URL",
+                "os": "OS voice",
+                "cloud": "Cloud"
+            },
+            "order": "Michigo tries the Audio Sources from the top. Drag to reorder. A custom URL takes {term} and {reading}, the same as in Yomitan.",
+            "cache": "Sentence audio cache",
+            "limit": "Size limit",
+            "used": "{{value, number}} MB used",
+            "megabytes": "{{value, number}} MB",
+            "clear": "Clear",
+            "cleared": "Cleared the sentence audio cache",
+            "cacheNote": "When the cache is full, the audio played longest ago is removed first. Saved word Clips are not affected.",
+            "linux": "On Linux the System voice row stays off: the system has no voice.",
+            "sources": {
+                "recordedA": {
+                    "setup": "No setup",
+                    "terms": "Personal use only"
+                },
+                "recordedB": {
+                    "setup": "No setup",
+                    "terms_one": "CC BY-SA, {{count, number}} word",
+                    "terms_other": "CC BY-SA, {{count, number}} words"
+                },
+                "local": {
+                    "setup": "Your own server",
+                    "terms": "Your own server"
+                },
+                "os": {
+                    "setup": "{{voice}} (macOS)",
+                    "terms": "Not for shared decks"
+                },
+                "polly": {
+                    "setup": "{{region}}, {{voice}} (female)",
+                    "terms": "Your account and key"
+                },
+                "azure": {
+                    "setup_one": "Key, region, voice ({{count, number}} Japanese voice)",
+                    "setup_other": "Key, region, voice ({{count, number}} Japanese voices)",
+                    "terms": "Your account and key. Disclose that the voice is synthetic."
+                },
+                "google": {
+                    "setup_one": "Key, voice ({{count, number}} Japanese voice)",
+                    "setup_other": "Key, voice ({{count, number}} Japanese voices)",
+                    "terms": "Your account and key"
+                }
+            }
+        },
+        "anki": {
+            "connection": "Connection",
+            "use": "Use Anki",
+            "useDescription": "When off, nothing can be added to the Card Queue. Cards already queued are kept.",
+            "connected": "Connected: Anki {{version}}",
+            "retry": "Retry",
+            "retried": "Asked Anki again",
+            "address": "AnkiConnect address",
+            "tags": "Tags for new cards",
+            "update": "Update from Anki",
+            "updateNote": "Words with a mature card become Known. Pickers need a running Anki.",
+            "noteType": "Note type",
+            "field": "Field",
+            "deck": "Deck",
+            "actions": "Actions",
+            "allDecks": "All decks",
+            "removeRule": "Remove the rule for {{noteType}}, {{field}}, {{deck}}",
+            "addRule": "Add rule",
+            "mature": "A card is mature after",
+            "format": "Card format for",
+            "formats": {
+                "expression": "Expression",
+                "reading": "Reading"
+            },
+            "noteTypeInAnki": "Note type in Anki",
+            "template": "Template",
+            "templateOf": "Template of {{field}}",
+            "insertMarker": "Insert marker",
+            "inserted": "Inserted the marker",
+            "examples": "Examples",
+            "formatNote": "Marker names follow Yomitan, so a Yomitan setup copies over field by field. An empty template leaves the field empty. Michigo creates no note type. The format is chosen on the Send button in the Card Queue.",
+            "days_one": "day",
+            "days_other": "days"
         }
     },
     "ui": {

@@ -369,6 +369,8 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     ['Settings, General', () => show('/settings/general', /Settings/)],
     ['Settings, Reference data', () => show('/settings/reference', /Settings/)],
     ['Settings, Backup', () => show('/settings/backup', /Settings/)],
+    ['Settings, Audio Sources', () => show('/settings/audio', /Settings/)],
+    ['Settings, Anki', () => show('/settings/anki', /Settings/)],
     [
         'Settings, About',
         async () => {
