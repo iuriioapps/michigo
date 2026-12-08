@@ -94,10 +94,27 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     ['Lists', () => show('/lists', /Lists/)],
     ['the Card queue', () => show('/queue', /Card queue/)],
     [
-        'a Project',
+        'a Project on its Sources tab',
         async () => {
             await show('/projects/hoshi', /星降る森の旅人/);
-            await screen.findByRole('navigation', { name: /Project/ });
+            await screen.findByRole('link', { name: /第1話/ });
+        }
+    ],
+    [
+        'the Delete Source dialog',
+        async () => {
+            await show('/projects/jpop/sources', /J-pop lyrics/);
+            await userEvent.click(await screen.findByRole('button', { name: /夜明けの歌/ }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /Delete/ }));
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
+    [
+        'the New group dialog',
+        async () => {
+            await show('/projects/kaze/sources', /風の図書館/);
+            await userEvent.click(screen.getByRole('button', { name: /New group/ }));
+            await settled(await screen.findByRole('dialog'));
         }
     ],
     [

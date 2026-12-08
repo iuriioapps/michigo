@@ -49,8 +49,6 @@
     },
     "newProject": {
         "title": "New Project",
-        "name": "Name",
-        "cancel": "Cancel",
         "submit": "Create"
     },
     "project": {
@@ -510,6 +508,12 @@
         "description": "Every word met across all projects."
     },
     "sources": {
+        "heading": "Sources",
+        "newGroup": "New group",
+        "createGroup": "Create group",
+        "rename": "Rename",
+        "save": "Save",
+        "cancel": "Cancel",
         "format": {
             "srt": "Subtitles (SRT)",
             "ass": "Subtitles (ASS)",
@@ -517,6 +521,27 @@
             "lrc": "Lyrics (LRC)",
             "txt": "Text (TXT)",
             "pasted": "Text (pasted)"
+        },
+        "empty": {
+            "heading": "No Sources yet",
+            "description": "Import subtitles, lyrics or text files, or paste text."
+        },
+        "deleteSource": {
+            "title": "Delete <name>{{name}}</name>?",
+            "body": "Your Word Bank does not change. Queued cards lose this Source as their priority Source.",
+            "alsoWords_one": "Also delete {{count, number}} word that occurs in no other Source, is not Known and that you never touched",
+            "alsoWords_other": "Also delete {{count, number}} words that occur in no other Source, are not Known and that you never touched",
+            "confirm": "Delete Source"
+        },
+        "deleteGroup": {
+            "title": "Delete <name>{{name}}</name>?",
+            "body_one": "Its {{count, number}} Source moves to Ungrouped. No Source is deleted.",
+            "body_other": "Its {{count, number}} Sources move to Ungrouped. No Source is deleted.",
+            "confirm": "Delete group"
         }
+    },
+    "nameDialog": {
+        "name": "Name",
+        "cancel": "Cancel"
     }
 }

@@ -139,4 +139,65 @@ describe('project tabs', () => {
             await page.viewport(1100, 750);
         }
     });
+
+    it('opens a Source from its title in the Sources tab', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources');
+
+        expect(await screen.findByRole('heading', { name: 'Sources', level: 2 })).toBeVisible();
+
+        await user.click(await screen.findByRole('link', { name: /第2話 魔法の花畑/ }));
+
+        expect(
+            await screen.findByRole('heading', { name: '第2話 魔法の花畑', level: 1 })
+        ).toHaveAttribute('lang', 'ja');
+    });
+
+    it('adds a group with New group', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/kaze/sources');
+
+        await user.click(await screen.findByRole('button', { name: 'New group' }));
+        await user.type(screen.getByLabelText('Name'), 'Short stories');
+        await user.click(screen.getByRole('button', { name: 'Create group' }));
+
+        expect(await screen.findByText('Short stories')).toBeVisible();
+    });
+
+    it('renames a Source, starting from its current title', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/jpop/sources');
+
+        await user.click(await screen.findByRole('button', { name: 'Menu for 海辺の歌' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+
+        const name = screen.getByLabelText('Name');
+
+        expect(name).toHaveValue('海辺の歌');
+
+        await user.clear(name);
+        await user.type(name, '海辺の歌 (live)');
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+
+        expect(await screen.findByRole('link', { name: /海辺の歌 \(live\)/ })).toBeVisible();
+    });
+
+    it('deletes a Source after the confirm dialog', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/jpop/sources');
+
+        await user.click(await screen.findByRole('button', { name: 'Menu for 夜明けの歌' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete 夜明けの歌?' });
+
+        expect(within(dialog).getByText('夜明けの歌')).toHaveAttribute('lang', 'ja');
+
+        await user.click(within(dialog).getByRole('button', { name: 'Delete Source' }));
+
+        await expect
+            .poll(() => screen.queryByRole('link', { name: /夜明けの歌/ }))
+            .not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /海辺の歌/ })).toBeVisible();
+    });
 });
