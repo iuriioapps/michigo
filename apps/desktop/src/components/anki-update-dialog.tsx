@@ -21,7 +21,8 @@ import { useDialogRound } from '@/lib/use-opening';
 
 type Step = 'rule' | 'preview';
 
-const allDecks = '';
+// Base UI draws an empty value as a placeholder, so every deck has a value of its own.
+const allDecks = 'all';
 
 const items = (values: readonly string[]) => values.map(value => ({ value, label: value }));
 
