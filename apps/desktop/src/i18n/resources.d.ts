@@ -12,6 +12,11 @@ export default interface Resources {
       "date": "{{date, datetime(dateStyle: medium)}}",
       "dateTime": "{{date, datetime(dateStyle: medium; timeStyle: short)}}"
     },
+    "grammar": {
+      "patterns_one": "{{count, number}} pattern",
+      "patterns_other": "{{count, number}} patterns",
+      "showAll": "All sentences open in Search in a later version."
+    },
     "lists": {
       "description": "Word lists that count as already known across every project.",
       "title": "Lists"
@@ -125,6 +130,18 @@ export default interface Resources {
         "to": "To",
         "unranked": "no rank",
         "withUnranked": "{{range}}, or no rank"
+      },
+      "grammarList": {
+        "known": "Known patterns",
+        "markKnown": "Mark Known",
+        "markUnknown": "Mark unknown",
+        "noneUnknown": "Every Grammar Pattern in this Scope is Known.",
+        "number": "{{value, number}}",
+        "showAll_one": "Show the {{count, number}} sentence",
+        "showAll_other": "Show all {{count, number}} sentences",
+        "times_one": "{{count, number}} time",
+        "times_other": "{{count, number}} times",
+        "unknown": "Unknown patterns"
       },
       "pageHeader": {
         "breadcrumb": "Breadcrumb"
