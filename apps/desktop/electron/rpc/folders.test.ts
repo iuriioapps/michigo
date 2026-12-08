@@ -52,7 +52,7 @@ describe('folders', () => {
     it('fails with a code when the file manager cannot open the folder', async () => {
         electron.openPath.mockResolvedValue('Failed to open path');
 
-        await expect(client().folders.showLogs()).rejects.toThrow('folders.open');
+        await expect(client().folders.showLogs()).rejects.toMatchObject({ code: 'folders.open' });
     });
 
     it('returns the picked folder, or null for a canceled dialog', async () => {
@@ -63,5 +63,9 @@ describe('folders', () => {
 
         await expect(rpc.folders.choose()).resolves.toEqual({ path: '/Backups' });
         await expect(rpc.folders.choose()).resolves.toEqual({ path: null });
+        // A folder, which the dialog can also create.
+        expect(electron.showOpenDialog).toHaveBeenCalledWith({
+            properties: ['openDirectory', 'createDirectory']
+        });
     });
 });
