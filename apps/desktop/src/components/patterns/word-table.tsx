@@ -171,12 +171,18 @@ function useCell(): CellContext {
     return context;
 }
 
+// The headers read `t` from the hook: the context's generic `t` type is too deep for TypeScript
+// once the catalog is large.
 function ColumnName({ id }: { id: ColumnId }) {
-    return useCell().t(`patterns.wordTable.columns.${id}`);
+    const { t } = useTranslation();
+
+    return t(`patterns.wordTable.columns.${id}`);
 }
 
 function ColumnHint({ id }: { id: HintId }) {
-    return useCell().t(`patterns.wordTable.hints.${id}`);
+    const { t } = useTranslation();
+
+    return t(`patterns.wordTable.hints.${id}`);
 }
 
 function Count({ value, small = false }: { value: number | undefined; small?: boolean }) {
