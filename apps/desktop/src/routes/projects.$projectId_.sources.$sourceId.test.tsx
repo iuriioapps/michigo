@@ -120,10 +120,11 @@ describe('source route', () => {
         word.focus();
         await user.keyboard('u');
 
-        await expect
-            .poll(() =>
-                screen.getByRole('switch', { name: /Highlight unknown words/, hidden: true })
-            )
-            .not.toBeChecked();
+        // The popover closed with Escape; it shows the new value when it opens again.
+        await user.click(screen.getByRole('button', { name: 'Reading options' }));
+
+        expect(
+            await screen.findByRole('switch', { name: /Highlight unknown words/ })
+        ).not.toBeChecked();
     });
 });
