@@ -32,10 +32,20 @@ const sectionPaths = {
 const isSection = (key: string): key is AppSection => key in sectionPaths;
 const sections = Object.keys(sectionPaths).filter(isSection);
 
-// Exact, so the router's own `aria-current` agrees with the sidebar's current section.
+// A section is current on its pages too (a Word List under Word Lists); Projects only on `/`.
+const inSection = (section: AppSection, pathname: string) =>
+    section === 'projects'
+        ? pathname === '/'
+        : pathname === sectionPaths[section] || pathname.startsWith(`${sectionPaths[section]}/`);
+
+// Exact only for Projects, so the router's own `aria-current` agrees with the sidebar.
 function renderLink(link: SidebarLink, props: ComponentProps<'a'>) {
     return 'section' in link ? (
-        <Link to={sectionPaths[link.section]} activeOptions={{ exact: true }} {...props} />
+        <Link
+            to={sectionPaths[link.section]}
+            activeOptions={{ exact: link.section === 'projects' }}
+            {...props}
+        />
     ) : (
         <Link to="/projects/$projectId" params={{ projectId: link.projectId }} {...props} />
     );
@@ -63,7 +73,7 @@ function Sidebar() {
     return (
         <AppSidebar
             rail={rail}
-            current={sections.find(section => sectionPaths[section] === pathname)}
+            current={sections.find(section => inSection(section, pathname))}
             currentProjectId={projectId}
             projects={projects.map(project => ({
                 id: project.id,
