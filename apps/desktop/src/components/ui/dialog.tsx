@@ -33,6 +33,8 @@ export interface DialogProps {
     width?: DialogWidth;
     /** The accessible name of the close button in the header. Without it, the header has none. */
     closeLabel?: string;
+    /** False keeps a click on the scrim from closing it, as during a blocking run. */
+    dismissible?: boolean;
     /** Called once the closing fade ends, where a dialog with steps can start over unseen. */
     onClosed?: () => void;
     children: ReactNode;
@@ -45,12 +47,14 @@ export function Dialog({
     title,
     width = 'sm',
     closeLabel,
+    dismissible = true,
     onClosed,
     children
 }: DialogProps) {
     return (
         <BaseDialog.Root
             open={open}
+            disablePointerDismissal={!dismissible}
             onOpenChangeComplete={opened => {
                 if (!opened) {
                     onClosed?.();
