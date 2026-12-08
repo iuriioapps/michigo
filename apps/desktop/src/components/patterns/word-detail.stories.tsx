@@ -148,7 +148,7 @@ export const WordListsOpenDark = meta.story({
 export const Unrecognized = meta.story({
     args: {
         kind: 'unrecognized',
-        spelling: 'ゼーリエ',
+        spelling: 'ネイラ',
         likelyName: true,
         noEntryIn: 'JMnedict',
         examples: [],
@@ -169,15 +169,15 @@ export const Compound = meta.story({
 });
 
 export const Promoted = meta.story({
-    args: { kind: 'promoted', spelling: 'ゼーリエ', audio: 'on', partsOfSpeech: ['proper noun'] }
+    args: { kind: 'promoted', spelling: 'ネイラ', audio: 'on', partsOfSpeech: ['proper noun'] }
 });
 
 export const ProjectName = meta.story({
-    args: { kind: 'projectName', spelling: 'フリーレン', known: false }
+    args: { kind: 'projectName', spelling: 'ミルティア', known: false }
 });
 
 export const GlobalName = meta.story({
-    args: { kind: 'globalName', spelling: 'ヒンメル', known: true }
+    args: { kind: 'globalName', spelling: 'ロアン', known: true }
 });
 
 export const Stopword = meta.story({

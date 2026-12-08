@@ -20,7 +20,7 @@ function strings(value: unknown): string[] {
     return [];
 }
 
-// Ids and codes such as 'frieren' or 'connected' stay out, so a raw code on screen still fails.
+// Ids and codes such as 'hoshi' or 'connected' stay out, so a raw code on screen still fails.
 const isCode = (text: string) => /^[a-z0-9-]+$/u.test(text);
 
 /** What the fixtures and the stub put on screen: fixture text, a name's initial on the rail, runtime info. */
@@ -93,7 +93,7 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     ['the Word Bank', () => show('/words', /Word Bank/)],
     ['Lists', () => show('/lists', /Lists/)],
     ['the Card queue', () => show('/queue', /Card queue/)],
-    ['a project', () => show('/projects/frieren', /葬送のフリーレン/)],
+    ['a project', () => show('/projects/hoshi', /星降る森の旅人/)],
     ['a missing project', () => show('/projects/missing', /Project not found/)],
     ['a missing page', () => show('/no-such-page', /Page not found/)],
     [

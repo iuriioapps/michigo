@@ -10,12 +10,11 @@ describe('project route', () => {
         renderRoute('/');
 
         const grid = await screen.findByRole('list', { name: 'Projects' });
-        await user.click(within(grid).getByRole('link', { name: /キノの旅/ }));
+        await user.click(within(grid).getByRole('link', { name: /風の図書館/ }));
 
-        expect(await screen.findByRole('heading', { name: 'キノの旅', level: 1 })).toHaveAttribute(
-            'lang',
-            'ja'
-        );
+        expect(
+            await screen.findByRole('heading', { name: '風の図書館', level: 1 })
+        ).toHaveAttribute('lang', 'ja');
     });
 
     it('opens from the sidebar and marks that entry active', async () => {
@@ -36,7 +35,7 @@ describe('project route', () => {
 
     it('returns to the grid through the breadcrumb', async () => {
         const user = userEvent.setup();
-        renderRoute('/projects/frieren');
+        renderRoute('/projects/hoshi');
 
         // Scoped to the content pane: the sidebar has a Projects link too.
         const main = await screen.findByRole('main');

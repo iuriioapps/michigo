@@ -99,7 +99,7 @@ export const ProjectSettings = meta.story({
         <SettingsLayout>
             <SettingsGroup heading="Project">
                 <Field label="Name" className="max-w-90">
-                    <Input defaultValue="葬送のフリーレン" lang="ja" />
+                    <Input defaultValue="星降る森の旅人" lang="ja" />
                 </Field>
             </SettingsGroup>
             <SettingsGroup heading="Coverage">

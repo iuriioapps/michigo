@@ -46,11 +46,11 @@ export const LabelsCountsAndMeta = meta.story({
             <SectionNavLabel>Projects</SectionNavLabel>
             <a className={sectionNavItemClasses} href="#m">
                 <span>Magic-related words</span>
-                <Meta lang="ja">葬送のフリーレン</Meta>
+                <Meta lang="ja">星降る森の旅人</Meta>
             </a>
             <a className={sectionNavItemClasses} href="#j">
                 <span>Journey words</span>
-                <Meta lang="ja">キノの旅</Meta>
+                <Meta lang="ja">風の図書館</Meta>
             </a>
         </SectionNav>
     )

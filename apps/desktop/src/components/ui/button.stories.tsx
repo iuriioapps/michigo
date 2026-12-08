@@ -82,7 +82,7 @@ export const Icons = meta.story({
             <Button icon={32} aria-label="Source menu" data-popup-open="" aria-expanded>
                 <Ellipsis aria-hidden />
             </Button>
-            <Button variant="ghost" icon={28} aria-label="Play ゼーリエ" disabled>
+            <Button variant="ghost" icon={28} aria-label="Play ネイラ" disabled>
                 <Play aria-hidden />
             </Button>
         </div>

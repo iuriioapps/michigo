@@ -7,8 +7,8 @@ import { AppSidebar, type AppSidebarProps } from './app-sidebar';
 const parameters = { a11y: { config: { rules: [{ id: 'landmark-unique', enabled: false }] } } };
 
 const projects: AppSidebarProps['projects'] = [
-    { id: 'frieren', name: '葬送のフリーレン', initial: '葬', lang: 'ja' },
-    { id: 'kino', name: 'キノの旅', initial: 'キ', lang: 'ja' },
+    { id: 'hoshi', name: '星降る森の旅人', initial: '星', lang: 'ja' },
+    { id: 'kaze', name: '風の図書館', initial: '風', lang: 'ja' },
     { id: 'jpop', name: 'J-pop lyrics', initial: 'J' }
 ];
 
@@ -38,7 +38,7 @@ const meta = preview.meta({
 
 export const Full = meta.story();
 
-export const Rail = meta.story({ args: { rail: true, currentProjectId: 'frieren' } });
+export const Rail = meta.story({ args: { rail: true, currentProjectId: 'hoshi' } });
 
 // Popups portal out of the side-by-side panels, so each open story has a light and a dark twin.
 export const RailSearch = meta.story({

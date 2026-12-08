@@ -210,7 +210,7 @@ export const FileDropTarget = meta.story({
     beforeEach: () => endDrag,
     play: async ({ canvas }) => {
         const dataTransfer = new DataTransfer();
-        for (const name of ['frieren_s02e11.srt', 'frieren_s02e12.srt', 'frieren_s02e13.srt']) {
+        for (const name of ['hoshi_s02e11.srt', 'hoshi_s02e12.srt', 'hoshi_s02e13.srt']) {
             dataTransfer.items.add(new File([''], name));
         }
         const target = canvas.getByText('Season 2').closest('tr')!;

@@ -39,7 +39,7 @@ const rows: WordTableRow[] = [
     }),
     word({
         id: 'serie',
-        spelling: 'ゼーリエ',
+        spelling: 'ネイラ',
         kind: 'unrecognized',
         occurrences: 39,
         sources: 9,
