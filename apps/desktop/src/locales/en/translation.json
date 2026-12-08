@@ -212,7 +212,8 @@
             "logsOpened": "Opened the log folder",
             "diagnosticsNote": "Diagnostics hold the Michigo and Electron versions, the system, the Tokenizer dictionary build and the last 200 lines of the log. The log never holds text from your Sources, your words, your notes or your keys.",
             "credits": "Credits for installed data",
-            "reportLink": "Open a bug report on GitHub"
+            "reportLink": "Open a bug report on GitHub",
+            "noRuntime": "The runtime details are not available."
         }
     },
     "ui": {

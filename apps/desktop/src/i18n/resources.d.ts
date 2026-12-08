@@ -810,6 +810,7 @@ export default interface Resources {
         "heading": "About Michigo",
         "latest": "Version {{version}} is the latest release.",
         "logsOpened": "Opened the log folder",
+        "noRuntime": "The runtime details are not available.",
         "openLogs": "Open log folder",
         "report": "If something goes wrong, copy the diagnostics and paste them into a bug report.",
         "reportLink": "Open a bug report on GitHub",
