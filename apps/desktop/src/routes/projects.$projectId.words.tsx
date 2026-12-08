@@ -1,4 +1,73 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, getRouteApi, useLocation } from '@tanstack/react-router';
+import { useState } from 'react';
 
-// shortcut: an empty tab, until a later slice of the screens stack draws it.
-export const Route = createFileRoute('/projects/$projectId/words')({ component: () => null });
+import type { ScopeTree } from '@/components/patterns/scope-picker';
+import { WordView } from '@/components/word-view';
+import { projectSources, sourcesOf } from '@/fake/sources';
+import { wordsIn } from '@/fake/words';
+import { textLang } from '@/lib/lang';
+
+export const Route = createFileRoute('/projects/$projectId/words')({ component: WordsTab });
+
+const project = getRouteApi('/projects/$projectId');
+
+function WordsTab() {
+    const { id: projectId, target } = project.useLoaderData();
+    // Show Gap words in the coverage details opens the tab on that Known value.
+    const preset = useLocation({ select: location => location.state.known });
+    const [scope, setScope] = useState(projectId);
+    const sources = sourcesOf(projectId);
+    const ids = sources.map(source => source.id);
+    const tree = projectSources[projectId] ?? { groups: [], ungrouped: [] };
+    const count = (scopeIds: readonly string[]) => wordsIn(ids, scopeIds).length;
+    const scopeTree: ScopeTree = {
+        id: projectId,
+        count: count(ids),
+        groups: tree.groups.map(group => ({
+            id: group.id,
+            name: group.name,
+            lang: textLang(group.name),
+            sources: group.sources.map(source => ({
+                id: source.id,
+                title: source.title,
+                lang: textLang(source.title),
+                count: count([source.id])
+            }))
+        })),
+        ungrouped: tree.ungrouped.map(source => ({
+            id: source.id,
+            title: source.title,
+            lang: textLang(source.title),
+            count: count([source.id])
+        }))
+    };
+    const scopeIds =
+        scope === projectId
+            ? ids
+            : (tree.groups.find(group => group.id === scope)?.sources.map(source => source.id) ?? [
+                  scope
+              ]);
+
+    return (
+        <WordView
+            // A preset from another screen starts the view over on its Known value.
+            key={preset ?? 'unknown'}
+            view="project"
+            rows={wordsIn(ids, scopeIds)}
+            scope={{ tree: scopeTree, value: scope }}
+            onScopeChange={setScope}
+            defaultKnown={preset ?? 'unknown'}
+            defaultSort={{ id: 'occurrences', desc: true }}
+            target={target}
+            properties={['partOfSpeech', 'wordList', 'names', 'kind', 'jlpt', 'frequency']}
+            actions={[
+                'markKnown',
+                'addToWordList',
+                'addToNames',
+                'addToStopwords',
+                'addToCardQueue',
+                'delete'
+            ]}
+        />
+    );
+}
