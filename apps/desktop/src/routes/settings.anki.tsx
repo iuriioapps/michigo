@@ -97,7 +97,7 @@ function Anki() {
 
     return (
         // The card format sits beside the connection and the rules on a wide window.
-        <div className="grid items-start gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)]">
+        <div className="grid items-start gap-x-10 gap-y-6 min-[1440px]:grid-cols-[minmax(0,1fr)_minmax(360px,460px)]">
             <div className="flex flex-col gap-3">
                 <SettingsGroup heading={t('settings.anki.connection')}>
                     <SettingRow

@@ -277,7 +277,8 @@ function QueuePage() {
                     </div>
                     <aside
                         aria-label={t('queue.preview')}
-                        className="flex w-90 flex-none flex-col gap-3 overflow-y-auto border-l border-base bg-surface px-6 pb-8"
+                        // A narrow window leaves the table the room; the preview needs a wide one.
+                        className="hidden w-90 flex-none flex-col gap-3 overflow-y-auto border-l border-base bg-surface px-6 pb-8 min-[1100px]:flex"
                     >
                         <div className="flex items-baseline justify-between gap-2">
                             <h2 className="text-[13px] font-medium">{t('queue.preview')}</h2>

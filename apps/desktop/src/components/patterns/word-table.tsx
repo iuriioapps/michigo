@@ -418,6 +418,8 @@ export function WordTable({
         <CellContext value={cell}>
             <DataTable
                 label={t('patterns.wordTable.label')}
+                // Reading and Meaning take the free width; below this the table scrolls sideways.
+                minWidth={560}
                 columns={columns}
                 getRowId={word => word.id}
                 getRowName={word => word.spelling}
