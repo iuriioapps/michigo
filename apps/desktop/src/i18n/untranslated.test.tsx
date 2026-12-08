@@ -20,13 +20,13 @@ describe('catalog text', () => {
                 <p>⟦From the catalog⟧</p>
                 <p>Hardcoded</p>
                 <button type="button" aria-label="Close" title="⟦Close⟧" />
-                <p>Frieren · 1,234</p>
+                <p>Starfall · 1,234</p>
             </div>
         );
 
         expect(findUntranslatedText(document.body, [])).toEqual([
             'Hardcoded',
-            'Frieren · 1,234',
+            'Starfall · 1,234',
             'aria-label="Close"'
         ]);
     });

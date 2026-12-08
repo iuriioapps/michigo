@@ -18,8 +18,8 @@ export interface FakeProject {
 /** Mutable only so a test can empty it for the first-open state. */
 export const projects: FakeProject[] = [
     {
-        id: 'frieren',
-        name: '葬送のフリーレン',
+        id: 'hoshi',
+        name: '星降る森の旅人',
         sourceCount: 28,
         coverage: 87.4,
         totalWords: 4812,
@@ -29,8 +29,8 @@ export const projects: FakeProject[] = [
         wordsLeft: 214
     },
     {
-        id: 'kino',
-        name: 'キノの旅',
+        id: 'kaze',
+        name: '風の図書館',
         sourceCount: 1,
         coverage: 96.1,
         totalWords: 2140,

@@ -50,7 +50,7 @@ export const ListPage = meta.story({
 
 export const Project = meta.story({
     args: {
-        title: '葬送のフリーレン',
+        title: '星降る森の旅人',
         titleLang: 'ja',
         breadcrumb: [
             <a key="projects" href="#projects">
@@ -72,7 +72,7 @@ export const Source = meta.story({
                 Projects
             </a>,
             <a key="project" href="#project" lang="ja">
-                葬送のフリーレン
+                星降る森の旅人
             </a>,
             <span key="group">Ungrouped</span>
         ],

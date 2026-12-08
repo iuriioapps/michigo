@@ -20,7 +20,7 @@ export const SeveralLevels = meta.story({
         <Breadcrumb aria-label="Breadcrumb">
             <a href="#p">Projects</a>
             <a href="#f" lang="ja">
-                葬送のフリーレン
+                星降る森の旅人
             </a>
             <span>Ungrouped</span>
         </Breadcrumb>

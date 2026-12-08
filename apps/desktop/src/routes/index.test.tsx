@@ -23,11 +23,11 @@ describe('projects route', () => {
         const grid = await screen.findByRole('list', { name: 'Projects' });
 
         expect(within(grid).getAllByRole('listitem')).toHaveLength(projects.length);
-        expect(within(grid).getByRole('link', { name: /葬送のフリーレン/ })).toHaveAttribute(
+        expect(within(grid).getByRole('link', { name: /星降る森の旅人/ })).toHaveAttribute(
             'href',
-            '/projects/frieren'
+            '/projects/hoshi'
         );
-        expect(within(grid).getByRole('meter', { name: 'Coverage of キノの旅' })).toBeVisible();
+        expect(within(grid).getByRole('meter', { name: 'Coverage of 風の図書館' })).toBeVisible();
         expect(within(grid).getByText('Target of 95% reached')).toBeVisible();
         expect(screen.getByText('3 Projects, 31 Sources')).toBeVisible();
     });
@@ -37,7 +37,7 @@ describe('projects route', () => {
 
         const grid = await screen.findByRole('list', { name: 'Projects' });
 
-        expect(within(grid).getByRole('heading', { name: '葬送のフリーレン' })).toHaveAttribute(
+        expect(within(grid).getByRole('heading', { name: '星降る森の旅人' })).toHaveAttribute(
             'lang',
             'ja'
         );
@@ -56,7 +56,7 @@ describe('projects route', () => {
 
         expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
 
-        await user.type(input, 'Mushishi');
+        await user.type(input, 'Lantern Street');
         await user.click(screen.getByRole('button', { name: 'Create' }));
 
         // The dialog leaves the DOM after its exit transition.
@@ -69,7 +69,7 @@ describe('projects route', () => {
         const user = userEvent.setup();
         const input = await openDialog(user);
 
-        await user.type(input, 'Mushishi');
+        await user.type(input, 'Lantern Street');
         await user.click(screen.getByRole('button', { name: 'Cancel' }));
         await waitFor(() => {
             expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();

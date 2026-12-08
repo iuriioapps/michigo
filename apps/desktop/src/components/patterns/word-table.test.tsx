@@ -22,7 +22,7 @@ const rows: WordTableRow[] = [
     },
     {
         id: 'w2',
-        spelling: 'ゼーリエ',
+        spelling: 'ネイラ',
         kind: 'unrecognized',
         occurrences: 39,
         sources: 9,
@@ -69,7 +69,7 @@ describe('WordTable', () => {
 
         expect(onOpenWord).toHaveBeenCalledExactlyOnceWith('w1');
         expect(onPlay).toHaveBeenCalledExactlyOnceWith('w1');
-        const unrecognized = screen.getByRole('button', { name: 'Play ゼーリエ' });
+        const unrecognized = screen.getByRole('button', { name: 'Play ネイラ' });
         expect(unrecognized).toHaveAttribute('aria-disabled', 'true');
         expect(unrecognized).toHaveAccessibleDescription('No audio for Unrecognized text');
     });

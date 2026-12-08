@@ -7,7 +7,7 @@ import { SelectionBar } from './selection-bar';
 
 const wordListMenu = (
     <Menu.Popup aria-label="Word Lists">
-        <Menu.Item>Frieren episode 1</Menu.Item>
+        <Menu.Item>Starfall episode 1</Menu.Item>
         <Menu.Item>Magic terms</Menu.Item>
     </Menu.Popup>
 );

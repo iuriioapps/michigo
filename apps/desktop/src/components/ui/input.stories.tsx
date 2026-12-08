@@ -8,7 +8,7 @@ const meta = preview.meta({
 
 export const Rest = meta.story();
 
-export const Filled = meta.story({ args: { defaultValue: '葬送のフリーレン', lang: 'ja' } });
+export const Filled = meta.story({ args: { defaultValue: '星降る森の旅人', lang: 'ja' } });
 
 export const Focused = meta.story({
     args: { defaultValue: 'Season 1' },

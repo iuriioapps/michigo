@@ -91,7 +91,7 @@ describe('the oRPC router', () => {
     });
 
     it('logs the start and the end of projects.create with one actionId and a durationMs', async () => {
-        await rpc.client.projects.create({ name: 'Frieren' });
+        await rpc.client.projects.create({ name: 'Starfall' });
 
         const [start, end] = rpc.lines;
         expect(rpc.lines).toHaveLength(2);
@@ -110,7 +110,7 @@ describe('the oRPC router', () => {
         expect(typeof start?.['actionId']).toBe('string');
         expect(end?.['actionId']).toBe(start?.['actionId']);
         expect(typeof end?.['durationMs']).toBe('number');
-        expect(JSON.stringify(rpc.lines)).not.toContain('Frieren');
+        expect(JSON.stringify(rpc.lines)).not.toContain('Starfall');
     });
 
     it('logs input that fails the schema at error with the zod issues, and still rejects', async () => {
@@ -148,7 +148,7 @@ describe('the oRPC router', () => {
         const client = connectPage(rpc, ports);
         const before = Temporal.Now.instant().epochMilliseconds;
 
-        const created = await client.projects.create({ name: 'Frieren' });
+        const created = await client.projects.create({ name: 'Starfall' });
         const listed = (await client.projects.list()).find(project => project.id === created.id);
 
         expect(Number.isInteger(listed?.createdAt)).toBe(true);
@@ -174,15 +174,15 @@ describe('the oRPC router', () => {
 
     it('keeps the message of any other error in main', async () => {
         getName.mockImplementationOnce(() => {
-            throw new Error('ENOENT: /home/learner/Frieren.srt');
+            throw new Error('ENOENT: /home/learner/Starfall.srt');
         });
         const page = connectPage(rpc, ports);
 
         const error: unknown = await page.app.info().catch((caught: unknown) => caught);
 
         expect(error).toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
-        expect(JSON.stringify(error)).not.toContain('Frieren');
-        expect(String(error)).not.toContain('Frieren');
+        expect(JSON.stringify(error)).not.toContain('Starfall');
+        expect(String(error)).not.toContain('Starfall');
     });
 
     it('hands the page the code of a Michigo error from inside a stream', async () => {
