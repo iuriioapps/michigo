@@ -3,6 +3,8 @@ import { useRef } from 'react';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 
+import { Dialog } from '@/components/ui/dialog';
+
 import { useShortcut } from './use-shortcut';
 
 function Search({ onFocusSearch }: { onFocusSearch: () => void }) {
@@ -54,17 +56,17 @@ describe('useShortcut', () => {
                             Item
                         </button>
                     </div>
-                    <dialog open aria-modal="true" aria-label="Dialog">
+                    <Dialog open onClose={() => undefined} title="Dialog" closeLabel="Close">
                         <button type="button">Inside</button>
-                    </dialog>
+                    </Dialog>
                 </>
             );
         }
 
         render(<Page />);
-        screen.getByRole('menuitem', { name: 'Item' }).focus();
         await userEvent.keyboard('u');
-        screen.getByRole('button', { name: 'Inside' }).focus();
+        expect(onRun).not.toHaveBeenCalled();
+        screen.getByRole('menuitem', { name: 'Item', hidden: true }).focus();
         await userEvent.keyboard('u');
 
         expect(onRun).not.toHaveBeenCalled();
