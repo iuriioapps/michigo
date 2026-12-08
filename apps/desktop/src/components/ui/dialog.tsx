@@ -10,9 +10,10 @@ import { Button } from './button';
 const backdrop =
     'fixed inset-0 z-50 bg-scrim transition-opacity duration-normal data-ending-style:opacity-0 data-starting-style:opacity-0';
 
-// The popup takes focus only when the control just pressed is gone; it needs no ring of its own.
+// The popup takes focus when the control just pressed is gone. Its ring shows for keyboard focus
+// only, so a keyboard user keeps their place between the steps of a dialog.
 const popup =
-    'outline-none fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-48px)] max-w-[calc(100vw-48px)] -translate-1/2 flex-col gap-4 ' +
+    'outline-none focus-visible:outline-2 focus-visible:outline-focus fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-48px)] max-w-[calc(100vw-48px)] -translate-1/2 flex-col gap-4 ' +
     'overflow-auto rounded-xl border border-base bg-card p-6 text-body shadow-xl transition duration-normal ' +
     'data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0';
 
