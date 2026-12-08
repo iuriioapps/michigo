@@ -700,8 +700,50 @@ export default interface Resources {
       "title": "Projects"
     },
     "queue": {
-      "description": "Cards staged for export to Anki.",
-      "title": "Card queue"
+      "count_one": "{{count, number}} Queued card",
+      "count_other": "{{count, number}} Queued cards",
+      "editFormats": "Edit card formats",
+      "empty": {
+        "description": "Add words from the reader, a word table or the word detail with “Add to Card Queue”.",
+        "heading": "No Queued cards"
+      },
+      "format": "Card format",
+      "formats": {
+        "expression": "Expression note",
+        "reading": "Reading note"
+      },
+      "inAnki_one": "{{count, number}} Queued card already has a note in Anki. Send skips it and removes it from the Card Queue.",
+      "inAnki_other": "{{count, number}} Queued cards already have a note in Anki. Send skips them and removes them from the Card Queue.",
+      "meaning": "Meaning",
+      "preview": "Card preview",
+      "previewFrame": "Card preview of {{word}}",
+      "reading": "Reading",
+      "remove_one": "Remove ({{count, number}})",
+      "remove_other": "Remove ({{count, number}})",
+      "removed_one": "Removed {{count, number}} Queued card",
+      "removed_other": "Removed {{count, number}} Queued cards",
+      "select": "Select {{word}}",
+      "selectAll": "Select all Queued cards",
+      "sendAll_one": "Send all ({{count, number}})",
+      "sendAll_other": "Send all ({{count, number}})",
+      "sendSelected_one": "Send selected ({{count, number}})",
+      "sendSelected_other": "Send selected ({{count, number}})",
+      "sent": {
+        "expression_one": "Sent {{count, number}} card as an Expression note",
+        "expression_other": "Sent {{count, number}} cards as Expression notes",
+        "reading_one": "Sent {{count, number}} card as a Reading note",
+        "reading_other": "Sent {{count, number}} cards as Reading notes"
+      },
+      "source": "Priority Source",
+      "status": "Status",
+      "statuses": {
+        "failed": "Failed",
+        "inAnki": "Already in Anki",
+        "known": "Ready, word is Known",
+        "ready": "Ready"
+      },
+      "title": "Card Queue",
+      "word": "Word"
     },
     "reader": {
       "pattern": {
