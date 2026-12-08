@@ -517,7 +517,10 @@
     },
     "wordBank": {
         "title": "Word Bank",
-        "description": "Every word met across all projects."
+        "summary_one": "{{count, number}} word, {{known, number}} Known",
+        "summary_other": "{{count, number}} words, {{known, number}} Known",
+        "addWord": "Add word",
+        "export": "Export CSV"
     },
     "sources": {
         "heading": "Sources",
@@ -679,5 +682,35 @@
         "showAll": "All sentences open in Search in a later version.",
         "patterns_one": "{{count, number}} pattern",
         "patterns_other": "{{count, number}} patterns"
+    },
+    "addWord": {
+        "title": "Add word",
+        "text": "Word or text",
+        "placeholder": "Type or paste Japanese",
+        "hint": "Michigo splits the text into words and shows what it found.",
+        "word": "Word",
+        "reading": "Reading",
+        "partOfSpeechLabel": "Part of speech",
+        "partOfSpeech": {
+            "noun": "Noun",
+            "verb": "Verb",
+            "adjective": "Adjective",
+            "adverb": "Adverb",
+            "expression": "Expression",
+            "name": "Proper noun",
+            "particle": "Particle"
+        },
+        "parts_one": "Michigo found {{count, number}} part. Tick the ones to add.",
+        "parts_other": "Michigo found {{count, number}} parts. Tick the ones to add.",
+        "unrecognized": "Michigo does not recognize this text. Promote it to a word?",
+        "alsoList_one": "The word also goes into the Word List {{list}}.",
+        "alsoList_other": "The words also go into the Word List {{list}}.",
+        "cancel": "Cancel",
+        "add": "Add word",
+        "addWords_one": "Add {{count, number}} word",
+        "addWords_other": "Add {{count, number}} words",
+        "promote": "Promote and add",
+        "added_one": "Added {{count, number}} word",
+        "added_other": "Added {{count, number}} words"
     }
 }
