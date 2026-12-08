@@ -12,6 +12,8 @@ export interface FakeWord extends Omit<WordTableRow, 'occurrences' | 'sources'> 
     partOfSpeech: 'noun' | 'verb' | 'adjective' | 'adverb' | 'expression' | 'name';
     /** In a Names list. */
     name?: boolean;
+    /** An Unrecognized piece that looks like a name. */
+    likelyName?: boolean;
 }
 
 type Row = [
@@ -37,9 +39,9 @@ const rows: Row[] = [
     ['taberu', '食べる', 'たべる', 'to eat', 140, 9, 5, 402, true, 'verb'],
     ['iku', '行く', 'いく', 'to go', 133, 9, 5, 88, true, 'verb'],
     ['miru', '見る', 'みる', 'to see; to look', 129, 9, 5, 61, true, 'verb'],
-    ['yuusha', '勇者', 'ゆうしゃ', 'hero', 94, 5, undefined, 8022, false, 'noun'],
-    ['tsue', '杖', 'つえ', 'staff; cane', 88, 4, 1, 9870, false, 'noun'],
-    ['jumyou', '寿命', 'じゅみょう', 'life span', 75, 5, 1, 6733, false, 'noun'],
+    ['kishi', '騎士', 'きし', 'knight', 94, 5, undefined, 8022, false, 'noun'],
+    ['tegami', '手紙', 'てがみ', 'letter', 88, 4, 1, 9870, false, 'noun'],
+    ['kisetsu', '季節', 'きせつ', 'season', 75, 5, 1, 6733, false, 'noun'],
     ['nakama', '仲間', 'なかま', 'companion; friend', 72, 7, 3, 3120, false, 'noun'],
     ['bouken', '冒険', 'ぼうけん', 'adventure', 70, 6, 2, 4402, false, 'noun'],
     ['shizuka', '静か', 'しずか', 'quiet', 66, 6, 5, 1890, true, 'adjective'],
@@ -91,7 +93,14 @@ const names: [id: string, spelling: string, occurrences: number, spread: number]
     ['neira', 'ネイラ', 39, 3]
 ];
 
-const unrecognized: [id: string, spelling: string, occurrences: number, spread: number][] = [
+const unrecognized: [
+    id: string,
+    spelling: string,
+    occurrences: number,
+    spread: number,
+    likelyName?: boolean
+][] = [
+    ['rukasu', 'ルカース', 52, 4, true],
     ['hahaha', 'ハハハッ', 44, 5],
     ['uwa', 'うわっ', 31, 6],
     ['fumu', 'ふむふむ', 17, 3]
@@ -127,9 +136,10 @@ export const words: FakeWord[] = [
         partOfSpeech: 'name' as const,
         name: true
     })),
-    ...unrecognized.map(([id, spelling, occurrences, spread]) => ({
+    ...unrecognized.map(([id, spelling, occurrences, spread, likelyName]) => ({
         id,
         spelling,
+        likelyName,
         kind: 'unrecognized' as const,
         occurrences,
         spread,
@@ -144,9 +154,13 @@ export const words: FakeWord[] = [
 export interface FakeWordRow extends WordTableRow {
     partOfSpeech: FakeWord['partOfSpeech'];
     name: boolean;
+    likelyName: boolean;
 }
 
-/** The words of a Scope with their counts there: a Project spreads each word over its first Sources. */
+/**
+ * The words of a Scope with their counts there. A Project spreads each word over `spread` of its
+ * Sources, rotated by the word so each Source holds a different mix.
+ */
 export function wordsIn(sourceIds: readonly string[], scope: readonly string[]): FakeWordRow[] {
     return words.flatMap((word, index) => {
         // Rotate by the word, so each Source holds a different mix.
@@ -159,9 +173,9 @@ export function wordsIn(sourceIds: readonly string[], scope: readonly string[]):
             return [];
         }
         const share = Math.max(1, Math.round(word.occurrences / Math.max(1, holding.length)));
-        const { spread: _spread, name = false, ...row } = word;
+        const { spread: _spread, name = false, likelyName = false, ...row } = word;
 
-        return [{ ...row, name, occurrences: share * inScope, sources: inScope }];
+        return [{ ...row, name, likelyName, occurrences: share * inScope, sources: inScope }];
     });
 }
 
@@ -233,7 +247,9 @@ export function fakeWordDetail(row: FakeWordRow): WordDetailProps {
     return {
         spelling: row.spelling,
         kind: row.kind === 'unrecognized' ? 'unrecognized' : row.name ? 'projectName' : row.kind,
-        audio: row.canPlay ? 'on' : undefined,
+        // An Unrecognized piece has no audio; a word shows Play, disabled while every Audio Source is off.
+        audio: row.kind === 'unrecognized' ? undefined : row.canPlay ? 'on' : 'off',
+        likelyName: row.likelyName,
         lemma: row.kind === 'unrecognized' ? undefined : row.spelling,
         readings: row.reading === undefined ? undefined : [{ kana: row.reading }],
         jlpt: row.jlpt,
