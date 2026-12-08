@@ -126,8 +126,38 @@ export default interface Resources {
       "showAll": "All sentences open in Search in a later version."
     },
     "lists": {
-      "description": "Word lists that count as already known across every project.",
-      "title": "Lists"
+      "about": {
+        "names": "Names of people and places. A name counts in Coverage and is Known only when you mark it.",
+        "stopwords": "Coverage ignores the words in this list."
+      },
+      "addWord": "Add word",
+      "builtIn": {
+        "names": "Names",
+        "stopwords": "Stopwords"
+      },
+      "builtInBadge": "Built in",
+      "builtInGroup": "Built in",
+      "builtInReason": "Built-in lists cannot be renamed or deleted.",
+      "cancel": "Cancel",
+      "count": "{{value, number}}",
+      "create": "Create list",
+      "created": "Created the Word List",
+      "delete": "Delete list",
+      "deleteBody_one": "Its {{count, number}} word stays in the Word Bank.",
+      "deleteBody_other": "Its {{count, number}} words stay in the Word Bank.",
+      "deleteTitle": "Delete <name>{{name}}</name>?",
+      "description": "Named groups of words that you manage.",
+      "export": "Export CSV",
+      "global": "Global",
+      "nav": "Word Lists",
+      "new": "New Word List",
+      "newShort": "New list",
+      "projectGroup": "Project lists",
+      "rename": "Rename",
+      "renameTitle": "Rename Word List",
+      "renamed": "Renamed the Word List",
+      "save": "Save",
+      "title": "Word Lists"
     },
     "nameDialog": {
       "cancel": "Cancel",
@@ -750,6 +780,8 @@ export default interface Resources {
         "named_other": "Added {{count, number}} words to Names",
         "queued_one": "Added {{count, number}} word to the Card Queue",
         "queued_other": "Added {{count, number}} words to the Card Queue",
+        "removed_one": "Removed {{count, number}} word from the list",
+        "removed_other": "Removed {{count, number}} words from the list",
         "stopped_one": "Added {{count, number}} word to Stopwords",
         "stopped_other": "Added {{count, number}} words to Stopwords"
       },
