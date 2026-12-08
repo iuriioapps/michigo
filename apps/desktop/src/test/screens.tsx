@@ -193,6 +193,14 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'the Grammar Pattern popover',
+        async () => {
+            await show('/projects/hoshi/sources/s1e02', /第2話/);
+            await userEvent.click(await screen.findByRole('button', { name: /てしまって/ }));
+            await settled(await screen.findByRole('dialog', { name: /Grammar Pattern/ }));
+        }
+    ],
+    [
         'Reading options in the Reader',
         async () => {
             await show('/projects/hoshi/sources/notes-1', /旅のメモ/);
