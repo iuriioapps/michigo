@@ -5,10 +5,11 @@ import { RPC_CONNECT } from '../../shared/ports';
 import { trustedSender } from '../trusted-sender';
 import { type MainErrors, app } from './app';
 import { type RpcContext, logCalls, os } from './base';
+import { folders } from './folders';
 import { createRendererLineLimit, log as logRouter } from './log';
 import { projects } from './projects';
 
-export const router = os.use(logCalls).router({ app, projects, log: logRouter });
+export const router = os.use(logCalls).router({ app, projects, log: logRouter, folders });
 
 export function createRpcContext(log: RpcContext['log'], mainErrors: MainErrors): RpcContext {
     return { log, mainErrors, rendererLines: createRendererLineLimit(log.main) };

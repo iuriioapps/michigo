@@ -846,7 +846,6 @@ export default interface Resources {
         "diagnosticsNote": "Diagnostics hold the Michigo and Electron versions, the system, the Tokenizer dictionary build and the last 200 lines of the log. The log never holds text from your Sources, your words, your notes or your keys.",
         "heading": "About Michigo",
         "latest": "Version {{version}} is the latest release.",
-        "logsOpened": "Opened the log folder",
         "noRuntime": "The runtime details are not available.",
         "openLogs": "Open log folder",
         "report": "If something goes wrong, copy the diagnostics and paste them into a bug report.",
@@ -962,7 +961,6 @@ export default interface Resources {
           "day": "Once a day",
           "week": "Once a week"
         },
-        "folderUnavailable": "Choosing a Backup folder is not available yet",
         "keep": "Keep the last",
         "keepBackups": "Keep the last Backups",
         "last": "Last Backup: {{date, datetime(dateStyle: medium)}}. Backups leave out the sentence audio cache.",
@@ -1006,7 +1004,6 @@ export default interface Resources {
         "readerTextDescription": "Text size, font, line spacing, colors and marks. The reader changes the same options.",
         "readingOptions": "Reading options",
         "showInFinder": "Show in Finder",
-        "shown": "Opened the data folder",
         "target": "Coverage target for all of Michigo",
         "targetDescription": "A Project can set its own target. Every Source uses the target of its Project.",
         "theme": "Theme",

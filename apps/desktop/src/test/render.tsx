@@ -9,6 +9,9 @@ import { followMainErrors } from '../lib/main-errors';
 import { type RpcClient, setRpcLink } from '../lib/rpc';
 import { createAppRouter, createQueryClient } from '../router';
 
+/** The data folder the stub reports. */
+export const dataPath = '/Users/learner/Library/Application Support/Michigo';
+
 export const runtimeInfo: RuntimeInfo = {
     app: 'Michigo',
     version: '1.0.0',
@@ -67,6 +70,12 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
             // A stream that never yields: main reports no error unless a test publishes one.
             errors: () =>
                 Promise.resolve(new EventPublisher<{ error: string }>().subscribe('error'))
+        },
+        folders: {
+            data: () => Promise.resolve({ path: dataPath }),
+            showData: () => Promise.resolve(),
+            showLogs: () => Promise.resolve(),
+            choose: () => Promise.resolve({ path: '/Backups/Michigo' })
         },
         projects: {
             list: () => Promise.resolve([...projects]),

@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +21,8 @@ import {
 } from '@/components/ui/table';
 import { useToastManager } from '@/components/ui/toast';
 import { backupFolder, lastBackup, snapshots, type FakeSnapshot } from '@/fake/reference';
+import { errorCode } from '@/lib/error-code';
+import { orpc } from '@/lib/rpc';
 
 export const Route = createFileRoute('/settings/backup')({ component: Backup });
 
@@ -28,7 +31,7 @@ type BackupEvery = 'off' | 'week' | 'month';
 
 /**
  * Backup: Snapshots of the database beside the data, and zip Backups to a folder.
- * shortcut: Restore, Create and Choose folder only confirm, until the Backup feature runs in main.
+ * shortcut: Restore and Create only confirm, until the Backup feature runs in main.
  */
 function Backup() {
     const { t } = useTranslation();
@@ -39,6 +42,25 @@ function Backup() {
     const [reference, setReference] = useState(false);
     const [backupEvery, setBackupEvery] = useState<BackupEvery>('month');
     const [keepBackups, setKeepBackups] = useState<number | null>(3);
+    // shortcut: the chosen folder lives in this page, until the Backup feature stores it.
+    const [folder, setFolder] = useState(backupFolder);
+    const chooseFolder = useMutation(
+        orpc.folders.choose.mutationOptions({
+            meta: { refresh: false },
+            onSuccess: ({ path }) => {
+                // A canceled dialog keeps the folder.
+                if (path !== null) {
+                    setFolder(path);
+                }
+            },
+            onError: error => {
+                toasts.add({
+                    title: t('errors.inline', { code: errorCode(error) }),
+                    type: 'error'
+                });
+            }
+        })
+    );
     const confirm = (title: string) => {
         toasts.add({ title });
     };
@@ -165,11 +187,11 @@ function Backup() {
                     }
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <code className="font-mono text-[13px]">{backupFolder}</code>
-                    {/* shortcut: says the picker is not available, until main opens a folder dialog that can create one. */}
+                    <code className="font-mono text-[13px]">{folder}</code>
                     <Button
+                        disabled={chooseFolder.isPending}
                         onClick={() => {
-                            confirm(t('settings.backup.folderUnavailable'));
+                            chooseFolder.mutate(undefined);
                         }}
                     >
                         {t('settings.backup.chooseFolder')}
