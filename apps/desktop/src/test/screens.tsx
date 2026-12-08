@@ -125,6 +125,21 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await settled(await screen.findByRole('dialog'));
         }
     ],
+    [
+        'the Settings tab of a Project',
+        async () => {
+            await show('/projects/jpop/settings', /J-pop lyrics/);
+            await screen.findByRole('radio', { name: /Pooled/ });
+        }
+    ],
+    [
+        'the Delete Project dialog',
+        async () => {
+            await show('/projects/hoshi/settings', /星降る森の旅人/);
+            await userEvent.click(screen.getByRole('button', { name: /Delete Project/ }));
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
     ['a Source', () => show('/projects/hoshi/sources/notes-1', /旅のメモ/)],
     ['a missing project', () => show('/projects/missing', /Project not found/)],
     ['a missing page', () => show('/no-such-page', /Page not found/)],

@@ -303,4 +303,33 @@ describe('project tabs', () => {
             .poll(() => document.activeElement?.getAttribute('aria-label'))
             .toBe('Menu for 夜明けの歌');
     });
+
+    it('shows the Project target in Settings, and the global one as a placeholder', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/jpop/settings');
+
+        const target = await screen.findByRole('textbox', { name: 'Coverage target' });
+
+        expect(target).toHaveValue('90');
+
+        await user.click(screen.getByRole('button', { name: 'Use the global target' }));
+
+        expect(target).toHaveValue('');
+        expect(target).toHaveAttribute('placeholder', '95%');
+        expect(screen.getByRole('radio', { name: /Pooled/ })).toBeChecked();
+    });
+
+    it('returns to Projects after Delete Project', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/settings');
+
+        await user.click(await screen.findByRole('button', { name: 'Delete Project' }));
+
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete 星降る森の旅人?' });
+        await user.click(within(dialog).getByRole('button', { name: 'Delete Project' }));
+
+        expect(
+            await screen.findByRole('heading', { name: 'Projects', level: 1 })
+        ).toBeInTheDocument();
+    });
 });
