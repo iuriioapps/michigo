@@ -39,3 +39,11 @@ export const grammarPatterns: FakePattern[] = [
 export function fakePattern(id: string): FakePattern | undefined {
     return grammarPatterns.find(pattern => pattern.id === id);
 }
+
+/**
+ * How often a pattern occurs in a share of the Project's Sources, at least once.
+ * shortcut: a share of the Project's count stands in, until Grammar counts per Source.
+ */
+export function patternCount(pattern: FakePattern, share: number): number {
+    return Math.max(1, Math.round(pattern.occurrences * share));
+}

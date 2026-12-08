@@ -1,10 +1,16 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import { readingDefaults, setReadingOptions } from '../lib/reading-options';
 import { renderRoute } from '../test/render';
 
 describe('source route', () => {
+    // The options are shared for the window, so each test starts from the defaults.
+    afterEach(() => {
+        setReadingOptions(readingDefaults);
+    });
+
     it('opens in the Reader with the Source tabs', async () => {
         renderRoute('/projects/hoshi/sources/notes-1');
 
@@ -107,8 +113,11 @@ describe('source route', () => {
         await user.click(await screen.findByRole('radio', { name: 'Dark' }));
         await user.keyboard('{Escape}');
 
-        expect(word.closest('.dark')).not.toBeNull();
+        // The text box itself, not the app, takes the set's scheme.
+        expect(word.closest('.overflow-y-auto')).toHaveClass('dark');
 
+        // The keys act while focus is in the text.
+        word.focus();
         await user.keyboard('u');
 
         await expect

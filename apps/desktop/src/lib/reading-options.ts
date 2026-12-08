@@ -28,7 +28,8 @@ function subscribe(listener: () => void) {
     };
 }
 
-function setReadingOptions(change: Partial<ReadingOptionsValues>) {
+/** Changes the shared options; tests call it to start from the defaults. */
+export function setReadingOptions(change: Partial<ReadingOptionsValues>) {
     current = { ...current, ...change };
     listeners.forEach(listener => listener());
 }
