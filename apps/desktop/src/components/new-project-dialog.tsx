@@ -1,13 +1,10 @@
 import { PROJECT_NAME_MAX_LENGTH } from '@michigo/core/schemas';
-import { useMutation } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { errorCode } from '@/lib/error-code';
-import { orpc } from '@/lib/rpc';
 
 interface NewProjectDialogProps {
     open: boolean;
@@ -17,14 +14,11 @@ interface NewProjectDialogProps {
 function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
     const { t } = useTranslation();
     const [name, setName] = useState('');
-    // The refresh after every write updates the grid and the sidebar.
-    const createProject = useMutation(orpc.projects.create.mutationOptions());
 
     // Every exit funnels through here, so reopening always starts clean — a
     // stale name or a stale error from the last attempt would both be confusing.
     function close() {
         setName('');
-        createProject.reset();
         onClose();
     }
 
@@ -36,7 +30,8 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
                 className="flex flex-col gap-4"
                 onSubmit={event => {
                     event.preventDefault();
-                    createProject.mutate({ name: trimmed }, { onSuccess: close });
+                    // shortcut: the Projects are fixtures, so Create only closes, until the Project feature writes to main.
+                    close();
                 }}
             >
                 <div className="flex flex-col gap-2">
@@ -51,21 +46,11 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
                             setName(event.target.value);
                         }}
                     />
-                    {/* A name main rejects surfaces here rather than closing the dialog. */}
-                    {createProject.isError ? (
-                        <p className="text-danger">
-                            {t('errors.inline', { code: errorCode(createProject.error) })}
-                        </p>
-                    ) : null}
                 </div>
 
                 <DialogActions>
                     <Button onClick={close}>{t('newProject.cancel')}</Button>
-                    <Button
-                        variant="primary"
-                        type="submit"
-                        disabled={trimmed === '' || createProject.isPending}
-                    >
+                    <Button variant="primary" type="submit" disabled={trimmed === ''}>
                         {t('newProject.submit')}
                     </Button>
                 </DialogActions>
@@ -77,7 +62,7 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
 const NewProjectContext = createContext<(() => void) | null>(null);
 
 /**
- * Owns the one New project dialog for the whole app.
+ * Owns the one New Project dialog for the whole app.
  *
  * It lives in the shell rather than in a route because two things open it from
  * different places in the tree — the page header on `/` and the `+` beside the
@@ -102,7 +87,7 @@ export function NewProjectProvider({ children }: { children: ReactNode }) {
     );
 }
 
-/** Returns the function that opens the New project dialog. */
+/** Returns the function that opens the New Project dialog. */
 export function useNewProject(): () => void {
     const openDialog = useContext(NewProjectContext);
 
