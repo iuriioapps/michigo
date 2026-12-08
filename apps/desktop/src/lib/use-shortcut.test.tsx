@@ -43,30 +43,44 @@ describe('useShortcut', () => {
         expect(onFocusSearch).toHaveBeenCalledOnce();
     });
 
-    it('leaves keys inside a menu or a modal dialog to them', async () => {
+    it('leaves keys inside a menu to it', async () => {
         const onRun = vi.fn<(...args: unknown[]) => void>();
 
         function Page() {
             useShortcut({ u: onRun });
 
             return (
-                <>
-                    <div role="menu" aria-label="Menu">
-                        <button type="button" role="menuitem">
-                            Item
-                        </button>
-                    </div>
-                    <Dialog open onClose={() => undefined} title="Dialog" closeLabel="Close">
-                        <button type="button">Inside</button>
-                    </Dialog>
-                </>
+                <div role="menu" aria-label="Menu">
+                    <button type="button" role="menuitem">
+                        Item
+                    </button>
+                </div>
             );
         }
 
         render(<Page />);
+        screen.getByRole('menuitem', { name: 'Item' }).focus();
         await userEvent.keyboard('u');
+
         expect(onRun).not.toHaveBeenCalled();
-        screen.getByRole('menuitem', { name: 'Item', hidden: true }).focus();
+    });
+
+    it('leaves keys inside a modal dialog to it', async () => {
+        const onRun = vi.fn<(...args: unknown[]) => void>();
+
+        function Page() {
+            useShortcut({ u: onRun });
+
+            return (
+                <Dialog open onClose={() => undefined} title="Dialog">
+                    <button type="button">Inside</button>
+                </Dialog>
+            );
+        }
+
+        render(<Page />);
+        // The dialog moves focus inside once it opens.
+        await expect.poll(() => screen.getByRole('button', { name: 'Inside' })).toHaveFocus();
         await userEvent.keyboard('u');
 
         expect(onRun).not.toHaveBeenCalled();
