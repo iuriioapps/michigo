@@ -16,7 +16,7 @@ import {
     numericClasses
 } from '@/components/ui/table';
 import { useToastManager } from '@/components/ui/toast';
-import { manifestUrl, setupItems, tokenizer } from '@/fake/setup';
+import { manifestUrl, setTokenizerInstalled, setupItems, tokenizer } from '@/fake/setup';
 
 export const Route = createFileRoute('/setup')({ component: Setup });
 
@@ -103,6 +103,7 @@ function Setup() {
                         aria-describedby="setup-open-note"
                         onClick={() => {
                             if (installed) {
+                                setTokenizerInstalled(true);
                                 void navigate({ to: '/' });
                             }
                         }}

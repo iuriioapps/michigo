@@ -51,3 +51,18 @@ export const setupItems: {
         license: 'BSD 3-clause, NINJAL'
     }
 ];
+
+let tokenizerInstalled = true;
+
+/**
+ * Whether the Tokenizer dictionary is installed, which the start-up check reads; a new install
+ * starts without it. Tests set it to see the first start.
+ * shortcut: a fixture flag, until main reports the Tokenizer dictionary on start.
+ */
+export function isTokenizerInstalled(): boolean {
+    return tokenizerInstalled;
+}
+
+export function setTokenizerInstalled(installed: boolean) {
+    tokenizerInstalled = installed;
+}

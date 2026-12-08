@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { InstantTime } from '@/components/instant-time';
 import { SettingRow, SettingsGroup } from '@/components/patterns/settings-layout';
+import { FilePicker } from '@/components/file-picker';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/dialog';
@@ -27,7 +28,7 @@ type BackupEvery = 'off' | 'week' | 'month';
 
 /**
  * Backup: Snapshots of the database beside the data, and zip Backups to a folder.
- * shortcut: Restore, Create and Choose folder only confirm, until the Backup feature runs in main.
+ * shortcut: Restore and Create only confirm, until the Backup feature runs in main.
  */
 function Backup() {
     const { t } = useTranslation();
@@ -38,6 +39,7 @@ function Backup() {
     const [reference, setReference] = useState(false);
     const [backupEvery, setBackupEvery] = useState<BackupEvery>('month');
     const [keepBackups, setKeepBackups] = useState<number | null>(3);
+    const [folder, setFolder] = useState(backupFolder);
     const confirm = (title: string) => {
         toasts.add({ title });
     };
@@ -164,14 +166,21 @@ function Backup() {
                     }
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <code className="font-mono text-[13px]">{backupFolder}</code>
-                    <Button
-                        onClick={() => {
-                            confirm(t('settings.backup.folderChosen'));
+                    <code className="font-mono text-[13px]">{folder}</code>
+                    <FilePicker
+                        folder
+                        label={t('settings.backup.chooseFolder')}
+                        // The browser gives the folder's name, not its full path.
+                        onPick={([file]) => {
+                            const name = file?.webkitRelativePath.split('/')[0];
+
+                            if (name !== undefined && name !== '') {
+                                setFolder(name);
+                            }
                         }}
                     >
                         {t('settings.backup.chooseFolder')}
-                    </Button>
+                    </FilePicker>
                 </div>
                 <div className="flex gap-2">
                     <Button
@@ -182,14 +191,15 @@ function Backup() {
                     >
                         {t('settings.backup.create')}
                     </Button>
-                    <Button
-                        onClick={() => {
-                            // shortcut: no file picker, until main opens one for a Backup zip.
+                    <FilePicker
+                        label={t('settings.backup.restoreFrom')}
+                        accept=".zip"
+                        onPick={() => {
                             setRestoring('backup');
                         }}
                     >
                         {t('settings.backup.restoreFrom')}
-                    </Button>
+                    </FilePicker>
                 </div>
                 <p className="text-[13px] text-muted">
                     {t('settings.backup.last', {

@@ -3,6 +3,7 @@ import {
     Link,
     Outlet,
     createRootRouteWithContext,
+    redirect,
     useLocation,
     useNavigate,
     useParams
@@ -14,13 +15,23 @@ import { AppSidebar, type AppSection, type SidebarLink } from '@/components/patt
 import { RouteError } from '@/components/route-fallbacks';
 import { Toaster } from '@/components/ui/toast';
 import { appStatus, projects } from '@/fake/projects';
+import { isTokenizerInstalled } from '@/fake/setup';
 import { textLang } from '@/lib/lang';
 import { useMainError } from '@/lib/main-errors';
 import { useShortcut } from '@/lib/use-shortcut';
 import { useSidebarCollapsed } from '@/lib/use-sidebar-collapsed';
 import type { RouterContext } from '@/router';
 
-export const Route = createRootRouteWithContext<RouterContext>()({ component: AppShell });
+export const Route = createRootRouteWithContext<RouterContext>()({
+    // The start-up check: Michigo cannot read text without the Tokenizer dictionary, so a new
+    // install opens on the first start, and every other page waits for it.
+    beforeLoad: ({ location }) => {
+        if (!isTokenizerInstalled() && location.pathname !== '/setup') {
+            throw redirect({ to: '/setup', replace: true });
+        }
+    },
+    component: AppShell
+});
 
 const sectionPaths = {
     projects: '/',
