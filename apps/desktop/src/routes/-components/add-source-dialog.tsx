@@ -2,6 +2,7 @@ import { ClipboardPaste, TriangleAlert, Upload } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Chip } from '@/components/ui/chip';
@@ -31,6 +32,8 @@ import {
 import { textLang } from '@/lib/lang';
 import { useDialogRound } from '@/lib/use-opening';
 
+import { refusalOf, type Refusal } from './refusal';
+
 type Step = 'choose' | 'preview' | 'paste' | 'running' | 'summary';
 
 export interface AddSourceDialogProps {
@@ -39,6 +42,8 @@ export interface AddSourceDialogProps {
     project: string;
     /** The group of an Import here or a drop on a group row; the Import button has none. */
     group?: string;
+    /** Files dropped on a group row, checked against the limits before the preview. */
+    files?: readonly File[];
 }
 
 // One time unit of the fake run: a file each.
@@ -69,11 +74,27 @@ function AddSource({
     onClose,
     onClosed,
     project,
-    group
+    group,
+    files: dropped
 }: AddSourceDialogProps & { onClosed: () => void }) {
     const { t } = useTranslation();
     const toasts = useToastManager();
-    const [step, setStep] = useState<Step>('choose');
+    // Dropped files that pass the limits go straight to the preview.
+    const [refusal, setRefusal] = useState(() =>
+        dropped === undefined ? undefined : refusalOf(dropped)
+    );
+    const [step, setStep] = useState<Step>(() =>
+        dropped !== undefined && refusalOf(dropped) === undefined ? 'preview' : 'choose'
+    );
+    const [over, setOver] = useState(false);
+    const receive = (chosen: readonly File[]) => {
+        const refused = refusalOf(chosen);
+
+        setRefusal(refused);
+        if (refused === undefined) {
+            setStep('preview');
+        }
+    };
     // Files Already imported or Same file twice start unticked.
     const [unticked, setUnticked] = useState<ReadonlySet<string>>(
         () =>
@@ -174,8 +195,30 @@ function AddSource({
         >
             {step === 'choose' || step === 'preview' ? (
                 <>
+                    {refusal === undefined ? null : (
+                        <RefusalBanner
+                            refusal={refusal}
+                            onChooseAnother={() => {
+                                // shortcut: clears the refusal, until Choose files opens the picker.
+                                setRefusal(undefined);
+                            }}
+                        />
+                    )}
                     <EmptyState
                         variant="drop"
+                        over={over}
+                        onDragOver={event => {
+                            event.preventDefault();
+                            setOver(true);
+                        }}
+                        onDragLeave={() => {
+                            setOver(false);
+                        }}
+                        onDrop={event => {
+                            event.preventDefault();
+                            setOver(false);
+                            receive([...event.dataTransfer.files]);
+                        }}
                         heading={t('addSource.drop')}
                         description={t('addSource.formats')}
                         action={
@@ -545,5 +588,39 @@ function FileSentence({
             values={{ file }}
             components={{ file: <span lang={textLang(file)} /> }}
         />
+    );
+}
+
+/** Why the selection was refused; nothing was imported. */
+function RefusalBanner({
+    refusal,
+    onChooseAnother
+}: {
+    refusal: Refusal;
+    onChooseAnother: () => void;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <Banner
+            tone="error"
+            action={
+                refusal.kind === 'unreadable' ? (
+                    <Button size="sm" onClick={onChooseAnother}>
+                        {t('addSource.chooseAnother')}
+                    </Button>
+                ) : undefined
+            }
+        >
+            {'file' in refusal ? (
+                <Trans
+                    i18nKey={`addSource.refused.${refusal.kind}`}
+                    values={{ file: refusal.file }}
+                    components={{ file: <span lang={textLang(refusal.file)} /> }}
+                />
+            ) : (
+                t(`addSource.refused.${refusal.kind}`)
+            )}
+        </Banner>
     );
 }
