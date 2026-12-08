@@ -61,6 +61,7 @@ describe('word view rows', () => {
         expect(ids(matching(rows, [], 'SNO'))).toEqual(['a']);
         // Katakana and full-width input find a word by its reading.
         expect(ids(matching(rows, [], 'ユキ'))).toEqual(['a']);
+        expect(ids(matching(rows, [], 'ＳＮＯ'))).toEqual(['a']);
         expect(ids(matching(rows, [{ property: 'likelyName', values: ['yes'] }], ''))).toEqual([
             'c'
         ]);
@@ -94,6 +95,9 @@ describe('word view rows', () => {
 
     it('sorts by a column with missing values last in both directions', () => {
         expect(ids(sorted(rows, { id: 'jlpt', desc: true }))).toEqual(['a', 'b', 'e', 'c', 'd']);
+        // Only 'a' has a reading; the others follow it whichever the direction.
+        expect(ids(sorted(rows, { id: 'reading', desc: false }))[0]).toBe('a');
+        expect(ids(sorted(rows, { id: 'reading', desc: true }))[0]).toBe('a');
         expect(ids(sorted(rows, { id: 'occurrences', desc: false }))).toEqual([
             'e',
             'd',
