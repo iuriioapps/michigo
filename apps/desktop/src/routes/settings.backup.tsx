@@ -166,10 +166,10 @@ function Backup() {
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <code className="font-mono text-[13px]">{backupFolder}</code>
-                    {/* shortcut: only confirms, until main opens a folder dialog that can create one. */}
+                    {/* shortcut: says the picker is not available, until main opens a folder dialog that can create one. */}
                     <Button
                         onClick={() => {
-                            confirm(t('settings.backup.folderChosen'));
+                            confirm(t('settings.backup.folderUnavailable'));
                         }}
                     >
                         {t('settings.backup.chooseFolder')}

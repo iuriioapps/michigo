@@ -33,15 +33,16 @@ const targets: Target[] = [
     'ignore'
 ];
 
+// A stable ref, so it runs when the step mounts and not on every render after.
+const focusFirstControl = (element: HTMLElement | null) => {
+    element?.querySelector('button')?.focus();
+};
+
 /**
  * Import words from a CSV file: a file, the column mapping, a preview and the result. It only
  * adds words and marks them Known.
  * shortcut: every step shows the fixture file, until the CSV feature reads and imports one in main.
  */
-// A stable ref, so it runs when the step mounts and not on every render after.
-const focusFirstControl = (element: HTMLElement | null) => {
-    element?.querySelector('button')?.focus();
-};
 
 export function CsvImportDialog(props: { open: boolean; onClose: () => void }) {
     const [round, onClosed] = useDialogRound(props.open);
@@ -116,7 +117,7 @@ function CsvImport({
             {step === 'map' ? (
                 <>
                     <p className="text-[13px] text-muted">{t('csvImport.separator')}</p>
-                    {/* The picker that opened this step is gone, so focus starts on the first mapping. */}
+                    {/* The button that opened this step is gone, after a pick or Back, so focus starts on the first mapping. */}
                     <div ref={focusFirstControl}>
                         <Table density="compact">
                             <TableHead>
