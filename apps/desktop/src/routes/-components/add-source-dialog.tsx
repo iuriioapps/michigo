@@ -87,13 +87,16 @@ function AddSource({
         dropped !== undefined && refusalOf(dropped) === undefined ? 'preview' : 'choose'
     );
     const [over, setOver] = useState(false);
-    const receive = (chosen: readonly File[]) => {
-        const refused = refusalOf(chosen);
+    const receive = (chosen: readonly File[], folders = 0) => {
+        // Text or a link dragged onto the zone carries no files.
+        if (chosen.length === 0 && folders === 0) {
+            return;
+        }
+        // A folder is read when it is imported, so only the files beside it are checked here.
+        const refused = refusalOf(chosen, folders);
 
         setRefusal(refused);
-        if (refused === undefined) {
-            setStep('preview');
-        }
+        setStep(refused === undefined ? 'preview' : 'choose');
     };
     // Files Already imported or Same file twice start unticked.
     const [unticked, setUnticked] = useState<ReadonlySet<string>>(
@@ -217,7 +220,16 @@ function AddSource({
                         onDrop={event => {
                             event.preventDefault();
                             setOver(false);
-                            receive([...event.dataTransfer.files]);
+                            const entries = [...event.dataTransfer.items].map(item =>
+                                item.webkitGetAsEntry()
+                            );
+
+                            receive(
+                                [...event.dataTransfer.files].filter(
+                                    (_file, index) => entries[index]?.isDirectory !== true
+                                ),
+                                entries.filter(entry => entry?.isDirectory === true).length
+                            );
                         }}
                         heading={t('addSource.drop')}
                         description={t('addSource.formats')}
