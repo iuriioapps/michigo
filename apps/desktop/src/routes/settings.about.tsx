@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToastManager } from '@/components/ui/toast';
 import { credits, tokenizerBuild } from '@/fake/about';
 import { errorCode } from '@/lib/error-code';
+import { folderErrorText } from '@/lib/folder-error';
 import { orpc } from '@/lib/rpc';
 
 export const Route = createFileRoute('/settings/about')({ component: About });
@@ -38,7 +39,7 @@ function About() {
             meta: { refresh: false },
             onError: error => {
                 toasts.add({
-                    title: t('errors.inline', { code: errorCode(error) }),
+                    title: folderErrorText(t, error),
                     type: 'error'
                 });
             }

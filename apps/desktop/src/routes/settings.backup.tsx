@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/table';
 import { useToastManager } from '@/components/ui/toast';
 import { backupFolder, lastBackup, snapshots, type FakeSnapshot } from '@/fake/reference';
-import { errorCode } from '@/lib/error-code';
+import { folderErrorText } from '@/lib/folder-error';
 import { orpc } from '@/lib/rpc';
 
 export const Route = createFileRoute('/settings/backup')({ component: Backup });
@@ -55,7 +55,7 @@ function Backup() {
             },
             onError: error => {
                 toasts.add({
-                    title: t('errors.inline', { code: errorCode(error) }),
+                    title: folderErrorText(t, error),
                     type: 'error'
                 });
             }

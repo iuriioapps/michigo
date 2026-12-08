@@ -190,6 +190,9 @@ export default interface Resources {
     },
     "errors": {
       "code": "Error code: {{code}}",
+      "folders": {
+        "open": "Michigo could not open the folder. It may have been moved or deleted."
+      },
       "inline": "Something went wrong. Error code: {{code}}"
     },
     "format": {

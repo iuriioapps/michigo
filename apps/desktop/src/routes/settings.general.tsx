@@ -11,8 +11,9 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Switch } from '@/components/ui/switch';
 import { useToastManager } from '@/components/ui/toast';
 import { globalTarget } from '@/fake/projects';
-import { errorCode } from '@/lib/error-code';
 import { readingDefaults, useReadingOptions } from '@/lib/reading-options';
+import { errorCode } from '@/lib/error-code';
+import { folderErrorText } from '@/lib/folder-error';
 import { orpc } from '@/lib/rpc';
 
 export const Route = createFileRoute('/settings/general')({ component: General });
@@ -40,7 +41,7 @@ function General() {
             meta: { refresh: false },
             onError: error => {
                 toasts.add({
-                    title: t('errors.inline', { code: errorCode(error) }),
+                    title: folderErrorText(t, error),
                     type: 'error'
                 });
             }
@@ -122,7 +123,9 @@ function General() {
             <SettingsGroup heading={t('settings.general.dataFolder')}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <code className="font-mono text-[13px]">
-                        {folder.data?.path ?? t('common.loading')}
+                        {folder.isError
+                            ? t('errors.inline', { code: errorCode(folder.error) })
+                            : (folder.data?.path ?? t('common.loading'))}
                     </code>
                     <Button
                         // A repeat while the file manager opens is ignored.
