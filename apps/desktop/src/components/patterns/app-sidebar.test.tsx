@@ -195,6 +195,24 @@ describe('AppSidebar in the shell', () => {
         ).toBeInTheDocument();
     });
 
+    it('centers each section icon in the rail', async () => {
+        const user = userEvent.setup();
+        renderRoute('/');
+        const sidebar = await screen.findByRole('complementary');
+
+        await user.click(within(sidebar).getByRole('button', { name: 'Collapse sidebar' }));
+
+        for (const name of ['Projects', 'Word Bank', 'Settings']) {
+            const link = within(sidebar).getByRole('link', { name });
+            const box = link.getBoundingClientRect();
+            const icon = link.querySelector('svg')?.getBoundingClientRect();
+
+            expect(
+                Math.abs((icon?.left ?? 0) + (icon?.width ?? 0) / 2 - (box.left + box.width / 2))
+            ).toBeLessThan(1);
+        }
+    });
+
     it('still lists projects when collapsed', async () => {
         const user = userEvent.setup();
         renderRoute('/');

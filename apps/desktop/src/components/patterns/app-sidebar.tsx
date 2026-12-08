@@ -182,7 +182,8 @@ export function AppSidebar({
                 'className': cn(
                     item,
                     rail ? 'justify-center' : 'px-2',
-                    section === 'projects' && 'peer pr-9'
+                    // Room for the New Project button, which the rail leaves out.
+                    section === 'projects' && !rail && 'peer pr-9'
                 ),
                 'aria-current': current === section ? 'page' : undefined,
                 'aria-label': rail ? label : undefined,
