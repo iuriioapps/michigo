@@ -53,7 +53,9 @@ export function Popup({
 }: PopupProps) {
     return (
         <BasePopover.Portal>
+            {/* Above the page's own layers, such as a table's sticky header. */}
             <BasePopover.Positioner
+                className="z-50"
                 side={side}
                 align={align}
                 sideOffset={sideOffset}

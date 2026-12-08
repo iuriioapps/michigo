@@ -104,7 +104,7 @@ export function Toaster({
             <BaseToast.Portal>
                 <BaseToast.Viewport
                     aria-label={t('ui.toast.region')}
-                    className="fixed right-6 bottom-6 flex flex-col items-end gap-2"
+                    className="fixed right-6 bottom-6 z-50 flex flex-col items-end gap-2"
                 >
                     <ToastList />
                 </BaseToast.Viewport>

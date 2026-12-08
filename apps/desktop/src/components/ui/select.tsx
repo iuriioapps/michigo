@@ -62,7 +62,7 @@ export function Select<Value extends string | null>({
                 </BaseSelect.Icon>
             </BaseSelect.Trigger>
             <BaseSelect.Portal>
-                <BaseSelect.Positioner alignItemWithTrigger={false} sideOffset={4}>
+                <BaseSelect.Positioner className="z-50" alignItemWithTrigger={false} sideOffset={4}>
                     <BaseSelect.Popup
                         aria-label={label}
                         // Grows to the longest label, as wide as the trigger at least.

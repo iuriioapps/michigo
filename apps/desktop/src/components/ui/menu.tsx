@@ -55,7 +55,7 @@ export function Popup({
 }: PopupProps) {
     return (
         <BaseMenu.Portal>
-            <BaseMenu.Positioner side={side} align={align} sideOffset={sideOffset}>
+            <BaseMenu.Positioner className="z-50" side={side} align={align} sideOffset={sideOffset}>
                 <BaseMenu.Popup className={cn(menuPopupClasses, className)} {...props} />
             </BaseMenu.Positioner>
         </BaseMenu.Portal>

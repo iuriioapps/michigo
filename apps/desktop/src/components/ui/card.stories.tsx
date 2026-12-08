@@ -48,3 +48,12 @@ export const Flush = meta.story({
         </Card>
     )
 });
+
+export const Large = meta.story({
+    render: () => (
+        <Card padding="large" className="flex max-w-80 flex-col gap-4">
+            <h2 lang="ja">星降る森の旅人</h2>
+            <span className="text-[40px]/none font-semibold text-heading tabular-nums">87.4%</span>
+        </Card>
+    )
+});
