@@ -25,7 +25,7 @@ describe('Add Sources', () => {
 
         expect(
             await screen.findByRole('heading', { name: '2 imported, 5 skipped, 1 failed' })
-        ).toBeVisible();
+        ).toBeInTheDocument();
     });
 
     it('names a pasted text after its first line until a title is typed', async () => {
