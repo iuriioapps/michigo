@@ -421,16 +421,21 @@ export default interface Resources {
       "countingDescription": "A group view follows this choice.",
       "coverage": "Coverage",
       "delete": "Delete Project",
-      "deleteDescription_one": "This deletes the {{count, number}} Source and the Word Lists of this Project. Your Word Bank does not change.",
-      "deleteDescription_other": "This deletes the {{count, number}} Sources and the Word Lists of this Project. Your Word Bank does not change.",
+      "deleteBody": "This deletes {{sources}} and {{lists}} of this Project.",
+      "deleteHeld": "{{body}} They hold {{words}}.",
       "deleteTitle": "Delete <name>{{name}}</name>?",
+      "lists_one": "{{count, number}} Word List",
+      "lists_other": "{{count, number}} Word Lists",
       "name": "Name",
       "percent": "{{value, number}}%",
       "pooled": "Pooled: all Sources count as one text",
       "project": "Project",
       "target": "Coverage target",
       "targetDescription": "Empty: the global value, {{value, number}}%",
-      "useGlobal": "Use the global target"
+      "useGlobal": "Use the global target",
+      "wordBankKept": "Your Word Bank does not change.",
+      "words_one": "{{count, number}} word",
+      "words_other": "{{count, number}} words"
     },
     "projects": {
       "card": {

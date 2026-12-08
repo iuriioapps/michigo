@@ -16,6 +16,11 @@ interface ProjectFixture {
     counting: 'pooled' | 'average';
     /** Gap words still unknown on the way to the target. */
     wordsLeft: number;
+    /** The Word Lists of the Project and the words they hold. */
+    lists: number;
+    listWords: number;
+    /** Words that occur in no other Project, are not Known and were never touched. */
+    orphanWords: number;
 }
 
 export interface FakeProject extends ProjectFixture {
@@ -32,7 +37,10 @@ const fixtures: ProjectFixture[] = [
         target: 95,
         targetSetOn: 'global',
         counting: 'pooled',
-        wordsLeft: 214
+        wordsLeft: 214,
+        lists: 4,
+        listWords: 199,
+        orphanWords: 412
     },
     {
         id: 'kaze',
@@ -43,7 +51,10 @@ const fixtures: ProjectFixture[] = [
         target: 95,
         targetSetOn: 'global',
         counting: 'pooled',
-        wordsLeft: 0
+        wordsLeft: 0,
+        lists: 2,
+        listWords: 0,
+        orphanWords: 96
     },
     {
         id: 'jpop',
@@ -54,7 +65,10 @@ const fixtures: ProjectFixture[] = [
         target: 90,
         targetSetOn: 'project',
         counting: 'average',
-        wordsLeft: 64
+        wordsLeft: 64,
+        lists: 2,
+        listWords: 12,
+        orphanWords: 51
     }
 ];
 
