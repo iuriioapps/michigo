@@ -1,8 +1,11 @@
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 
+import { Toaster } from '@/components/ui/toast';
+
 import { renderRoute } from '../../test/render';
+import { AddSourceDialog } from './add-source-dialog';
 
 describe('Add Sources', () => {
     it('previews the files, runs the import and sums it up', async () => {
@@ -76,5 +79,42 @@ describe('Add Sources', () => {
         await user.click(screen.getByRole('button', { name: 'Import' }));
 
         expect(await screen.findByRole('button', { name: 'Choose files' })).toBeInTheDocument();
+    });
+
+    it('refuses dropped files over the limits before the preview', async () => {
+        const user = userEvent.setup();
+        render(
+            <Toaster>
+                <AddSourceDialog
+                    open
+                    onClose={() => undefined}
+                    project="星降る森の旅人"
+                    group="Season 1"
+                    files={[new File([], 'broken.srt')]}
+                />
+            </Toaster>
+        );
+
+        expect(await screen.findByText(/Michigo could not read any text from/)).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Choose another file' }));
+
+        expect(screen.queryByText(/could not read any text/)).not.toBeInTheDocument();
+    });
+
+    it('goes straight to the preview for dropped files within the limits', async () => {
+        render(
+            <Toaster>
+                <AddSourceDialog
+                    open
+                    onClose={() => undefined}
+                    project="星降る森の旅人"
+                    group="Season 1"
+                    files={[new File(['テキスト'], 'hoshi_s01e07.srt')]}
+                />
+            </Toaster>
+        );
+
+        expect(await screen.findByRole('button', { name: 'Import 3 files' })).toBeInTheDocument();
     });
 });
