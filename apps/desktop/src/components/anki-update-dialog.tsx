@@ -17,7 +17,6 @@ import {
 } from '@/components/ui/table';
 import { useToastManager } from '@/components/ui/toast';
 import { ankiUpdate } from '@/fake/imports';
-import { useOpening } from '@/lib/use-opening';
 
 type Step = 'rule' | 'preview';
 
@@ -31,11 +30,29 @@ const items = (values: readonly string[]) => values.map(value => ({ value, label
  * shortcut: Anki is not asked; the steps show the fixture notes, until the Anki feature reads them.
  */
 export function AnkiUpdateDialog(props: { open: boolean; onClose: () => void }) {
-    // Each opening starts on the rule; a closing dialog keeps its step while it fades.
-    return <AnkiUpdate key={useOpening(props.open)} {...props} />;
+    // A new body after each closing fade, so the next opening starts over and still fades in.
+    const [round, setRound] = useState(0);
+
+    return (
+        <AnkiUpdate
+            key={round}
+            {...props}
+            onClosed={() => {
+                setRound(count => count + 1);
+            }}
+        />
+    );
 }
 
-function AnkiUpdate({ open, onClose }: { open: boolean; onClose: () => void }) {
+function AnkiUpdate({
+    open,
+    onClose,
+    onClosed
+}: {
+    open: boolean;
+    onClose: () => void;
+    onClosed: () => void;
+}) {
     const { t } = useTranslation();
     const toasts = useToastManager();
     const [step, setStep] = useState<Step>('rule');
@@ -51,6 +68,7 @@ function AnkiUpdate({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Dialog
             open={open}
             onClose={close}
+            onClosed={onClosed}
             title={
                 step === 'rule'
                     ? t('ankiUpdate.ruleTitle')
