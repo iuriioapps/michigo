@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { Plus, X } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useNewProject } from '@/components/new-project-dialog';
@@ -20,11 +20,12 @@ const steps = ['project', 'anki', 'known'] as const;
 /** Three first steps on a first open, until the learner dismisses them. */
 function GetStarted({ onDismiss }: { onDismiss: () => void }) {
     const { t } = useTranslation();
+    const headingId = useId();
 
     return (
-        <section className={cn(cardClasses(), 'flex flex-col gap-4')} aria-labelledby="get-started">
+        <section className={cn(cardClasses(), 'flex flex-col gap-4')} aria-labelledby={headingId}>
             <div className="flex items-center justify-between gap-4">
-                <h2 id="get-started">{t('projects.getStarted.title')}</h2>
+                <h2 id={headingId}>{t('projects.getStarted.title')}</h2>
                 <Button
                     variant="ghost"
                     icon={28}
@@ -96,6 +97,7 @@ function ProjectsPage() {
                         ) : null}
                         <EmptyState
                             heading={t('projects.none')}
+                            headingLevel={2}
                             description={t('projects.getStarted.project.description')}
                             action={newProject}
                         />

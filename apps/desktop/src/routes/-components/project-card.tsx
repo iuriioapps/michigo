@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 export function ProjectCard({ project }: { project: FakeProject }) {
     const { t } = useTranslation();
     const unknown = project.totalWords - project.knownWords;
+    const reached = project.coverage >= project.target;
 
     return (
         <Link
@@ -24,7 +25,7 @@ export function ProjectCard({ project }: { project: FakeProject }) {
                 <h2 lang={textLang(project.name)} className="truncate">
                     {project.name}
                 </h2>
-                <Meta>{t('projects.card.sources', { count: project.sourceCount })}</Meta>
+                <Meta>{t('projects.sources', { count: project.sourceCount })}</Meta>
             </div>
             <div className="flex flex-col gap-1">
                 <span className="text-2xl font-semibold text-heading tabular-nums">
@@ -45,7 +46,7 @@ export function ProjectCard({ project }: { project: FakeProject }) {
                         unknown
                     })}
                 </span>
-                {project.wordsLeft === 0 ? (
+                {reached ? (
                     <Meta>
                         <Check aria-hidden />
                         {t('projects.card.reached', { target: project.target })}

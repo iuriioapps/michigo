@@ -20,9 +20,14 @@ function strings(value: unknown): string[] {
     return [];
 }
 
-/** What the fixtures and the stub put on screen: fixture strings, a name's initial on the rail, runtime info. */
+// Ids and codes such as 'frieren' or 'connected' stay out, so a raw code on screen still fails.
+const isCode = (text: string) => /^[a-z0-9-]+$/u.test(text);
+
+/** What the fixtures and the stub put on screen: fixture text, a name's initial on the rail, runtime info. */
 export const stubText = [
-    ...Object.values(fixtures).flatMap(strings),
+    ...Object.values(fixtures)
+        .flatMap(strings)
+        .filter(text => !isCode(text)),
     ...projects.map(project => (Array.from(project.name)[0] ?? '').toUpperCase()),
     runtimeInfo.platform,
     ...runtimeInfo.modules.map(module => module.name)
@@ -51,6 +56,20 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         async () => {
             await show('/', /Projects/);
             await screen.findAllByText(projects[0]?.name ?? '');
+        }
+    ],
+    [
+        'the Projects page on a first open',
+        async () => {
+            const kept = projects.splice(0);
+
+            // The page read the empty list on render, and nothing re-reads it before the checks.
+            try {
+                await show('/', /Projects/);
+                await screen.findByRole('region', { name: /Get started/ });
+            } finally {
+                projects.push(...kept);
+            }
         }
     ],
     [

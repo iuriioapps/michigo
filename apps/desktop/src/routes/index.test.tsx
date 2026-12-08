@@ -99,7 +99,10 @@ describe('projects route', () => {
             const getStarted = await screen.findByRole('region', { name: 'Get started' });
 
             expect(within(getStarted).getAllByRole('heading', { level: 3 })).toHaveLength(3);
-            expect(screen.getAllByText('No Projects yet')).toHaveLength(2);
+            expect(screen.getByText('No Projects yet', { selector: 'p' })).toBeVisible();
+            expect(
+                screen.getByRole('heading', { name: 'No Projects yet', level: 2 })
+            ).toBeVisible();
 
             await user.click(screen.getByRole('button', { name: 'Dismiss Get started' }));
 
