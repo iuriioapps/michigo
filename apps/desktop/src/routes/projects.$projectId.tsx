@@ -99,7 +99,7 @@ function ProjectLayout() {
                     />
                 }
             />
-            <Tabs aria-label={t('project.tabs.label')} className="shrink-0 px-8">
+            <Tabs aria-label={t('project.tabs.label')} className="shrink-0 px-7">
                 {tabs.map(({ label, ...tab }) => (
                     <Link
                         key={tab.to}
