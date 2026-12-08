@@ -281,4 +281,26 @@ describe('project tabs', () => {
 
         await expect.poll(() => document.activeElement).toBe(menu);
     });
+
+    it('keeps focus on the row menu after Rename and after Move down', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/jpop/sources');
+
+        await user.click(await screen.findByRole('button', { name: 'Menu for 海辺の歌' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+        await user.type(screen.getByRole('textbox', { name: 'Name' }), '!');
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+
+        // The renamed row's menu carries the new name; it is the same button, so focus stays on it.
+        await expect
+            .poll(() => document.activeElement?.getAttribute('aria-label'))
+            .toBe('Menu for 海辺の歌!');
+
+        await user.click(screen.getByRole('button', { name: 'Menu for 夜明けの歌' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Move down' }));
+
+        await expect
+            .poll(() => document.activeElement?.getAttribute('aria-label'))
+            .toBe('Menu for 夜明けの歌');
+    });
 });
