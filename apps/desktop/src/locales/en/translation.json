@@ -326,7 +326,8 @@
             "restoreSnapshotTitle": "Restore the Snapshot of {{date, datetime(dateStyle: medium; timeStyle: short)}}?",
             "restoreBackupTitle": "Restore from a Backup?",
             "restoreBody": "Michigo takes a Snapshot of the data as it is now, restores the copy you chose and restarts.",
-            "cancel": "Cancel"
+            "cancel": "Cancel",
+            "folderChosen": "Chose the Backup folder"
         },
         "audio": {
             "heading": "Audio Sources",
@@ -1044,7 +1045,7 @@
     },
     "csvImport": {
         "title": "Import words from a CSV file",
-        "mapTitle": "Import words from {{file}}",
+        "mapTitle": "Import words from <file>{{file}}</file>",
         "previewTitle_one": "{{count, number}} row read",
         "previewTitle_other": "{{count, number}} rows read",
         "doneTitle": "Import finished",

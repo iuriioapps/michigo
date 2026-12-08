@@ -28,7 +28,7 @@ type BackupEvery = 'off' | 'week' | 'month';
 
 /**
  * Backup: Snapshots of the database beside the data, and zip Backups to a folder.
- * shortcut: Restore and Create only confirm, until the Backup feature runs in main.
+ * shortcut: Restore, Create and Choose folder only confirm, until the Backup feature runs in main.
  */
 function Backup() {
     const { t } = useTranslation();
@@ -39,7 +39,6 @@ function Backup() {
     const [reference, setReference] = useState(false);
     const [backupEvery, setBackupEvery] = useState<BackupEvery>('month');
     const [keepBackups, setKeepBackups] = useState<number | null>(3);
-    const [folder, setFolder] = useState(backupFolder);
     const confirm = (title: string) => {
         toasts.add({ title });
     };
@@ -166,21 +165,15 @@ function Backup() {
                     }
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <code className="font-mono text-[13px]">{folder}</code>
-                    <FilePicker
-                        folder
-                        label={t('settings.backup.chooseFolder')}
-                        // The browser gives the folder's name, not its full path.
-                        onPick={([file]) => {
-                            const name = file?.webkitRelativePath.split('/')[0];
-
-                            if (name !== undefined && name !== '') {
-                                setFolder(name);
-                            }
+                    <code className="font-mono text-[13px]">{backupFolder}</code>
+                    {/* shortcut: only confirms, until main opens a folder dialog that can create one. */}
+                    <Button
+                        onClick={() => {
+                            confirm(t('settings.backup.folderChosen'));
                         }}
                     >
                         {t('settings.backup.chooseFolder')}
-                    </FilePicker>
+                    </Button>
                 </div>
                 <div className="flex gap-2">
                     <Button

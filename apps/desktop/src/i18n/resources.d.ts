@@ -159,7 +159,7 @@ export default interface Resources {
       "import_other": "Import {{count, number}} words",
       "limit": "Up to 20 MB.",
       "mapHint": "Only the Word column is required. A plain list with one word per line imports.",
-      "mapTitle": "Import words from {{file}}",
+      "mapTitle": "Import words from <file>{{file}}</file>",
       "markKnown": "Mark every imported word Known",
       "markedKnown_one": "{{count, number}} word marked Known",
       "markedKnown_other": "{{count, number}} words marked Known",
@@ -962,6 +962,7 @@ export default interface Resources {
           "day": "Once a day",
           "week": "Once a week"
         },
+        "folderChosen": "Chose the Backup folder",
         "keep": "Keep the last",
         "keepBackups": "Keep the last Backups",
         "last": "Last Backup: {{date, datetime(dateStyle: medium)}}. Backups leave out the sentence audio cache.",

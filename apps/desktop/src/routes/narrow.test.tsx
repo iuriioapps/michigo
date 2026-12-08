@@ -6,20 +6,28 @@ import { renderRoute } from '../test/render';
 
 // A 900 by 700 window, the smallest the layouts are drawn for.
 describe('a narrow window', () => {
+    // The configured size, put back after each test.
+    const configured = { width: window.innerWidth, height: window.innerHeight };
+
     beforeEach(async () => {
         await page.viewport(900, 700);
     });
 
     afterEach(async () => {
-        await page.viewport(1100, 750);
+        await page.viewport(configured.width, configured.height);
     });
 
-    it('keeps the key word columns and lets the table scroll sideways', async () => {
+    it('keeps the key word columns at their minimum width', async () => {
         renderRoute('/words');
 
         expect(await screen.findByRole('columnheader', { name: /Reading/ })).toBeVisible();
         expect(screen.queryByRole('columnheader', { name: /Freq/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('columnheader', { name: /Word Lists/ })).not.toBeInTheDocument();
+
+        // Below its minimum width the table scrolls instead of squeezing Reading and Meaning.
+        const table = screen.getByRole('columnheader', { name: /Reading/ }).closest('table');
+
+        expect(table?.getBoundingClientRect().width).toBeGreaterThanOrEqual(560);
     });
 
     it('keeps the Sources Title column from being squeezed out', async () => {

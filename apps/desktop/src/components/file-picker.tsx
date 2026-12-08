@@ -7,23 +7,13 @@ export interface FilePickerProps {
     label: string;
     accept?: string;
     multiple?: boolean;
-    /** Picks a folder instead of files; the files arrive with their paths inside it. */
-    folder?: boolean;
     size?: ButtonSize;
     onPick: (files: File[]) => void;
     children: ReactNode;
 }
 
 /** A button that opens the system file picker through a hidden file input. */
-export function FilePicker({
-    label,
-    accept,
-    multiple,
-    folder,
-    size,
-    onPick,
-    children
-}: FilePickerProps) {
+export function FilePicker({ label, accept, multiple, size, onPick, children }: FilePickerProps) {
     const input = useRef<HTMLInputElement>(null);
 
     return (
@@ -38,8 +28,6 @@ export function FilePicker({
                 aria-label={label}
                 accept={accept}
                 multiple={multiple}
-                // Chromium's attribute for a folder picker; React passes it through as written.
-                {...(folder ? { webkitdirectory: '' } : {})}
                 onChange={event => {
                     const files = [...(event.target.files ?? [])];
 
