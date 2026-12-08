@@ -8,12 +8,12 @@ The tokenizer decides what a word is, so its errors reach every coverage number.
 
 **v1 never changes the UniDic version. A new UniDic version is a new major version of Michigo.** Lexeme keys differ for 3.94% of tokens between 2.1.2 and 2025.12, so a change is a migration of the Word Bank. Starting on 2025.12 means that v1 needs none.
 
-A dictionary build is identified by the UniDic version plus the Lindera version that built it. The desktop app refuses to tokenize with any other build. A new Lindera version means a rebuild of the same UniDic version and a new download. The lexeme keys stay the same.
+A dictionary build is identified by the UniDic version plus the Lindera version that built it. The desktop app refuses to tokenize with any other build. The Lindera version is pinned exactly, at 7.3.0 for the start of v1. A new Lindera version means a rebuild of the same UniDic version and a new download. It can change lexeme keys (Lindera 6 to 7 changed them for about 1% of content tokens), so a bump within v1 needs a measured key comparison and, where keys move, a migration. The move from 6.2.0 to 7.3.0 is measured in `docs/research/lindera-7.md`.
 
 ## Delivery
 
 - The desktop app uses the native binding. It maps the dictionary from disk and uses about 50 MB after load.
-- A script in the repo builds the dictionary: download from NINJAL, compact the connection matrix, build with Lindera, pack. A manual GitHub Actions workflow runs it, and a local run is the fallback.
+- A script in the repo builds the dictionary: download from NINJAL, compact the connection matrix, build with Lindera, pack. The build metadata sets `connection_id_mapping: false`, or Lindera 7 renumbers the context IDs and the archive grows from 384 MB to 501 MB. A manual GitHub Actions workflow runs it, and a local run is the fallback.
 - The archive sits in a GitHub release of its own. The manifest entry holds the URL, the size and a SHA-256 hash.
 - The download resumes, checks free disk space and the hash, and installs with one atomic rename into one folder per build in the shared data folder.
 
@@ -27,8 +27,8 @@ A dictionary build is identified by the UniDic version plus the Lindera version 
 
 ## Consequences
 
-The first start needs a network connection and about 1.5 GB of free disk space. Michigo supports only the platforms for which Lindera publishes a native binding: the tokens are identical on macOS x64, macOS arm64, Linux x64 and Windows x64.
+The first start needs a network connection and about 1.5 GB of free disk space. Michigo supports only the platforms for which Lindera publishes a native binding: with Lindera 6.2.0 the tokens were identical on macOS x64, macOS arm64, Linux x64 and Windows x64. #141 checks the same for 7.3.0.
 
-Michigo owns the build. It peaks at 13.3 GB of RAM, which fits a standard GitHub runner with 15 GB usable, but with a thin margin. The build is reproducible: the files are identical on the runner and on a local machine.
+Michigo owns the build. It peaks at about 2.7 GB of RAM (the compaction step; the Lindera 7 build itself takes 2.4 GB), which fits any standard GitHub runner. The build is reproducible: the files are identical on the runner and on a local machine.
 
-The native binding is the first entry in `dependencies` of the desktop app and loads from `app.asar.unpacked`.
+The native binding is the first entry in `dependencies` of the desktop app and loads from `app.asar.unpacked`. asar integrity does not cover `app.asar.unpacked`; only a code signature does.
