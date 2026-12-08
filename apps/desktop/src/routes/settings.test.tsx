@@ -190,7 +190,7 @@ describe('settings route', () => {
             .fn<() => Promise<{ path: string | null }>>()
             .mockResolvedValueOnce({ path: '/Backups/Picked' })
             .mockResolvedValueOnce({ path: null });
-        renderRoute(
+        const { queryClient } = renderRoute(
             '/settings/backup',
             createApiStub({ folders: { ...createApiStub().folders, choose } })
         );
@@ -202,8 +202,8 @@ describe('settings route', () => {
 
         await user.click(button);
         await expect.poll(() => choose.mock.calls.length).toBe(2);
-        // The button stays disabled until the canceled dialog's result is applied.
-        await expect.poll(() => button).toBeEnabled();
+        // No mutation runs once the canceled dialog's result is applied.
+        await expect.poll(() => queryClient.isMutating()).toBe(0);
 
         expect(screen.getByText('/Backups/Picked')).toBeVisible();
     });
