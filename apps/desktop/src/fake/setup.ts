@@ -55,8 +55,8 @@ export const setupItems: {
 let tokenizerInstalled = true;
 
 /**
- * Whether the Tokenizer dictionary is installed, which the start-up check reads; a new install
- * starts without it. Tests set it to see the first start.
+ * Whether the Tokenizer dictionary is installed, which the start-up check reads. The fixture app
+ * starts with it installed, so it opens on its screens; tests set it to see a new install.
  * shortcut: a fixture flag, until main reports the Tokenizer dictionary on start.
  */
 export function isTokenizerInstalled(): boolean {

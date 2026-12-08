@@ -27,8 +27,7 @@ const tick = 250;
 /**
  * The first start, without the sidebar: the required Tokenizer dictionary download, and the
  * optional Reference data that follows it.
- * shortcut: reachable by URL only, and the download runs on a timer, until the start-up check
- * sends the learner here and main downloads.
+ * shortcut: the download runs on a timer, until main downloads the Tokenizer dictionary.
  */
 function Setup() {
     const { t } = useTranslation();
@@ -104,7 +103,8 @@ function Setup() {
                         onClick={() => {
                             if (installed) {
                                 setTokenizerInstalled(true);
-                                void navigate({ to: '/' });
+                                // Back must not return to a finished first start.
+                                void navigate({ to: '/', replace: true });
                             }
                         }}
                     >
