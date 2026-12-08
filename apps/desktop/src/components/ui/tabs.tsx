@@ -7,9 +7,10 @@ import { cn, type AccessibleName } from '@/lib/utils';
  * `aria-current="page"` on the active link, which draws the selected tab. The router
  * matches by prefix, so a tab for an index route needs `activeOptions={{ exact: true }}`.
  */
-// The ring sits inside the tab, since the scrolling row clips anything outside it.
+// The ring sits inside the tab, since the scrolling row clips anything outside it; the side
+// padding keeps it off the label, and the negative margin keeps the tab where it was.
 export const tabClasses =
-    'shrink-0 border-b-2 border-transparent py-3 whitespace-nowrap text-muted transition-colors ' +
+    '-mx-1 shrink-0 border-b-2 border-transparent px-1 py-3 whitespace-nowrap text-muted transition-colors ' +
     'duration-fast ease-default focus-visible:-outline-offset-2 ' +
     'hover:text-heading aria-[current=page]:border-primary aria-[current=page]:font-medium ' +
     'aria-[current=page]:text-heading';
