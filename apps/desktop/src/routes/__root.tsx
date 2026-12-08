@@ -1,5 +1,4 @@
 import { ORPCError } from '@orpc/client';
-import { useQuery } from '@tanstack/react-query';
 import {
     Link,
     Outlet,
@@ -13,9 +12,9 @@ import { NewProjectProvider, useNewProject } from '@/components/new-project-dial
 import { AppSidebar, type AppSection, type SidebarLink } from '@/components/patterns/app-sidebar';
 import { RouteError } from '@/components/route-fallbacks';
 import { Toaster } from '@/components/ui/toast';
+import { appStatus, projects } from '@/fake/projects';
 import { textLang } from '@/lib/lang';
 import { useMainError } from '@/lib/main-errors';
-import { orpc } from '@/lib/rpc';
 import { useShortcut } from '@/lib/use-shortcut';
 import { useSidebarCollapsed } from '@/lib/use-sidebar-collapsed';
 import type { RouterContext } from '@/router';
@@ -43,8 +42,6 @@ function renderLink(link: SidebarLink, props: ComponentProps<'a'>) {
 }
 
 function Sidebar() {
-    // The same query the projects grid reads, so creating a project updates both.
-    const projects = useQuery(orpc.projects.list.queryOptions());
     const openNewProject = useNewProject();
     const [rail, toggleRail] = useSidebarCollapsed();
     const pathname = useLocation({ select: location => location.pathname });
@@ -68,16 +65,17 @@ function Sidebar() {
             rail={rail}
             current={sections.find(section => sectionPaths[section] === pathname)}
             currentProjectId={projectId}
-            projects={(projects.data ?? []).map(project => ({
+            projects={projects.map(project => ({
                 id: project.id,
                 name: project.name,
                 // The first code point, so a name that starts outside the BMP keeps its whole character.
                 initial: (Array.from(project.name)[0] ?? '').toUpperCase(),
                 lang: textLang(project.name)
             }))}
-            // shortcut: fixed statuses and a search that goes nowhere, until the Anki, Reference data and Search features land.
-            anki="off"
-            referenceData={{ status: 'upToDate' }}
+            // shortcut: fixture statuses and a search that goes nowhere, until the Anki, Reference data and Search features land.
+            anki={appStatus.anki}
+            referenceData={appStatus.referenceData}
+            cardQueueCount={appStatus.cardQueueCount}
             renderLink={renderLink}
             onToggleRail={toggleRail}
             onNewProject={openNewProject}

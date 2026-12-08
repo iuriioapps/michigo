@@ -12,25 +12,51 @@
     },
     "projects": {
         "title": "Projects",
-        "description": "A project is a set of texts you want to understand: a show, a book, a blog.",
-        "sortLabel": "Sort projects",
-        "sortByGroup": "By group",
-        "sortEasiest": "Easiest first",
-        "newProject": "New project",
-        "empty": "No projects yet. Create one to get started."
+        "newProject": "New Project",
+        "none": "No Projects yet",
+        "summary": "{{projects}}, {{sources}}",
+        "count_one": "{{count, number}} Project",
+        "count_other": "{{count, number}} Projects",
+        "sources_one": "{{count, number}} Source",
+        "sources_other": "{{count, number}} Sources",
+        "card": {
+            "sources_one": "{{count, number}} Source",
+            "sources_other": "{{count, number}} Sources",
+            "percent": "{{value, number(minimumFractionDigits: 1; maximumFractionDigits: 1; roundingMode: floor)}}%",
+            "coverage": "Coverage",
+            "coverageOf": "Coverage of {{name}}",
+            "words_one": "{{count, number}} word, {{unknown, number}} unknown",
+            "words_other": "{{count, number}} words, {{unknown, number}} unknown",
+            "wordsLeft_one": "{{count, number}} word to reach {{target, number}}%",
+            "wordsLeft_other": "{{count, number}} words to reach {{target, number}}%",
+            "reached": "Target of {{target, number}}% reached"
+        },
+        "getStarted": {
+            "title": "Get started",
+            "dismiss": "Dismiss Get started",
+            "number": "{{value, number}}",
+            "project": {
+                "title": "Create a Project",
+                "description": "A Project groups the Sources that you want to read, such as the episodes of one series."
+            },
+            "anki": {
+                "title": "Connect Anki",
+                "description": "Link Michigo to Anki to bring in your Known words and to send cards."
+            },
+            "known": {
+                "title": "Mark the words you know",
+                "description": "Tell Michigo which words you already know, so that Coverage is right from the start."
+            }
+        }
     },
     "newProject": {
-        "title": "New project",
+        "title": "New Project",
         "name": "Name",
         "cancel": "Cancel",
-        "submit": "OK"
+        "submit": "Create"
     },
     "project": {
-        "description": "Nothing analyzed yet.",
         "allProjects": "All projects",
-        "details": "Details",
-        "created": "created",
-        "id": "id",
         "notFoundTitle": "Project not found",
         "notFoundDescription": "It may have been removed, or lost when the app last quit."
     },
