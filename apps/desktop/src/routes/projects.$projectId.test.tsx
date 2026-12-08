@@ -330,10 +330,9 @@ describe('project tabs', () => {
         const dialog = await screen.findByRole('alertdialog', { name: 'Delete 星降る森の旅人?' });
 
         expect(
-            within(dialog).getByText(
-                'This deletes 9 Sources and 4 Word Lists of this Project. They hold 199 words.'
-            )
+            within(dialog).getByText('This deletes 9 Sources and 4 Word Lists of this Project.')
         ).toBeInTheDocument();
+        expect(within(dialog).getByText('They hold 199 words.')).toBeInTheDocument();
         await user.click(within(dialog).getByRole('button', { name: 'Delete Project' }));
 
         expect(
