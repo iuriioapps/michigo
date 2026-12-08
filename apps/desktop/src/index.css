@@ -118,6 +118,7 @@
 
 :root,
 .light {
+    color-scheme: light;
     --color-brand-100: oklch(0.93 0.03 240);
     --color-brand-200: oklch(0.88 0.06 240);
 

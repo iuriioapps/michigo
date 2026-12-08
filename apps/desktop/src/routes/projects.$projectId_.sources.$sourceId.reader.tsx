@@ -1,12 +1,12 @@
 import { createFileRoute, getRouteApi } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { readerColorPresets, textSizeRange } from '@/components/patterns/reading-options';
 import { ReaderText, type ReaderBlock } from '@/components/patterns/reader-text';
 import { SidePanel } from '@/components/patterns/side-panel';
 import { WordDetail } from '@/components/patterns/word-detail';
-import { fakePattern } from '@/fake/grammar';
+import { fakePattern, patternCount } from '@/fake/grammar';
 import { lineBlocks, proseBlocks } from '@/fake/reader';
 import { sourcesOf } from '@/fake/sources';
 import { fakeWordDetail, wordsIn, type FakeWordRow } from '@/fake/words';
@@ -25,14 +25,22 @@ const presets = new Map<string, { text: string; background: string; scheme: 'lig
     readerColorPresets.map(preset => [preset.id, preset])
 );
 
-// A custom background is dark when its relative luminance is under the middle.
+const linear = (channel: number) => {
+    const value = channel / 255;
+
+    return value <= 0.040_45 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+};
+
+// A custom background is dark when its relative luminance is under 0.179, where black and white
+// text have the same contrast on it.
 function schemeOf(hex: string): 'light' | 'dark' {
     const value = Number.parseInt(hex.slice(1), 16);
     const luminance =
-        (0.2126 * ((value >> 16) & 255) + 0.7152 * ((value >> 8) & 255) + 0.0722 * (value & 255)) /
-        255;
+        0.2126 * linear((value >> 16) & 255) +
+        0.7152 * linear((value >> 8) & 255) +
+        0.0722 * linear(value & 255);
 
-    return luminance < 0.5 ? 'dark' : 'light';
+    return luminance < 0.179 ? 'dark' : 'light';
 }
 
 // shortcut: a token that no fixture word covers, such as a particle, opens as a Known expression,
@@ -111,27 +119,42 @@ function ReaderTab() {
         setOptions({ textSize: Math.min(textSizeRange.max, Math.max(textSizeRange.min, next)) });
     };
 
+    const area = useRef<HTMLDivElement>(null);
     // The keys Reading options shows beside its switches, and ⌘ + and ⌘ − for the text size.
-    useShortcut({
-        'u': () => {
-            setOptions({ highlightUnknown: !options.highlightUnknown });
+    useShortcut(
+        {
+            'u': () => {
+                setOptions({ highlightUnknown: !options.highlightUnknown });
+            },
+            'j': () => {
+                setOptions({ jlptColors: !options.jlptColors });
+            },
+            'n': () => {
+                setOptions({ lineNumbers: !options.lineNumbers });
+            },
+            // ⌘ + is ⌘ = on most layouts, ⌘ ⇧ = on some, and its own key on others and the numpad.
+            'Mod+=': () => {
+                textSize(textSizeRange.step);
+            },
+            'Mod+Shift+=': () => {
+                textSize(textSizeRange.step);
+            },
+            'Mod++': () => {
+                textSize(textSizeRange.step);
+            },
+            'Mod+Shift++': () => {
+                textSize(textSizeRange.step);
+            },
+            'Mod+-': () => {
+                textSize(-textSizeRange.step);
+            }
+            // Only while focus is in the text or the Word detail: menus and dialogs portal outside it.
         },
-        'j': () => {
-            setOptions({ jlptColors: !options.jlptColors });
-        },
-        'n': () => {
-            setOptions({ lineNumbers: !options.lineNumbers });
-        },
-        'Mod+=': () => {
-            textSize(textSizeRange.step);
-        },
-        'Mod+-': () => {
-            textSize(-textSizeRange.step);
-        }
-    });
+        area
+    );
 
     return (
-        <div className="relative flex min-h-0 flex-1">
+        <div ref={area} className="relative flex min-h-0 flex-1">
             <div
                 // The text keeps its own 40 px gutter for the play buttons and line numbers.
                 // A color set brings its own scheme, so the marks keep their contrast on it.
@@ -161,8 +184,10 @@ function ReaderTab() {
                                   content: (
                                       <PatternPopover
                                           pattern={pattern}
-                                          // shortcut: a third of the Project's count stands in, until Grammar counts per Source.
-                                          inSource={Math.ceil(pattern.occurrences / 3)}
+                                          inSource={patternCount(
+                                              pattern,
+                                              1 / Math.max(1, sourcesOf(project.id).length)
+                                          )}
                                           projectId={project.id}
                                           known={knownPatterns.has(pattern.id) || pattern.known}
                                           onKnownChange={value => {
