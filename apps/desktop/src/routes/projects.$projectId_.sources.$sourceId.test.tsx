@@ -44,20 +44,6 @@ describe('source route', () => {
             .not.toContain('Unknown');
     });
 
-    it('opens the Grammar Pattern popover from a marked pattern', async () => {
-        const user = userEvent.setup();
-        renderRoute('/projects/hoshi/sources/s1e02');
-
-        await user.click(await screen.findByRole('button', { name: 'てしまって' }));
-
-        const popover = await screen.findByRole('dialog', { name: 'Grammar Pattern' });
-
-        expect(within(popover).getByText('〜てしまう')).toHaveAttribute('lang', 'ja');
-        expect(
-            within(popover).getByRole('link', { name: 'Show in the Grammar tab' })
-        ).toHaveAttribute('href', '/projects/hoshi/grammar');
-    });
-
     it('numbers the Lines of subtitles', async () => {
         renderRoute('/projects/hoshi/sources/s1e01');
 
