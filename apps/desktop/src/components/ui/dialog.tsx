@@ -10,8 +10,9 @@ import { Button } from './button';
 const backdrop =
     'fixed inset-0 z-50 bg-scrim transition-opacity duration-normal data-ending-style:opacity-0 data-starting-style:opacity-0';
 
+// The popup takes focus only when the control just pressed is gone; it needs no ring of its own.
 const popup =
-    'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-48px)] max-w-[calc(100vw-48px)] -translate-1/2 flex-col gap-4 ' +
+    'outline-none fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-48px)] max-w-[calc(100vw-48px)] -translate-1/2 flex-col gap-4 ' +
     'overflow-auto rounded-xl border border-base bg-card p-6 text-body shadow-xl transition duration-normal ' +
     'data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0';
 
