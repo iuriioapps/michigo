@@ -1,4 +1,11 @@
-import { Link, Outlet, createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
+import {
+    Link,
+    Outlet,
+    createFileRoute,
+    notFound,
+    useLocation,
+    useNavigate
+} from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -55,6 +62,7 @@ function ProjectLayout() {
     const { t } = useTranslation();
     const project = Route.useLoaderData();
     const navigate = useNavigate();
+    const pathname = useLocation({ select: location => location.pathname });
     const [coverageOpen, setCoverageOpen] = useState(false);
 
     return (
@@ -87,7 +95,9 @@ function ProjectLayout() {
                             void navigate({
                                 to: '/projects/$projectId/words',
                                 params: { projectId: project.id },
-                                state: { known: 'gap', presetAt: Date.now() }
+                                state: { known: 'gap', presetAt: Date.now() },
+                                // From the Words tab itself, so Back does not apply the preset again.
+                                replace: pathname.endsWith('/words')
                             });
                         }}
                         onChangeTarget={() => {

@@ -12,7 +12,7 @@ export const Route = createFileRoute('/projects/$projectId/words')({ component: 
 const project = getRouteApi('/projects/$projectId');
 
 function WordsTab() {
-    const { id: projectId, target } = project.useLoaderData();
+    const { id: projectId, target, wordsLeft } = project.useLoaderData();
     // Show Gap words in the coverage details opens the tab on that Known value.
     const location = useLocation();
     const preset =
@@ -60,7 +60,7 @@ function WordsTab() {
             onScopeChange={setScope}
             defaultKnown="unknown"
             preset={preset}
-            targetReached={project.useLoaderData().wordsLeft === 0}
+            targetReached={wordsLeft === 0}
             defaultSort={{ id: 'occurrences', desc: true }}
             target={target}
             properties={['partOfSpeech', 'wordList', 'names', 'kind', 'jlpt', 'frequency']}
