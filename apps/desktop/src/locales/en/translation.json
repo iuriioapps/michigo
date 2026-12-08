@@ -587,7 +587,8 @@
             "empty": "The group is empty. No Source is deleted."
         },
         "renameSource": "Rename Source",
-        "renameGroup": "Rename group"
+        "renameGroup": "Rename group",
+        "import": "Import"
     },
     "nameDialog": {
         "name": "Name",
@@ -824,5 +825,73 @@
         "mark_other": "Mark {{count, number}} words Known",
         "done_one": "{{count, number}} word marked Known",
         "done_other": "{{count, number}} words marked Known"
+    },
+    "addSource": {
+        "title": "Add Sources to <name>{{name}}</name>",
+        "pasteTitle": "Paste text into <name>{{name}}</name>",
+        "drop": "Drop files, folders or zip archives here",
+        "formats": "Subtitles: SRT, ASS, SSA, WebVTT. Lyrics: LRC. Text: TXT (Aozora notation is read).",
+        "choose": "Choose files",
+        "paste": "Paste text",
+        "previewHeading_one": "Import {{count, number}} file into <name>{{name}}</name>",
+        "previewHeading_other": "Import {{count, number}} files into <name>{{name}}</name>",
+        "selectedUngrouped_one": "{{selected, number}} of {{count, number}} selected. Goes to Ungrouped.",
+        "selectedUngrouped_other": "{{selected, number}} of {{count, number}} selected. Goes to Ungrouped.",
+        "selectedGroup_one": "Goes to the group <name>{{name}}</name>. {{selected, number}} of {{count, number}} selected.",
+        "selectedGroup_other": "Goes to the group <name>{{name}}</name>. {{selected, number}} of {{count, number}} selected.",
+        "include": "Include",
+        "file": "File",
+        "format": "Format",
+        "note": "Note",
+        "ungrouped": "Ungrouped",
+        "selectGroup": "Select {{group}}",
+        "groupStatus": {
+            "existing": "existing group, reused",
+            "new": "new group, from the folder name"
+        },
+        "more_one": "{{count, number}} more file",
+        "more_other": "{{count, number}} more files",
+        "formatName": {
+            "srt": "SRT",
+            "ass": "ASS",
+            "vtt": "WebVTT",
+            "lrc": "LRC",
+            "txt": "TXT"
+        },
+        "warning": {
+            "alreadyImported": "Already imported",
+            "sameFile": "Same file twice"
+        },
+        "skipped": "Skipped ({{count, number}})",
+        "reason": {
+            "format": "<file>{{file}}</file>: Michigo does not read this format.",
+            "empty": "<file>{{file}}</file>: the file has no text."
+        },
+        "cancel": "Cancel",
+        "import_one": "Import {{count, number}} file",
+        "import_other": "Import {{count, number}} files",
+        "text": "Text",
+        "titleLabel": "Title (required)",
+        "addSource": "Add Source",
+        "added": "Added the Source",
+        "running": "Importing {{done, number}} of {{count, number}}",
+        "progress": "Import progress",
+        "current": "<file>{{file}}</file>: tokenizing",
+        "summaryTitle": "{{imported, number}} imported, {{skipped, number}} skipped, {{failed, number}} failed",
+        "imported_one": "{{count, number}} imported",
+        "imported_other": "{{count, number}} imported",
+        "openSources": "Open the Sources",
+        "showSkipped": "Show skipped files and reasons",
+        "skippedCount_one": "{{count, number}} skipped",
+        "skippedCount_other": "{{count, number}} skipped",
+        "failed_one": "{{count, number}} failed",
+        "failed_other": "{{count, number}} failed",
+        "unreadable": "<file>{{file}}</file>: Michigo could not read any text from it.",
+        "close": "Close",
+        "showReasons": "Show reasons",
+        "skippedLabel_one": "Show the {{count, number}} skipped file and its reason",
+        "skippedLabel_other": "Show the {{count, number}} skipped files and their reasons",
+        "progressValue_one": "{{done, number}} of {{count, number}} file",
+        "progressValue_other": "{{done, number}} of {{count, number}} files"
     }
 }
