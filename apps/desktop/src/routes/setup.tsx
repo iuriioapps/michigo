@@ -58,7 +58,7 @@ function Setup() {
                 className="flex flex-col gap-6 overflow-y-auto px-14 pb-10"
             >
                 {/* The window drag band, which a page header carries elsewhere. */}
-                <div className="titlebar-drag sticky top-0 h-(--titlebar-inset) shrink-0" />
+                <div className="titlebar-drag sticky top-0 z-1 h-(--titlebar-inset) shrink-0 bg-base" />
                 <div className="mt-8 flex flex-col gap-2">
                     <h1 id="setup-title">{t('setup.title')}</h1>
                     <p className="text-muted">{t('setup.intro')}</p>
@@ -120,7 +120,7 @@ function Setup() {
                 aria-labelledby="setup-reference"
                 className="flex flex-col gap-4 overflow-y-auto border-l border-base bg-surface px-12 pb-10"
             >
-                <div className="titlebar-drag sticky top-0 h-(--titlebar-inset) shrink-0" />
+                <div className="titlebar-drag sticky top-0 z-1 h-(--titlebar-inset) shrink-0 bg-surface" />
                 <div className="mt-8 flex items-baseline gap-2">
                     <h2 id="setup-reference">{t('setup.reference')}</h2>
                     <Meta>{t('setup.optional')}</Meta>
