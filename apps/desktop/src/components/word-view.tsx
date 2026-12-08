@@ -287,9 +287,16 @@ export function WordView({
                     pillCount={pills.length}
                     addable={addable}
                     onAddFilter={addFilter}
-                    onExport={() => {
-                        toasts.add({ title: t('wordView.exported', { count: shown.length }) });
-                    }}
+                    // The open panel leaves the bar no room for Export CSV, as the canvas draws it.
+                    onExport={
+                        openRow === undefined
+                            ? () => {
+                                  toasts.add({
+                                      title: t('wordView.exported', { count: shown.length })
+                                  });
+                              }
+                            : undefined
+                    }
                 />
                 {pills.length === 0 && defaultOrder ? null : (
                     <FilterPills
@@ -419,7 +426,7 @@ export function WordView({
                         onClearSelection={clearSelection}
                     />
                 )}
-                <div className="flex items-center gap-2 text-[13px]">
+                <div className="flex flex-wrap items-center gap-x-2 text-[13px]">
                     <span>
                         {unrecognized === 0
                             ? summary
@@ -436,7 +443,7 @@ export function WordView({
                             {t('wordView.selectAll', { count: shown.length })}
                         </Button>
                     )}
-                    {defaultOrder ? (
+                    {defaultOrder && openRow === undefined ? (
                         <span className="ml-auto text-muted">
                             {t('wordView.sortedBy', { order: sortLabel })}
                         </span>
