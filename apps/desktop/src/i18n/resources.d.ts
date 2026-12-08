@@ -1034,6 +1034,43 @@ export default interface Resources {
       "sectionsLabel": "Settings sections",
       "title": "Settings"
     },
+    "setup": {
+      "anotherManifest": "Use another Manifest",
+      "download": "Download",
+      "downloadItem": "Download {{name}}",
+      "installed": "Installed",
+      "intro": "Michigo needs one download before it can read Japanese text. This start needs a network connection.",
+      "item": "Item",
+      "kind": "Kind",
+      "kinds": {
+        "dictionary": "Dictionary",
+        "frequency": "Frequency list",
+        "jlpt": "JLPT list (unofficial)",
+        "kanji": "Dictionary (kanji)",
+        "names": "Dictionary (names)",
+        "pitch": "Pitch dictionary"
+      },
+      "license": "License and credit",
+      "manifest": "Manifest:",
+      "manifestChosen": "Michigo will read the other Manifest",
+      "megabytes": "{{value, number}} MB",
+      "minutesLeft_one": "about {{count, number}} minute left",
+      "minutesLeft_other": "about {{count, number}} minutes left",
+      "notListed": "not listed",
+      "of": "of {{value, number}} MB",
+      "open": "Open Michigo",
+      "openNote": "Open Michigo turns on when the Tokenizer dictionary is installed. Reference data can finish later.",
+      "optional": "Optional",
+      "progress": "{{done, number}} of {{total, number}} MB",
+      "ready": "The Tokenizer dictionary is installed. Michigo can open.",
+      "reference": "Reference data",
+      "referenceNote": "Downloads in the background after the Tokenizer dictionary.",
+      "required": "Required",
+      "size": "Size",
+      "title": "Set up Michigo",
+      "tokenizer": "Tokenizer dictionary",
+      "tokenizerCredit": "{{build}}, BSD license, credit NINJAL"
+    },
     "source": {
       "exported": "Exported the words of this Source as CSV",
       "menu": {
