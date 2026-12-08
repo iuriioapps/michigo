@@ -77,9 +77,10 @@ export function PageHeader({
                     <p className="mt-1 text-muted">{description}</p>
                 )}
             </div>
-            {meter === undefined ? null : <div className="shrink-0 self-end">{meter}</div>}
+            {/* ml-auto keeps the trailing parts on the right when they wrap under the title. */}
+            {meter === undefined ? null : <div className="ml-auto shrink-0 self-end">{meter}</div>}
             {actions === undefined ? null : (
-                <div className="flex shrink-0 items-center gap-2 self-end">{actions}</div>
+                <div className="ml-auto flex shrink-0 items-center gap-2 self-end">{actions}</div>
             )}
             {readingOptions === undefined && sourceMenu === undefined ? null : (
                 <div className="mb-2.5 flex shrink-0 items-center gap-1 self-end">
