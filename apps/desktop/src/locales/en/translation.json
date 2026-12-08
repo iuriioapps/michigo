@@ -149,7 +149,9 @@
         "empty": {
             "heading": "No Queued cards",
             "description": "Add words from the reader, a word table or the word detail with “Add to Card Queue”."
-        }
+        },
+        "skipped_one": "Skipped {{count, number}} card already in Anki and removed it from the Card Queue.",
+        "skipped_other": "Skipped {{count, number}} cards already in Anki and removed them from the Card Queue."
     },
     "settings": {
         "title": "Settings",
