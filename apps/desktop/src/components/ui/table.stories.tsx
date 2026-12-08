@@ -9,9 +9,9 @@ const meta = preview.meta({ component: Table });
 type File = readonly [name: string, format: string, lines: string, words: string];
 
 const files: readonly File[] = [
-    ['S01E01 冒険の終わり.srt', 'SRT', '412', '655'],
-    ['S01E02 別に魔法じゃなくたって….srt', 'SRT', '398', '702'],
-    ['S01E03 人を殺す魔法.ass', 'ASS', '441', '688']
+    ['S01E01 長い旅のあと.srt', 'SRT', '412', '655'],
+    ['S01E02 魔法の花畑.srt', 'SRT', '398', '702'],
+    ['S01E03 古い村の雪.ass', 'ASS', '441', '688']
 ];
 
 function FileRow({

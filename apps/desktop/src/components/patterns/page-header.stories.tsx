@@ -63,7 +63,7 @@ export const Project = meta.story({
 
 export const Source = meta.story({
     args: {
-        title: '原作 第1巻 第1話',
+        title: '旅のメモ 第1巻',
         titleLang: 'ja',
         density: 'reader',
         meta: 'Text',
