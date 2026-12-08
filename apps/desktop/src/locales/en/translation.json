@@ -564,11 +564,13 @@
         "alsoWords_other": "Also delete {{count, number}} words that occur in no other Source, are not Known and that you never touched",
         "cancel": "Cancel",
         "deleteBody": "This deletes {{sources}} and {{lists}} of this Project.",
-        "deleteHeld": "{{body}} They hold {{words}}.",
         "lists_one": "{{count, number}} Word List",
         "lists_other": "{{count, number}} Word Lists",
         "words_one": "{{count, number}} word",
         "words_other": "{{count, number}} words",
-        "wordBankKept": "Your Word Bank does not change."
+        "wordBankKept": "Your Word Bank does not change.",
+        "deleteSources": "This deletes {{sources}} of this Project.",
+        "deleteHeld_one": "It holds {{words}}.",
+        "deleteHeld_other": "They hold {{words}}."
     }
 }

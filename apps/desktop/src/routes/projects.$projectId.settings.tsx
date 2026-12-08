@@ -30,10 +30,14 @@ function ProjectSettingsTab() {
     );
     const [deleteOpen, setDeleteOpen] = useState(false);
     const targetRef = useRef<HTMLInputElement>(null);
-    const deleteBody = t('projectSettings.deleteBody', {
-        sources: t('projects.sources', { count: current.sourceCount }),
-        lists: t('projectSettings.lists', { count: current.lists })
-    });
+    const sources = t('projects.sources', { count: current.sourceCount });
+    const deleteBody =
+        current.lists === 0
+            ? t('projectSettings.deleteSources', { sources })
+            : t('projectSettings.deleteBody', {
+                  sources,
+                  lists: t('projectSettings.lists', { count: current.lists })
+              });
     const [alsoWords, setAlsoWords] = useState(false);
 
     return (
@@ -106,9 +110,10 @@ function ProjectSettingsTab() {
                 />
             </SettingsGroup>
             <SettingsGroup heading={t('projectSettings.delete')}>
-                <p className="text-[13px]">
-                    {deleteBody} {t('projectSettings.wordBankKept')}
-                </p>
+                <div className="flex flex-col gap-1 text-[13px]">
+                    <p>{deleteBody}</p>
+                    <p>{t('projectSettings.wordBankKept')}</p>
+                </div>
                 <Button
                     variant="danger"
                     className="self-start"
@@ -142,14 +147,15 @@ function ProjectSettingsTab() {
                     void navigate({ to: '/' });
                 }}
             >
-                <p>
-                    {current.listWords === 0
-                        ? deleteBody
-                        : t('projectSettings.deleteHeld', {
-                              body: deleteBody,
-                              words: t('projectSettings.words', { count: current.listWords })
-                          })}
-                </p>
+                <p>{deleteBody}</p>
+                {current.listWords === 0 ? null : (
+                    <p>
+                        {t('projectSettings.deleteHeld', {
+                            count: current.lists,
+                            words: t('projectSettings.words', { count: current.listWords })
+                        })}
+                    </p>
+                )}
                 <p>{t('projectSettings.wordBankKept')}</p>
                 <label className="flex items-start gap-2">
                     <Checkbox checked={alsoWords} onCheckedChange={setAlsoWords} />
