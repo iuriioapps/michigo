@@ -21,10 +21,12 @@ import {
     TableRow
 } from '@/components/ui/table';
 import { useToastManager } from '@/components/ui/toast';
+import { readyFormats, useAnkiStatus } from '@/fake/anki-status';
 import { queuedCards, type CardFormat, type QueuedCard } from '@/fake/queue';
 import { textLang } from '@/lib/lang';
 
 import { CardPreview } from './-components/card-preview';
+import { SendDialog } from './-components/send-dialog';
 
 export const Route = createFileRoute('/queue')({ component: QueuePage });
 
@@ -32,7 +34,8 @@ const formats: CardFormat[] = ['expression', 'reading'];
 
 /**
  * The Card Queue: Queued cards to send to Anki as notes, with a preview of the open one.
- * shortcut: Send and Remove only change this page, until the Card Queue feature talks to Anki.
+ * shortcut: Send and Remove only change this page, and Retry only confirms, until the Card Queue
+ * feature talks to Anki.
  */
 function QueuePage() {
     const { t } = useTranslation();
@@ -58,18 +61,13 @@ function QueuePage() {
             return next;
         });
     };
-    const send = () => {
-        // A sent card leaves the Card Queue; a card already in Anki is skipped and leaves too.
-        const sent = count === 0 ? cards : cards.filter(card => selected.has(card.id));
-        setCards(current => current.filter(card => !sent.includes(card)));
-        setSelected(new Set());
-        const skipped = sent.filter(card => card.status === 'inAnki').length;
-
-        toasts.add({
-            title: t(`queue.sent.${format}`, { count: sent.length - skipped }),
-            description: skipped === 0 ? undefined : t('queue.skipped', { count: skipped }),
-            type: 'success'
-        });
+    const anki = useAnkiStatus();
+    const formatReady = readyFormats.has(format);
+    // Send needs a running Anki and a set-up format; the rest of the page works without them.
+    const sendable = anki === 'connected' && formatReady;
+    const [sending, setSending] = useState<readonly QueuedCard[]>();
+    const retry = () => {
+        toasts.add({ title: t('queue.anki.retried') });
     };
 
     return (
@@ -78,7 +76,7 @@ function QueuePage() {
                 title={t('queue.title')}
                 description={t('queue.count', { count: cards.length })}
                 actions={
-                    cards.length === 0 ? undefined : (
+                    cards.length === 0 || anki === 'off' ? undefined : (
                         <>
                             {count === 0 ? null : (
                                 <Button
@@ -98,7 +96,18 @@ function QueuePage() {
                             <SplitButton
                                 variant="primary"
                                 menuLabel={t('queue.format')}
-                                onClick={send}
+                                // aria-disabled keeps the format menu open to change.
+                                aria-disabled={!sendable || undefined}
+                                aria-describedby={sendable ? undefined : 'queue-send-blocked'}
+                                onClick={() => {
+                                    if (sendable) {
+                                        setSending(
+                                            count === 0
+                                                ? cards
+                                                : cards.filter(card => selected.has(card.id))
+                                        );
+                                    }
+                                }}
                                 menu={
                                     <Menu.Popup align="end" aria-label={t('queue.format')}>
                                         <Menu.RadioGroup
@@ -124,7 +133,19 @@ function QueuePage() {
                     )
                 }
             />
-            {cards.length === 0 || open === undefined ? (
+            {anki === 'off' ? (
+                <EmptyState
+                    className="m-8"
+                    heading={t('queue.anki.offHeading')}
+                    headingLevel={2}
+                    description={t('queue.anki.off')}
+                    action={
+                        <Link to="/settings/anki" className={linkClasses()}>
+                            {t('queue.anki.openSettings')}
+                        </Link>
+                    }
+                />
+            ) : cards.length === 0 || open === undefined ? (
                 <EmptyState
                     className="m-8"
                     heading={t('queue.empty.heading')}
@@ -134,6 +155,32 @@ function QueuePage() {
             ) : (
                 <div className="flex min-h-0 flex-1">
                     <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-8 pb-8">
+                        {anki === 'connected' ? null : (
+                            <Banner
+                                tone={anki === 'closed' ? 'warn' : 'error'}
+                                action={
+                                    <Button size="sm" onClick={retry}>
+                                        {t('queue.anki.retry')}
+                                    </Button>
+                                }
+                            >
+                                <span id="queue-send-blocked">{t(`queue.anki.${anki}`)}</span>
+                            </Banner>
+                        )}
+                        {anki !== 'connected' || formatReady ? null : (
+                            <Banner
+                                tone="warn"
+                                action={
+                                    <Link to="/settings/anki" className={linkClasses()}>
+                                        {t('queue.anki.setUp')}
+                                    </Link>
+                                }
+                            >
+                                <span id="queue-send-blocked">
+                                    {t(`queue.anki.notSetUp.${format}`)}
+                                </span>
+                            </Banner>
+                        )}
                         {inAnki === 0 ? null : (
                             <Banner tone="info">{t('queue.inAnki', { count: inAnki })}</Banner>
                         )}
@@ -238,6 +285,19 @@ function QueuePage() {
                     </aside>
                 </div>
             )}
+            <SendDialog
+                open={sending !== undefined}
+                onClose={() => {
+                    setSending(undefined);
+                }}
+                cards={sending ?? []}
+                format={format}
+                onSent={({ leaving }) => {
+                    // A created card and one already in Anki leave; a failed one stays, marked.
+                    setCards(current => current.filter(card => !leaving.has(card.id)));
+                    setSelected(new Set());
+                }}
+            />
         </div>
     );
 }
