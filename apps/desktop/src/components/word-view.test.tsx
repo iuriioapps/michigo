@@ -152,7 +152,9 @@ describe('word view', () => {
         await user.click(await screen.findByRole('button', { name: 'Select all 35' }));
         await user.click(screen.getByRole('button', { name: 'Mark Known' }));
 
-        await expect.poll(() => document.activeElement?.getAttribute('type')).toBe('radio');
+        await expect
+            .poll(() => document.activeElement)
+            .toBe(screen.getByRole('radio', { name: /Unknown/ }));
     });
 
     it('clears the header checkbox when a Known switch moves the only selected word away', async () => {
