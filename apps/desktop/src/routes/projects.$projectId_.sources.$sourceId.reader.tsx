@@ -6,14 +6,11 @@ import { readerColorPresets, textSizeRange } from '@/components/patterns/reading
 import { ReaderText, type ReaderBlock } from '@/components/patterns/reader-text';
 import { SidePanel } from '@/components/patterns/side-panel';
 import { WordDetail } from '@/components/patterns/word-detail';
-import { fakePattern, patternCount } from '@/fake/grammar';
 import { lineBlocks, proseBlocks } from '@/fake/reader';
 import { sourcesOf } from '@/fake/sources';
 import { fakeWordDetail, wordsIn, type FakeWordRow } from '@/fake/words';
 import { useReadingOptions } from '@/lib/reading-options';
 import { useShortcut } from '@/lib/use-shortcut';
-
-import { PatternPopover } from './-components/pattern-popover';
 
 export const Route = createFileRoute('/projects/$projectId_/sources/$sourceId/reader')({
     component: ReaderTab
@@ -59,7 +56,7 @@ function plainRow(id: string, text: string): FakeWordRow {
     };
 }
 
-/** The text of the Source with its marks, the Word detail beside it and the pattern popover. */
+/** The text of the Source with its marks and the Word detail beside it. */
 function ReaderTab() {
     const { t } = useTranslation();
     const { project, source } = sourceRoute.useLoaderData();
@@ -67,10 +64,8 @@ function ReaderTab() {
     // shortcut: the reader's state and Known edits live here, until the reader reads and writes main.
     const [focused, setFocused] = useState<number | null>(null);
     const [openWord, setOpenWord] = useState<string>();
-    const [openPattern, setOpenPattern] = useState<string>();
     const [playing, setPlaying] = useState<string | null>(null);
     const [knownOverrides, setKnownOverrides] = useState<ReadonlyMap<string, boolean>>(new Map());
-    const [knownPatterns, setKnownPatterns] = useState<ReadonlySet<string>>(new Set());
 
     // Every word of the Project, so a word the fixtures spread to other Sources still opens with
     // its own marks.
@@ -104,7 +99,6 @@ function ReaderTab() {
             ? undefined
             : (rows.find(row => row.id === openWord) ?? plainRow(openWord, openText));
     const known = openRow === undefined ? false : (knownOverrides.get(openRow.id) ?? openRow.known);
-    const pattern = openPattern === undefined ? undefined : fakePattern(openPattern);
     const colors =
         options.colors === 'custom'
             ? {
@@ -170,50 +164,10 @@ function ReaderTab() {
                     colors={colors}
                     focusedToken={focused}
                     playingId={playing}
-                    popover={
-                        pattern === undefined
-                            ? null
-                            : {
-                                  kind: 'pattern',
-                                  label: t('reader.pattern.kind'),
-                                  content: (
-                                      <PatternPopover
-                                          pattern={pattern}
-                                          inSource={patternCount(
-                                              pattern,
-                                              1 / Math.max(1, sourcesOf(project.id).length)
-                                          )}
-                                          projectId={project.id}
-                                          known={knownPatterns.has(pattern.id) || pattern.known}
-                                          onKnownChange={value => {
-                                              setKnownPatterns(current => {
-                                                  const next = new Set(current);
-
-                                                  if (value) {
-                                                      next.add(pattern.id);
-                                                  } else {
-                                                      next.delete(pattern.id);
-                                                  }
-
-                                                  return next;
-                                              });
-                                          }}
-                                      />
-                                  )
-                              }
-                    }
                     onFocusToken={setFocused}
                     onOpenWord={(wordId, position) => {
                         setFocused(position);
-                        setOpenPattern(undefined);
                         setOpenWord(wordId);
-                    }}
-                    onOpenPattern={(patternId, position) => {
-                        setFocused(position);
-                        setOpenPattern(patternId);
-                    }}
-                    onClosePopover={() => {
-                        setOpenPattern(undefined);
                     }}
                     // shortcut: no audio; the Sentence only shows as playing, until the Audio feature plays it.
                     onPlay={id => {
