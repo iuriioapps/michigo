@@ -1,9 +1,10 @@
 // shortcut: fixture data, until the Project and Coverage features read it from main.
 
-export interface FakeProject {
+import { sourcesOf } from './sources';
+
+interface ProjectFixture {
     id: string;
     name: string;
-    sourceCount: number;
     /** Percent of the counted Occurrences whose word is Known. */
     coverage: number;
     totalWords: number;
@@ -15,12 +16,14 @@ export interface FakeProject {
     wordsLeft: number;
 }
 
-/** Mutable only so a test can empty it for the first-open state. */
-export const projects: FakeProject[] = [
+export interface FakeProject extends ProjectFixture {
+    sourceCount: number;
+}
+
+const fixtures: ProjectFixture[] = [
     {
         id: 'hoshi',
         name: '星降る森の旅人',
-        sourceCount: 28,
         coverage: 87.4,
         totalWords: 4812,
         knownWords: 3707,
@@ -31,7 +34,6 @@ export const projects: FakeProject[] = [
     {
         id: 'kaze',
         name: '風の図書館',
-        sourceCount: 1,
         coverage: 96.1,
         totalWords: 2140,
         knownWords: 1977,
@@ -42,7 +44,6 @@ export const projects: FakeProject[] = [
     {
         id: 'jpop',
         name: 'J-pop lyrics',
-        sourceCount: 2,
         coverage: 71,
         totalWords: 388,
         knownWords: 267,
@@ -52,9 +53,18 @@ export const projects: FakeProject[] = [
     }
 ];
 
+/** Mutable only so a test can empty it for the first-open state. */
+export const projects: FakeProject[] = fixtures.map(project => ({
+    ...project,
+    sourceCount: sourcesOf(project.id).length
+}));
+
 export function fakeProject(id: string): FakeProject | undefined {
     return projects.find(project => project.id === id);
 }
+
+/** The Coverage target in Settings, General, which a Project uses until it sets its own. */
+export const globalTarget = 95;
 
 /** What the sidebar's status rows and Card Queue entry show. */
 export const appStatus = {

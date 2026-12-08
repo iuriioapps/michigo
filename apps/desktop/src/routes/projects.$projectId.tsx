@@ -1,9 +1,12 @@
-import { Link, createFileRoute, notFound } from '@tanstack/react-router';
+import { Link, Outlet, createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { CoverageMeter } from '@/components/patterns/coverage-meter';
 import { PageHeader } from '@/components/patterns/page-header';
 import { buttonClasses } from '@/components/ui/button';
+import { Tabs, tabClasses } from '@/components/ui/tabs';
 import { fakeProject } from '@/fake/projects';
 import { textLang } from '@/lib/lang';
 
@@ -19,8 +22,16 @@ export const Route = createFileRoute('/projects/$projectId')({
         return project;
     },
     notFoundComponent: ProjectNotFound,
-    component: ProjectPage
+    component: ProjectLayout
 });
+
+const tabs = [
+    { to: '/projects/$projectId/sources', label: 'sources' },
+    { to: '/projects/$projectId/words', label: 'words' },
+    { to: '/projects/$projectId/grammar', label: 'grammar' },
+    { to: '/projects/$projectId/lists', label: 'lists' },
+    { to: '/projects/$projectId/settings', label: 'settings' }
+] as const;
 
 function ProjectNotFound() {
     const { t } = useTranslation();
@@ -39,19 +50,66 @@ function ProjectNotFound() {
     );
 }
 
-function ProjectPage() {
+/** The Project header and its tabs over the open tab, which fills the rest of the pane. */
+function ProjectLayout() {
     const { t } = useTranslation();
     const project = Route.useLoaderData();
+    const navigate = useNavigate();
+    const [coverageOpen, setCoverageOpen] = useState(false);
 
     return (
-        <PageHeader
-            title={project.name}
-            titleLang={textLang(project.name)}
-            breadcrumb={[
-                <Link key="projects" to="/">
-                    {t('projects.title')}
-                </Link>
-            ]}
-        />
+        <div className="flex h-full flex-col">
+            <PageHeader
+                title={project.name}
+                titleLang={textLang(project.name)}
+                breadcrumb={[
+                    <Link key="projects" to="/">
+                        {t('projects.title')}
+                    </Link>
+                ]}
+                meter={
+                    <CoverageMeter
+                        open={coverageOpen}
+                        onOpenChange={setCoverageOpen}
+                        scope={{ kind: 'project', sources: project.sourceCount, average: false }}
+                        coverage={project.coverage}
+                        knownWords={project.knownWords}
+                        totalWords={project.totalWords}
+                        target={project.target}
+                        targetSetOn={project.targetSetOn}
+                        wordsLeft={project.wordsLeft}
+                        onShowGapWords={() => {
+                            setCoverageOpen(false);
+                            void navigate({
+                                to: '/projects/$projectId/words',
+                                params: { projectId: project.id }
+                            });
+                        }}
+                        onChangeTarget={() => {
+                            setCoverageOpen(false);
+                            void navigate({
+                                to: '/projects/$projectId/settings',
+                                params: { projectId: project.id }
+                            });
+                        }}
+                    />
+                }
+            />
+            <Tabs aria-label={t('project.tabs.label')} className="mx-8 shrink-0">
+                {tabs.map(({ label, ...tab }) => (
+                    <Link
+                        key={tab.to}
+                        {...tab}
+                        params={{ projectId: project.id }}
+                        className={tabClasses}
+                    >
+                        {t(`project.tabs.${label}`)}
+                    </Link>
+                ))}
+            </Tabs>
+            <div className="flex min-h-0 flex-1 flex-col px-8 pt-4 pb-8">
+                <Outlet />
+            </div>
+        </div>
     );
 }

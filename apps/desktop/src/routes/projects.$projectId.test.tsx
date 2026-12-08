@@ -54,3 +54,53 @@ describe('project route', () => {
         ).toBeInTheDocument();
     });
 });
+
+describe('project tabs', () => {
+    it('opens on the Sources tab and moves between tabs', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi');
+
+        const tabs = await screen.findByRole('navigation', { name: 'Project' });
+
+        await expect
+            .poll(() => within(tabs).getByRole('link', { name: 'Sources' }))
+            .toHaveAttribute('aria-current', 'page');
+
+        await user.click(within(tabs).getByRole('link', { name: 'Grammar' }));
+
+        await expect
+            .poll(() => within(tabs).getByRole('link', { name: 'Grammar' }))
+            .toHaveAttribute('aria-current', 'page');
+    });
+
+    it('opens the Settings tab from Change the target in the coverage details', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi');
+
+        await user.click(await screen.findByRole('button', { name: /Show the details/ }));
+        await user.click(await screen.findByRole('button', { name: 'Change the target' }));
+
+        await expect
+            .poll(() => screen.getByRole('link', { name: 'Settings', current: 'page' }))
+            .toBeVisible();
+    });
+
+    it('shows a Source with its Project and group in the breadcrumb', async () => {
+        renderRoute('/projects/hoshi/sources/s2e02');
+
+        expect(
+            await screen.findByRole('heading', { name: '第12話 静かな湖', level: 1 })
+        ).toHaveAttribute('lang', 'ja');
+        // Scoped to the content pane: the sidebar lists the Project too.
+        expect(
+            within(screen.getByRole('main')).getByRole('link', { name: '星降る森の旅人' })
+        ).toHaveAttribute('href', '/projects/hoshi/sources');
+        expect(screen.getByText('Season 2')).toBeVisible();
+    });
+
+    it('says so when the Source matches nothing', async () => {
+        renderRoute('/projects/hoshi/sources/nope');
+
+        expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeVisible();
+    });
+});

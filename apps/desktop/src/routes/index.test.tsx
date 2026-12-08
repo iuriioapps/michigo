@@ -29,7 +29,7 @@ describe('projects route', () => {
         );
         expect(within(grid).getByRole('meter', { name: 'Coverage of 風の図書館' })).toBeVisible();
         expect(within(grid).getByText('Target of 95% reached')).toBeVisible();
-        expect(screen.getByText('3 Projects, 31 Sources')).toBeVisible();
+        expect(screen.getByText('3 Projects, 12 Sources')).toBeVisible();
     });
 
     it('marks a Japanese name as Japanese and leaves a Latin one alone', async () => {
