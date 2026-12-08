@@ -2,59 +2,21 @@ import { PROJECT_NAME_MAX_LENGTH } from '@michigo/core/schemas';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+import { NameDialog } from '@/components/name-dialog';
 
-interface NewProjectDialogProps {
-    open: boolean;
-    onClose: () => void;
-}
-
-function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
+function NewProjectDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
     const { t } = useTranslation();
-    const [name, setName] = useState('');
-
-    // Every exit funnels through here, so the dialog always opens with an empty name.
-    function close() {
-        setName('');
-        onClose();
-    }
-
-    const trimmed = name.trim();
 
     return (
-        <Dialog open={open} onClose={close} title={t('newProject.title')}>
-            <form
-                className="flex flex-col gap-4"
-                onSubmit={event => {
-                    event.preventDefault();
-                    // shortcut: the Projects are fixtures, so Create only closes, until the Project feature writes to main.
-                    close();
-                }}
-            >
-                <div className="flex flex-col gap-2">
-                    <label htmlFor="project-name" className="text-muted">
-                        {t('newProject.name')}
-                    </label>
-                    <Input
-                        id="project-name"
-                        maxLength={PROJECT_NAME_MAX_LENGTH}
-                        value={name}
-                        onChange={event => {
-                            setName(event.target.value);
-                        }}
-                    />
-                </div>
-
-                <DialogActions>
-                    <Button onClick={close}>{t('newProject.cancel')}</Button>
-                    <Button variant="primary" type="submit" disabled={trimmed === ''}>
-                        {t('newProject.submit')}
-                    </Button>
-                </DialogActions>
-            </form>
-        </Dialog>
+        <NameDialog
+            open={open}
+            onClose={onClose}
+            title={t('newProject.title')}
+            submitLabel={t('newProject.submit')}
+            maxLength={PROJECT_NAME_MAX_LENGTH}
+            // shortcut: the Projects are fixtures, so Create only closes, until the Project feature writes to main.
+            onSubmit={() => undefined}
+        />
     );
 }
 
