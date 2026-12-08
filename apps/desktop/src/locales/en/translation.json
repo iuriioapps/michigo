@@ -327,7 +327,7 @@
             "restoreBackupTitle": "Restore from a Backup?",
             "restoreBody": "Michigo takes a Snapshot of the data as it is now, restores the copy you chose and restarts.",
             "cancel": "Cancel",
-            "folderChosen": "Choosing a Backup folder is not available yet"
+            "folderUnavailable": "Choosing a Backup folder is not available yet"
         },
         "audio": {
             "heading": "Audio Sources",

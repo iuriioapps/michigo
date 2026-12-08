@@ -962,7 +962,7 @@ export default interface Resources {
           "day": "Once a day",
           "week": "Once a week"
         },
-        "folderChosen": "Choosing a Backup folder is not available yet",
+        "folderUnavailable": "Choosing a Backup folder is not available yet",
         "keep": "Keep the last",
         "keepBackups": "Keep the last Backups",
         "last": "Last Backup: {{date, datetime(dateStyle: medium)}}. Backups leave out the sentence audio cache.",
