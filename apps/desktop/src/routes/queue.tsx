@@ -63,10 +63,11 @@ function QueuePage() {
         const sent = count === 0 ? cards : cards.filter(card => selected.has(card.id));
         setCards(current => current.filter(card => !sent.includes(card)));
         setSelected(new Set());
+        const skipped = sent.filter(card => card.status === 'inAnki').length;
+
         toasts.add({
-            title: t(`queue.sent.${format}`, {
-                count: sent.filter(card => card.status !== 'inAnki').length
-            }),
+            title: t(`queue.sent.${format}`, { count: sent.length - skipped }),
+            description: skipped === 0 ? undefined : t('queue.skipped', { count: skipped }),
             type: 'success'
         });
     };

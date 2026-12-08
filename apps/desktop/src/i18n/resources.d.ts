@@ -734,6 +734,8 @@ export default interface Resources {
         "reading_one": "Sent {{count, number}} card as a Reading note",
         "reading_other": "Sent {{count, number}} cards as Reading notes"
       },
+      "skipped_one": "Skipped {{count, number}} card already in Anki and removed it from the Card Queue.",
+      "skipped_other": "Skipped {{count, number}} cards already in Anki and removed them from the Card Queue.",
       "source": "Priority Source",
       "status": "Status",
       "statuses": {
