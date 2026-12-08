@@ -5,13 +5,7 @@ import { Button } from '../ui/button';
 import { EmptyState } from '../ui/empty-state';
 import { SourcesTable, type SourcesTableGroup, type SourcesTableSource } from './sources-table';
 
-const titles = [
-    '冒険の終わり',
-    '別に魔法じゃなくたって…',
-    '人を殺す魔法',
-    '討伐の旅',
-    '魂の眠る地'
-];
+const titles = ['長い旅のあと', '魔法の花畑', '古い村の雪', '討伐の旅', '森の図書館'];
 
 function episode(
     number: number,
@@ -47,7 +41,7 @@ function season(n: number, size: number, collapsed: boolean, coverage = 88): Sou
 
 const book: SourcesTableSource = {
     id: 'book-1',
-    title: '原作 第1巻 第1話',
+    title: '旅のメモ 第1巻',
     format: 'Text (pasted)',
     words: 655,
     unknown: 188,
@@ -186,7 +180,7 @@ export const DragInProgress = meta.story({
         const dataTransfer = new DataTransfer();
         // A drag starts on the draggable row, from a point over its handle, which is hidden
         // from assistive technology and so has no name.
-        const row = canvas.getByRole('row', { name: /原作/ });
+        const row = canvas.getByRole('row', { name: /旅のメモ/ });
         const handle = within(row).getByRole('button', { hidden: true, name: '' });
         const { x, y } = handle.getBoundingClientRect();
         fire('dragstart', row, { dataTransfer, clientX: x + 8, clientY: y + 8 });

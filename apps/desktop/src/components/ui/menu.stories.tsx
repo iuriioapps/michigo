@@ -56,7 +56,7 @@ function ScopeMenu() {
                     <Menu.Group>
                         <Menu.GroupLabel>Groups</Menu.GroupLabel>
                         <Menu.RadioItem value="volume">
-                            <span lang="ja">原作 第1巻</span>
+                            <span lang="ja">旅のメモ</span>
                             <Menu.Count>8 Sources</Menu.Count>
                         </Menu.RadioItem>
                         <Menu.RadioItem value="season">
