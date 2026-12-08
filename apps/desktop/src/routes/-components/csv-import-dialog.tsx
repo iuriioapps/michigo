@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,8 @@ import {
     TableRow
 } from '@/components/ui/table';
 import { csvFile } from '@/fake/imports';
+import { textLang } from '@/lib/lang';
+import { useOpening } from '@/lib/use-opening';
 
 type Step = 'choose' | 'map' | 'preview' | 'done';
 type Target = 'word' | 'reading' | 'translation' | 'note' | 'known' | 'wordLists' | 'ignore';
@@ -35,7 +37,12 @@ const targets: Target[] = [
  * adds words and marks them Known.
  * shortcut: every step shows the fixture file, until the CSV feature reads and imports one in main.
  */
-export function CsvImportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function CsvImportDialog(props: { open: boolean; onClose: () => void }) {
+    // Each opening starts on the file step; a closing dialog keeps its step while it fades.
+    return <CsvImport key={useOpening(props.open)} {...props} />;
+}
+
+function CsvImport({ open, onClose }: { open: boolean; onClose: () => void }) {
     const { t } = useTranslation();
     const [step, setStep] = useState<Step>('choose');
     const [mapping, setMapping] = useState<Record<string, Target>>(() =>
@@ -46,10 +53,7 @@ export function CsvImportDialog({ open, onClose }: { open: boolean; onClose: () 
     const [promote, setPromote] = useState<ReadonlySet<string>>(new Set());
     const hasWord = Object.values(mapping).includes('word');
     const { preview } = csvFile;
-    const close = () => {
-        onClose();
-        setStep('choose');
-    };
+    const close = onClose;
     const titles: Record<Step, string> = {
         choose: t('csvImport.title'),
         map: t('csvImport.mapTitle', { file: csvFile.name }),
@@ -99,7 +103,9 @@ export function CsvImportDialog({ open, onClose }: { open: boolean; onClose: () 
                                     <TableCell className="font-mono text-[13px]">
                                         {column.name}
                                     </TableCell>
-                                    <TableCell lang="ja">{column.sample}</TableCell>
+                                    <TableCell lang={textLang(column.sample)}>
+                                        {column.sample}
+                                    </TableCell>
                                     <TableCell>
                                         <Select
                                             size="sm"
@@ -196,7 +202,19 @@ export function CsvImportDialog({ open, onClose }: { open: boolean; onClose: () 
                         ))}
                     </fieldset>
                     <p className="text-[13px] text-muted">
-                        {t('csvImport.skippedRows', { rows: preview.skipped.join('、') })}
+                        <Trans
+                            i18nKey="csvImport.skippedRows"
+                            components={{
+                                rows: (
+                                    // A data list: the mark between rows is drawn, not catalog text.
+                                    <span lang="ja" className="[&>span+span]:before:content-['、']">
+                                        {preview.skipped.map(row => (
+                                            <span key={row}>{row}</span>
+                                        ))}
+                                    </span>
+                                )
+                            }}
+                        />
                     </p>
                     <Banner tone="info">{t('csvImport.snapshot')}</Banner>
                     <DialogActions>
@@ -224,13 +242,15 @@ export function CsvImportDialog({ open, onClose }: { open: boolean; onClose: () 
             ) : null}
             {step === 'done' ? (
                 <>
-                    <p>
-                        {t('csvImport.result', {
-                            added: preview.newWords + promote.size,
-                            known: markKnown ? preview.becomeKnown : 0,
-                            skipped: preview.skipped.length
-                        })}
-                    </p>
+                    <ul className="flex flex-col gap-1">
+                        <li>{t('csvImport.added', { count: preview.newWords + promote.size })}</li>
+                        <li>
+                            {t('csvImport.markedKnown', {
+                                count: markKnown ? preview.becomeKnown : 0
+                            })}
+                        </li>
+                        <li>{t('csvImport.skippedCount', { count: preview.skipped.length })}</li>
+                    </ul>
                     <DialogActions>
                         <Button variant="primary" onClick={close}>
                             {t('csvImport.close')}

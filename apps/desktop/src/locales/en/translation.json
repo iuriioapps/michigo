@@ -756,11 +756,16 @@
             "skipped": "Rows skipped: several words"
         },
         "unrecognized": "Unrecognized text: tick to make it a word",
-        "skippedRows": "Skipped rows: {{rows}}",
+        "skippedRows": "Skipped rows: <rows/>",
         "snapshot": "Michigo takes a Snapshot before the import applies.",
         "import_one": "Import {{count, number}} word",
         "import_other": "Import {{count, number}} words",
-        "result": "{{added, number}} words added, {{known, number}} marked Known, {{skipped, number}} rows skipped."
+        "added_one": "{{count, number}} word added",
+        "added_other": "{{count, number}} words added",
+        "markedKnown_one": "{{count, number}} word marked Known",
+        "markedKnown_other": "{{count, number}} words marked Known",
+        "skippedCount_one": "{{count, number}} row skipped",
+        "skippedCount_other": "{{count, number}} rows skipped"
     },
     "ankiUpdate": {
         "ruleTitle": "Tell Michigo where your words are",

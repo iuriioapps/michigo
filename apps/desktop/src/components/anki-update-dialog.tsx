@@ -17,8 +17,11 @@ import {
 } from '@/components/ui/table';
 import { useToastManager } from '@/components/ui/toast';
 import { ankiUpdate } from '@/fake/imports';
+import { useOpening } from '@/lib/use-opening';
 
 type Step = 'rule' | 'preview';
+
+const allDecks = '';
 
 const items = (values: readonly string[]) => values.map(value => ({ value, label: value }));
 
@@ -27,20 +30,22 @@ const items = (values: readonly string[]) => values.map(value => ({ value, label
  * makes Known. It only marks words Known.
  * shortcut: Anki is not asked; the steps show the fixture notes, until the Anki feature reads them.
  */
-export function AnkiUpdateDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AnkiUpdateDialog(props: { open: boolean; onClose: () => void }) {
+    // Each opening starts on the rule; a closing dialog keeps its step while it fades.
+    return <AnkiUpdate key={useOpening(props.open)} {...props} />;
+}
+
+function AnkiUpdate({ open, onClose }: { open: boolean; onClose: () => void }) {
     const { t } = useTranslation();
     const toasts = useToastManager();
     const [step, setStep] = useState<Step>('rule');
     const [noteType, setNoteType] = useState(ankiUpdate.noteTypes[0] ?? '');
     const [field, setField] = useState(ankiUpdate.fields[0] ?? '');
-    const [deck, setDeck] = useState<string | null>(null);
+    // Every deck is a value of its own, so Base UI does not draw it as a placeholder.
+    const [deck, setDeck] = useState(allDecks);
     const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
     const chosen = ankiUpdate.words.filter(word => !unticked.has(word.id)).length;
-    const close = () => {
-        onClose();
-        setStep('rule');
-        setUnticked(new Set());
-    };
+    const close = onClose;
 
     return (
         <Dialog
@@ -81,14 +86,18 @@ export function AnkiUpdateDialog({ open, onClose }: { open: boolean; onClose: ()
                         />
                     </Field>
                     <Field label={t('ankiUpdate.deck')}>
-                        <Select<string | null>
+                        <Select
                             aria-label={t('ankiUpdate.deck')}
                             items={[
-                                { value: null, label: t('ankiUpdate.allDecks') },
+                                { value: allDecks, label: t('ankiUpdate.allDecks') },
                                 ...items(ankiUpdate.decks)
                             ]}
                             value={deck}
-                            onValueChange={setDeck}
+                            onValueChange={value => {
+                                if (value !== null) {
+                                    setDeck(value);
+                                }
+                            }}
                         />
                     </Field>
                     <DialogActions>

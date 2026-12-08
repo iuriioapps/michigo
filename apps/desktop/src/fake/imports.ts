@@ -29,7 +29,13 @@ export const ankiUpdate = {
     notes: 5421,
     skippedSentences: 723,
     words: [
-        { id: 'taberu', spelling: '食べる', reading: 'たべる', meaning: 'to eat', from: 'Core 2k' },
+        {
+            id: 'wasureru',
+            spelling: '忘れる',
+            reading: 'わすれる',
+            meaning: 'to forget',
+            from: 'Core 2k'
+        },
         { id: 'mahou', spelling: '魔法', reading: 'まほう', meaning: 'magic', from: 'Mining' },
         { id: 'yuki', spelling: '雪', reading: 'ゆき', meaning: 'snow', from: 'Core 2k' },
         { id: 'tegami', spelling: '手紙', reading: 'てがみ', meaning: 'letter', from: 'Core 2k' },
