@@ -30,6 +30,9 @@ import { Actions, Origin, Status } from './-components/reference-rows';
 
 export const Route = createFileRoute('/settings/reference')({ component: ReferenceData });
 
+// The keys a radio group takes from any control inside it.
+const radioKeys = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
+
 const move = (items: ReferenceItem[], from: number, to: number) => {
     const next = [...items];
     const [item] = next.splice(from, 1);
@@ -123,7 +126,9 @@ function ReferenceData() {
                             {/* Arrow keys here stay with the buttons; the radio group would take them. */}
                             <TableCell
                                 onKeyDown={event => {
-                                    event.stopPropagation();
+                                    if (radioKeys.has(event.key)) {
+                                        event.stopPropagation();
+                                    }
                                 }}
                             >
                                 <Actions item={item} onAction={confirm} />
