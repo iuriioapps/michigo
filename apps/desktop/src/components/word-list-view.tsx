@@ -38,10 +38,10 @@ export function WordListView({
     const toasts = useToastManager();
     const name = useListName()(list);
     const [dialog, setDialog] = useState<'add' | 'rename' | 'delete'>();
-    // Words taken out of this list; another list starts with none.
-    const [removed, setRemoved] = useState({ listId: list.id, ids: new Set<string>() });
-    const rows =
-        removed.listId === list.id ? allRows.filter(row => !removed.ids.has(row.id)) : allRows;
+    // Words taken out of each list, kept per list while the page stays open.
+    const [removed, setRemoved] = useState<ReadonlyMap<string, ReadonlySet<string>>>(new Map());
+    const gone = removed.get(list.id);
+    const rows = gone === undefined ? allRows : allRows.filter(row => !gone.has(row.id));
     // After Delete the page shows another list, so focus goes to its heading.
     const heading = useRef<HTMLHeadingElement>(null);
     const deleted = useRef(false);
@@ -130,10 +130,12 @@ export function WordListView({
                 // The header has Export CSV, so the bar leaves it out.
                 exportable={false}
                 onRemoveFromList={ids => {
-                    setRemoved(current => ({
-                        listId: list.id,
-                        ids: new Set([...(current.listId === list.id ? current.ids : []), ...ids])
-                    }));
+                    setRemoved(current =>
+                        new Map(current).set(
+                            list.id,
+                            new Set([...(current.get(list.id) ?? []), ...ids])
+                        )
+                    );
                 }}
                 view={view}
                 rows={rows}
