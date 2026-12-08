@@ -21,6 +21,7 @@ import * as Menu from '@/components/ui/menu';
 import { useToastManager } from '@/components/ui/toast';
 import { fakeWordDetail, wordLists, type FakeWordRow } from '@/fake/words';
 import { textLang } from '@/lib/lang';
+import { useWidth } from '@/lib/use-width';
 
 import {
     byKnown,
@@ -71,6 +72,9 @@ const emptySelection: DataTableSelection = { kind: 'ids', ids: new Set() };
  * One word view: the bar, the filter pills, the selection bar, the Word table and the Word
  * detail in a side panel. It keeps its view state for as long as it is mounted.
  */
+// Below this width the table drops to its narrow columns.
+const narrowWidth = 960;
+
 export function WordView({
     view,
     rows,
@@ -107,6 +111,7 @@ export function WordView({
     const [deleteCount, setDeleteCount] = useState(0);
     const [presetKey, setPresetKey] = useState(preset?.key);
     const root = useRef<HTMLDivElement>(null);
+    const width = useWidth(root);
     // The open word's button, read as the panel closes, while its row is still marked open.
     const openWordButton = useRef<HTMLElement | null>(null);
     const deleted = useRef(false);
@@ -482,7 +487,14 @@ export function WordView({
                 <WordTable
                     className="min-h-0 flex-1"
                     view={view}
-                    columnSet={openRow === undefined ? 'full' : 'panel'}
+                    // A narrow window keeps the key columns, as the panel does.
+                    columnSet={
+                        openRow === undefined
+                            ? width !== undefined && width < narrowWidth
+                                ? 'narrow'
+                                : 'full'
+                            : 'panel'
+                    }
                     rowCount={shown.length}
                     getRow={index => shown[index]}
                     sort={sort}
