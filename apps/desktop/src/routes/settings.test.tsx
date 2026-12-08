@@ -1,14 +1,37 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { RuntimeInfo } from '@michigo/core/schemas';
 import { ORPCError } from '@orpc/client';
 
+import { readingDefaults, setReadingOptions } from '../lib/reading-options';
 import { createApiStub, renderRoute, runtimeInfo } from '../test/render';
 
 describe('settings route', () => {
-    it('renders runtime details fetched from the main process', async () => {
+    afterEach(() => {
+        setReadingOptions(readingDefaults);
+    });
+
+    it('opens on General and changes the Reading options the reader shares', async () => {
+        const user = userEvent.setup();
         renderRoute('/settings');
+
+        expect(await screen.findByRole('link', { name: 'General' })).toHaveAttribute(
+            'aria-current',
+            'page'
+        );
+
+        await user.click(screen.getByRole('button', { name: 'Reading options' }));
+        await user.click(await screen.findByRole('switch', { name: /Highlight unknown words/ }));
+
+        expect(
+            await screen.findByRole('switch', { name: /Highlight unknown words/ })
+        ).not.toBeChecked();
+    });
+
+    it('renders runtime details fetched from the main process', async () => {
+        renderRoute('/settings/about');
 
         expect(await screen.findByText('Michigo 1.0.0')).toBeInTheDocument();
         expect(screen.getByText('24.21.0')).toBeInTheDocument();
@@ -17,7 +40,7 @@ describe('settings route', () => {
     });
 
     it('lists every module the main process reported', async () => {
-        renderRoute('/settings');
+        renderRoute('/settings/about');
 
         expect(await screen.findByText('@michigo/vocab')).toBeInTheDocument();
         expect(screen.getByText('@michigo/anki')).toBeInTheDocument();
@@ -26,7 +49,7 @@ describe('settings route', () => {
 
     it('shows the code of a failure in main instead of rendering stale chrome', async () => {
         renderRoute(
-            '/settings',
+            '/settings/about',
             createApiStub({
                 app: {
                     ...createApiStub().app,
@@ -46,7 +69,7 @@ describe('settings route', () => {
         const { electron: _electron, ...withoutElectron } = runtimeInfo;
 
         renderRoute(
-            '/settings',
+            '/settings/about',
             createApiStub({
                 app: { ...createApiStub().app, info: () => Promise.resolve(withoutElectron) }
             })
@@ -58,7 +81,7 @@ describe('settings route', () => {
 
     it("never shows oRPC's own message for a failure main did not plan", async () => {
         renderRoute(
-            '/settings',
+            '/settings/about',
             createApiStub({
                 app: {
                     ...createApiStub().app,

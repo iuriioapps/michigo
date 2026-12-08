@@ -800,20 +800,65 @@ export default interface Resources {
       "words_other": "{{count, number}} words"
     },
     "settings": {
+      "about": {
+        "checkOnStart": "Check for updates on start",
+        "checkOnStartDescription": "Michigo asks GitHub for the latest release and installs nothing itself.",
+        "copied": "Copied the diagnostics",
+        "copyDiagnostics": "Copy diagnostics",
+        "credits": "Credits for installed data",
+        "diagnosticsNote": "Diagnostics hold the Michigo and Electron versions, the system, the Tokenizer dictionary build and the last 200 lines of the log. The log never holds text from your Sources, your words, your notes or your keys.",
+        "heading": "About Michigo",
+        "latest": "Version {{version}} is the latest release.",
+        "logsOpened": "Opened the log folder",
+        "openLogs": "Open log folder",
+        "report": "If something goes wrong, copy the diagnostics and paste them into a bug report.",
+        "reportLink": "Open a bug report on GitHub",
+        "tokenizer": "Tokenizer dictionary: {{build}}, built with Lindera. BSD 3-clause, NINJAL.",
+        "troubleshooting": "Troubleshooting",
+        "upToDate": "Michigo is up to date",
+        "version": "Version {{version}}. Free and open source."
+      },
       "app": "app",
       "appVersion": "{{app}} {{version}}",
-      "description": "Reported by the main process over IPC.",
       "electron": "electron",
+      "general": {
+        "appearance": "Appearance",
+        "coverage": "Coverage",
+        "dataFolder": "Data folder",
+        "dataFolderNote": "Keep this folder out of sync apps. To keep a copy in the cloud, save Backups to a synced folder.",
+        "jlpt": "Show JLPT levels in coverage details",
+        "jlptDescription": "The coverage details of a Project or Source list each JLPT level with its words and how many are Known.",
+        "pitch": "Show pitch accent",
+        "pitchDescription": "Shows the pitch pattern in the word detail. Anki cards follow their own template.",
+        "readerText": "Reader text",
+        "readerTextDescription": "Text size, font, line spacing, colors and marks. The reader changes the same options.",
+        "readingOptions": "Reading options",
+        "showInFinder": "Show in Finder",
+        "shown": "Opened the data folder",
+        "target": "Coverage target for all of Michigo",
+        "targetDescription": "A Project can set its own target. Every Source uses the target of its Project.",
+        "theme": "Theme",
+        "themeDescription": "System follows the setting of the operating system.",
+        "themes": {
+          "dark": "Dark",
+          "light": "Light",
+          "system": "System"
+        },
+        "wordDetail": "Word detail"
+      },
       "moduleStatus": {
         "ready": "ready",
         "scaffold": "scaffold"
       },
-      "modules": "Modules",
       "modulesDescription": "Shared packages loaded by the main process.",
       "node": "node",
       "platform": "platform",
-      "refresh": "Refresh",
       "runtime": "Runtime",
+      "sections": {
+        "about": "About",
+        "general": "General"
+      },
+      "sectionsLabel": "Settings sections",
       "title": "Settings"
     },
     "source": {
