@@ -11,9 +11,9 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Switch } from '@/components/ui/switch';
 import { useToastManager } from '@/components/ui/toast';
 import { globalTarget } from '@/fake/projects';
-import { readingDefaults, useReadingOptions } from '@/lib/reading-options';
 import { errorCode } from '@/lib/error-code';
 import { folderErrorText } from '@/lib/folder-error';
+import { readingDefaults, useReadingOptions } from '@/lib/reading-options';
 import { orpc } from '@/lib/rpc';
 
 export const Route = createFileRoute('/settings/general')({ component: General });

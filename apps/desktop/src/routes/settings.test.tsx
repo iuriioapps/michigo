@@ -202,6 +202,8 @@ describe('settings route', () => {
 
         await user.click(button);
         await expect.poll(() => choose.mock.calls.length).toBe(2);
+        // The button stays disabled until the canceled dialog's result is applied.
+        await expect.poll(() => button).toBeEnabled();
 
         expect(screen.getByText('/Backups/Picked')).toBeVisible();
     });
@@ -224,6 +226,22 @@ describe('settings route', () => {
             await screen.findByText(
                 'Michigo could not open the folder. It may have been moved or deleted.'
             )
+        ).toBeInTheDocument();
+    });
+
+    it('shows the code when main cannot report the data folder', async () => {
+        renderRoute(
+            '/settings/general',
+            createApiStub({
+                folders: {
+                    ...createApiStub().folders,
+                    data: () => Promise.reject(new ORPCError('INTERNAL_SERVER_ERROR'))
+                }
+            })
+        );
+
+        expect(
+            await screen.findByText('Something went wrong. Error code: INTERNAL_SERVER_ERROR')
         ).toBeInTheDocument();
     });
 });
