@@ -31,14 +31,29 @@ export interface DialogProps {
     width?: DialogWidth;
     /** The accessible name of the close button in the header. Without it, the header has none. */
     closeLabel?: string;
+    /** Called once the closing fade ends, where a dialog with steps can start over unseen. */
+    onClosed?: () => void;
     children: ReactNode;
 }
 
 /** A modal over the scrim, with its title in the header and the actions last. */
-export function Dialog({ open, onClose, title, width = 'sm', closeLabel, children }: DialogProps) {
+export function Dialog({
+    open,
+    onClose,
+    title,
+    width = 'sm',
+    closeLabel,
+    onClosed,
+    children
+}: DialogProps) {
     return (
         <BaseDialog.Root
             open={open}
+            onOpenChangeComplete={opened => {
+                if (!opened) {
+                    onClosed?.();
+                }
+            }}
             onOpenChange={next => {
                 if (!next) {
                     onClose();

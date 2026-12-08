@@ -23,6 +23,23 @@ describe('Word Bank', () => {
         expect(await screen.findByRole('dialog', { name: 'Import finished' })).toBeInTheDocument();
     });
 
+    it('starts a CSV import over when it opens again', async () => {
+        const user = userEvent.setup();
+        renderRoute('/words');
+
+        await user.click(await screen.findByRole('button', { name: 'Import CSV' }));
+        await user.click(await screen.findByRole('button', { name: 'Choose a file' }));
+        await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+        await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
+
+        await user.click(screen.getByRole('button', { name: 'Import CSV' }));
+
+        // It fades in, so the check waits for the end of the fade.
+        await expect
+            .poll(() => screen.queryByRole('button', { name: 'Choose a file' }))
+            .toBeVisible();
+    });
+
     it('marks the ticked words Known from Update from Anki', async () => {
         const user = userEvent.setup();
         renderRoute('/words');
