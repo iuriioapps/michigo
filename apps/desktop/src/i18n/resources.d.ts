@@ -484,7 +484,8 @@ export default interface Resources {
         "body_one": "Its {{count, number}} Source moves to Ungrouped. No Source is deleted.",
         "body_other": "Its {{count, number}} Sources move to Ungrouped. No Source is deleted.",
         "confirm": "Delete group",
-        "title": "Delete <name>{{name}}</name>?"
+        "empty": "The group is empty. No Source is deleted.",
+        "title": "Delete the group <name>{{name}}</name>?"
       },
       "deleteSource": {
         "alsoWords_one": "Also delete {{count, number}} word that occurs in no other Source, is not Known and that you never touched",
@@ -507,7 +508,8 @@ export default interface Resources {
       },
       "heading": "Sources",
       "newGroup": "New group",
-      "rename": "Rename",
+      "renameGroup": "Rename group",
+      "renameSource": "Rename Source",
       "save": "Save"
     },
     "ui": {

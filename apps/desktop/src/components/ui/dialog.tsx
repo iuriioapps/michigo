@@ -92,6 +92,8 @@ export interface ConfirmDialogProps {
     pendingLabel?: string;
     /** The confirm action cannot run, and the text says why. */
     disabled?: boolean;
+    /** Where focus goes on close, when the opener is gone, as after a delete. The opener by default. */
+    finalFocus?: BaseAlertDialog.Popup.Props['finalFocus'];
 }
 
 /** A question before an action that is hard to undo. Focus starts on Cancel, even when the text holds a control. */
@@ -107,7 +109,8 @@ export function ConfirmDialog({
     actions,
     pending = false,
     pendingLabel,
-    disabled = false
+    disabled = false,
+    finalFocus
 }: ConfirmDialogProps) {
     const cancel = useRef<HTMLButtonElement>(null);
 
@@ -122,7 +125,11 @@ export function ConfirmDialog({
         >
             <BaseAlertDialog.Portal>
                 <BaseAlertDialog.Backdrop className={backdrop} />
-                <BaseAlertDialog.Popup initialFocus={cancel} className={cn(popup, widths.sm)}>
+                <BaseAlertDialog.Popup
+                    initialFocus={cancel}
+                    finalFocus={finalFocus}
+                    className={cn(popup, widths.sm)}
+                >
                     <BaseAlertDialog.Title>{title}</BaseAlertDialog.Title>
                     <BaseAlertDialog.Description
                         render={<div />}

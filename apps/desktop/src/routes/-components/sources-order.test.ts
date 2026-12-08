@@ -55,4 +55,13 @@ describe('sources order', () => {
         });
         expect(JSON.stringify(tree)).toBe(before);
     });
+
+    it('moves a Source down inside its own group, where the removal shifts the index', () => {
+        expect(ids(moveSource(tree, 's1e01', 'season-1', 1)).groups[0]?.[1]).toEqual([
+            's1e02',
+            's1e01',
+            's1e03',
+            's1e04'
+        ]);
+    });
 });
