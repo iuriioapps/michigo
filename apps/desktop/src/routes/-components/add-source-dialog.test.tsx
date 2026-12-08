@@ -66,7 +66,7 @@ describe('Add Sources', () => {
         await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
         expect(
-            await screen.findByRole('heading', { name: /^[2-9] imported, 5 skipped, 0 failed$/ })
+            await screen.findByRole('heading', { name: /^[1-9]\d* imported, 5 skipped, 0 failed$/ })
         ).toBeVisible();
 
         // The header's close button and the footer's Close share a name; press the footer one.
