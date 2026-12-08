@@ -86,7 +86,8 @@ function ProjectLayout() {
                             setCoverageOpen(false);
                             void navigate({
                                 to: '/projects/$projectId/words',
-                                params: { projectId: project.id }
+                                params: { projectId: project.id },
+                                state: { known: 'gap' }
                             });
                         }}
                         onChangeTarget={() => {

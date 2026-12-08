@@ -572,5 +572,65 @@
         "deleteSources": "This deletes {{sources}} of this Project.",
         "deleteHeld_one": "It holds {{words}}.",
         "deleteHeld_other": "They hold {{words}}."
+    },
+    "wordView": {
+        "detail": "Word detail",
+        "noLevel": "No level",
+        "kind": {
+            "word": "Word",
+            "compound": "Compound",
+            "unrecognized": "Unrecognized"
+        },
+        "names": {
+            "only": "Names only",
+            "without": "Without names"
+        },
+        "likelyName": {
+            "yes": "Likely name",
+            "no": "Not a likely name"
+        },
+        "partOfSpeech": {
+            "noun": "Noun",
+            "verb": "Verb",
+            "adjective": "Adjective",
+            "adverb": "Adverb",
+            "expression": "Expression",
+            "name": "Proper noun"
+        },
+        "selectAll_one": "Select {{count, number}}",
+        "selectAll_other": "Select all {{count, number}}",
+        "sortAsc": "{{column}}, lowest first",
+        "sortDesc": "{{column}}, highest first",
+        "exported_one": "Exported {{count, number}} word as CSV",
+        "exported_other": "Exported {{count, number}} words as CSV",
+        "done": {
+            "listed_one": "Added {{count, number}} word to {{name}}",
+            "listed_other": "Added {{count, number}} words to {{name}}",
+            "queued_one": "Added {{count, number}} word to the Card Queue",
+            "queued_other": "Added {{count, number}} words to the Card Queue",
+            "named_one": "Added {{count, number}} word to Names",
+            "named_other": "Added {{count, number}} words to Names",
+            "stopped_one": "Added {{count, number}} word to Stopwords",
+            "stopped_other": "Added {{count, number}} words to Stopwords"
+        },
+        "deleteTitle_one": "Delete {{count, number}} word?",
+        "deleteTitle_other": "Delete {{count, number}} words?",
+        "deleteConfirm_one": "Delete {{count, number}} word",
+        "deleteConfirm_other": "Delete {{count, number}} words",
+        "deleteBody": "You lose their Known values, Word List memberships, translations and notes. A word that appears in a Source again enters as a new word.",
+        "cancel": "Cancel",
+        "summary": {
+            "unknown_one": "{{count, number}} of {{total, number}} unknown word match",
+            "unknown_other": "{{count, number}} of {{total, number}} unknown words match",
+            "gap_one": "{{count, number}} of {{total, number}} Gap word match",
+            "gap_other": "{{count, number}} of {{total, number}} Gap words match",
+            "known_one": "{{count, number}} of {{total, number}} Known word match",
+            "known_other": "{{count, number}} of {{total, number}} Known words match",
+            "all_one": "{{count, number}} of {{total, number}} word match",
+            "all_other": "{{count, number}} of {{total, number}} words match"
+        },
+        "unrecognized_one": "({{count, number}} Unrecognized)",
+        "unrecognized_other": "({{count, number}} Unrecognized)",
+        "sortedBy": "Sorted by {{order}}"
     }
 }
