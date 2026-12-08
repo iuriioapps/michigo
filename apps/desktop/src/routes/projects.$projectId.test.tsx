@@ -104,6 +104,20 @@ describe('project tabs', () => {
         expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeVisible();
     });
 
+    it('draws the whole underline of the current tab inside the tab row', async () => {
+        renderRoute('/projects/hoshi');
+
+        const tabs = await screen.findByRole('navigation', { name: 'Project' });
+        const current = await within(tabs).findByRole('link', { current: 'page' });
+
+        // The row scrolls sideways only, so nothing of the tab may reach below it.
+        expect(tabs.scrollHeight).toBe(tabs.clientHeight);
+        expect(current.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+            tabs.getBoundingClientRect().bottom
+        );
+        expect(getComputedStyle(current).borderBottomWidth).toBe('2px');
+    });
+
     it('keeps the title readable in a narrow window', async () => {
         // The 1100 px window at 200% zoom.
         await page.viewport(550, 750);
