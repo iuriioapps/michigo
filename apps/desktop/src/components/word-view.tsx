@@ -129,7 +129,16 @@ export function WordView({
         all: scoped.length
     };
     // Only rows still on screen count, so a word that a Known switch moved away is not reached.
-    const reached = selectedIds(selection, shown);
+    const reached = useMemo(() => selectedIds(selection, shown), [selection, shown]);
+    // The table's selection without the rows a Known switch moved away, memoized so its rows
+    // keep their memo.
+    const visibleSelection = useMemo<DataTableSelection>(() => {
+        const ids = new Set(shown.map(row => row.id));
+
+        return selection.kind === 'ids'
+            ? { kind: 'ids', ids: reached }
+            : { kind: 'all', except: new Set([...selection.except].filter(id => ids.has(id))) };
+    }, [selection, shown, reached]);
     const count = reached.size;
     const openRow = scoped.find(row => row.id === openWordId);
     const defaultOrder = sort.id === defaultSort.id && sort.desc === defaultSort.desc;
@@ -460,8 +469,7 @@ export function WordView({
                     getRow={index => shown[index]}
                     sort={sort}
                     onSortChange={setSort}
-                    // The rows a Known switch moved away leave the table's selection too.
-                    selection={selection.kind === 'ids' ? { kind: 'ids', ids: reached } : selection}
+                    selection={visibleSelection}
                     onSelectionChange={setSelection}
                     gap={
                         gapAfter === undefined || target === undefined
