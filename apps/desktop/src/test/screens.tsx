@@ -95,7 +95,6 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await screen.findByRole('button', { name: /Expand sidebar/ });
         }
     ],
-    ['the Word Bank', () => show('/words', /Word Bank/)],
     [
         'the Word Bank',
         async () => {

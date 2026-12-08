@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Meta } from '@/components/ui/meta';
 import { words } from '@/fake/words';
 import { textLang } from '@/lib/lang';
+import { useOpening } from '@/lib/use-opening';
 
 interface Part {
     text: string;
@@ -66,10 +67,12 @@ export interface AddWordDialogProps {
 /** Add word: Michigo splits the typed text and adds one word, several parts or promoted text. */
 export function AddWordDialog({ open, onClose, list, onAdd }: AddWordDialogProps) {
     const { t } = useTranslation();
+    // A new form on each opening; a closing one keeps its text while it fades.
+    const opening = useOpening(open);
 
     return (
         <Dialog open={open} onClose={onClose} title={t('addWord.title')} width="md">
-            {open ? <AddWordForm onClose={onClose} list={list} onAdd={onAdd} /> : null}
+            <AddWordForm key={opening} onClose={onClose} list={list} onAdd={onAdd} />
         </Dialog>
     );
 }

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+
+import { useOpening } from '@/lib/use-opening';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -22,16 +24,7 @@ export interface NameDialogProps {
 /** One Name field with Cancel and a submit button, for New Project, New group and Rename. */
 export function NameDialog({ open, onClose, title, ...props }: NameDialogProps) {
     // A new form on each opening starts from `initialName`; closing keeps the text while it fades.
-    const [opening, setOpening] = useState(0);
-    const [wasOpen, setWasOpen] = useState(open);
-
-    if (open !== wasOpen) {
-        setWasOpen(open);
-
-        if (open) {
-            setOpening(opening + 1);
-        }
-    }
+    const opening = useOpening(open);
 
     return (
         <Dialog open={open} onClose={onClose} title={title}>

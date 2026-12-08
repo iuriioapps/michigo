@@ -55,6 +55,8 @@ function WordBankPage() {
             />
             <div className="flex min-h-0 flex-1 flex-col px-8 pb-8">
                 <WordView
+                    // The header has Export CSV, so the bar leaves it out.
+                    exportable={false}
                     view="wordBank"
                     rows={rows}
                     defaultKnown="all"
