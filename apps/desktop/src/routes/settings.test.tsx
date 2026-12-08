@@ -95,4 +95,30 @@ describe('settings route', () => {
         ).toBeInTheDocument();
         expect(screen.queryByText(/Internal server error/i)).not.toBeInTheDocument();
     });
+
+    it('keeps one active JLPT list', async () => {
+        const user = userEvent.setup();
+        renderRoute('/settings/reference');
+
+        const second = await screen.findByRole('radio', { name: 'jlpt-n5-n1' });
+        await user.click(second);
+
+        expect(second).toBeChecked();
+        expect(
+            screen.getByRole('radio', { name: 'JLPT vocabulary list (unofficial)' })
+        ).not.toBeChecked();
+    });
+
+    it('leaves the active list alone when an arrow key moves on a row button', async () => {
+        const user = userEvent.setup();
+        renderRoute('/settings/reference');
+
+        const active = await screen.findByRole('radio', { name: 'Jiten global list' });
+        const remove = screen.getAllByRole('button', { name: 'Remove' }).at(-1);
+        remove?.focus();
+        await user.keyboard('{ArrowUp}');
+
+        expect(active).toBeChecked();
+        expect(screen.getByRole('radio', { name: 'BCCWJ' })).not.toBeChecked();
+    });
 });
