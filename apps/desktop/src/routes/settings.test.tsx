@@ -143,4 +143,15 @@ describe('settings route', () => {
 
         expect(screen.getByRole('textbox', { name: 'Template of Notes' })).toHaveValue('');
     });
+
+    it('asks before a Snapshot is restored', async () => {
+        const user = userEvent.setup();
+        renderRoute('/settings/backup');
+
+        await user.click((await screen.findAllByRole('button', { name: 'Restore' }))[0]!);
+
+        expect(
+            await screen.findByRole('alertdialog', { name: /Restore the Snapshot of/ })
+        ).toBeInTheDocument();
+    });
 });
