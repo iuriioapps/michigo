@@ -30,6 +30,7 @@ import {
     type ImportGroup
 } from '@/fake/add-source';
 import { textLang } from '@/lib/lang';
+import { droppedFiles } from '@/lib/dropped-files';
 import { useDialogRound } from '@/lib/use-opening';
 
 import { refusalOf, type Refusal } from './refusal';
@@ -44,6 +45,8 @@ export interface AddSourceDialogProps {
     group?: string;
     /** Files dropped on a group row, checked against the limits before the preview. */
     files?: readonly File[];
+    /** Folders dropped with them, which their own import reads. */
+    folders?: number;
 }
 
 // One time unit of the fake run: a file each.
@@ -75,16 +78,19 @@ function AddSource({
     onClosed,
     project,
     group,
-    files: dropped
+    files: dropped,
+    folders: droppedFolders = 0
 }: AddSourceDialogProps & { onClosed: () => void }) {
     const { t } = useTranslation();
     const toasts = useToastManager();
     // Dropped files that pass the limits go straight to the preview.
     const [refusal, setRefusal] = useState(() =>
-        dropped === undefined ? undefined : refusalOf(dropped)
+        dropped === undefined ? undefined : refusalOf(dropped, droppedFolders)
     );
     const [step, setStep] = useState<Step>(() =>
-        dropped !== undefined && refusalOf(dropped) === undefined ? 'preview' : 'choose'
+        dropped !== undefined && refusalOf(dropped, droppedFolders) === undefined
+            ? 'preview'
+            : 'choose'
     );
     const [over, setOver] = useState(false);
     const receive = (chosen: readonly File[], folders = 0) => {
@@ -220,16 +226,9 @@ function AddSource({
                         onDrop={event => {
                             event.preventDefault();
                             setOver(false);
-                            const entries = [...event.dataTransfer.items].map(item =>
-                                item.webkitGetAsEntry()
-                            );
+                            const { files, folders } = droppedFiles(event.dataTransfer.items);
 
-                            receive(
-                                [...event.dataTransfer.files].filter(
-                                    (_file, index) => entries[index]?.isDirectory !== true
-                                ),
-                                entries.filter(entry => entry?.isDirectory === true).length
-                            );
+                            receive(files, folders);
                         }}
                         heading={t('addSource.drop')}
                         description={t('addSource.formats')}
