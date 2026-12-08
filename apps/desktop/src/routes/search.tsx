@@ -64,13 +64,9 @@ function SearchPage() {
     const { q } = Route.useSearch();
     // The page the search started from, which This Source and This Project search.
     const from = useLocation({ select: location => location.state.searchFrom });
-    const [scope, setScope] = useState<SearchScope>(
-        from?.sourceId === undefined
-            ? from?.projectId === undefined
-                ? 'everything'
-                : 'project'
-            : 'source'
-    );
+    // The learner's choice, until it no longer applies, such as This Source after a search from
+    // another Project with the same text.
+    const [chosen, setScope] = useState<SearchScope>();
     const [openId, setOpenId] = useState<string>();
     const [allSentences, setAllSentences] = useState(false);
     const [addOpen, setAddOpen] = useState(false);
@@ -85,6 +81,11 @@ function SearchPage() {
             (item !== 'source' || from?.sourceId !== undefined) &&
             (item !== 'project' || from?.projectId !== undefined)
     );
+    // The narrowest scope that applies comes first.
+    const scope =
+        chosen !== undefined && available.includes(chosen)
+            ? chosen
+            : (available[0] ?? 'everything');
     const found = searchFixtures(q, scope, from?.projectId, from?.sourceId);
     const words = sorted(
         found.words.map(word => ({ ...word, known: known.get(word.id) ?? word.known })),
