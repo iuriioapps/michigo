@@ -96,6 +96,25 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     ['the Word Bank', () => show('/words', /Word Bank/)],
+    [
+        'the Word Bank',
+        async () => {
+            await show('/words', /Word Bank/);
+            await screen.findByRole('table', { name: /Words/ });
+        }
+    ],
+    [
+        'the Add word dialog with several parts',
+        async () => {
+            await show('/words', /Word Bank/);
+            await userEvent.click(screen.getByRole('button', { name: /Add word/ }));
+            await userEvent.type(
+                await screen.findByRole('textbox', { name: /Word or text/ }),
+                '冒険の旅'
+            );
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
     ['Lists', () => show('/lists', /Lists/)],
     ['the Card queue', () => show('/queue', /Card queue/)],
     [
