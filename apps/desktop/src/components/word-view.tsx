@@ -423,7 +423,6 @@ export function WordView({
                                   }
                                 : undefined
                         }
-                        onClearSelection={clearSelection}
                     />
                 )}
                 <div className="flex flex-wrap items-center gap-x-2 text-[13px]">
