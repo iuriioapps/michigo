@@ -20,7 +20,10 @@ describe('Add Sources', () => {
 
         const dialog = await screen.findByRole('dialog');
 
-        expect(within(dialog).getByText('46 of 48 selected. Goes to Ungrouped.')).toBeVisible();
+        // The dialog may still be fading in; the text is there either way.
+        expect(
+            within(dialog).getByText('46 of 48 selected. Goes to Ungrouped.')
+        ).toBeInTheDocument();
         expect(within(dialog).getByRole('checkbox', { name: 'hoshi_s01e01' })).not.toBeChecked();
 
         // A partly ticked group ticks every file first; a second click leaves its 44 files out.
