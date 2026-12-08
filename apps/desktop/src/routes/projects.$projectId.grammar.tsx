@@ -13,9 +13,14 @@ export const Route = createFileRoute('/projects/$projectId/grammar')({ component
 
 const project = getRouteApi('/projects/$projectId');
 
-// The patterns a share of the Project's Sources holds.
-const patterns = (share: number) =>
-    grammarPatterns.filter(pattern => Math.round(pattern.occurrences * share) > 0).length;
+// A Source in the Scope picker, with every pattern: each counts at least once anywhere, as the
+// Grammar tab counts it.
+const source = (item: { id: string; title: string }) => ({
+    id: item.id,
+    title: item.title,
+    lang: textLang(item.title),
+    count: grammarPatterns.length
+});
 
 function ProjectGrammar() {
     const { t } = useTranslation();
@@ -23,12 +28,6 @@ function ProjectGrammar() {
     const [scope, setScope] = useState(projectId);
     const all = sourcesOf(projectId);
     const tree = projectSources[projectId] ?? { groups: [], ungrouped: [] };
-    const source = (item: { id: string; title: string }) => ({
-        id: item.id,
-        title: item.title,
-        lang: textLang(item.title),
-        count: patterns(1 / Math.max(1, all.length))
-    });
     const scopeTree: ScopeTree = {
         id: projectId,
         count: grammarPatterns.length,
