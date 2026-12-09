@@ -892,7 +892,7 @@ export default interface Resources {
         "use": "Use Anki",
         "useDescription": "When off, nothing can be added to the Card Queue. Cards already queued are kept."
       },
-      "app": "app",
+      "app": "App",
       "appVersion": "{{app}} {{version}}",
       "audio": {
         "addCustom": "Add custom URL",
@@ -993,7 +993,7 @@ export default interface Resources {
         "snapshotsNote": "A copy of the database alone, kept beside the data.",
         "taken": "Taken"
       },
-      "electron": "electron",
+      "electron": "Electron",
       "general": {
         "appearance": "Appearance",
         "coverage": "Coverage",
@@ -1023,8 +1023,8 @@ export default interface Resources {
         "scaffold": "scaffold"
       },
       "modulesDescription": "Shared packages loaded by the main process.",
-      "node": "node",
-      "platform": "platform",
+      "node": "Node.js",
+      "platform": "Platform",
       "reference": {
         "actions": "Actions",
         "active": "Active",
