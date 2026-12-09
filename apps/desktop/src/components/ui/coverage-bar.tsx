@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 
 // 4 in tables, 6 on Project cards. The notch stands 5 px above the track at both sizes.
 const tracks = {
-    4: 'h-1 rounded-[2px]',
+    4: 'h-1 rounded-xs',
     6: 'h-1.5 rounded-[3px]'
 } as const;
 
@@ -51,7 +51,7 @@ export function CoverageBar({ size = 4, target, value, ...props }: CoverageBarPr
                     <span
                         aria-hidden
                         className={cn(
-                            'absolute -top-[5px] -ms-px w-0.5 rounded-[1px] bg-heading',
+                            'absolute -top-1.25 -ms-px w-0.5 rounded-[1px] bg-heading',
                             notches[size]
                         )}
                         style={{

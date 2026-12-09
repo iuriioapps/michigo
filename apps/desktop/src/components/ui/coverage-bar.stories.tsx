@@ -10,7 +10,7 @@ export const Size4 = meta.story({
     render: () => (
         <div className="flex items-center gap-2">
             <CoverageBar aria-label="Coverage" value={88} target={95} className="grow" />
-            <span className="w-12 text-right text-[13px] tabular-nums">88%</span>
+            <span className="w-12 text-right text-sm tabular-nums">88%</span>
         </div>
     )
 });

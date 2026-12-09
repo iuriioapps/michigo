@@ -24,7 +24,7 @@ export const DisabledChecked = meta.story({ args: { disabled: true, defaultCheck
 
 export const Labeled = meta.story({
     render: () => (
-        <label className="inline-flex items-start gap-2 text-[13px]">
+        <label className="inline-flex items-start gap-2 text-sm">
             <Checkbox className="mt-0.5" />
             Also delete 412 words that occur in no other Source
         </label>

@@ -13,14 +13,14 @@ const backdrop =
 // The popup takes focus when the control just pressed is gone. Its ring shows for keyboard focus
 // only, so a keyboard user keeps their place between the steps of a dialog.
 const popup =
-    'outline-none focus-visible:outline-2 focus-visible:outline-focus fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-48px)] max-w-[calc(100vw-48px)] -translate-1/2 flex-col gap-4 ' +
+    'outline-none focus-visible:outline-2 focus-visible:outline-focus fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-3rem)] max-w-[calc(100vw-3rem)] -translate-1/2 flex-col gap-4 ' +
     'overflow-auto rounded-xl border border-base bg-card p-6 text-body shadow-xl transition duration-normal ' +
     'data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0';
 
 const widths = {
-    sm: 'w-[400px]',
-    md: 'w-[520px]',
-    lg: 'w-[700px]'
+    sm: 'w-100',
+    md: 'w-130',
+    lg: 'w-175'
 } as const;
 
 export type DialogWidth = keyof typeof widths;
@@ -163,7 +163,7 @@ export function ConfirmDialog({
                     <BaseAlertDialog.Title>{title}</BaseAlertDialog.Title>
                     <BaseAlertDialog.Description
                         render={<div />}
-                        className="flex flex-col gap-4 text-[13px]"
+                        className="flex flex-col gap-4 text-sm"
                     >
                         {children}
                     </BaseAlertDialog.Description>
