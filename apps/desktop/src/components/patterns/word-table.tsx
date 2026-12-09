@@ -113,7 +113,7 @@ function visibility(view: WordTableView, columnSet: WordTableColumnSet): ColumnV
 }
 
 const unrecognizedClasses =
-    'underline decoration-(--color-fg-muted) decoration-dashed decoration-[1.5px] underline-offset-[7px]';
+    'underline decoration-(--color-fg-muted) decoration-dashed decoration-[1.5px] underline-offset-7';
 
 export interface WordTableProps {
     view: WordTableView;
@@ -186,7 +186,7 @@ function Count({ value, small = false }: { value: number | undefined; small?: bo
         return null;
     }
     const text = t('patterns.wordTable.number', { value });
-    return small ? <span className="text-[13px]">{text}</span> : text;
+    return small ? <span className="text-sm">{text}</span> : text;
 }
 
 function WordCell({ word }: { word: WordTableRow }) {
@@ -228,7 +228,7 @@ function WordCell({ word }: { word: WordTableRow }) {
                 type="button"
                 lang="ja"
                 className={cn(
-                    'cursor-pointer truncate rounded-sm text-base text-heading hover:text-accent',
+                    'cursor-pointer truncate rounded-sm text-lg/6 text-heading hover:text-accent',
                     word.kind === 'unrecognized' ? unrecognizedClasses : ''
                 )}
                 onClick={() => onOpenWord(word.id)}
@@ -242,7 +242,7 @@ function WordCell({ word }: { word: WordTableRow }) {
 function KindCell({ kind }: { kind: WordTableRow['kind'] }) {
     const { t } = useCell();
     return kind === 'word' ? null : (
-        <span className="text-[13px] text-muted">{t(`patterns.wordTable.kind.${kind}`)}</span>
+        <span className="text-sm text-muted">{t(`patterns.wordTable.kind.${kind}`)}</span>
     );
 }
 
@@ -255,7 +255,7 @@ function WordListsCell({ lists }: { lists: readonly string[] }) {
     const { listFormat } = useCell();
     // Each name gets its own lang, as a learner may name one list in Japanese and the next not.
     return lists.length === 0 ? null : (
-        <span className="text-[13px]">
+        <span className="text-sm">
             {listFormat.formatToParts(lists).map((part, index) =>
                 part.type === 'element' ? (
                     // oxlint-disable-next-line react/no-array-index-key -- the parts of one fixed list; two lists may share a name
@@ -302,14 +302,14 @@ function makeColumns(view: WordTableView) {
         helper.accessor('reading', {
             header: header('reading'),
             cell: ({ getValue }) => (
-                <span lang="ja" className="text-[13px]">
+                <span lang="ja" className="text-sm">
                     {getValue()}
                 </span>
             )
         }),
         helper.accessor('meaning', {
             header: header('meaning'),
-            cell: ({ getValue }) => <span className="text-[13px]">{getValue()}</span>
+            cell: ({ getValue }) => <span className="text-sm">{getValue()}</span>
         }),
         helper.accessor('kind', {
             header: header('kind'),

@@ -7,7 +7,7 @@ const meta = preview.meta({ component: Card });
 export const Default = meta.story({
     render: () => (
         <Card className="flex max-w-80 flex-col gap-1.5">
-            <div className="flex items-center gap-2 text-base">
+            <div className="flex items-center gap-2 text-lg/6">
                 <span lang="ja" className="font-semibold text-heading">
                     鹹い
                 </span>
@@ -16,7 +16,7 @@ export const Default = meta.story({
                 </span>
                 <Meta>JMdict</Meta>
             </div>
-            <span className="text-[13px]">salty (rarely written with this kanji)</span>
+            <span className="text-sm">salty (rarely written with this kanji)</span>
         </Card>
     )
 });
@@ -37,10 +37,8 @@ export const Flush = meta.story({
                             <td className="px-2 py-1" lang={name === '大辞林' ? 'ja' : undefined}>
                                 {name}
                             </td>
-                            <td className="px-2 py-1 text-[13px] text-muted">{kind}</td>
-                            <td className="px-2 py-1 text-right text-[13px] tabular-nums">
-                                {date}
-                            </td>
+                            <td className="px-2 py-1 text-sm text-muted">{kind}</td>
+                            <td className="px-2 py-1 text-right text-sm tabular-nums">{date}</td>
                         </tr>
                     ))}
                 </tbody>
@@ -53,7 +51,7 @@ export const Large = meta.story({
     render: () => (
         <Card padding="large" className="flex max-w-80 flex-col gap-4">
             <h2 lang="ja">星降る森の旅人</h2>
-            <span className="text-[40px]/none font-semibold text-heading tabular-nums">87.4%</span>
+            <span className="text-7xl/none font-semibold text-heading tabular-nums">87.4%</span>
         </Card>
     )
 });
