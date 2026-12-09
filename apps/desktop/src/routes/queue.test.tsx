@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { setAnkiStatus } from '../fake/anki-status';
@@ -33,6 +33,22 @@ describe('Card Queue', () => {
         expect(frame.getAttribute('srcdoc')?.indexOf('Reading')).toBeLessThan(
             frame.getAttribute('srcdoc')?.indexOf('Expression') ?? 0
         );
+    });
+
+    it('keeps Priority Source beside the preview in a 1280 px window', async () => {
+        const configured = { width: window.innerWidth, height: window.innerHeight };
+
+        await page.viewport(1280, 800);
+        try {
+            renderRoute('/queue');
+
+            expect(
+                await screen.findByRole('columnheader', { name: 'Priority Source' })
+            ).toBeVisible();
+            expect(screen.getByRole('complementary', { name: 'Card preview' })).toBeVisible();
+        } finally {
+            await page.viewport(configured.width, configured.height);
+        }
     });
 
     it('removes the selected cards and sends the rest', async () => {
