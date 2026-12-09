@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react';
+
 // shortcut: fixture data, until the first start reads the Manifest and the download from main.
 
 // A pace near a home connection, for the time left.
@@ -65,4 +67,45 @@ export function isTokenizerInstalled(): boolean {
 
 export function setTokenizerInstalled(installed: boolean) {
     tokenizerInstalled = installed;
+}
+
+export type DownloadFailure = 'offline' | 'interrupted' | 'disk' | 'mismatch';
+
+/** What went wrong on the first start: the download, the Manifest, Reference data items. */
+export interface SetupProblems {
+    download?: DownloadFailure;
+    manifest: 'ok' | 'unreachable' | 'newer';
+    /** Reference data items that could not be downloaded; they never block the start. */
+    failedItems: readonly string[];
+}
+
+/** The space the Tokenizer dictionary needs while it unpacks, and what the disk has. */
+export const diskSpace = { neededGb: 1.5, freeGb: 0.9 };
+
+/** The host of another Manifest the learner chose, for its warning. */
+export const otherManifestHost = 'manifests.example.org';
+
+const noProblems: SetupProblems = { manifest: 'ok', failedItems: [] };
+let problems = noProblems;
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+    listeners.add(listener);
+
+    return () => {
+        listeners.delete(listener);
+    };
+}
+
+/**
+ * Sets what goes wrong on the first start; tests set each state with it, and Retry clears it.
+ * shortcut: a fixture store, until main reports the download and the Manifest.
+ */
+export function setSetupProblems(next: Partial<SetupProblems> | 'none') {
+    problems = next === 'none' ? noProblems : { ...problems, ...next };
+    listeners.forEach(listener => listener());
+}
+
+export function useSetupProblems(): SetupProblems {
+    return useSyncExternalStore(subscribe, () => problems);
 }
