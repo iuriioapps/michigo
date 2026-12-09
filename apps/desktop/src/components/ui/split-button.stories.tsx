@@ -3,7 +3,7 @@ import * as Menu from './menu';
 import { SplitButton } from './split-button';
 
 const noteTypes = (
-    <Menu.Popup aria-label="Note type" align="end" className="w-[220px]">
+    <Menu.Popup aria-label="Note type" align="end" className="w-55">
         <Menu.RadioGroup defaultValue="expression">
             <Menu.Group>
                 <Menu.GroupLabel>Note type</Menu.GroupLabel>

@@ -24,7 +24,7 @@ function FileRow({
     return (
         <TableRow aria-selected={selected}>
             <TableCell lang="ja">{name}</TableCell>
-            <TableCell className="text-[13px]">{format}</TableCell>
+            <TableCell className="text-sm">{format}</TableCell>
             <TableCell numeric>{lines}</TableCell>
             <TableCell numeric>{words}</TableCell>
         </TableRow>
