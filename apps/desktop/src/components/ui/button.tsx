@@ -37,7 +37,7 @@ const variants = {
 
 const sizes = {
     md: 'h-8 px-3',
-    sm: 'h-7 px-3 text-[13px]'
+    sm: 'h-7 px-3 text-sm'
 } as const;
 
 // Square icon buttons: 24 inside a 32 px row, 28 by default and for play, 32 in a page header.
