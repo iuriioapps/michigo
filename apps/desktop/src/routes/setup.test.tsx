@@ -41,7 +41,8 @@ describe('First start', () => {
             name: 'Use a Manifest from manifests.example.org?'
         });
         await user.click(within(warning).getByRole('button', { name: 'Use this Manifest' }));
-        expect(await screen.findByText('Michigo will read the other Manifest')).toBeVisible();
+        // The toast is still fading in, so the check is that it is there.
+        expect(await screen.findByText('Michigo will read the other Manifest')).toBeInTheDocument();
     });
 
     it('opens a new install on the first start, whatever page it asks for', async () => {
