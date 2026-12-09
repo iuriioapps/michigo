@@ -1,16 +1,34 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { RuntimeInfo } from '@michigo/core/schemas';
 import { ORPCError } from '@orpc/client';
 
+import { latestRelease, setUpdateStatus } from '../fake/update';
 import { readingDefaults, setReadingOptions } from '../lib/reading-options';
 import { createApiStub, dataPath, renderRoute, runtimeInfo } from '../test/render';
 
 describe('settings route', () => {
     afterEach(() => {
         setReadingOptions(readingDefaults);
+        setUpdateStatus('upToDate');
+        vi.restoreAllMocks();
+    });
+
+    it('opens the release page from About and from the notice on start', async () => {
+        const user = userEvent.setup();
+        const open = vi.spyOn(window, 'open').mockReturnValue(null);
+        setUpdateStatus('available');
+        renderRoute('/settings/about');
+
+        const page = await screen.findByRole('main');
+        await user.click(await within(page).findByRole('button', { name: 'Download' }));
+        expect(open).toHaveBeenLastCalledWith(latestRelease.url);
+
+        // The notice on start carries the same action.
+        expect(await screen.findByText('Michigo 1.1.0 is available.')).toBeVisible();
+        expect(screen.getAllByRole('button', { name: 'Download' })).toHaveLength(2);
     });
 
     it('opens on General and changes the Reading options the reader shares', async () => {

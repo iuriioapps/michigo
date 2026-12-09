@@ -108,6 +108,10 @@
         "deleteBody_other": "Its {{count, number}} words stay in the Word Bank.",
         "builtInReason": "Built-in lists cannot be renamed or deleted."
     },
+    "update": {
+        "available": "Michigo {{version}} is available.",
+        "download": "Download"
+    },
     "queue": {
         "title": "Card Queue",
         "count_one": "{{count, number}} Queued card",
@@ -236,6 +240,12 @@
             "version": "Version {{version}}. Free and open source.",
             "upToDate": "Michigo is up to date",
             "latest": "Version {{version}} is the latest release.",
+            "available": "Michigo {{version}} is available",
+            "availableBody": "Download it from the release page.",
+            "howToInstall": "How to install",
+            "download": "Download",
+            "downloadNote": "Download opens the release page in your browser.",
+            "checkFailed": "Failed to check for updates.",
             "checkOnStart": "Check for updates on start",
             "checkOnStartDescription": "Michigo asks GitHub for the latest release and installs nothing itself.",
             "tokenizer": "Tokenizer dictionary: {{build}}, built with Lindera. BSD 3-clause, NINJAL.",
