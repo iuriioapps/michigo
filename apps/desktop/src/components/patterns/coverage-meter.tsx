@@ -62,8 +62,8 @@ const ringValues = {
 
 type Measure = keyof typeof ringValues;
 
-const sectionTitle = 'text-[13px] font-medium text-heading';
-const note = 'col-start-2 -col-end-1 mb-2 text-[13px] text-muted last:mb-0';
+const sectionTitle = 'text-sm font-medium text-heading';
+const note = 'col-start-2 -col-end-1 mb-2 text-sm text-muted last:mb-0';
 
 function Ring({
     measure,
@@ -77,7 +77,7 @@ function Ring({
     label: string;
 }) {
     return (
-        <span className="relative grid h-16 w-15 grid-rows-[48px_16px] place-items-center">
+        <span className="relative grid h-16 w-15 grid-rows-[3rem_1rem] place-items-center">
             {/* r = 100 / 2π, so the dash array reads in percent. */}
             <svg
                 viewBox="0 0 36 36"
@@ -94,10 +94,10 @@ function Ring({
                     className={ringValues[measure]}
                 />
             </svg>
-            <b className="relative text-[11px] font-semibold tracking-[-0.01em] text-heading tabular-nums">
+            <b className="relative text-2xs font-semibold tracking-[-0.01em] text-heading tabular-nums">
                 {text}
             </b>{' '}
-            <span className="text-[11px]/4 whitespace-nowrap text-muted">{label}</span>{' '}
+            <span className="text-2xs/4 whitespace-nowrap text-muted">{label}</span>{' '}
         </span>
     );
 }
@@ -211,7 +211,7 @@ export function CoverageMeter({
                 align="end"
                 className="w-100"
             >
-                <div className="grid grid-cols-[8px_minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1">
+                <div className="grid grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1">
                     <Stat
                         measure="cov"
                         label={t('patterns.coverageMeter.coverage')}

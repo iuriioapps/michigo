@@ -63,6 +63,7 @@ export interface ReaderTextProps extends Omit<
 > {
     layout: 'prose' | 'lines';
     blocks: readonly ReaderBlock[];
+    /** In rem. */
     fontSize?: number;
     font?: keyof typeof fonts;
     /** Prose only: Lines keep the row height of a table. */
@@ -100,7 +101,7 @@ const spacings = {
 
 // Each line stops 2 px short of both ends, so neighbors that share a color still show a break.
 const word =
-    'cursor-pointer rounded-[2px] pb-1 leading-[1.45] box-decoration-clone bg-no-repeat ' +
+    'cursor-pointer rounded-xs pb-1 leading-[1.45] box-decoration-clone bg-no-repeat ' +
     'bg-position-[2px_100%] hover:bg-muted';
 
 const lines = {
@@ -427,7 +428,7 @@ const Block = memo(function Block({
                 {shows(id, focusedToken !== null) ? (
                     playButton(id, 'line')
                 ) : lineNumbers ? (
-                    <span className="font-sans text-[13px] leading-none text-muted tabular-nums">
+                    <span className="font-sans text-sm leading-none text-muted tabular-nums">
                         {index + 1}
                     </span>
                 ) : null}
@@ -450,7 +451,7 @@ const Block = memo(function Block({
 export function ReaderText({
     layout,
     blocks,
-    fontSize = 22,
+    fontSize = 1.375,
     font = 'mincho',
     lineSpacing = 'normal',
     highlightUnknown = true,
@@ -704,7 +705,12 @@ export function ReaderText({
                 selection === null ? '' : 'selection:bg-transparent',
                 className
             )}
-            style={{ fontSize, color: colors?.text, backgroundColor: colors?.background, ...style }}
+            style={{
+                fontSize: `${String(fontSize)}rem`,
+                color: colors?.text,
+                backgroundColor: colors?.background,
+                ...style
+            }}
             onClick={handleClick}
             onPointerUp={handlePointerUp}
             // Focus events of the popover bubble here through its portal; only the words count.
@@ -770,7 +776,7 @@ export function ReaderText({
                         anchor={() => tokenElement(rootRef.current, anchorAt)}
                         finalFocus={() => tokenElement(rootRef.current, focusedToken)}
                         aria-label={popover.label}
-                        className="w-[340px]"
+                        className="w-85"
                     >
                         {popover.content}
                     </Popover.Popup>

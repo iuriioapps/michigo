@@ -395,7 +395,7 @@ function CoverageCell({ counts, name }: { counts: SourcesTableCounts; name: stri
                 target={counts.target}
                 aria-label={t('patterns.sourcesTable.coverageOf', { name })}
             />
-            <span className="w-11 text-right text-[13px] tabular-nums">
+            <span className="w-11 text-right text-sm tabular-nums">
                 {t('patterns.sourcesTable.percent', { value: counts.coverage })}
             </span>
         </div>
@@ -448,7 +448,7 @@ function TitleCell({ source, place }: SourceRow) {
 }
 
 function KindCell({ source }: SourceRow) {
-    return <span className="text-[13px]">{source.format}</span>;
+    return <span className="text-sm">{source.format}</span>;
 }
 
 function SourceCoverageCell({ source }: SourceRow) {

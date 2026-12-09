@@ -97,9 +97,9 @@ const jlptLevels = [
     { level: 1, line: 'bg-jl1' }
 ] as const;
 
-const row = 'flex min-h-8 items-center gap-2.5 text-[14px] text-heading';
-const section = 'text-[13px] font-medium text-heading';
-const legend = 'flex flex-wrap gap-x-3 gap-y-1.5 pl-0.5 text-[12px] text-muted';
+const row = 'flex min-h-8 items-center gap-2.5 text-base text-heading';
+const section = 'text-sm font-medium text-heading';
+const legend = 'flex flex-wrap gap-x-3 gap-y-1.5 pl-0.5 text-xs text-muted';
 const legendItem = 'inline-flex items-center gap-1.5';
 const colorInput =
     'h-7 w-8 shrink-0 cursor-pointer rounded-sm border border-strong bg-transparent p-0 ' +
@@ -175,7 +175,7 @@ export function ReadingOptionsPanel({
                 />
             </div>
             <div className="flex flex-col gap-2">
-                <span id={colorsId} className="text-[14px] text-heading">
+                <span id={colorsId} className="text-base text-heading">
                     {t('patterns.readingOptions.colors')}
                 </span>
                 <SwatchPicker
@@ -250,7 +250,7 @@ export function ReadingOptionsPanel({
             ) : null}
             <ul aria-label={t('patterns.readingOptions.marksLegend')} className={legend}>
                 <li className={legendItem}>
-                    <i className="h-3 w-4 rounded-[2px] bg-mark" />
+                    <i className="h-3 w-4 rounded-xs bg-mark" />
                     {t('patterns.readingOptions.unknown')}
                 </li>
                 <li className={legendItem}>
@@ -265,7 +265,7 @@ export function ReadingOptionsPanel({
                     <b
                         aria-hidden
                         lang="ja"
-                        className="w-4 text-center font-read text-[13px]/none font-normal"
+                        className="w-4 text-center font-read text-sm/none font-normal"
                     >
                         あ
                     </b>
@@ -368,7 +368,7 @@ function ColorField({
                 aria-label={hexName}
                 aria-invalid={!valid}
                 spellCheck={false}
-                className="w-21 text-[12px]"
+                className="w-21 text-xs"
                 value={draft}
                 onValueChange={setDraft}
                 onBlur={commit}
