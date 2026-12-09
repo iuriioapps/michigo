@@ -1,14 +1,46 @@
 import { screen, within } from '@testing-library/react';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { readingDefaults, setReadingOptions } from '../lib/reading-options';
+import { findAxeViolations } from '../test/axe';
 import { renderRoute } from '../test/render';
 
 describe('source route', () => {
     // The options are shared for the window, so each test starts from the defaults.
     afterEach(() => {
         setReadingOptions(readingDefaults);
+    });
+
+    it('lists the unknown words beside the text in an ultrawide window', async () => {
+        const user = userEvent.setup();
+        const configured = { width: window.innerWidth, height: window.innerHeight };
+
+        await page.viewport(3440, 1440);
+        try {
+            renderRoute('/projects/hoshi/sources/notes-1');
+
+            const column = await screen.findByRole('complementary', { name: 'Unknown words' });
+            const first = within(column).getByRole('button', { name: '魔法' });
+
+            // Most frequent first; a word opens its detail, docked beside the column.
+            expect(within(column).getAllByRole('button')[0]).toBe(first);
+            await user.click(first);
+            expect(await screen.findByRole('dialog', { name: 'Word detail' })).toBeVisible();
+            expect(first).toHaveAttribute('aria-current', 'true');
+            expect(await findAxeViolations(document.body)).toEqual([]);
+        } finally {
+            await page.viewport(configured.width, configured.height);
+        }
+    });
+
+    it('keeps the unknown words out of a default window', async () => {
+        renderRoute('/projects/hoshi/sources/notes-1');
+
+        await screen.findByRole('navigation', { name: 'Source' });
+        expect(
+            screen.queryByRole('complementary', { name: 'Unknown words' })
+        ).not.toBeInTheDocument();
     });
 
     it('opens in the Reader with the Source tabs', async () => {

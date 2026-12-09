@@ -795,6 +795,19 @@ export default interface Resources {
         "markKnown": "Mark Known",
         "markUnknown": "Mark unknown",
         "showInGrammar": "Show in the Grammar tab"
+      },
+      "unknown": {
+        "count_one": "{{count, number}} in this Source",
+        "count_other": "{{count, number}} in this Source",
+        "heading": "Unknown words",
+        "jlpt": "JLPT",
+        "known": "Known",
+        "level": "N{{level, number}}",
+        "markKnown": "Known: {{word}}",
+        "note": "Sorted by Occurrences, highest first. Click a word to open its detail.",
+        "occurrences": "Occurrences",
+        "reading": "Reading",
+        "word": "Word"
       }
     },
     "routes": {
