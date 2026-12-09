@@ -25,9 +25,13 @@ import { readyFormats, useAnkiStatus } from '@/fake/anki-status';
 import { queuedCards, type CardFormat, type QueuedCard } from '@/fake/queue';
 import { textLang } from '@/lib/lang';
 import { useMediaQuery } from '@/lib/use-media-query';
+import { useWidth } from '@/lib/use-width';
 
 import { CardPreview } from './-components/card-preview';
 import { SendDialog } from './-components/send-dialog';
+
+// px, as the measure gives it: below this the six columns no longer fit.
+const sourceWidth = 640;
 
 export const Route = createFileRoute('/queue')({ component: QueuePage });
 
@@ -64,6 +68,10 @@ function QueuePage() {
     };
     const anki = useAnkiStatus();
     const wide = useMediaQuery('(min-width: 68.75rem)');
+    const list = useRef<HTMLDivElement>(null);
+    const listWidth = useWidth(list);
+    // Beside the preview the table is narrow: it leaves out Priority Source before it would clip Status.
+    const withSource = listWidth === undefined || listWidth >= sourceWidth;
     const formatReady = readyFormats.has(format);
     // Send needs a running Anki and a set-up format; the rest of the page works without them.
     const sendable = anki === 'connected' && formatReady;
@@ -163,7 +171,10 @@ function QueuePage() {
                 />
             ) : (
                 <div className="flex min-h-0 flex-1">
-                    <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-8 pb-8">
+                    <div
+                        ref={list}
+                        className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-8 pb-8"
+                    >
                         {anki === 'connected' ? null : (
                             <Banner
                                 tone={anki === 'closed' ? 'warn' : 'error'}
@@ -213,7 +224,9 @@ function QueuePage() {
                                     <TableHeaderCell>{t('queue.word')}</TableHeaderCell>
                                     <TableHeaderCell>{t('queue.reading')}</TableHeaderCell>
                                     <TableHeaderCell>{t('queue.meaning')}</TableHeaderCell>
-                                    <TableHeaderCell>{t('queue.source')}</TableHeaderCell>
+                                    {withSource ? (
+                                        <TableHeaderCell>{t('queue.source')}</TableHeaderCell>
+                                    ) : null}
                                     <TableHeaderCell>{t('queue.status')}</TableHeaderCell>
                                 </TableRow>
                             </TableHead>
@@ -272,16 +285,18 @@ function QueuePage() {
                                             {card.reading}
                                         </TableCell>
                                         <TableCell>{card.meaning}</TableCell>
-                                        <TableCell
-                                            lang={
-                                                card.source === undefined
-                                                    ? undefined
-                                                    : textLang(card.source)
-                                            }
-                                            className="text-sm"
-                                        >
-                                            {card.source}
-                                        </TableCell>
+                                        {withSource ? (
+                                            <TableCell
+                                                lang={
+                                                    card.source === undefined
+                                                        ? undefined
+                                                        : textLang(card.source)
+                                                }
+                                                className="text-sm"
+                                            >
+                                                {card.source}
+                                            </TableCell>
+                                        ) : null}
                                         <TableCell>
                                             <Status status={card.status} />
                                         </TableCell>

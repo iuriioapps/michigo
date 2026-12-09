@@ -31,7 +31,7 @@ Sizes are in rem, so the whole UI scales from the root font size. The canvas giv
 - Text sizes come from the type scale in `src/index.css` (`text-2xs` to `text-8xl`). Never write `text-[13px]`. The scale replaces Tailwind's, so `text-sm` is 13 px.
 - Spacing and widths use Tailwind's rem scale (`w-75` is 300 px) or a rem value (`grid-cols-[4.5rem_1fr]`). Media queries use rem too: `min-[90rem]:`.
 - Letter spacing and a measure that follows its own font are in em: `tracking-[-0.01em]`, `max-w-[34em]`.
-- px stays only where a size must not scale: strokes and their patterns (borders, outlines, underlines, focus rings), shadows, radii below 4 px, the macOS title bar inset, and a height that JavaScript computes with, such as the virtualized table rows. Tailwind's bare numbers for these are px already: `border-2`, `outline-offset-6`, `underline-offset-7`.
+- px stays only where a size must not scale: strokes and their patterns (borders, outlines, underlines, focus rings), shadows, radii below 4 px, the macOS title bar inset, and a size that JavaScript computes with: the virtualized table rows, and a width threshold compared with a measured width, which `getBoundingClientRect` gives in px. Tailwind's bare numbers for these are px already: `border-2`, `outline-offset-6`, `underline-offset-7`.
 
 ### State
 
