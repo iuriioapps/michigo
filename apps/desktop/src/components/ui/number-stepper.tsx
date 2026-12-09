@@ -36,7 +36,7 @@ export function NumberStepper({
                 </NumberField.Decrement>
                 <NumberField.Input
                     aria-label={label}
-                    className="h-7 w-11 rounded-sm bg-transparent text-center text-[13px] text-heading tabular-nums focus-visible:outline-offset-0"
+                    className="h-7 w-11 rounded-sm bg-transparent text-center text-sm text-heading tabular-nums focus-visible:outline-offset-0"
                 />
                 <NumberField.Increment
                     aria-label={increaseLabel ?? t('ui.numberStepper.increase')}

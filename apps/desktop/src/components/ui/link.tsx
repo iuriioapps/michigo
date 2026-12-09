@@ -12,7 +12,7 @@ const tones = {
 
 const sizes = {
     md: '',
-    sm: 'text-[13px]'
+    sm: 'text-sm'
 } as const;
 
 export type LinkTone = keyof typeof tones;

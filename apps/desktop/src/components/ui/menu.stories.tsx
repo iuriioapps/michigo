@@ -47,7 +47,7 @@ function ScopeMenu() {
                 <span className="text-muted">Scope</span>Whole Project
                 <ChevronDown aria-hidden />
             </Menu.Trigger>
-            <Menu.Popup aria-label="Scope" className="w-[300px]">
+            <Menu.Popup aria-label="Scope" className="w-75">
                 <Menu.RadioGroup defaultValue="project">
                     <Menu.RadioItem value="project">
                         Whole Project<Menu.Count>4,812 words</Menu.Count>
