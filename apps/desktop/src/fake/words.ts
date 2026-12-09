@@ -210,10 +210,10 @@ export const wordLists = [
 ];
 
 /** The Dictionary every fixture gloss comes from. */
-export const fixtureDictionary = 'JMdict';
+const fixtureDictionary = 'JMdict';
 
 /** Fuller entries for two words; every other word shows what its row knows. */
-export const wordDetails: Record<string, Partial<WordDetailProps>> = {
+const wordDetails: Record<string, Partial<WordDetailProps>> = {
     yuki: {
         translation: 'snow',
         kanji: [
