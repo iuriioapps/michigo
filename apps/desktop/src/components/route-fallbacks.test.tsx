@@ -16,13 +16,13 @@ describe('route fallbacks', () => {
     it('shows only the code of a main-process error in the content pane, and Try again clears it', async () => {
         const user = userEvent.setup();
         const errors = new EventPublisher<{ error: string }>();
+        const showLogs = vi.fn<() => Promise<void>>(() => Promise.resolve());
+        const stub = createApiStub();
         renderRoute(
             '/',
             createApiStub({
-                app: {
-                    ...createApiStub().app,
-                    errors: () => Promise.resolve(errors.subscribe('error'))
-                }
+                app: { ...stub.app, errors: () => Promise.resolve(errors.subscribe('error')) },
+                folders: { ...stub.folders, showLogs }
             })
         );
         expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument();
@@ -38,6 +38,20 @@ describe('route fallbacks', () => {
         expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
         expect(screen.getByText('Error code: main.uncaught')).toBeInTheDocument();
         expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+
+        // Diagnostics and the log folder, for a bug report.
+        await user.click(screen.getByRole('button', { name: 'Copy diagnostics' }));
+        expect(
+            await screen.findByText('Diagnostics copied. Paste them into your bug report.')
+        ).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Open log folder' }));
+        await vi.waitFor(() => {
+            expect(showLogs).toHaveBeenCalledOnce();
+        });
+        expect(screen.getByRole('link', { name: 'bug report on GitHub' })).toHaveAttribute(
+            'href',
+            'https://github.com/iuriioapps/michigo/issues'
+        );
 
         await user.click(screen.getByRole('button', { name: 'Try again' }));
 

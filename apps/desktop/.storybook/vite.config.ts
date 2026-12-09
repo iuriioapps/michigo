@@ -34,6 +34,8 @@ export default defineConfig({
             .map(part => `@base-ui/react/${part}`)
             .concat(
                 '@orpc/client',
+                '@orpc/client/message-port',
+                '@orpc/tanstack-query',
                 '@tanstack/react-query',
                 '@tanstack/react-router',
                 '@tanstack/react-table',

@@ -799,9 +799,13 @@ export default interface Resources {
     },
     "routes": {
       "backToProjects": "Back to projects",
+      "copyDiagnostics": "Copy diagnostics",
+      "errorBody": "This screen could not load. Your data has not changed. Try again, or go to another screen from the sidebar.",
+      "errorReport": "If it happens again, copy the diagnostics and paste them into a <report>bug report on GitHub</report>.",
       "errorTitle": "Something went wrong",
       "notFoundDescription": "Nothing lives at this address.",
       "notFoundTitle": "Page not found",
+      "openLogs": "Open log folder",
       "tryAgain": "Try again"
     },
     "search": {
@@ -846,7 +850,7 @@ export default interface Resources {
         "checkFailed": "Failed to check for updates.",
         "checkOnStart": "Check for updates on start",
         "checkOnStartDescription": "Michigo asks GitHub for the latest release and installs nothing itself.",
-        "copied": "Copied the diagnostics",
+        "copied": "Diagnostics copied. Paste them into your bug report.",
         "copyDiagnostics": "Copy diagnostics",
         "credits": "Credits for installed data",
         "diagnosticsNote": "Diagnostics hold the Michigo and Electron versions, the system, the Tokenizer dictionary build and the last 200 lines of the log. The log never holds text from your Sources, your words, your notes or your keys.",
