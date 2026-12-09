@@ -44,7 +44,7 @@ export function ScopePicker({ scope, onScopeChange, formatCount }: ScopePickerPr
 
     if (scope === 'source') {
         return (
-            <span className="text-[13px] whitespace-nowrap text-muted">
+            <span className="text-sm whitespace-nowrap text-muted">
                 {t('patterns.scopePicker.scope')}{' '}
                 <b className="font-medium text-heading">{t('patterns.scopePicker.thisSource')}</b>
             </span>
@@ -77,7 +77,7 @@ export function ScopePicker({ scope, onScopeChange, formatCount }: ScopePickerPr
                 )}
                 <ChevronDown aria-hidden />
             </Menu.Trigger>
-            <Menu.Popup aria-label={t('patterns.scopePicker.scope')} className="w-[300px]">
+            <Menu.Popup aria-label={t('patterns.scopePicker.scope')} className="w-75">
                 <Menu.RadioGroup value={value} onValueChange={(id: string) => onScopeChange?.(id)}>
                     <Menu.RadioItem value={tree.id}>
                         {t('patterns.scopePicker.wholeProject')}

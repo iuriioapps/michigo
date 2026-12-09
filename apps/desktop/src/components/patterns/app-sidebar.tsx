@@ -90,7 +90,7 @@ const item =
     'aria-disabled:opacity-55 [&_svg]:text-muted aria-[current=page]:[&_svg]:text-accent';
 
 const initial =
-    'grid size-6 place-items-center rounded-full border border-strong bg-base text-[12px]/none ' +
+    'grid size-6 place-items-center rounded-full border border-strong bg-base text-xs/none ' +
     'font-medium text-muted aria-[current=page]:border-brand aria-[current=page]:bg-mark ' +
     'aria-[current=page]:text-accent';
 
@@ -264,7 +264,7 @@ export function AppSidebar({
                 )}
             >
                 {rail ? null : (
-                    <span className="flex-1 font-display text-[20px]/none font-medium tracking-[-0.01em] text-heading">
+                    <span className="flex-1 font-display text-3xl/none font-medium tracking-[-0.01em] text-heading">
                         {t('patterns.appSidebar.appName')}
                     </span>
                 )}
@@ -312,7 +312,7 @@ export function AppSidebar({
             <div
                 id={recentId}
                 className={cn(
-                    'mt-6 mb-1 flex h-6 items-center pr-3 pl-5 text-[12px] font-medium text-muted',
+                    'mt-6 mb-1 flex h-6 items-center pr-3 pl-5 text-xs font-medium text-muted',
                     (rail || projects.length === 0) && 'sr-only'
                 )}
             >
@@ -351,14 +351,14 @@ export function AppSidebar({
                           { section: 'projects' },
                           {
                               className:
-                                  'flex h-7 items-center px-2 text-[13px] text-accent hover:underline',
+                                  'flex h-7 items-center px-2 text-sm text-accent hover:underline',
                               children: t('patterns.appSidebar.seeAll')
                           }
                       )}
             </nav>
 
             {rail ? null : (
-                <div className="flex flex-col gap-1 border-t border-base px-3 pt-3 pb-4 text-[12px] text-muted [&_svg]:size-3.5 [&_svg]:shrink-0">
+                <div className="flex flex-col gap-1 border-t border-base px-3 pt-3 pb-4 text-xs text-muted [&_svg]:size-3.5 [&_svg]:shrink-0">
                     <Status
                         tone={anki === 'connected' ? 'ok' : anki === 'off' ? 'plain' : 'warn'}
                         icon={

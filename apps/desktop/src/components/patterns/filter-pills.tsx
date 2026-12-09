@@ -68,7 +68,7 @@ export interface FilterPillsProps {
 }
 
 const pill =
-    'inline-flex h-7 items-center rounded-md border text-[13px] text-heading has-data-popup-open:bg-border';
+    'inline-flex h-7 items-center rounded-md border text-sm text-heading has-data-popup-open:bg-border';
 const valueButton =
     'inline-flex h-full cursor-pointer items-center gap-1 rounded-l-md pr-1 pl-3 font-medium whitespace-nowrap ' +
     'hover:bg-border focus-visible:-outline-offset-2 [&_svg]:size-3.5 [&_svg]:text-muted';
@@ -351,7 +351,7 @@ function RangePopover({
             <Popover.Trigger className={valueButton}>
                 <PillLabel name={name}>{summary}</PillLabel>
             </Popover.Trigger>
-            <Popover.Popup aria-label={name} className="w-[280px]">
+            <Popover.Popup aria-label={name} className="w-70">
                 <div className="flex gap-3">
                     <Field label={t('patterns.filterPills.from')} className="min-w-0 flex-1">
                         <Input
@@ -370,16 +370,14 @@ function RangePopover({
                         />
                     </Field>
                 </div>
-                <label className="inline-flex items-center gap-2 text-[13px] text-heading">
+                <label className="inline-flex items-center gap-2 text-sm text-heading">
                     <Checkbox
                         checked={range.includeUnranked}
                         onCheckedChange={includeUnranked => onChange({ ...range, includeUnranked })}
                     />
                     {t('patterns.filterPills.includeUnranked')}
                 </label>
-                <span className="text-[13px] text-muted">
-                    {t('patterns.filterPills.ranksSource')}
-                </span>
+                <span className="text-sm text-muted">{t('patterns.filterPills.ranksSource')}</span>
             </Popover.Popup>
         </Popover.Root>
     );

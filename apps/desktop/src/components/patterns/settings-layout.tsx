@@ -112,7 +112,7 @@ export interface SettingRowProps extends Omit<BaseField.Root.Props, 'className' 
 
 const rowClasses = 'flex flex-col gap-1.5';
 const labelClasses = 'font-semibold text-heading';
-const descriptionClasses = 'text-[13px] text-muted';
+const descriptionClasses = 'text-sm text-muted';
 
 /** A label and a description on the left, the control on the right. */
 export function SettingRow({
