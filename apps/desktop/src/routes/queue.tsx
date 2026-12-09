@@ -30,8 +30,9 @@ import { useWidth } from '@/lib/use-width';
 import { CardPreview } from './-components/card-preview';
 import { SendDialog } from './-components/send-dialog';
 
-// px, as the measure gives it: below this the six columns no longer fit.
-const sourceWidth = 640;
+// px, as the measure gives it: below this the six columns no longer fit. At the canvas's 1280 px
+// window the table has 616 px and keeps the column; at 1100 px it has 436.
+const sourceWidth = 600;
 
 export const Route = createFileRoute('/queue')({ component: QueuePage });
 
