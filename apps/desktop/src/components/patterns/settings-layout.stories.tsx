@@ -85,7 +85,7 @@ export const General = meta.story({
                     <span className="code flex-1">~/Library/Application Support/Michigo</span>
                     <Button size="sm">Show in Finder</Button>
                 </div>
-                <span className="text-[13px] text-muted">
+                <span className="text-sm text-muted">
                     Keep this folder out of sync apps. To keep a copy in the cloud, save Backups to
                     a synced folder.
                 </span>
@@ -105,11 +105,11 @@ export const ProjectSettings = meta.story({
             <SettingsGroup heading="Coverage">
                 <SettingRow label="How Project Coverage is counted" fieldset>
                     <RadioGroup value="pooled">
-                        <label className="inline-flex items-center gap-2 text-[13px]">
+                        <label className="inline-flex items-center gap-2 text-sm">
                             <Radio value="pooled" />
                             Pooled: all words of all Sources, counted as one text
                         </label>
-                        <label className="inline-flex items-center gap-2 text-[13px]">
+                        <label className="inline-flex items-center gap-2 text-sm">
                             <Radio value="average" />
                             Average of the Sources
                         </label>
@@ -223,7 +223,7 @@ export const FullWidthWithAction = meta.story({
                 />
             </SettingsGroup>
             <SettingsGroup heading="Update from Anki" action={<Button>Update from Anki</Button>}>
-                <span className="text-[13px] text-muted">
+                <span className="text-sm text-muted">
                     Words with a mature card become Known. Pickers need a running Anki.
                 </span>
             </SettingsGroup>
