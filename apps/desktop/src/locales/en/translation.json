@@ -1060,6 +1060,19 @@
         "renamed": "Renamed the Source"
     },
     "reader": {
+        "unknown": {
+            "heading": "Unknown words",
+            "count_one": "{{count, number}} in this Source",
+            "count_other": "{{count, number}} in this Source",
+            "note": "Sorted by Occurrences, highest first. Click a word to open its detail.",
+            "word": "Word",
+            "reading": "Reading",
+            "occurrences": "Occurrences",
+            "jlpt": "JLPT",
+            "known": "Known",
+            "markKnown": "Known: {{word}}",
+            "level": "N{{level, number}}"
+        },
         "pattern": {
             "kind": "Grammar Pattern",
             "markKnown": "Mark Known",
