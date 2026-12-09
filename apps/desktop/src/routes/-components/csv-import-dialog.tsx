@@ -107,7 +107,7 @@ function CsvImport({
                             </FilePicker>
                         }
                     />
-                    <p className="text-[13px] text-muted">{t('csvImport.about')}</p>
+                    <p className="text-sm text-muted">{t('csvImport.about')}</p>
                     <DialogActions>
                         <Button onClick={close}>{t('csvImport.cancel')}</Button>
                     </DialogActions>
@@ -115,7 +115,7 @@ function CsvImport({
             ) : null}
             {step === 'map' ? (
                 <>
-                    <p className="text-[13px] text-muted">{t('csvImport.separator')}</p>
+                    <p className="text-sm text-muted">{t('csvImport.separator')}</p>
                     {/* The button that opened this step is gone, after a pick or Back, so focus starts on the first mapping. */}
                     <div ref={focusFirstControl}>
                         <Table density="compact">
@@ -129,7 +129,7 @@ function CsvImport({
                             <TableBody>
                                 {csvFile.columns.map(column => (
                                     <TableRow key={column.name}>
-                                        <TableCell className="font-mono text-[13px]">
+                                        <TableCell className="font-mono text-sm">
                                             {column.name}
                                         </TableCell>
                                         <TableCell lang={textLang(column.sample)}>
@@ -161,12 +161,12 @@ function CsvImport({
                             </TableBody>
                         </Table>
                     </div>
-                    <p className="text-[13px] text-muted">{t('csvImport.mapHint')}</p>
-                    <label className="flex items-center gap-2 text-[13px]">
+                    <p className="text-sm text-muted">{t('csvImport.mapHint')}</p>
+                    <label className="flex items-center gap-2 text-sm">
                         <Checkbox checked={markKnown} onCheckedChange={setMarkKnown} />
                         {t('csvImport.markKnown')}
                     </label>
-                    <label className="flex items-center gap-2 text-[13px]">
+                    <label className="flex items-center gap-2 text-sm">
                         <Checkbox checked={overwrite} onCheckedChange={setOverwrite} />
                         {t('csvImport.overwrite')}
                     </label>
@@ -187,7 +187,7 @@ function CsvImport({
             ) : null}
             {step === 'preview' ? (
                 <>
-                    <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-[13px]">
+                    <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
                         {(
                             [
                                 ['newWords', preview.newWords],
@@ -206,7 +206,7 @@ function CsvImport({
                         ))}
                     </dl>
                     <fieldset className="flex flex-col gap-1.5">
-                        <legend className="mb-1.5 text-[13px] font-medium text-heading">
+                        <legend className="mb-1.5 text-sm font-medium text-heading">
                             {t('csvImport.unrecognized')}
                         </legend>
                         {preview.unrecognized.map(text => (
@@ -231,7 +231,7 @@ function CsvImport({
                             </label>
                         ))}
                     </fieldset>
-                    <p className="text-[13px] text-muted">
+                    <p className="text-sm text-muted">
                         <Trans
                             i18nKey="csvImport.skippedRows"
                             components={{
