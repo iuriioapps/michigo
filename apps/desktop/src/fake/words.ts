@@ -210,10 +210,12 @@ export const wordLists = [
 ];
 
 /** The Dictionary every fixture gloss comes from. */
-const fixtureDictionary = 'JMdict';
+// Exported so the catalog check of src/test/screens.tsx counts its text as fixture data.
+export const fixtureDictionary = 'JMdict';
 
 /** Fuller entries for two words; every other word shows what its row knows. */
-const wordDetails: Record<string, Partial<WordDetailProps>> = {
+// Exported so the catalog check of src/test/screens.tsx counts its text as fixture data.
+export const wordDetails: Record<string, Partial<WordDetailProps>> = {
     yuki: {
         translation: 'snow',
         kanji: [
