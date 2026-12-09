@@ -116,7 +116,7 @@ function Send({
         >
             {finished ? (
                 <>
-                    <ul className="flex flex-col gap-2 text-[13px]">
+                    <ul className="flex flex-col gap-2 text-sm">
                         {noAudio.length === 0 ? null : (
                             <li>
                                 <Trans
@@ -164,7 +164,7 @@ function Send({
                         value={done}
                         max={Math.max(1, toSend.length)}
                     />
-                    <p className="text-[13px]">
+                    <p className="text-sm">
                         {current === undefined ? null : (
                             <Trans
                                 i18nKey={`queue.send.step.${done % 2 === 0 ? 'audio' : 'note'}`}
@@ -177,9 +177,7 @@ function Send({
                             />
                         )}
                     </p>
-                    <p className="text-[13px] text-muted">
-                        {t('queue.send.scan', { count: inAnki })}
-                    </p>
+                    <p className="text-sm text-muted">{t('queue.send.scan', { count: inAnki })}</p>
                     <DialogActions>
                         <Button onClick={() => setStopped(true)}>{t('queue.send.stop')}</Button>
                     </DialogActions>
