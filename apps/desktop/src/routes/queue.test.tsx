@@ -17,6 +17,10 @@ describe('Card Queue', () => {
         await user.click(await screen.findByRole('button', { name: '冒険' }));
 
         const preview = screen.getByRole('complementary', { name: 'Card preview' });
+        // Beside the preview, the table leaves out Priority Source so Status stays whole.
+        expect(
+            screen.queryByRole('columnheader', { name: 'Priority Source' })
+        ).not.toBeInTheDocument();
         const frame = within(preview).getByTitle('Card preview of 冒険');
 
         expect(frame).toHaveAttribute('sandbox', '');
