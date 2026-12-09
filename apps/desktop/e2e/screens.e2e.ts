@@ -154,6 +154,12 @@ async function seriousViolations(): Promise<string[]> {
     });
 }
 
+// Each box that scrolls sideways, other than the box of a table that scrolls on purpose.
+const sidewaysScrollers = `[...document.querySelectorAll('*')]
+    .filter(box => box.scrollWidth > box.clientWidth && /auto|scroll/.test(getComputedStyle(box).overflowX))
+    .filter(box => box.querySelector(':scope > table') === null)
+    .map(box => box.className.toString())`;
+
 // shortcut: dark is the `.dark` class on the root, until #161 sets the theme through nativeTheme; then use emulateMedia({ colorScheme }).
 async function setDark(dark: boolean) {
     // A string: the e2e project has no DOM types.
@@ -170,6 +176,8 @@ describe.each(['light', 'dark'] as const)('every screen in %s', theme => {
             await window.waitForTimeout(300);
             await window.screenshot({ path: path.join(capturesDir, theme, `${screen.name}.png`) });
             expect(await seriousViolations()).toEqual([]);
+            // Content fits its page: only a table's own box may scroll sideways.
+            expect(await window.evaluate(sidewaysScrollers)).toEqual([]);
         }
     );
 });
