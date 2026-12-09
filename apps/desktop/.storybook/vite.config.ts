@@ -33,6 +33,9 @@ export default defineConfig({
         ]
             .map(part => `@base-ui/react/${part}`)
             .concat(
+                '@orpc/client',
+                '@tanstack/react-query',
+                '@tanstack/react-router',
                 '@tanstack/react-table',
                 '@tanstack/react-virtual',
                 '@atlaskit/pragmatic-drag-and-drop/combine',
@@ -45,7 +48,8 @@ export default defineConfig({
                 '@atlaskit/pragmatic-drag-and-drop-auto-scroll/external',
                 '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge',
                 '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge',
-                '@atlaskit/pragmatic-drag-and-drop-hitbox/util/get-reorder-destination-index'
+                '@atlaskit/pragmatic-drag-and-drop-hitbox/util/get-reorder-destination-index',
+                'zod'
             )
     }
 });
