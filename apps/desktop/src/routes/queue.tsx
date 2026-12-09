@@ -63,7 +63,7 @@ function QueuePage() {
         });
     };
     const anki = useAnkiStatus();
-    const wide = useMediaQuery('(min-width: 1100px)');
+    const wide = useMediaQuery('(min-width: 68.75rem)');
     const formatReady = readyFormats.has(format);
     // Send needs a running Anki and a set-up format; the rest of the page works without them.
     const sendable = anki === 'connected' && formatReady;
@@ -251,7 +251,7 @@ function QueuePage() {
                                                     type="button"
                                                     lang="ja"
                                                     aria-current={card.id === open.id || undefined}
-                                                    className="text-left text-[17px] whitespace-nowrap text-heading"
+                                                    className="text-left text-xl whitespace-nowrap text-heading"
                                                     onClick={event => {
                                                         event.stopPropagation();
                                                         setOpenId(card.id);
@@ -262,7 +262,7 @@ function QueuePage() {
                                             ) : (
                                                 <span
                                                     lang="ja"
-                                                    className="text-[17px] whitespace-nowrap text-heading"
+                                                    className="text-xl whitespace-nowrap text-heading"
                                                 >
                                                     {card.spelling}
                                                 </span>
@@ -278,7 +278,7 @@ function QueuePage() {
                                                     ? undefined
                                                     : textLang(card.source)
                                             }
-                                            className="text-[13px]"
+                                            className="text-sm"
                                         >
                                             {card.source}
                                         </TableCell>
@@ -297,8 +297,8 @@ function QueuePage() {
                             className="flex w-90 flex-none flex-col gap-3 overflow-y-auto border-l border-base bg-surface px-6 pb-8"
                         >
                             <div className="flex items-baseline justify-between gap-2">
-                                <h2 className="text-[13px] font-medium">{t('queue.preview')}</h2>
-                                <span className="text-[13px] text-muted">
+                                <h2 className="text-sm font-medium">{t('queue.preview')}</h2>
+                                <span className="text-sm text-muted">
                                     {t(`queue.formats.${format}`)}
                                 </span>
                             </div>
@@ -336,6 +336,6 @@ function Status({ status }: { status: QueuedCard['status'] }) {
     ) : status === 'failed' ? (
         <Chip tone="error">{t('queue.statuses.failed')}</Chip>
     ) : (
-        <span className="text-[13px] text-muted">{t(`queue.statuses.${status}`)}</span>
+        <span className="text-sm text-muted">{t(`queue.statuses.${status}`)}</span>
     );
 }

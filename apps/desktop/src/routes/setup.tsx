@@ -51,7 +51,7 @@ function Setup() {
     }, []);
 
     return (
-        <div className="grid h-screen grid-cols-[minmax(360px,3fr)_5fr] overflow-hidden">
+        <div className="grid h-screen grid-cols-[minmax(22.5rem,3fr)_5fr] overflow-hidden">
             <section
                 aria-labelledby="setup-title"
                 className="flex flex-col gap-6 overflow-y-auto px-14 pb-10"
@@ -67,17 +67,17 @@ function Setup() {
                         <h2>{t('setup.tokenizer')}</h2>
                         <Meta>{t('setup.required')}</Meta>
                     </div>
-                    <p className="text-[13px] text-muted">
+                    <p className="text-sm text-muted">
                         {t('setup.tokenizerCredit', { build: tokenizer.build })}
                     </p>
                     <p className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="text-[32px] font-semibold whitespace-nowrap text-heading tabular-nums">
+                        <span className="text-6xl font-semibold whitespace-nowrap text-heading tabular-nums">
                             {t('setup.megabytes', { value: doneMb })}
                         </span>
                         <span className="whitespace-nowrap text-muted">
                             {t('setup.of', { value: tokenizer.totalMb })}
                         </span>
-                        <span className="ml-auto text-[13px] whitespace-nowrap text-muted">
+                        <span className="ml-auto text-sm whitespace-nowrap text-muted">
                             {installed
                                 ? t('setup.installed')
                                 : t('setup.minutesLeft', { count: minutes })}
@@ -110,7 +110,7 @@ function Setup() {
                     >
                         {t('setup.open')}
                     </Button>
-                    <p id="setup-open-note" className="text-[13px] text-muted">
+                    <p id="setup-open-note" className="text-sm text-muted">
                         {t('setup.openNote')}
                     </p>
                     {/* Says once that Michigo can open, where the counter would speak every tick. */}
@@ -126,8 +126,8 @@ function Setup() {
                     <h2 id="setup-reference">{t('setup.reference')}</h2>
                     <Meta>{t('setup.optional')}</Meta>
                 </div>
-                <p className="text-[13px] text-muted">{t('setup.referenceNote')}</p>
-                <div className="flex items-center gap-3 text-[13px]">
+                <p className="text-sm text-muted">{t('setup.referenceNote')}</p>
+                <div className="flex items-center gap-3 text-sm">
                     <span className="text-muted">{t('setup.manifest')}</span>
                     <code className="min-w-0 flex-1 truncate font-mono">{manifestUrl}</code>
                     <Button
@@ -186,7 +186,7 @@ function Setup() {
                                         t('setup.megabytes', { value: item.sizeMb })
                                     )}
                                 </TableCell>
-                                <TableCell className="text-[13px]">{item.license}</TableCell>
+                                <TableCell className="text-sm">{item.license}</TableCell>
                             </TableRow>
                         ))}
                     </TableBody>

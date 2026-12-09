@@ -97,7 +97,7 @@ function Anki() {
 
     return (
         // The card format sits beside the connection and the rules on a wide window.
-        <div className="grid items-start gap-x-10 gap-y-6 min-[1440px]:grid-cols-[minmax(0,1fr)_minmax(360px,460px)]">
+        <div className="grid items-start gap-x-10 gap-y-6 min-[90rem]:grid-cols-[minmax(0,1fr)_minmax(22.5rem,28.75rem)]">
             <div className="flex flex-col gap-3">
                 <SettingsGroup heading={t('settings.anki.connection')}>
                     <SettingRow
@@ -105,7 +105,7 @@ function Anki() {
                         description={t('settings.anki.useDescription')}
                         control={<Switch checked={useAnki} onCheckedChange={setUseAnki} />}
                     />
-                    <div className="flex items-center gap-3 text-[13px] text-muted">
+                    <div className="flex items-center gap-3 text-sm text-muted">
                         {t('settings.anki.connected', { version: ankiVersion })}
                         <Button
                             size="sm"
@@ -137,7 +137,7 @@ function Anki() {
                         </Button>
                     }
                 >
-                    <p className="text-[13px] text-muted">{t('settings.anki.updateNote')}</p>
+                    <p className="text-sm text-muted">{t('settings.anki.updateNote')}</p>
                     <Table density="compact">
                         <TableHead>
                             <TableRow>
@@ -192,7 +192,7 @@ function Anki() {
                     <SettingRow
                         label={t('settings.anki.mature')}
                         control={
-                            <span className="flex items-center gap-2 text-[13px]">
+                            <span className="flex items-center gap-2 text-sm">
                                 <NumberStepper
                                     label={t('settings.anki.mature')}
                                     min={1}
@@ -317,7 +317,7 @@ function Anki() {
                             }}
                         />
                     </div>
-                    <p className="text-[13px] text-muted">{t('settings.anki.formatNote')}</p>
+                    <p className="text-sm text-muted">{t('settings.anki.formatNote')}</p>
                 </SettingsGroup>
             </div>
             <AnkiUpdateDialog
