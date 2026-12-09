@@ -66,7 +66,7 @@ export function Section({ title, children }: { title: ReactNode; children: React
 
 function Spelling({ children }: { children: string }) {
     return (
-        <span lang="ja" className="text-base font-semibold whitespace-nowrap text-heading">
+        <span lang="ja" className="text-lg/6 font-semibold whitespace-nowrap text-heading">
             {children}
         </span>
     );
@@ -154,7 +154,7 @@ export function RelatedEntries({
                             </Button>
                         )}
                     </div>
-                    <p lang={textLang(entry.gloss)} className="text-[13px]">
+                    <p lang={textLang(entry.gloss)} className="text-sm">
                         {entry.gloss}
                     </p>
                 </Card>
@@ -163,7 +163,7 @@ export function RelatedEntries({
     );
 }
 
-const labelClasses = 'w-9 shrink-0 text-[13px] text-muted';
+const labelClasses = 'w-9 shrink-0 text-sm text-muted';
 
 /** The kanji of `word`, each with its readings and meanings, and a note on where they come from. */
 export function KanjiCards({ kanji, word }: { kanji: readonly Kanji[]; word: string }) {
@@ -174,16 +174,16 @@ export function KanjiCards({ kanji, word }: { kanji: readonly Kanji[]; word: str
             {kanji.map(item => (
                 <Card
                     key={item.character}
-                    className="grid grid-cols-[72px_minmax(0,1fr)] items-start gap-x-4 gap-y-1"
+                    className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-1"
                 >
                     <div className="row-span-3 flex flex-col items-center gap-1">
                         <span
                             lang="ja"
-                            className="size-16 rounded-md border border-base bg-surface text-center text-5xl/16 text-heading"
+                            className="size-16 rounded-md border border-base bg-surface text-center text-8xl/16 text-heading"
                         >
                             {item.character}
                         </span>
-                        <span className="text-[13px] text-muted">
+                        <span className="text-sm text-muted">
                             {t('patterns.wordDetail.strokes', { count: item.strokes })}
                         </span>
                     </div>
@@ -224,7 +224,7 @@ export function KanjiCards({ kanji, word }: { kanji: readonly Kanji[]; word: str
                     </div>
                     <div className="flex items-start gap-2.5">
                         <span className={labelClasses}>{t('patterns.wordDetail.means')}</span>
-                        <ul className="flex list-disc flex-col gap-0.5 pl-4.5 text-[13px]">
+                        <ul className="flex list-disc flex-col gap-0.5 pl-4.5 text-sm">
                             {item.meanings.map(meaning => (
                                 <li key={meaning}>{meaning}</li>
                             ))}
@@ -232,7 +232,7 @@ export function KanjiCards({ kanji, word }: { kanji: readonly Kanji[]; word: str
                     </div>
                 </Card>
             ))}
-            <p className="-mt-1.5 text-[13px] text-muted">
+            <p className="-mt-1.5 text-sm text-muted">
                 <Trans
                     i18nKey="patterns.wordDetail.kanjiNote"
                     values={{ word }}
@@ -279,7 +279,7 @@ export function Examples({
             </div>
             {examples.map(example => (
                 <div key={example.id} className="flex items-center gap-2">
-                    <p lang="ja" className="min-w-0 flex-1 text-base text-heading">
+                    <p lang="ja" className="min-w-0 flex-1 text-lg/6 text-heading">
                         {example.before}
                         <b className="font-semibold">{example.match}</b>
                         {example.after}

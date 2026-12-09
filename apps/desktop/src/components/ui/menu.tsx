@@ -15,7 +15,7 @@ export const SubmenuRoot = BaseMenu.SubmenuRoot;
 /** The list surface, for any popup that lists items (Menu, Select). */
 export const menuPopupClasses = cn(
     floatingClasses,
-    'flex max-h-(--available-height) min-w-[180px] flex-col overflow-y-auto p-1'
+    'flex max-h-(--available-height) min-w-45 flex-col overflow-y-auto p-1'
 );
 
 // The highlight follows both the pointer and the arrow keys; the ring shows for keys only.
@@ -135,7 +135,7 @@ export function CheckboxItem({
 export function GroupLabel({ className, ...props }: Styled<BaseMenu.GroupLabel.Props>) {
     return (
         <BaseMenu.GroupLabel
-            className={cn('px-2 pt-2 pb-1 text-xs font-medium text-muted', className)}
+            className={cn('px-2 pt-2 pb-1 text-xs/4 font-medium text-muted', className)}
             {...props}
         />
     );
@@ -152,7 +152,7 @@ export function Separator({
 export function Count({ className, ...props }: ComponentProps<'span'>) {
     return (
         <span
-            className={cn('ml-auto pl-4 text-xs text-muted tabular-nums', className)}
+            className={cn('ml-auto pl-4 text-xs/4 text-muted tabular-nums', className)}
             {...props}
         />
     );

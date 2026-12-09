@@ -100,11 +100,11 @@ export const Type = meta.story({
                 Delete <span lang="ja">星降る森の旅人</span>?
             </h2>
             <h3>Appearance</h3>
-            <p lang="ja" className="font-read text-[22px]/[2.2] text-heading">
+            <p lang="ja" className="font-read text-4xl/[2.2] text-heading">
                 旅の魔法使いは、小さな村に着いた。
             </p>
             <p>Coverage counts the words of a Source that you know.</p>
-            <p className="text-[13px]">4,812 words, 1,105 unknown</p>
+            <p className="text-sm">4,812 words, 1,105 unknown</p>
             <span className="text-sec">Part of speech</span>
             <span className="code">~/Library/Application Support/Michigo</span>
         </div>
