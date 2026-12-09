@@ -18,7 +18,7 @@ export const Route = createFileRoute('/settings/about')({ component: About });
 
 function DetailRow({ label, value }: { label: string; value: string }) {
     return (
-        <div className="flex items-baseline justify-between gap-4 text-[13px]">
+        <div className="flex items-baseline justify-between gap-4 text-sm">
             <span className="text-muted">{label}</span>
             <span className="font-mono">{value}</span>
         </div>
@@ -51,21 +51,21 @@ function About() {
         <>
             <SettingsGroup heading={t('settings.about.heading')}>
                 {info.isError ? (
-                    <p className="text-[13px] text-danger">
+                    <p className="text-sm text-danger">
                         {t('errors.inline', { code: errorCode(info.error) })}
                     </p>
                 ) : info.data === undefined ? (
-                    <p className="text-[13px] text-muted">{t('common.loading')}</p>
+                    <p className="text-sm text-muted">{t('common.loading')}</p>
                 ) : (
                     <>
-                        <p className="text-[13px]">
+                        <p className="text-sm">
                             {t('settings.about.version', { version: info.data.version })}
                         </p>
                         <div className="flex flex-col gap-1">
                             <p className="font-medium text-heading">
                                 {t('settings.about.upToDate')}
                             </p>
-                            <p className="text-[13px] text-muted">
+                            <p className="text-sm text-muted">
                                 {t('settings.about.latest', { version: info.data.version })}
                             </p>
                         </div>
@@ -76,12 +76,12 @@ function About() {
                     description={t('settings.about.checkOnStartDescription')}
                     control={<Switch checked={checkOnStart} onCheckedChange={setCheckOnStart} />}
                 />
-                <p className="text-[13px] text-muted">
+                <p className="text-sm text-muted">
                     {t('settings.about.tokenizer', { build: tokenizerBuild })}
                 </p>
             </SettingsGroup>
             <SettingsGroup heading={t('settings.about.troubleshooting')}>
-                <p className="text-[13px]">{t('settings.about.report')}</p>
+                <p className="text-sm">{t('settings.about.report')}</p>
                 <div className="flex gap-2">
                     <Button
                         onClick={() => {
@@ -106,12 +106,12 @@ function About() {
                         {t('settings.about.reportLink')}
                     </TextLink>
                 </div>
-                <p className="text-[13px] text-muted">{t('settings.about.diagnosticsNote')}</p>
+                <p className="text-sm text-muted">{t('settings.about.diagnosticsNote')}</p>
             </SettingsGroup>
             <SettingsGroup heading={t('settings.runtime')}>
                 {info.data === undefined ? (
                     // The error itself shows once, at the top of About.
-                    <p className="text-[13px] text-muted">
+                    <p className="text-sm text-muted">
                         {info.isError ? t('settings.about.noRuntime') : t('common.loading')}
                     </p>
                 ) : (
@@ -130,12 +130,12 @@ function About() {
                         )}
                     </div>
                 )}
-                <p className="text-[13px] text-muted">{t('settings.modulesDescription')}</p>
+                <p className="text-sm text-muted">{t('settings.modulesDescription')}</p>
                 <ul className="flex flex-col gap-2">
                     {info.data?.modules.map(module => (
                         <li
                             key={module.name}
-                            className="flex items-center justify-between gap-4 text-[13px]"
+                            className="flex items-center justify-between gap-4 text-sm"
                         >
                             <span className="font-mono">{module.name}</span>
                             <span className="flex items-center gap-3">
@@ -149,7 +149,7 @@ function About() {
                 </ul>
             </SettingsGroup>
             <SettingsGroup heading={t('settings.about.credits')}>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[13px]">
+                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
                     {credits.map(credit => (
                         <div key={credit.name} className="contents">
                             <dt className="font-medium text-heading">{credit.name}</dt>

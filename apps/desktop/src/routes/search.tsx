@@ -167,7 +167,7 @@ function SearchPage() {
                                         {t('search.empty.addWord')}
                                     </Button>
                                 </div>
-                                <p className="text-[13px] text-muted">{t('search.empty.exact')}</p>
+                                <p className="text-sm text-muted">{t('search.empty.exact')}</p>
                             </div>
                         }
                     />
@@ -177,7 +177,7 @@ function SearchPage() {
                             <section aria-labelledby="search-words" className="flex flex-col gap-2">
                                 <div className="flex items-baseline justify-between gap-4">
                                     <h2 id="search-words">{t('search.wordsHeading')}</h2>
-                                    <span className="text-[13px] text-muted">
+                                    <span className="text-sm text-muted">
                                         {t('search.openHint')}
                                     </span>
                                 </div>
@@ -213,7 +213,7 @@ function SearchPage() {
                                     <TableBody>
                                         {shown.map(sentence => (
                                             <TableRow key={sentence.id}>
-                                                <TableCell lang="ja" className="text-[17px]">
+                                                <TableCell lang="ja" className="text-xl">
                                                     <Marked text={sentence.text} query={q} />
                                                 </TableCell>
                                                 <TableCell>

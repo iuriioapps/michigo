@@ -78,7 +78,7 @@ function AudioSources() {
                     </Button>
                 }
             >
-                <p className="text-[13px] text-muted">{t('settings.audio.intro')}</p>
+                <p className="text-sm text-muted">{t('settings.audio.intro')}</p>
                 <SortableList
                     density="compact"
                     columns={[
@@ -93,14 +93,14 @@ function AudioSources() {
                         cells: [
                             <span key="name" className="flex flex-col">
                                 <span>{source.name}</span>
-                                <span className="text-[12px] text-muted">
+                                <span className="text-xs text-muted">
                                     {t(`settings.audio.kinds.${source.kind}`)}
                                 </span>
                             </span>,
-                            <span key="setup" className="text-[13px] break-all text-muted">
+                            <span key="setup" className="text-sm break-all text-muted">
                                 {setupText(source)}
                             </span>,
-                            <span key="terms" className="text-[13px] text-muted">
+                            <span key="terms" className="text-sm text-muted">
                                 {termsText(source)}
                             </span>
                         ]
@@ -123,9 +123,9 @@ function AudioSources() {
                         );
                     }}
                 />
-                <p className="text-[13px] text-muted">{t('settings.audio.order')}</p>
+                <p className="text-sm text-muted">{t('settings.audio.order')}</p>
                 {/* shortcut: a note, until the list can disable the row where the system has no voice. */}
-                <p className="text-[13px] text-muted">{t('settings.audio.linux')}</p>
+                <p className="text-sm text-muted">{t('settings.audio.linux')}</p>
             </SettingsGroup>
             <SettingsGroup heading={t('settings.audio.cache')}>
                 <SettingRow
@@ -158,7 +158,7 @@ function AudioSources() {
                         </div>
                     }
                 />
-                <p className="text-[13px] text-muted">{t('settings.audio.cacheNote')}</p>
+                <p className="text-sm text-muted">{t('settings.audio.cacheNote')}</p>
             </SettingsGroup>
         </>
     );
