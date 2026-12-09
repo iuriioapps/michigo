@@ -2,8 +2,10 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { Meta } from '@/components/ui/meta';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -16,7 +18,17 @@ import {
     numericClasses
 } from '@/components/ui/table';
 import { useToastManager } from '@/components/ui/toast';
-import { manifestUrl, setTokenizerInstalled, setupItems, tokenizer } from '@/fake/setup';
+import {
+    diskSpace,
+    manifestUrl,
+    otherManifestHost,
+    setSetupProblems,
+    setTokenizerInstalled,
+    setupItems,
+    tokenizer,
+    useSetupProblems,
+    type DownloadFailure
+} from '@/fake/setup';
 
 export const Route = createFileRoute('/setup')({ component: Setup });
 
@@ -37,18 +49,24 @@ function Setup() {
     const [chosen, setChosen] = useState<ReadonlySet<string>>(
         new Set(setupItems.map(item => item.id))
     );
+    const problems = useSetupProblems();
+    const [otherOpen, setOtherOpen] = useState(false);
     const installed = doneMb >= tokenizer.totalMb;
+    // A failed download stops where it is; Retry clears the failure and it goes on.
+    const stopped = problems.download !== undefined;
     const minutes = Math.max(1, Math.round((tokenizer.totalMb - doneMb) / tokenizer.mbPerMinute));
 
     useEffect(() => {
-        const timer = setInterval(() => {
-            setDoneMb(current => Math.min(tokenizer.totalMb, current + stepMb));
-        }, tick);
+        const timer = stopped
+            ? undefined
+            : setInterval(() => {
+                  setDoneMb(current => Math.min(tokenizer.totalMb, current + stepMb));
+              }, tick);
 
         return () => {
             clearInterval(timer);
         };
-    }, []);
+    }, [stopped]);
 
     return (
         <div className="grid h-screen grid-cols-[minmax(22.5rem,3fr)_5fr] overflow-hidden">
@@ -92,6 +110,9 @@ function Setup() {
                         value={doneMb}
                         max={tokenizer.totalMb}
                     />
+                    {problems.download === undefined ? null : (
+                        <DownloadFailureBanner failure={problems.download} doneMb={doneMb} />
+                    )}
                 </div>
                 <div className="flex flex-col gap-2">
                     <Button
@@ -127,13 +148,19 @@ function Setup() {
                     <Meta>{t('setup.optional')}</Meta>
                 </div>
                 <p className="text-sm text-muted">{t('setup.referenceNote')}</p>
+                {problems.manifest === 'unreachable' ? (
+                    <Banner tone="warn">{t('setup.manifestUnreachable')}</Banner>
+                ) : null}
+                {problems.manifest === 'newer' ? (
+                    <Banner tone="warn">{t('setup.manifestNewer')}</Banner>
+                ) : null}
                 <div className="flex items-center gap-3 text-sm">
                     <span className="text-muted">{t('setup.manifest')}</span>
                     <code className="min-w-0 flex-1 truncate font-mono">{manifestUrl}</code>
                     <Button
                         size="sm"
                         onClick={() => {
-                            toasts.add({ title: t('setup.manifestChosen') });
+                            setOtherOpen(true);
                         }}
                     >
                         {t('setup.anotherManifest')}
@@ -180,7 +207,28 @@ function Setup() {
                                     {t(`setup.kinds.${item.kind}`)}
                                 </TableCell>
                                 <TableCell className={numericClasses}>
-                                    {item.sizeMb === undefined ? (
+                                    {problems.failedItems.includes(item.id) ? (
+                                        <span className="inline-flex items-center gap-2">
+                                            <span className="text-error">
+                                                {t('setup.notAvailable')}
+                                            </span>
+                                            <Button
+                                                size="sm"
+                                                aria-label={t('setup.retryItem', {
+                                                    name: item.name
+                                                })}
+                                                onClick={() => {
+                                                    toasts.add({
+                                                        title: t('setup.retrying', {
+                                                            name: item.name
+                                                        })
+                                                    });
+                                                }}
+                                            >
+                                                {t('setup.failure.retry')}
+                                            </Button>
+                                        </span>
+                                    ) : item.sizeMb === undefined ? (
                                         <span className="text-muted">{t('setup.notListed')}</span>
                                     ) : (
                                         t('setup.megabytes', { value: item.sizeMb })
@@ -192,6 +240,96 @@ function Setup() {
                     </TableBody>
                 </Table>
             </section>
+            <ConfirmDialog
+                open={otherOpen}
+                onClose={() => {
+                    setOtherOpen(false);
+                }}
+                title={t('setup.otherManifest.title', { host: otherManifestHost })}
+                confirmLabel={t('setup.otherManifest.confirm')}
+                cancelLabel={t('setup.otherManifest.cancel')}
+                onConfirm={() => {
+                    setOtherOpen(false);
+                    toasts.add({ title: t('setup.manifestChosen') });
+                }}
+            >
+                <p>{t('setup.otherManifest.body')}</p>
+            </ConfirmDialog>
         </div>
     );
+}
+
+// shortcut: each action clears the fixture failure, until main retries the download.
+function clearFailure() {
+    setSetupProblems({ download: undefined });
+}
+
+/** Why the Tokenizer dictionary download stopped, and the way on: Retry, Check again or a reset. */
+function DownloadFailureBanner({ failure, doneMb }: { failure: DownloadFailure; doneMb: number }) {
+    const { t } = useTranslation();
+
+    switch (failure) {
+        case 'interrupted': {
+            return (
+                <Banner
+                    tone="error"
+                    action={
+                        <Button size="sm" onClick={clearFailure}>
+                            {t('setup.failure.retry')}
+                        </Button>
+                    }
+                >
+                    {t('setup.failure.interrupted')}{' '}
+                    {t('setup.failure.kept', { done: doneMb, total: tokenizer.totalMb })}
+                </Banner>
+            );
+        }
+        case 'disk': {
+            return (
+                <Banner
+                    tone="error"
+                    action={
+                        <Button size="sm" onClick={clearFailure}>
+                            {t('setup.failure.checkAgain')}
+                        </Button>
+                    }
+                >
+                    {t('setup.failure.disk', {
+                        needed: diskSpace.neededGb,
+                        free: diskSpace.freeGb
+                    })}
+                </Banner>
+            );
+        }
+        case 'mismatch': {
+            return (
+                <div className="flex flex-col gap-2">
+                    <Banner tone="error">{t('setup.failure.mismatch')}</Banner>
+                    <div className="flex flex-wrap gap-2">
+                        <Button size="sm" onClick={clearFailure}>
+                            {t('setup.failure.resetManifest')}
+                        </Button>
+                        <Button size="sm" onClick={clearFailure}>
+                            {t('setup.failure.downloadAgain')}
+                        </Button>
+                    </div>
+                    <p className="text-sm text-muted">{t('setup.failure.mismatchNote')}</p>
+                </div>
+            );
+        }
+        default: {
+            return (
+                <Banner
+                    tone="error"
+                    action={
+                        <Button size="sm" onClick={clearFailure}>
+                            {t('setup.failure.retry')}
+                        </Button>
+                    }
+                >
+                    {t('setup.failure.offline')}
+                </Banner>
+            );
+        }
+    }
 }
