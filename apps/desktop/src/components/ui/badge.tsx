@@ -7,9 +7,9 @@ const base =
     'px-2 text-xs font-medium whitespace-nowrap tabular-nums';
 
 const variants = {
-    accent: 'bg-primary text-primary-foreground',
-    muted: 'bg-muted text-muted-foreground',
-    outline: 'border border-border text-muted-foreground'
+    accent: 'bg-primary text-on-accent',
+    muted: 'bg-muted text-muted',
+    outline: 'border border-base text-muted'
 } as const;
 
 export type BadgeVariant = keyof typeof variants;

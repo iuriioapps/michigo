@@ -64,8 +64,8 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
             // renderer too old to know the attribute, Escape still closes it.
             closedby="any"
             className={cn(
-                'm-auto w-full max-w-sm rounded-xl bg-card p-0 text-card-foreground shadow-xl',
-                'backdrop:bg-foreground/25',
+                'm-auto w-full max-w-sm rounded-xl bg-card p-0 text-body shadow-xl',
+                'backdrop:bg-scrim',
                 className
             )}
         >
@@ -81,7 +81,7 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
 
 export function DialogHeader({ className, children, ...props }: ComponentProps<'h2'>) {
     return (
-        <h2 className={cn('font-heading text-base font-medium', className)} {...props}>
+        <h2 className={className} {...props}>
             {children}
         </h2>
     );

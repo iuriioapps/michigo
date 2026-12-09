@@ -5,14 +5,14 @@ import { cn } from '@/lib/utils';
 const base =
     'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg text-sm font-medium ' +
     'whitespace-nowrap transition-colors outline-none select-none ' +
-    'focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-1 ' +
+    'focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 ' +
     'disabled:pointer-events-none disabled:opacity-50 ' +
     '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0';
 
 const variants = {
-    default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-    outline: 'border border-border bg-card text-foreground hover:bg-muted',
-    ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground'
+    default: 'bg-primary text-on-accent hover:bg-primary-hover',
+    outline: 'border border-base bg-card text-heading hover:bg-muted',
+    ghost: 'text-muted hover:bg-muted hover:text-heading'
 } as const;
 
 const sizes = {

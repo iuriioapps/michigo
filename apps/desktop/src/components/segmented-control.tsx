@@ -16,7 +16,7 @@ export interface SegmentedControlProps<T extends string> {
 
 const pill =
     'h-8 cursor-pointer rounded-full px-3 text-sm font-medium transition-colors ' +
-    'flex items-center has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50';
+    'flex items-center has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus';
 
 /**
  * The pill toggle from the page header.
@@ -44,8 +44,8 @@ export function SegmentedControl<T extends string>({
                         className={cn(
                             pill,
                             selected
-                                ? 'bg-accent text-accent-foreground'
-                                : 'border border-border bg-card text-muted-foreground hover:text-foreground'
+                                ? 'bg-accent text-accent'
+                                : 'border border-base bg-card text-muted hover:text-heading'
                         )}
                     >
                         <input

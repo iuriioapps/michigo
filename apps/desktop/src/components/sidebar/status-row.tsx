@@ -12,7 +12,7 @@ export function StatusRow({ label, ok = true, collapsed = false }: StatusRowProp
         <div
             title={collapsed ? label : undefined}
             className={cn(
-                'flex items-center gap-2 px-2.5 py-1 text-xs text-muted-foreground',
+                'flex items-center gap-2 px-2.5 py-1 text-xs text-muted',
                 collapsed && 'justify-center'
             )}
         >
@@ -20,7 +20,7 @@ export function StatusRow({ label, ok = true, collapsed = false }: StatusRowProp
                 aria-hidden="true"
                 className={cn(
                     'size-1.5 shrink-0 rounded-full',
-                    ok ? 'bg-success' : 'bg-muted-foreground/40'
+                    ok ? 'bg-success-solid' : 'bg-border-strong'
                 )}
             />
             <span className={cn('truncate', collapsed && 'sr-only')}>{label}</span>

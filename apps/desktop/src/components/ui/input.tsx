@@ -19,21 +19,17 @@ export function Input({ icon, hint, className, ...props }: InputProps) {
     return (
         <div
             className={cn(
-                'flex h-8 items-center gap-2 rounded-lg border border-border bg-card px-2.5',
-                'focus-within:ring-2 focus-within:ring-ring/40',
+                'flex h-8 items-center gap-2 rounded-lg border border-base bg-card px-2.5',
+                'focus-within:ring-2 focus-within:ring-focus',
                 className
             )}
         >
-            {icon === undefined ? null : (
-                <span className="text-muted-foreground [&_svg]:size-4">{icon}</span>
-            )}
+            {icon === undefined ? null : <span className="text-muted [&_svg]:size-4">{icon}</span>}
             <input
-                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
                 {...props}
             />
-            {hint === undefined ? null : (
-                <span className="text-xs text-muted-foreground">{hint}</span>
-            )}
+            {hint === undefined ? null : <span className="text-xs text-muted">{hint}</span>}
         </div>
     );
 }

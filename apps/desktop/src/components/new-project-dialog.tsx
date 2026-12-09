@@ -40,7 +40,7 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
                 }}
             >
                 <DialogBody>
-                    <label htmlFor="project-name" className="text-muted-foreground">
+                    <label htmlFor="project-name" className="text-muted">
                         {t('newProject.name')}
                     </label>
                     <Input
@@ -53,7 +53,7 @@ function NewProjectDialog({ open, onClose }: NewProjectDialogProps) {
                     />
                     {/* A name main rejects surfaces here rather than closing the dialog. */}
                     {createProject.isError ? (
-                        <p className="text-destructive">
+                        <p className="text-danger">
                             {t('errors.inline', { code: errorCode(createProject.error) })}
                         </p>
                     ) : null}

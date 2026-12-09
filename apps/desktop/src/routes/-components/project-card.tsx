@@ -16,15 +16,13 @@ export function ProjectCard({ project }: { project: Project }) {
         <Link
             to="/projects/$projectId"
             params={{ projectId: project.id }}
-            className="surface flex flex-col gap-1 p-4 transition-shadow hover:ring-ring/40"
+            className="surface flex flex-col gap-1 p-4 transition-shadow hover:ring-focus"
         >
-            <h3 lang={textLang(project.name)} className="font-heading text-base font-medium">
-                {project.name}
-            </h3>
+            <h3 lang={textLang(project.name)}>{project.name}</h3>
             <InstantTime
                 value={project.createdAt}
                 format="date"
-                className="font-mono text-xs text-muted-foreground"
+                className="font-mono text-xs text-muted"
             />
         </Link>
     );
