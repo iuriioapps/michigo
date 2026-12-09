@@ -95,6 +95,33 @@ function AudioSources() {
 
 export const Idle = meta.story({ render: AudioSources });
 
+// A row whose switch cannot turn on, such as the System voice on a system without one.
+export const UnavailableRow = meta.story({
+    render: () => (
+        <SortableList
+            density="compact"
+            columns={['Audio Source', 'Setup']}
+            items={[
+                {
+                    id: 'os',
+                    label: 'System voice',
+                    on: false,
+                    toggleDisabled: true,
+                    cells: ['System voice', 'Not available']
+                },
+                {
+                    id: 'polly',
+                    label: 'AWS Polly',
+                    on: true,
+                    cells: ['AWS Polly', 'ap-northeast-1']
+                }
+            ]}
+            onMove={fn()}
+            onToggle={fn()}
+        />
+    )
+});
+
 // The look while JapanesePod101 is in flight and would land under Recorded words.
 // The faded row is a placeholder whose name travels in the preview, so contrast skips its cells.
 export const Dragging = meta.story({
