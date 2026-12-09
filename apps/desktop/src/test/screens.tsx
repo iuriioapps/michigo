@@ -7,6 +7,7 @@ import { createApiStub, renderRoute, runtimeInfo } from './render';
 import { readingOptionsKeys } from '../components/patterns/reading-options';
 import { setAnkiStatus } from '../fake/anki-status';
 import { setSetupProblems } from '../fake/setup';
+import { emitBackground, setSystem } from '../fake/system';
 import { setUpdateStatus } from '../fake/update';
 import { projects } from '../fake/projects';
 
@@ -61,7 +62,11 @@ async function settled(element: Element) {
         });
     }
     await Promise.all(
-        element.getAnimations({ subtree: true }).map(async animation => animation.finished)
+        element
+            .getAnimations({ subtree: true })
+            // A spinner never finishes; only the transitions settle.
+            .filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity)
+            .map(async animation => animation.finished)
     );
 }
 
@@ -70,6 +75,7 @@ async function show(path: string, heading: RegExp) {
     setAnkiStatus('connected');
     setUpdateStatus('upToDate');
     setSetupProblems('none');
+    setSystem('reset');
     renderRoute(path, api());
     await screen.findByRole('heading', { name: heading, level: 1 });
 }
@@ -422,6 +428,65 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     ],
     ['Settings, Audio Sources', () => show('/settings/audio', /Settings/)],
     ['Settings, Anki', () => show('/settings/anki', /Settings/)],
+    ...(
+        [
+            ['database in use', 'inUse', /Another process is using/],
+            ['database from a newer Michigo', 'newer', /Update Michigo/],
+            ['data update', 'migrating', /Updating your data/],
+            ['new Tokenizer dictionary build', 'newBuild', /new Tokenizer dictionary/]
+        ] as const
+    ).map(([state, startup, heading]): [name: string, render: () => Promise<void>] => [
+        `Start-up: ${state}`,
+        async () => {
+            await show('/', /Projects/);
+            act(() => {
+                setSystem({ startup });
+            });
+            await screen.findByRole('heading', { name: heading, level: 1 });
+        }
+    ]),
+    ...(
+        [
+            ['a Source loads again', 'sourceReload', /Loading Source/],
+            ['a Project recounts', 'recount', /Recounting 2 of 28 Sources/],
+            ['Grammar detected again', 'grammar', /new Grammar Patterns/],
+            ['Reference data installed', 'referenceInstalled', /Meanings now show/],
+            ['a Reference data update', 'referenceUpdate', /An update for JMdict/]
+        ] as const
+    ).map(([state, event, text]): [name: string, render: () => Promise<void>] => [
+        `the toast when ${state}`,
+        async () => {
+            await show('/projects/hoshi/sources', /星降る森の旅人/);
+            act(() => {
+                emitBackground(event);
+            });
+            await screen.findByText(text);
+            await settled(screen.getByRole('region', { name: /Notifications/ }));
+        }
+    ]),
+    [
+        'Settings, Audio Sources on a system without a voice',
+        async () => {
+            await show('/settings/audio', /Settings/);
+            act(() => {
+                setSystem({ systemVoice: false });
+            });
+            await screen.findByText(/This system has no voice/);
+        }
+    ],
+    [
+        'Settings, Audio Sources, the warning without a keyring',
+        async () => {
+            await show('/settings/audio', /Settings/);
+            act(() => {
+                setSystem({ keyring: false });
+            });
+            await userEvent.type(screen.getByRole('textbox', { name: /Access key ID/ }), 'AKIA');
+            await userEvent.fill(screen.getByLabelText(/Secret key/), 'secret');
+            await userEvent.tab();
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
     [
         'the update notice on start',
         async () => {
