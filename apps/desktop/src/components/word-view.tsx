@@ -461,7 +461,7 @@ export function WordView({
                         }
                     />
                 )}
-                <div className="flex flex-wrap items-center gap-x-2 text-[13px]">
+                <div className="flex flex-wrap items-center gap-x-2 text-sm">
                     <span>
                         {unrecognized === 0
                             ? summary

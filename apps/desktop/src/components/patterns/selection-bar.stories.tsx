@@ -36,7 +36,7 @@ export const AllMatching = meta.story({
 
 /** A narrow window: the actions wrap. */
 export const Narrow = meta.story({
-    decorators: [Story => <div className="w-[600px]">{Story()}</div>]
+    decorators: [Story => <div className="w-150">{Story()}</div>]
 });
 
 /** A Word List offers fewer actions. */

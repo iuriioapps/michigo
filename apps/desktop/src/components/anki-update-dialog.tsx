@@ -71,7 +71,7 @@ function AnkiUpdate({
         >
             {step === 'rule' ? (
                 <>
-                    <p className="text-[13px] text-muted">{t('ankiUpdate.ruleHint')}</p>
+                    <p className="text-sm text-muted">{t('ankiUpdate.ruleHint')}</p>
                     <Field label={t('ankiUpdate.noteType')}>
                         <Select
                             aria-label={t('ankiUpdate.noteType')}
@@ -125,7 +125,7 @@ function AnkiUpdate({
                 </>
             ) : (
                 <>
-                    <p className="text-[13px] text-muted">
+                    <p className="text-sm text-muted">
                         {t('ankiUpdate.rules', { noteType, field })}
                     </p>
                     <Table density="compact">
@@ -172,7 +172,7 @@ function AnkiUpdate({
                             ))}
                         </TableBody>
                     </Table>
-                    <p className="text-[13px] text-muted">{t('ankiUpdate.homograph')}</p>
+                    <p className="text-sm text-muted">{t('ankiUpdate.homograph')}</p>
                     <Banner tone="info">
                         {t('ankiUpdate.skipped', { count: ankiUpdate.skippedSentences })}
                     </Banner>

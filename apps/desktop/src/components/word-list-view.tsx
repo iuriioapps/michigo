@@ -59,7 +59,7 @@ export function WordListView({
                         {name}
                     </h2>
                     {owner === undefined && list.kind === 'custom' ? null : (
-                        <p className="flex flex-wrap gap-x-2 text-[13px] text-muted">
+                        <p className="flex flex-wrap gap-x-2 text-sm text-muted">
                             {owner === undefined ? null : (
                                 <span lang={textLang(owner)} className="text-heading">
                                     {owner}
