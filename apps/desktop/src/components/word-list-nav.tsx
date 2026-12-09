@@ -46,7 +46,7 @@ export function WordListNav({
     return (
         <SectionNav
             aria-label={t('lists.nav')}
-            className="w-60 flex-none overflow-y-auto border-r border-base pr-4"
+            className="w-48 flex-none overflow-y-auto border-r border-base pr-4"
         >
             {/* Fragments, so only the first label drops its top space. */}
             {groups.map(group => (
