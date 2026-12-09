@@ -4,12 +4,12 @@ import { cn } from '@/lib/utils';
 // Shared with Textarea. Field sets `aria-invalid` on the control, or a caller sets it directly.
 const base =
     'min-w-0 rounded-md border border-input bg-card text-heading transition-colors duration-fast ease-default ' +
-    'placeholder:text-muted hover:border-body focus-visible:outline-offset-[-1px] aria-invalid:border-error ' +
+    'placeholder:text-muted hover:border-body focus-visible:-outline-offset-1 aria-invalid:border-error ' +
     'disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-55';
 
 const sizes = {
     md: 'h-8 px-3',
-    sm: 'h-7 px-2 text-[13px]'
+    sm: 'h-7 px-2 text-sm'
 } as const;
 
 // The code tone sets the face only; the size key keeps the font size.
