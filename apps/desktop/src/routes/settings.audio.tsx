@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/select';
 import { SortableList } from '@/components/ui/sortable-list';
 import { useToastManager } from '@/components/ui/toast';
 import { audioCacheUsedMb, audioSources, type AudioSource } from '@/fake/integrations';
+import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/settings/audio')({ component: AudioSources });
 
@@ -97,7 +98,14 @@ function AudioSources() {
                                     {t(`settings.audio.kinds.${source.kind}`)}
                                 </span>
                             </span>,
-                            <span key="setup" className="text-sm break-all text-muted">
+                            <span
+                                key="setup"
+                                // A URL breaks anywhere; words and voice names break only between words.
+                                className={cn(
+                                    'text-sm text-muted',
+                                    source.kind === 'custom' && 'break-all'
+                                )}
+                            >
                                 {setupText(source)}
                             </span>,
                             <span key="terms" className="text-sm text-muted">
