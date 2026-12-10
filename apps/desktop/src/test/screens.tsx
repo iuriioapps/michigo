@@ -1,6 +1,7 @@
-import { ORPCError } from '@orpc/client';
+import { EventPublisher, ORPCError } from '@orpc/client';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
+import { vi } from 'vitest';
 
 import { createApiStub, dataPath, renderRoute, runtimeInfo } from './render';
 
@@ -557,6 +558,264 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await show('/setup', /Set up Michigo/);
             await userEvent.click(screen.getByRole('button', { name: /Use another Manifest/ }));
             await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
+    [
+        'the Add Sources drop zone',
+        async () => {
+            await show('/projects/hoshi/sources', /星降る森の旅人/);
+            await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'Add Sources while the files import',
+        async () => {
+            await show('/projects/hoshi/sources', /星降る森の旅人/);
+            await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
+            await userEvent.upload(await screen.findByLabelText(/Choose files/), sourcePick());
+            // The run steps on an interval; a fake one holds it partway, and the screens test
+            // puts the real one back.
+            vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+            await userEvent.click(await screen.findByRole('button', { name: /Import 46 files/ }));
+            act(() => {
+                vi.advanceTimersByTime(60 * 3);
+            });
+            await screen.findByRole('heading', { name: /Importing \d+ of 46/ });
+            await settled(screen.getByRole('dialog'));
+        }
+    ],
+    [
+        'the Add Sources summary',
+        async () => {
+            await show('/projects/hoshi/sources', /星降る森の旅人/);
+            await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
+            await userEvent.upload(await screen.findByLabelText(/Choose files/), sourcePick());
+            vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+            await userEvent.click(await screen.findByRole('button', { name: /Import 46 files/ }));
+            act(() => {
+                vi.advanceTimersByTime(60 * 50);
+            });
+            await screen.findByRole('heading', { name: /imported, 5 skipped/ });
+            await settled(screen.getByRole('dialog'));
+        }
+    ],
+    [
+        'the CSV import result',
+        async () => {
+            await show('/words', /Word Bank/);
+            await userEvent.click(screen.getByRole('button', { name: /Import CSV/ }));
+            await userEvent.upload(await screen.findByLabelText(/Choose a file/), csvPick());
+            await userEvent.click(await screen.findByRole('button', { name: /Preview/ }));
+            await userEvent.click(await screen.findByRole('button', { name: /Import \d+ words/ }));
+            await settled(await screen.findByRole('dialog', { name: /Import finished/ }));
+        }
+    ],
+    [
+        'the Update from Anki rule',
+        async () => {
+            await show('/words', /Word Bank/);
+            await userEvent.click(screen.getByRole('button', { name: /Update from Anki/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'the Card Queue while a Send runs',
+        async () => {
+            await show('/queue', /Card Queue/);
+            vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+            await userEvent.click(screen.getByRole('button', { name: /Send all/ }));
+            act(() => {
+                vi.advanceTimersByTime(250 * 3);
+            });
+            await settled(await screen.findByRole('dialog'));
+            await screen.findByRole('button', { name: /Stop/ });
+        }
+    ],
+    [
+        'the Card preview',
+        async () => {
+            await show('/queue', /Card Queue/);
+            await userEvent.click(await screen.findByRole('button', { name: '冒険' }));
+            await screen.findByRole('complementary', { name: /Card preview/ });
+        }
+    ],
+    [
+        'the Card Queue with a format that has no deck',
+        async () => {
+            await show('/queue', /Card Queue/);
+            await userEvent.click(screen.getByRole('button', { name: /Card format/ }));
+            await userEvent.click(
+                await screen.findByRole('menuitemradio', { name: /Reading note/ })
+            );
+            await screen.findByText(/has no deck and no note type yet/);
+            await settled(document.body);
+        }
+    ],
+    [
+        'the Rename Source dialog',
+        async () => {
+            await show('/projects/jpop/sources', /J-pop lyrics/);
+            await userEvent.click(await screen.findByRole('button', { name: /Menu for 海辺の歌/ }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /^\W*Rename\W*$/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'the Rename group dialog',
+        async () => {
+            await show('/projects/hoshi/sources', /星降る森の旅人/);
+            await userEvent.click(await screen.findByRole('button', { name: /Menu for Season 2/ }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /^\W*Rename\W*$/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'the Delete group dialog',
+        async () => {
+            await show('/projects/hoshi/sources', /星降る森の旅人/);
+            await userEvent.click(await screen.findByRole('button', { name: /Menu for Season 2/ }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /Delete group/ }));
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
+    [
+        'the Rename dialog of a Source page',
+        async () => {
+            await show('/projects/hoshi/sources/notes-1', /旅のメモ/);
+            await userEvent.click(screen.getByRole('button', { name: /Source menu/ }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /^\W*Rename\W*$/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'the Delete dialog of a Source page',
+        async () => {
+            await show('/projects/hoshi/sources/notes-1', /旅のメモ/);
+            await userEvent.click(screen.getByRole('button', { name: /Source menu/ }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /Delete Source/ }));
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
+    [
+        'the Move to group menu of a Source page',
+        async () => {
+            await show('/projects/hoshi/sources/notes-1', /旅のメモ/);
+            await userEvent.click(screen.getByRole('button', { name: /Source menu/ }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /Move to group/ }));
+            await settled(await screen.findByRole('menu', { name: /Move to group/ }));
+        }
+    ],
+    [
+        'a custom Word List',
+        async () => {
+            await show('/lists/cooking', /Word Lists/);
+            await screen.findByRole('heading', { name: /Cooking/, level: 2 });
+        }
+    ],
+    [
+        'the New Word List dialog',
+        async () => {
+            await show('/lists', /Word Lists/);
+            await userEvent.click(await screen.findByRole('button', { name: /New Word List/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'the Rename Word List dialog',
+        async () => {
+            await show('/lists/cooking', /Word Lists/);
+            await userEvent.click(await screen.findByRole('button', { name: /^\W*Rename\W*$/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'the Add word dialog of a Word List',
+        async () => {
+            await show('/lists/cooking', /Word Lists/);
+            await userEvent.click(await screen.findByRole('button', { name: /Add word/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'the Delete words dialog',
+        async () => {
+            await show('/projects/hoshi/words', /星降る森の旅人/);
+            await userEvent.click(await screen.findByRole('checkbox', { name: /Select 魔法⟧?$/ }));
+            await userEvent.click(screen.getByRole('button', { name: /^\W*Delete\W*$/ }));
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
+    [
+        'the Add to Word List menu',
+        async () => {
+            await show('/projects/hoshi/words', /星降る森の旅人/);
+            await userEvent.click(await screen.findByRole('checkbox', { name: /Select 魔法⟧?$/ }));
+            await userEvent.click(screen.getByRole('button', { name: /Add to Word List/ }));
+            await settled(await screen.findByRole('menu'));
+        }
+    ],
+    [
+        'the search of a word view',
+        async () => {
+            await show('/projects/hoshi/words', /星降る森の旅人/);
+            await userEvent.click(await screen.findByRole('button', { name: /Search this table/ }));
+            await screen.findByRole('textbox', { name: /Search this table/ });
+        }
+    ],
+    [
+        'the unknown words beside the Reader in an ultrawide window',
+        async () => {
+            // The screens test puts the window size back.
+            await page.viewport(3440, 1440);
+            await show('/projects/hoshi/sources/notes-1', /旅のメモ/);
+            const column = await screen.findByRole('complementary', { name: /Unknown words/ });
+            await userEvent.click(within(column).getByRole('button', { name: '魔法' }));
+            await settled(await screen.findByRole('dialog', { name: /Word detail/ }));
+        }
+    ],
+    ['a missing Source', () => show('/projects/hoshi/sources/nope', /Page not found/)],
+    ['a missing Word List', () => show('/lists/nope', /Page not found/)],
+    [
+        'the Restore from a Backup dialog',
+        async () => {
+            await show('/settings/backup', /Settings/);
+            await userEvent.upload(
+                await screen.findByLabelText(/Restore from a Backup/),
+                new File(['zip'], 'backup.zip')
+            );
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
+    [
+        'the Anki marker menu',
+        async () => {
+            await show('/settings/anki', /Settings/);
+            await userEvent.click(screen.getByRole('button', { name: /Insert marker/ }));
+            await settled(await screen.findByRole('menu'));
+        }
+    ],
+    [
+        'the error screen',
+        async () => {
+            const errors = new EventPublisher<{ error: string }>();
+            const stub = createApiStub();
+            renderRoute(
+                '/',
+                createApiStub({
+                    app: { ...stub.app, errors: () => Promise.resolve(errors.subscribe('error')) }
+                })
+            );
+            // The page subscribes through the async client, so wait until it listens.
+            await waitFor(() => {
+                if (errors.size !== 1) {
+                    throw new Error('The page does not listen yet');
+                }
+            });
+            act(() => {
+                errors.publish('error', 'main.uncaught');
+            });
+            await screen.findByRole('button', { name: /Copy diagnostics/ });
         }
     ],
     [
