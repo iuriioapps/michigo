@@ -24,7 +24,9 @@ export default defineConfig({
                 '**/*.stories.tsx',
                 '**/*.json',
                 '**/routeTree.gen.ts',
-                '**/test/**'
+                '**/test/**',
+                // Fixture data stands in for main until each feature; it is not code to cover.
+                '**/src/fake/**'
             ]
         }
     }
