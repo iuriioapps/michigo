@@ -9,6 +9,9 @@ describe('trustedSender', () => {
         'file:///Applications/Michigo.app/Contents/Resources/index.html'
     );
     const dev = trustedSender('http://localhost:5173');
+    const windows = trustedSender(
+        'file:///C:/Program%20Files/Michigo/resources/app.asar/dist/index.html'
+    );
 
     it.each([
         [
@@ -17,13 +20,23 @@ describe('trustedSender', () => {
             'file:///Applications/Michigo.app/Contents/Resources/index.html#/projects'
         ],
         ['the dev server, written without its trailing slash', dev, 'http://localhost:5173/'],
-        ['the dev server on a route', dev, 'http://localhost:5173/#/settings/about']
+        ['the dev server on a route', dev, 'http://localhost:5173/#/settings/about'],
+        [
+            'the Windows page on a route',
+            windows,
+            'file:///C:/Program%20Files/Michigo/resources/app.asar/dist/index.html#/projects'
+        ]
     ])('trusts %s', (_name, check, url) => {
         expect(check(from(url))).toBe(true);
     });
 
     it.each([
         ['another file', packaged, 'file:///tmp/index.html'],
+        [
+            'the same path on another drive',
+            windows,
+            'file:///D:/Program%20Files/Michigo/resources/app.asar/dist/index.html'
+        ],
         [
             'the page with a query',
             packaged,

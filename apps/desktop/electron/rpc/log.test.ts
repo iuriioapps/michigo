@@ -1,28 +1,15 @@
-import { createLogger } from '@michigo/log';
 import { createRouterClient } from '@orpc/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { captureLogs } from '../test/logs';
 import { createMainErrors } from './app';
 import { createRpcContext, router } from './index';
 
 vi.mock('electron', () => ({ app: {}, ipcMain: { on: () => undefined } }));
 
 function setup() {
-    const lines: Record<string, unknown>[] = [];
-    const logger = (process: 'main' | 'renderer') =>
-        createLogger({
-            process,
-            write: line => {
-                const parsed: Record<string, unknown> = JSON.parse(line);
-                lines.push(parsed);
-            },
-            dataDir: '/data',
-            homeDir: '/home/learner'
-        });
-    const context = createRpcContext(
-        { main: logger('main'), renderer: logger('renderer') },
-        createMainErrors()
-    );
+    const { lines, ...log } = captureLogs();
+    const context = createRpcContext(log, createMainErrors());
     // Method syntax takes any argument here: the renderer is untrusted, so a test
     // sends lines the schema refuses too.
     const client: { log: { write(raw: unknown): Promise<void> } } = createRouterClient(router, {
