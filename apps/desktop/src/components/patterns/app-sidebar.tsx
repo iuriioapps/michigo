@@ -264,7 +264,7 @@ export function AppSidebar({
                 )}
             >
                 {rail ? null : (
-                    <span className="flex-1 font-display text-3xl/none font-medium tracking-[-0.01em] text-heading">
+                    <span className="flex-1 font-display text-xl/none font-medium tracking-[-0.01em] text-heading">
                         {t('patterns.appSidebar.appName')}
                     </span>
                 )}

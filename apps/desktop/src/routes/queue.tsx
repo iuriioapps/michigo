@@ -265,7 +265,7 @@ function QueuePage() {
                                                     type="button"
                                                     lang="ja"
                                                     aria-current={card.id === open.id || undefined}
-                                                    className="text-left text-xl whitespace-nowrap text-heading"
+                                                    className="text-left text-lg whitespace-nowrap text-heading"
                                                     onClick={event => {
                                                         event.stopPropagation();
                                                         setOpenId(card.id);
@@ -276,7 +276,7 @@ function QueuePage() {
                                             ) : (
                                                 <span
                                                     lang="ja"
-                                                    className="text-xl whitespace-nowrap text-heading"
+                                                    className="text-lg whitespace-nowrap text-heading"
                                                 >
                                                     {card.spelling}
                                                 </span>

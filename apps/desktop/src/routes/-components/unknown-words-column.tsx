@@ -60,7 +60,7 @@ export function UnknownWordsColumn({
                                     type="button"
                                     lang="ja"
                                     aria-current={row.id === openId || undefined}
-                                    className="cursor-pointer text-lg/6 text-heading hover:text-accent"
+                                    className="cursor-pointer text-base/6 text-heading hover:text-accent"
                                     onClick={() => {
                                         onOpen(row.id);
                                     }}

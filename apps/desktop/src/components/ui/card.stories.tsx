@@ -7,7 +7,7 @@ const meta = preview.meta({ component: Card });
 export const Default = meta.story({
     render: () => (
         <Card className="flex max-w-80 flex-col gap-1.5">
-            <div className="flex items-center gap-2 text-lg/6">
+            <div className="flex items-center gap-2 text-base/6">
                 <span lang="ja" className="font-semibold text-heading">
                     鹹い
                 </span>
@@ -51,7 +51,7 @@ export const Large = meta.story({
     render: () => (
         <Card padding="large" className="flex max-w-80 flex-col gap-4">
             <h2 lang="ja">星降る森の旅人</h2>
-            <span className="text-7xl/none font-semibold text-heading tabular-nums">87.4%</span>
+            <span className="text-4xl/none font-semibold text-heading tabular-nums">87.4%</span>
         </Card>
     )
 });
