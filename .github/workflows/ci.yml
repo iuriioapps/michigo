@@ -54,6 +54,16 @@ jobs:
       # xvfb-run gives Electron a virtual one.
       - name: End-to-end
         run: xvfb-run -a pnpm test:e2e
+      # Every screen in light and dark, for a reviewer to look at. No baseline compares them
+      # yet (#163). Kept on a failed run too, where they show what the window looked like.
+      - name: Upload screen captures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screen-captures
+          path: apps/desktop/e2e/captures/
+          retention-days: 14
+          if-no-files-found: ignore
       # Catches broken files globs, a missing preload and fuse or ASAR
       # problems on every PR instead of at release time.
       - name: Package
