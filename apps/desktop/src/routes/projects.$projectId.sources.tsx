@@ -65,6 +65,7 @@ function SourcesTab() {
     };
     const [dialog, setDialog] = useState<'rename' | 'delete'>();
     const [pending, setPending] = useState<Pending>();
+    // shortcut: nothing reads this yet, until Delete deletes for real (#175).
     const [alsoWords, setAlsoWords] = useState(false);
     // After a delete the row and its menu button are gone, so focus lands on New group instead.
     const newGroupRef = useRef<HTMLButtonElement>(null);

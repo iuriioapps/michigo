@@ -1,5 +1,5 @@
-import { screen } from '@testing-library/react';
-import { page } from 'vitest/browser';
+import { screen, within } from '@testing-library/react';
+import { page, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { renderRoute } from '../test/render';
@@ -40,14 +40,28 @@ describe('a narrow window', () => {
         expect(screen.queryByRole('columnheader', { name: 'Kind' })).not.toBeInTheDocument();
     });
 
-    it('leaves out the Card Queue preview and opens no word', async () => {
+    it('opens the Card Queue preview over the table on demand, and closes it to the word', async () => {
+        const user = userEvent.setup();
         renderRoute('/queue');
 
-        await screen.findByRole('checkbox', { name: 'Select 雪' });
+        const word = await screen.findByRole('button', { name: '冒険' });
 
+        // No room beside the table, so nothing shows until a word asks for it.
         expect(
             screen.queryByRole('complementary', { name: 'Card preview' })
         ).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: '雪' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('dialog', { name: 'Card preview' })).not.toBeInTheDocument();
+
+        await user.click(word);
+
+        const panel = await screen.findByRole('dialog', { name: 'Card preview' });
+
+        expect(within(panel).getByTitle('Card preview of 冒険')).toBeVisible();
+        expect(word).toHaveAttribute('aria-current', 'true');
+
+        // Focus starts on the heading, not in the frame, so Escape reaches the panel.
+        await user.keyboard('{Escape}');
+
+        await expect.poll(() => document.activeElement).toBe(word);
     });
 });

@@ -8,8 +8,10 @@ import { captureLogs } from '../test/logs';
 import { createMainErrors } from './app';
 import { createRpcContext, router } from './index';
 
+const quit = vi.hoisted(() => vi.fn<() => void>());
+
 vi.mock('electron', () => ({
-    app: { getName: () => 'Michigo', getVersion: () => '1.0.0' },
+    app: { getName: () => 'Michigo', getVersion: () => '1.0.0', quit },
     ipcMain: { on: () => undefined }
 }));
 
@@ -38,6 +40,18 @@ describe('app.info', () => {
                 .map(({ name, version }) => ({ name, version }))
                 .toSorted((a, b) => a.name.localeCompare(b.name))
         ).toEqual(expected.toSorted((a, b) => a.name.localeCompare(b.name)));
+    });
+});
+
+describe('app.quit', () => {
+    it('quits the app, not only the window', async () => {
+        const rpc = createRouterClient(router, {
+            context: createRpcContext(captureLogs(), createMainErrors())
+        });
+
+        await rpc.app.quit();
+
+        expect(quit).toHaveBeenCalledOnce();
     });
 });
 

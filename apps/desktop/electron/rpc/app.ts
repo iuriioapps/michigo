@@ -76,5 +76,9 @@ export const app = {
             electron: process.versions.electron
         })
     ),
-    errors: os.app.errors.handler(({ context, signal }) => context.mainErrors.subscribe(signal))
+    errors: os.app.errors.handler(({ context, signal }) => context.mainErrors.subscribe(signal)),
+    // Closing the window alone leaves a macOS app running with no window.
+    quit: os.app.quit.handler(() => {
+        electronApp.quit();
+    })
 };
