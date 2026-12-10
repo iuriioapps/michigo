@@ -806,6 +806,7 @@ export default interface Resources {
         "markKnown": "Known: {{word}}",
         "note": "Sorted by Occurrences, highest first. Click a word to open its detail.",
         "occurrences": "Occurrences",
+        "occurrencesValue": "{{value, number}}",
         "reading": "Reading",
         "word": "Word"
       }
@@ -851,7 +852,7 @@ export default interface Resources {
       "showAll": "Show all",
       "source": "Source",
       "summary": "{{words}}, {{sentences}}",
-      "title": "Search: {{query}}",
+      "title": "Search: <query>{{query}}</query>",
       "wordsHeading": "Words",
       "words_one": "{{count, number}} word",
       "words_other": "{{count, number}} words"
@@ -1012,6 +1013,7 @@ export default interface Resources {
         "restoreBackupTitle": "Restore from a Backup?",
         "restoreBody": "Michigo takes a Snapshot of the data as it is now, restores the copy you chose and restarts.",
         "restoreFrom": "Restore from a Backup",
+        "restoreOf": "Restore the Snapshot of {{date, datetime(dateStyle: medium; timeStyle: short)}}",
         "restoreSnapshotTitle": "Restore the Snapshot of {{date, datetime(dateStyle: medium; timeStyle: short)}}?",
         "restoring": "Michigo restarts to restore",
         "schedule": "Schedule",
@@ -1061,6 +1063,7 @@ export default interface Resources {
         "actions": "Actions",
         "active": "Active",
         "cancel": "Cancel",
+        "cancelOf": "Cancel the download of {{name}}",
         "change": "Change",
         "checked": "checked today",
         "dictionaries": "Dictionaries",
@@ -1081,7 +1084,9 @@ export default interface Resources {
         "pitchNote": "Imported ones lead.",
         "queued": "Michigo will do this in the background",
         "refresh": "Refresh",
+        "refreshOf": "Refresh {{name}}",
         "remove": "Remove",
+        "removeOf": "Remove {{name}}",
         "reset": "Reset to Michigo’s Manifest",
         "state": "State",
         "status": {
@@ -1093,7 +1098,8 @@ export default interface Resources {
           "skipped_other": "{{count, number}} rows skipped",
           "update": "Update available"
         },
-        "update": "Update"
+        "update": "Update",
+        "updateOf": "Update {{name}}"
       },
       "runtime": "Runtime",
       "sections": {
@@ -1366,7 +1372,8 @@ export default interface Resources {
         "unknown_other": "{{count, number}} of {{total, number}} unknown words match"
       },
       "withUnrecognized_one": "{{summary}} ({{count, number}} Unrecognized)",
-      "withUnrecognized_other": "{{summary}} ({{count, number}} Unrecognized)"
+      "withUnrecognized_other": "{{summary}} ({{count, number}} Unrecognized)",
+      "wordLists": "Word Lists"
     }
   }
 }

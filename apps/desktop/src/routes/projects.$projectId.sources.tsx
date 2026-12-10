@@ -1,6 +1,6 @@
 import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { NameDialog } from '@/components/name-dialog';
@@ -42,6 +42,7 @@ interface Pending {
 
 function SourcesTab() {
     const { t } = useTranslation();
+    const headingId = useId();
     const { id: projectId, name: projectName, target } = project.useLoaderData();
     const [tree, setTree] = useState(
         () => projectSources[projectId] ?? { groups: [], ungrouped: [] }
@@ -99,9 +100,9 @@ function SourcesTab() {
     const isGroup = pending?.kind === 'group';
 
     return (
-        <section aria-labelledby="sources-heading" className="flex min-h-0 flex-1 flex-col gap-3">
+        <section aria-labelledby={headingId} className="flex min-h-0 flex-1 flex-col gap-3">
             <div className="flex items-center gap-2">
-                <h2 id="sources-heading" className="flex-1 text-sm font-medium">
+                <h2 id={headingId} className="flex-1 text-sm font-medium">
                     {t('sources.heading')}
                 </h2>
                 <Button

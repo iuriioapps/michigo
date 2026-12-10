@@ -132,6 +132,12 @@ function Backup() {
                                 <TableCell className="text-right">
                                     <Button
                                         size="sm"
+                                        // The time tells the rows apart for a screen reader.
+                                        aria-label={t('settings.backup.restoreOf', {
+                                            date: Temporal.Instant.fromEpochMilliseconds(
+                                                snapshot.at
+                                            )
+                                        })}
                                         onClick={() => {
                                             setRestoring(snapshot);
                                         }}

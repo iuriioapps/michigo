@@ -11,9 +11,12 @@ describe('Search', () => {
 
         await user.type(await screen.findByRole('searchbox', { name: 'Search' }), '魔法{Enter}');
 
-        expect(
-            await screen.findByRole('heading', { name: 'Search: 魔法', level: 1 })
-        ).toBeVisible();
+        const title = await screen.findByRole('heading', { name: 'Search: 魔法', level: 1 });
+
+        expect(title).toBeVisible();
+        // Only the query is Japanese.
+        expect(title).not.toHaveAttribute('lang');
+        expect(within(title).getByText('魔法')).toHaveAttribute('lang', 'ja');
         expect(screen.getByRole('radio', { name: 'This Project' })).toBeChecked();
         expect(screen.queryByRole('radio', { name: 'This Source' })).not.toBeInTheDocument();
 

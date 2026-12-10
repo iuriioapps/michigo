@@ -337,6 +337,10 @@
             "refresh": "Refresh",
             "remove": "Remove",
             "cancel": "Cancel",
+            "updateOf": "Update {{name}}",
+            "refreshOf": "Refresh {{name}}",
+            "removeOf": "Remove {{name}}",
+            "cancelOf": "Cancel the download of {{name}}",
             "queued": "Michigo will do this in the background"
         },
         "backup": {
@@ -358,6 +362,7 @@
                 "update": "Before update of Michigo"
             },
             "restore": "Restore",
+            "restoreOf": "Restore the Snapshot of {{date, datetime(dateStyle: medium; timeStyle: short)}}",
             "restoring": "Michigo restarts to restore",
             "alsoTaken": "Michigo also takes one before a migration, an import and a restore.",
             "backup": "Backup",
@@ -978,6 +983,7 @@
         "deleteHeld_other": "They hold {{words}}."
     },
     "wordView": {
+        "wordLists": "Word Lists",
         "detail": "Word detail",
         "noLevel": "No level",
         "kind": {
@@ -1068,6 +1074,7 @@
             "word": "Word",
             "reading": "Reading",
             "occurrences": "Occurrences",
+            "occurrencesValue": "{{value, number}}",
             "jlpt": "JLPT",
             "known": "Known",
             "markKnown": "Known: {{word}}",
@@ -1272,7 +1279,7 @@
         "chooseAnother": "Choose another file"
     },
     "search": {
-        "title": "Search: {{query}}",
+        "title": "Search: <query>{{query}}</query>",
         "summary": "{{words}}, {{sentences}}",
         "words_one": "{{count, number}} word",
         "words_other": "{{count, number}} words",

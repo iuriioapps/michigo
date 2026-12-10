@@ -318,7 +318,8 @@ describe('project tabs', () => {
         expect(target).toHaveAttribute('placeholder', '95%');
         // The button disabled itself, so focus went on to the field.
         expect(target).toHaveFocus();
-        expect(screen.getByRole('radio', { name: /Pooled/ })).toBeChecked();
+        // J-pop lyrics counts the average of its Sources.
+        expect(screen.getByRole('radio', { name: /Average/ })).toBeChecked();
     });
 
     it('returns to Projects after Delete Project', async () => {
