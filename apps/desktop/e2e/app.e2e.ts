@@ -126,15 +126,22 @@ describe('a second launch', () => {
             });
         });
 
-        const second = spawn(electronPath, [desktopDir, `--user-data-dir=${dataDir}`], {
+        // Playwright adds --no-sandbox on Linux for the first launch, so the second one does too.
+        const sandbox = process.platform === 'linux' ? ['--no-sandbox'] : [];
+        const second = spawn(electronPath, [...sandbox, desktopDir, `--user-data-dir=${dataDir}`], {
             cwd: desktopDir,
-            stdio: 'ignore'
+            stdio: ['ignore', 'ignore', 'pipe']
+        });
+        let stderr = '';
+        second.stderr.on('data', (chunk: Buffer) => {
+            stderr += chunk.toString();
         });
         const code = await new Promise<number | null>(resolve => {
             second.once('exit', resolve);
         });
 
-        expect(code).toBe(0);
+        // stderr in the comparison, so a failed launch says why.
+        expect({ code, stderr: code === 0 ? '' : stderr }).toEqual({ code: 0, stderr: '' });
         await vi.waitFor(async () => {
             expect(
                 await app.evaluate(
