@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
     LOG_FILE_COUNT,
@@ -11,11 +11,21 @@ import {
     createLogFile
 } from './log-file';
 
+const folders: string[] = [];
+
 async function folder(): Promise<string> {
-    return mkdtemp(path.join(tmpdir(), 'michigo-log-'));
+    const dir = await mkdtemp(path.join(tmpdir(), 'michigo-log-'));
+    folders.push(dir);
+
+    return dir;
 }
 
 describe('createLogFile', () => {
+    afterEach(async () => {
+        vi.restoreAllMocks();
+        await Promise.all(folders.splice(0).map(dir => rm(dir, { recursive: true, force: true })));
+    });
+
     it('rotates at 5 MB and keeps 3 files', () => {
         expect(LOG_FILE_MAX_BYTES).toBe(5 * 1024 * 1024);
         expect(LOG_FILE_COUNT).toBe(3);
@@ -81,7 +91,7 @@ describe('createLogFile', () => {
     });
 
     it('drops the queued lines when the folder cannot be made', async () => {
-        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         const parent = await folder();
         await writeFile(path.join(parent, 'logs'), 'a file, not a folder');
         const file = createLogFile(path.join(parent, 'logs'));
@@ -89,7 +99,7 @@ describe('createLogFile', () => {
         file.write('lost\n');
         await file.flushed();
 
-        expect(console.error).toHaveBeenCalledTimes(1);
+        expect(error).toHaveBeenCalledTimes(1);
     });
 
     it('drops new lines once too many wait for the disk, so a flood cannot exhaust memory', async () => {

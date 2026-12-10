@@ -146,7 +146,8 @@ describe('source route', () => {
         await user.keyboard('{Escape}');
 
         // The text box itself, not the app, takes the set's scheme.
-        expect(word.closest('.overflow-y-auto')).toHaveClass('dark');
+        expect(getComputedStyle(word).colorScheme).toBe('dark');
+        expect(getComputedStyle(document.body).colorScheme).toBe('light');
 
         await user.keyboard('u');
 

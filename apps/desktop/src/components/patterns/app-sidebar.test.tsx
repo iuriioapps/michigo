@@ -132,8 +132,8 @@ describe('AppSidebar in the shell', () => {
         renderRoute('/queue');
 
         expect(await screen.findByRole('link', { name: /Card Queue/ })).toHaveAttribute(
-            'data-status',
-            'active'
+            'aria-current',
+            'page'
         );
     });
 

@@ -70,8 +70,9 @@ describe('Add Sources', () => {
         await user.click(await screen.findByRole('button', { name: 'Import' }));
         await user.upload(await screen.findByLabelText('Choose files'), subtitles);
         await user.click(await screen.findByRole('button', { name: 'Import 46 files' }));
-        // Cancel once a few files are in: those stay, and none failed.
-        await screen.findByRole('heading', { name: /Importing [3-9] of 46/ });
+        // Cancel once a few files are in: those stay, and none failed. The window is wide (2 s of
+        // the 60 ms ticks), so a slow runner that skips frames still lands in it.
+        await screen.findByRole('heading', { name: /Importing ([3-9]|[1-3]\d) of 46/ });
         await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
         expect(

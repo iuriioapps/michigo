@@ -72,6 +72,8 @@ describe('Word Lists', () => {
     it('does not open a list of another Project', async () => {
         renderRoute('/projects/kaze/lists/magic');
 
-        expect(await screen.findByText(/not found/i)).toBeVisible();
+        expect(
+            await screen.findByRole('heading', { name: 'Page not found', level: 1 })
+        ).toBeVisible();
     });
 });
