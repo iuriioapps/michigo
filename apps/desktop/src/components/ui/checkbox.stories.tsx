@@ -1,3 +1,5 @@
+import { expect } from 'storybook/test';
+
 import preview from '../../../.storybook/preview';
 import { Checkbox } from './checkbox';
 
@@ -13,10 +15,15 @@ export const Indeterminate = meta.story({
 
 export const Focused = meta.story({
     args: { defaultChecked: true },
-    play: async ({ userEvent }) => {
+    // One theme per story: a tab reaches only the first copy of the control.
+    parameters: { themes: 'light' },
+    play: async ({ canvas, userEvent }) => {
         await userEvent.tab();
+        await expect(canvas.getByRole('checkbox')).toHaveFocus();
     }
 });
+
+export const FocusedDark = meta.story({ ...Focused.input, parameters: { themes: 'dark' } });
 
 export const Disabled = meta.story({ args: { disabled: true } });
 

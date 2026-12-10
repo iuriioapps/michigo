@@ -1,6 +1,7 @@
 import { expect, fn, screen, waitFor } from 'storybook/test';
 
 import * as Menu from '@/components/ui/menu';
+import { settled } from '@/test/settled';
 
 import preview from '../../../.storybook/preview';
 import { SelectionBar } from './selection-bar';
@@ -84,8 +85,7 @@ export const WordListMenuOpen = meta.story({
     parameters: { themes: 'light' },
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(canvas.getByRole('button', { name: 'Add to Word List' }));
-        const menu = await screen.findByRole('menu', { name: 'Word Lists' });
-        await waitFor(() => expect(menu).toBeVisible());
+        await settled(await screen.findByRole('menu', { name: 'Word Lists' }));
     }
 });
 

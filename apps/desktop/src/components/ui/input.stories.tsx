@@ -1,3 +1,5 @@
+import { expect } from 'storybook/test';
+
 import preview from '../../../.storybook/preview';
 import { Input, Textarea } from './input';
 
@@ -12,10 +14,15 @@ export const Filled = meta.story({ args: { defaultValue: '星降る森の旅人'
 
 export const Focused = meta.story({
     args: { defaultValue: 'Season 1' },
-    play: async ({ userEvent }) => {
+    // One theme per story: a tab reaches only the first copy of the control.
+    parameters: { themes: 'light' },
+    play: async ({ canvas, userEvent }) => {
         await userEvent.tab();
+        await expect(canvas.getByRole('textbox')).toHaveFocus();
     }
 });
+
+export const FocusedDark = meta.story({ ...Focused.input, parameters: { themes: 'dark' } });
 
 export const Invalid = meta.story({
     args: { 'aria-label': 'Coverage target', 'aria-invalid': true, 'defaultValue': '120%' }
@@ -64,7 +71,15 @@ export const TextArea = meta.story({
 
 export const TextAreaFocused = meta.story({
     render: () => <Textarea aria-label="My note" rows={2} className="w-50" defaultValue="spicy" />,
-    play: async ({ userEvent }) => {
+    // One theme per story: a tab reaches only the first copy of the control.
+    parameters: { themes: 'light' },
+    play: async ({ canvas, userEvent }) => {
         await userEvent.tab();
+        await expect(canvas.getByRole('textbox')).toHaveFocus();
     }
+});
+
+export const TextAreaFocusedDark = meta.story({
+    ...TextAreaFocused.input,
+    parameters: { themes: 'dark' }
 });
