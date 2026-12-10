@@ -190,6 +190,21 @@ export const GapWords = meta.story({
     )
 });
 
+// With no target, the line names the last Gap word only.
+export const GapWordsNoTarget = meta.story({
+    render: () => <Words gap={{ after: 4, label: 'Gap words end here' }} />
+});
+
+// "Select all 50,000" with no exception: the header checkbox is checked.
+export const SelectionAll = meta.story({
+    render: () => <Words initialSelection={{ kind: 'all', except: new Set() }} />
+});
+
+// Sorted ascending: the header shows the up arrow.
+export const SortAscending = meta.story({
+    render: () => <Words sort={{ id: 'occurrences', desc: false }} />
+});
+
 // Rows 3 to 9 have not arrived; each shows a placeholder of the same height.
 export const PlaceholderRows = meta.story({
     render: () => (

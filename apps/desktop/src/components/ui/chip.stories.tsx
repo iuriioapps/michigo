@@ -22,6 +22,7 @@ export const Tones = meta.story({
                 Add
             </Chip>
             <Chip tone="dashed">Unrecognized</Chip>
+            <Chip tone="selected">i-adjective</Chip>
         </div>
     )
 });

@@ -101,3 +101,16 @@ export const JlptOffDark = meta.story({ ...dark, args: { ...jlptOff, open: true 
 export const TargetReached = meta.story({ ...light, args: { ...reached, open: true } });
 
 export const TargetReachedDark = meta.story({ ...dark, args: { ...reached, open: true } });
+
+/** A Project counted as the average of its Sources. */
+export const OpenAverage = meta.story({
+    ...light,
+    args: { open: true, scope: { kind: 'project', sources: 28, average: true } }
+});
+
+export const OpenAverageDark = meta.story({ ...OpenAverage.input, ...dark });
+
+/** A Project with no words yet: every ring reads 0. */
+export const NoWords = meta.story({
+    args: { ...project, coverage: 0, knownWords: 0, totalWords: 0, wordsLeft: 0, jlpt: undefined }
+});
