@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { pathToFileURL } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -8,8 +9,10 @@ import { z } from 'zod';
 import { MichigoError } from '@michigo/core';
 import { createLogger } from './logger';
 
-const home = '/Users/learner';
-const dataDir = path.join(home, 'Library/Application Support/Michigo');
+// Absolute on every platform: C:\Users\learner on Windows.
+const home = path.resolve('/Users/learner');
+const dataDir = path.join(home, 'Library', 'Application Support', 'Michigo');
+const show = path.join(home, 'Videos', 'MyShow.srt');
 
 function setup() {
     const lines: string[] = [];
@@ -67,7 +70,8 @@ describe('createLogger', () => {
 
     it('logs only the name, code and frames of a Node error, never its message or path', async () => {
         const { lines, parsed, logger } = setup();
-        const error = await readFile('/Users/learner/Videos/MyShow.srt').catch(
+        // A folder this test knows is missing, never a real file of the machine.
+        const error = await readFile(path.join(import.meta.dirname, 'missing', 'MyShow.srt')).catch(
             (cause: unknown) => cause
         );
 
@@ -209,6 +213,44 @@ describe('createLogger', () => {
         expect(lines[0]).toContain('"frames":["at file://~/app.js:1:2"]');
     });
 
+    it('hides a Windows home in both its backslash and its file URL form', () => {
+        const lines: string[] = [];
+        const logger = createLogger({
+            process: 'renderer',
+            write: line => lines.push(line),
+            dataDir,
+            homeDir: 'C:\\Users\\learner'
+        });
+        const error = new Error('boom');
+        error.stack = [
+            'Error: boom',
+            '    at load (C:\\Users\\learner\\main.js:1:2)',
+            '    at file:///C:/Users/learner/app.js:3:4'
+        ].join('\n');
+
+        logger.error('app', 'uncaught.error', {}, error);
+
+        expect(JSON.parse(lines[0] ?? '')).toMatchObject({
+            error: { frames: ['at load (~\\main.js:1:2)', 'at file:///~/app.js:3:4'] }
+        });
+    });
+
+    it('leaves frames as they are when there is no home folder', () => {
+        const lines: string[] = [];
+        const logger = createLogger({
+            process: 'main',
+            write: line => lines.push(line),
+            dataDir,
+            homeDir: ''
+        });
+        const error = new Error('boom');
+        error.stack = 'Error: boom\n    at load (/opt/michigo/main.js:1:2)';
+
+        logger.error('app', 'uncaught.error', {}, error);
+
+        expect(lines[0]).toContain('"frames":["at load (/opt/michigo/main.js:1:2)"]');
+    });
+
     it('logs the message of a Michigo error, which is a code', () => {
         const { parsed, logger } = setup();
 
@@ -229,6 +271,15 @@ describe('createLogger', () => {
         expect(JSON.parse(lines[0] ?? '')).toMatchObject({ error: { name: 'string' } });
     });
 
+    it('leaves out a field whose value is undefined', () => {
+        const { parsed, logger } = setup();
+
+        logger.info('anki', 'anki.sync.done', { deck: undefined, count: 1 });
+
+        expect(parsed()[0]).not.toHaveProperty('deck');
+        expect(parsed()[0]).toMatchObject({ count: 1 });
+    });
+
     it('logs a path inside the data folder relative to it', () => {
         const { parsed, logger } = setup();
 
@@ -241,8 +292,8 @@ describe('createLogger', () => {
         const { lines, parsed, logger } = setup();
 
         logger.info('source', 'source.open', {
-            inside: `file://${dataDir}/michigo.db`,
-            outside: 'file:///Users/learner/Videos/MyShow.srt',
+            inside: pathToFileURL(path.join(dataDir, 'michigo.db')).href,
+            outside: pathToFileURL(show).href,
             dotted: path.join(dataDir, '..cache')
         });
 
@@ -263,8 +314,8 @@ describe('createLogger', () => {
         const { lines, parsed, logger } = setup();
 
         logger.info('source', 'source.import.start', {
-            file: '/Users/learner/Videos/MyShow.srt',
-            sibling: `${dataDir}-old/michigo.db`,
+            file: show,
+            sibling: path.join(`${dataDir}-old`, 'michigo.db'),
             kind: 'srt'
         });
 
