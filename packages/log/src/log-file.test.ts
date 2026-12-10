@@ -22,7 +22,6 @@ async function folder(): Promise<string> {
 
 describe('createLogFile', () => {
     afterEach(async () => {
-        vi.restoreAllMocks();
         await Promise.all(folders.splice(0).map(dir => rm(dir, { recursive: true, force: true })));
     });
 

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { MessageChannel, type MessagePort } from 'node:worker_threads';
 
 import { MichigoError } from '@michigo/core';
