@@ -100,11 +100,3 @@ export const Source = meta.story({
 });
 
 export const Settings = meta.story({ args: { title: 'Settings' } });
-
-export const ErrorPage = meta.story({
-    args: {
-        title: 'Something went wrong',
-        description: 'Error code: INTERNAL_SERVER_ERROR',
-        actions: <Button>Try again</Button>
-    }
-});

@@ -77,9 +77,9 @@ export const ClosedProject = meta.story();
 /** The rings in a Source header. */
 export const ClosedSource = meta.story({ args: source });
 
-/** No word is Known yet. */
+/** No word is Known yet, so nothing is covered. */
 export const NoKnownWords = meta.story({
-    args: { ...project, coverage: 41, knownWords: 0, wordsLeft: 1630 }
+    args: { ...project, coverage: 0, knownWords: 0, wordsLeft: 1630 }
 });
 
 /** The details of a Project, counted as one text, with the JLPT table. */

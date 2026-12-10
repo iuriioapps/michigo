@@ -167,23 +167,6 @@ export const Empty = meta.story({
     )
 });
 
-export const NoMatch = meta.story({
-    render: () => (
-        <Words
-            rowCount={0}
-            summary="No words match these filters"
-            empty={
-                <EmptyState
-                    size="compact"
-                    heading="No words match these filters"
-                    description="Remove a pill or clear them all."
-                    action={<Button size="sm">Clear filters</Button>}
-                />
-            }
-        />
-    )
-});
-
 // Some rows picked by id; the header checkbox shows the mixed state.
 export const SelectionSome = meta.story({
     render: () => <Words initialSelection={{ kind: 'ids', ids: new Set(['w0', 'w3']) }} />
