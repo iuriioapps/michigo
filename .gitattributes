@@ -1,0 +1,4 @@
+# LF in every checkout, Windows included, so tests that read files see what the repo holds.
+* text=auto eol=lf
+# Test fixtures are exact bytes (a BOM, CRLF, Shift_JIS, UTF-16): git never converts them.
+**/fixtures/** -text
