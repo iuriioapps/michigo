@@ -18,3 +18,10 @@ export const Size4 = meta.story({
 export const Size6 = meta.story();
 
 export const Reached = meta.story({ args: { value: 96.1 } });
+
+/** No target set: no notch. */
+export const NoTarget = meta.story({ args: { target: undefined } });
+
+export const Empty = meta.story({ args: { value: 0 } });
+
+export const Full = meta.story({ args: { value: 100 } });

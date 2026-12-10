@@ -80,3 +80,12 @@ export const InField = meta.story({
         </Field>
     )
 });
+
+/** A required choice left empty in a Field with an error, as a card format with no deck yet. */
+export const Invalid = meta.story({
+    render: () => (
+        <Field label="Deck" error="Choose a deck for the Reading note." className="w-60">
+            <Select aria-label="Deck" items={decks} placeholder="Choose a deck" />
+        </Field>
+    )
+});

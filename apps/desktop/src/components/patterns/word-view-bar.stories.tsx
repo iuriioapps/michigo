@@ -1,4 +1,4 @@
-import { expect, fn, screen } from 'storybook/test';
+import { fn } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
 import { WordViewBar } from './word-view-bar';

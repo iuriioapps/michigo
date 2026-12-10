@@ -100,3 +100,12 @@ export const Source = meta.story({
 });
 
 export const Settings = meta.story({ args: { title: 'Settings' } });
+
+/** A narrow window: the meter and the buttons wrap under a long title, which truncates. */
+export const NarrowLongTitle = meta.story({
+    args: {
+        ...Source.input.args,
+        title: '旅のメモ 第1巻 星降る森を越えて風の図書館へ向かう長い旅の記録'
+    },
+    decorators: [Story => <div className="w-150">{Story()}</div>]
+});

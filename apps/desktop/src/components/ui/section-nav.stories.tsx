@@ -55,3 +55,15 @@ export const LabelsCountsAndMeta = meta.story({
         </SectionNav>
     )
 });
+
+/** A long label truncates instead of pushing the count out. */
+export const LongLabel = meta.story({
+    render: () => (
+        <SectionNav aria-label="Word Lists" className="w-50">
+            <a className={sectionNavItemClasses} href="#l" aria-current="page">
+                <span>Words from the second season of the travel diary</span>
+                <SectionNavCount>1,204</SectionNavCount>
+            </a>
+        </SectionNav>
+    )
+});
