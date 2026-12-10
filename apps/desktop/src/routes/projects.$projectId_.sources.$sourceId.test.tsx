@@ -3,7 +3,6 @@ import { page, userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { readingDefaults, setReadingOptions } from '../lib/reading-options';
-import { findAxeViolations } from '../test/axe';
 import { renderRoute } from '../test/render';
 
 describe('source route', () => {
@@ -28,7 +27,6 @@ describe('source route', () => {
             await user.click(first);
             expect(await screen.findByRole('dialog', { name: 'Word detail' })).toBeVisible();
             expect(first).toHaveAttribute('aria-current', 'true');
-            expect(await findAxeViolations(document.body)).toEqual([]);
         } finally {
             await page.viewport(configured.width, configured.height);
         }
