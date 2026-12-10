@@ -13,7 +13,6 @@ describe('settings route', () => {
     afterEach(() => {
         setReadingOptions(readingDefaults);
         setUpdateStatus('upToDate');
-        vi.restoreAllMocks();
     });
 
     it('opens the release page from About and from the notice on start', async () => {
