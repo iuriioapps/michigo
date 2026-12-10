@@ -1,1 +1,1 @@
-export { default } from '../../vitest.node';
+export { default } from '../../vitest.node.js';

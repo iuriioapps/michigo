@@ -1,6 +1,6 @@
 import { defineProject, mergeConfig } from 'vitest/config';
 
-import node from '../../vitest.node';
+import node from '../../vitest.node.js';
 
 // Main-process tests run in Node; the renderer tests run in Chromium (vitest.renderer.config.ts).
 // Deliberately separate from vite.config.ts: importing that would pull in
