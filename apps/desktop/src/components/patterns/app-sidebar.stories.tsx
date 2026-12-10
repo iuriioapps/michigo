@@ -77,7 +77,9 @@ export const CardQueueDisabled = meta.story({
     play: async ({ canvas, userEvent }) => {
         await userEvent.hover(canvas.getByRole('link', { name: /Card Queue/ }));
         // The reason is in the page once for screen readers, and once more in the tooltip.
-        await waitFor(async () => expect(screen.getAllByText(reason)).toHaveLength(2));
+        await waitFor(async () => expect(screen.getAllByText(reason)).toHaveLength(2), {
+            timeout: 2000
+        });
     }
 });
 

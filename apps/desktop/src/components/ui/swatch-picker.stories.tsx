@@ -1,3 +1,5 @@
+import { expect } from 'storybook/test';
+
 import preview from '../../../.storybook/preview';
 import { SwatchPicker } from './swatch-picker';
 
@@ -24,3 +26,17 @@ const meta = preview.meta({
 export const ThemeSelected = meta.story();
 
 export const CustomSelected = meta.story({ args: { defaultValue: 'custom' } });
+
+/** The focus ring sits outside the ring that marks the selected swatch. */
+export const FocusedSelected = meta.story({
+    parameters: { themes: 'light' },
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.tab();
+        await expect(canvas.getByRole('radio', { name: 'Theme' })).toHaveFocus();
+    }
+});
+
+export const FocusedSelectedDark = meta.story({
+    ...FocusedSelected.input,
+    parameters: { themes: 'dark' }
+});

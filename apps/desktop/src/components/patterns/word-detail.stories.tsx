@@ -1,3 +1,7 @@
+import { screen } from 'storybook/test';
+
+import { settled } from '@/test/settled';
+
 import preview from '../../../.storybook/preview';
 import { type PitchPattern, WordDetail, type WordDetailProps } from './word-detail';
 
@@ -134,15 +138,14 @@ export const WordListsOpen = meta.story({
     parameters: { themes: 'light' },
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(canvas.getByRole('button', { name: 'Add to Word List' }));
+        // axe runs after the play, so the menu must have finished fading in.
+        await settled(await screen.findByRole('menu'));
     }
 });
 
 export const WordListsOpenDark = meta.story({
-    parameters: { themes: 'dark' },
-    args: full,
-    play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('button', { name: 'Add to Word List' }));
-    }
+    ...WordListsOpen.input,
+    parameters: { themes: 'dark' }
 });
 
 export const Unrecognized = meta.story({
