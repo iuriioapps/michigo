@@ -298,7 +298,7 @@ export function WordDetail({
                 <h2
                     lang="ja"
                     className={cn(
-                        'text-3xl font-semibold whitespace-nowrap',
+                        'text-xl font-semibold whitespace-nowrap',
                         unrecognized &&
                             'underline decoration-(--color-fg-muted) decoration-dashed decoration-[1.5px] underline-offset-7',
                         kind === 'stopword' && 'text-muted'
@@ -362,7 +362,7 @@ export function WordDetail({
             ) : (
                 <div className="flex flex-wrap items-center gap-2 empty:hidden">
                     {lemma === undefined ? null : (
-                        <span lang="ja" className="text-lg/6 font-semibold text-heading">
+                        <span lang="ja" className="text-base/6 font-semibold text-heading">
                             {lemma}
                         </span>
                     )}

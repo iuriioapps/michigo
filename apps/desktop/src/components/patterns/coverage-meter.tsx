@@ -77,12 +77,12 @@ function Ring({
     label: string;
 }) {
     return (
-        <span className="relative grid h-16 w-15 grid-rows-[3rem_1rem] place-items-center">
+        <span className="relative grid h-18 w-16 grid-rows-[3.5rem_1rem] place-items-center">
             {/* r = 100 / 2π, so the dash array reads in percent. */}
             <svg
                 viewBox="0 0 36 36"
                 aria-hidden
-                className="absolute top-0 left-1.5 size-12 -rotate-90 fill-none stroke-[3.5]"
+                className="absolute top-0 left-1 size-14 -rotate-90 fill-none stroke-[3.5]"
             >
                 <circle cx="18" cy="18" r="15.915" className="stroke-border" />
                 <circle
@@ -94,10 +94,10 @@ function Ring({
                     className={ringValues[measure]}
                 />
             </svg>
-            <b className="relative text-2xs font-semibold tracking-[-0.01em] text-heading tabular-nums">
+            <b className="relative text-xs font-semibold tracking-[-0.01em] text-heading tabular-nums">
                 {text}
             </b>{' '}
-            <span className="text-2xs/4 whitespace-nowrap text-muted">{label}</span>{' '}
+            <span className="text-xs/4 whitespace-nowrap text-muted">{label}</span>{' '}
         </span>
     );
 }

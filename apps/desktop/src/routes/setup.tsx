@@ -89,7 +89,7 @@ function Setup() {
                         {t('setup.tokenizerCredit', { build: tokenizer.build })}
                     </p>
                     <p className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="text-6xl font-semibold whitespace-nowrap text-heading tabular-nums">
+                        <span className="text-3xl font-semibold whitespace-nowrap text-heading tabular-nums">
                             {t('setup.megabytes', { value: doneMb })}
                         </span>
                         <span className="whitespace-nowrap text-muted">

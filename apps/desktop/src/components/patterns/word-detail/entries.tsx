@@ -66,7 +66,7 @@ export function Section({ title, children }: { title: ReactNode; children: React
 
 function Spelling({ children }: { children: string }) {
     return (
-        <span lang="ja" className="text-lg/6 font-semibold whitespace-nowrap text-heading">
+        <span lang="ja" className="text-base/6 font-semibold whitespace-nowrap text-heading">
             {children}
         </span>
     );
@@ -179,7 +179,7 @@ export function KanjiCards({ kanji, word }: { kanji: readonly Kanji[]; word: str
                     <div className="row-span-3 flex flex-col items-center gap-1">
                         <span
                             lang="ja"
-                            className="size-16 rounded-md border border-base bg-surface text-center text-8xl/16 text-heading"
+                            className="size-16 rounded-md border border-base bg-surface text-center text-5xl/16 text-heading"
                         >
                             {item.character}
                         </span>
@@ -279,7 +279,7 @@ export function Examples({
             </div>
             {examples.map(example => (
                 <div key={example.id} className="flex items-center gap-2">
-                    <p lang="ja" className="min-w-0 flex-1 text-lg/6 text-heading">
+                    <p lang="ja" className="min-w-0 flex-1 text-base/6 text-heading">
                         {example.before}
                         <b className="font-semibold">{example.match}</b>
                         {example.after}

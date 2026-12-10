@@ -28,7 +28,7 @@ There is no `asChild`. A component whose look others borrow exports its class st
 
 Sizes are in rem, so the whole UI scales from the root font size. The canvas gives sizes in px; convert them with 1rem = 16 px.
 
-- Text sizes come from the type scale in `src/index.css` (`text-2xs` to `text-8xl`). Never write `text-[13px]`. The scale replaces Tailwind's, so `text-sm` is 13 px.
+- Text sizes are Tailwind's default steps (`text-xs` 12 px, `text-sm` 14 px, `text-base` 16 px, `text-lg` 18 px and up). Body text is `text-sm`. Never write `text-[13px]`: a canvas size between two steps takes the nearer one, the larger on a tie.
 - Spacing and widths use Tailwind's rem scale (`w-75` is 300 px) or a rem value (`grid-cols-[4.5rem_1fr]`). Media queries use rem too: `min-[90rem]:`.
 - Letter spacing and a measure that follows its own font are in em: `tracking-[-0.01em]`, `max-w-[34em]`.
 - px stays only where a size must not scale: strokes and their patterns (borders, outlines, underlines, focus rings), shadows, radii below 4 px, the macOS title bar inset, and a size that JavaScript computes with: the virtualized table rows, and a width threshold compared with a measured width, which `getBoundingClientRect` gives in px. Tailwind's bare numbers for these are px already: `border-2`, `outline-offset-6`, `underline-offset-7`.

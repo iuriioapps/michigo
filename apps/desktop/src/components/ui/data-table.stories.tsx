@@ -71,7 +71,7 @@ const wordColumns = helper.columns([
                 <Button variant="ghost" icon={28} aria-label={`Play ${row.original.word}`}>
                     <Play aria-hidden />
                 </Button>
-                <span lang="ja" className="text-lg/6 text-heading">
+                <span lang="ja" className="text-base/6 text-heading">
                     {row.original.word}
                 </span>
             </div>
