@@ -55,7 +55,7 @@ const csvPick = () => new File(['expression,kana\n食べる,たべる'], 'known-
 const sourcePick = () => [new File(['1\n00:00:01,000 --> 00:00:02,000\n雪'], 'hoshi_s01e07.srt')];
 
 /** Waits for the enter transition, so axe reads the colors at full opacity. */
-async function settled(element: Element) {
+export async function settled(element: Element) {
     // A transition starts a frame after the element mounts; collect it only then.
     for (let frame = 0; frame < 2; frame++) {
         await new Promise(resolve => {

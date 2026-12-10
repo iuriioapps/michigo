@@ -1,9 +1,9 @@
 import { render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { screens, stubText } from '../test/screens';
 import { findUntranslatedText, markCatalogText } from '../test/untranslated';
 
+// The screens themselves run this check in `src/screens.test.tsx`.
 describe('catalog text', () => {
     let restore: () => void;
 
@@ -29,11 +29,5 @@ describe('catalog text', () => {
             'Starfall · 1,234',
             'aria-label="Close"'
         ]);
-    });
-
-    it.each(screens)('is the only text on %s', async (_name, show) => {
-        await show();
-
-        expect(findUntranslatedText(document.body, stubText)).toEqual([]);
     });
 });
