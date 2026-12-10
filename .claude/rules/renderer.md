@@ -67,6 +67,8 @@ The reasons and sources behind this section are in `docs/research/tanstack-route
 
 Tests render with `renderRoute` from `src/test/render.tsx`. It builds the app's own router and QueryClient on a memory history and returns both. Its stub answers every procedure in place of main, and a stub function receives the call's `signal` as its second argument. A new procedure gets a stub entry there.
 
+The stub's input and output pass the contract's schemas, as they do in main: input that fails answers `BAD_REQUEST`, and output that fails throws. When a feature replaces a `src/fake` import with a procedure, its data moves into the stub, and its strings stay under the `stubText` glob of `src/test/screens.tsx`.
+
 ## Text
 
 Every string the learner sees is a key in `src/locales/en/translation.json`, read with `t()` from `useTranslation()`. The rules and their sources are in `docs/quality-targets.md` ("Language") and `docs/research/i18next-and-temporal.md`.
