@@ -219,8 +219,10 @@ export const FileDropTargetDark = meta.story({
     parameters: { themes: 'dark' }
 });
 
-// 3,000 Sources in 30 groups; only the rows in the scroll box are in the DOM.
+// 3,000 Sources in 30 groups; only the rows in the scroll box are in the DOM. For scrolling by
+// hand; the windowing has its test in `data-table.test.tsx`.
 export const ThreeThousandSources = meta.story({
+    tags: ['!test'],
     args: {
         groups: Array.from({ length: 30 }, (_, g) => season(g + 1, 100, false)),
         ungrouped: []

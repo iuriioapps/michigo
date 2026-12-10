@@ -19,15 +19,3 @@ const meta = preview.meta({
 export const Open = meta.story({ args: { defaultOpen: true } });
 
 export const Closed = meta.story();
-
-export const ClosedInDialog = meta.story({
-    args: {
-        label: 'Show the 3 skipped files',
-        summary: (
-            <>
-                <span className="text-sm">Skipped</span>
-                <Meta>3 files</Meta>
-            </>
-        )
-    }
-});

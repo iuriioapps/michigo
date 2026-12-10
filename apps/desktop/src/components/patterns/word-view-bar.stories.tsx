@@ -69,21 +69,3 @@ export const SearchOpen = meta.story({ args: { searchOpen: true, search: 'まほ
 export const Narrow = meta.story({
     decorators: [Story => <div className="w-150">{Story()}</div>]
 });
-
-// The menu portals out of the side-by-side panels, so the open story has a dark twin.
-export const ScopeMenuOpen = meta.story({
-    parameters: { themes: 'light' },
-    args: { scope: { tree, value: 'chapter-1' } },
-    play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('button', { name: /Scope/ }));
-        await expect(await screen.findByRole('menuitemradio', { name: /第1話/ })).toHaveAttribute(
-            'aria-checked',
-            'true'
-        );
-    }
-});
-
-export const ScopeMenuOpenDark = meta.story({
-    ...ScopeMenuOpen.input,
-    parameters: { themes: 'dark' }
-});

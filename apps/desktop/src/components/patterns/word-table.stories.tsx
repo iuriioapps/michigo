@@ -193,14 +193,20 @@ export const Narrow = meta.story({
     render: () => <Words columnSet="narrow" gap={{ after: 4, target: 95 }} />
 });
 
-const many = Array.from({ length: 50_000 }, (_, index) => {
-    const base = rows[index % rows.length]!;
-    return { ...base, id: `${base.id}-${index}`, occurrences: 50_000 - index };
-});
+// Built when the story renders, not when the file loads for every other story.
+const many = () =>
+    Array.from({ length: 50_000 }, (_, index) => {
+        const base = rows[index % rows.length]!;
+        return { ...base, id: `${base.id}-${index}`, occurrences: 50_000 - index };
+    });
 
-/** 50,000 words: only the rows in the scroll box are in the DOM. */
+/**
+ * 50,000 words: only the rows in the scroll box are in the DOM. For scrolling by hand; the
+ * windowing has its test in `data-table.test.tsx`.
+ */
 export const Scrolling = meta.story({
-    render: () => <Words list={many} initialSelection={{ kind: 'all', except: new Set() }} />
+    tags: ['!test'],
+    render: () => <Words list={many()} initialSelection={{ kind: 'all', except: new Set() }} />
 });
 
 /** The first page has not arrived. */
