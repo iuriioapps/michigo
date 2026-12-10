@@ -57,7 +57,7 @@
     "project": {
         "allProjects": "All Projects",
         "notFoundTitle": "Project not found",
-        "notFoundDescription": "It may have been removed, or lost when the app last quit.",
+        "notFoundDescription": "It may have been removed.",
         "tabs": {
             "label": "Project",
             "sources": "Sources",
@@ -274,7 +274,11 @@
             "pitch": "Show pitch accent",
             "pitchDescription": "Shows the pitch pattern in the word detail. Anki cards follow their own template.",
             "dataFolder": "Data folder",
-            "showInFinder": "Show in Finder",
+            "showFolder": {
+                "darwin": "Show in Finder",
+                "win32": "Show in File Explorer",
+                "other": "Open data folder"
+            },
             "dataFolderNote": "Keep this folder out of sync apps. To keep a copy in the cloud, save Backups to a synced folder."
         },
         "about": {
@@ -286,10 +290,10 @@
             "availableBody": "Download it from the release page.",
             "howToInstall": "How to install",
             "download": "Download",
-            "downloadNote": "Download opens the release page in your browser.",
             "checkFailed": "Failed to check for updates.",
             "checkOnStart": "Check for updates on start",
             "checkOnStartDescription": "Michigo asks GitHub for the latest release and installs nothing itself.",
+            "checkOnStartDownload": "Michigo asks GitHub for the latest release and installs nothing itself. Download opens the release page in your browser.",
             "tokenizer": "Tokenizer dictionary: {{build}}, built with Lindera. BSD 3-clause, NINJAL.",
             "troubleshooting": "Troubleshooting",
             "report": "If something goes wrong, copy the diagnostics and paste them into a bug report.",
@@ -432,7 +436,7 @@
                     "terms": "Your own server"
                 },
                 "os": {
-                    "setup": "{{voice}} (macOS)",
+                    "setup": "{{voice}}",
                     "terms": "Not for shared decks"
                 },
                 "polly": {
@@ -1351,8 +1355,7 @@
         "ready": "The Tokenizer dictionary is installed. Michigo can open.",
         "failure": {
             "offline": "No network connection. Michigo cannot download the Tokenizer dictionary.",
-            "interrupted": "The download stopped: the connection timed out.",
-            "kept": "{{done, number}} MB of {{total, number}} MB are kept. Retry continues from there.",
+            "interrupted": "The download stopped: the connection timed out. {{done, number}} MB of {{total, number}} MB are kept. Retry continues from there.",
             "disk": "Michigo needs about {{needed, number}} GB of free disk space. This disk has {{free, number}} GB.",
             "mismatch": "The downloaded file is not the one this version of Michigo expects. Michigo deleted it.",
             "mismatchNote": "A Manifest can move the file but cannot replace it.",

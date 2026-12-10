@@ -282,8 +282,7 @@ function DownloadFailureBanner({ failure, doneMb }: { failure: DownloadFailure; 
                         </Button>
                     }
                 >
-                    {t('setup.failure.interrupted')}{' '}
-                    {t('setup.failure.kept', { done: doneMb, total: tokenizer.totalMb })}
+                    {t('setup.failure.interrupted', { done: doneMb, total: tokenizer.totalMb })}
                 </Banner>
             );
         }

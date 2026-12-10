@@ -48,7 +48,7 @@ function Marked({ text, query }: { text: string; query: string }) {
         <Fragment key={index}>
             {part}
             {index < parts.length - 1 ? (
-                <mark className="rounded-xs bg-highlight text-highlight">{query}</mark>
+                <mark className="rounded-[2px] bg-highlight text-highlight">{query}</mark>
             ) : null}
         </Fragment>
     ));

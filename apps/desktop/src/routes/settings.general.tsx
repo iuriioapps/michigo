@@ -36,6 +36,10 @@ function General() {
     const [pitch, setPitch] = useState(true);
     const [options, setOptions] = useReadingOptions();
     const folder = useQuery(orpc.folders.data.queryOptions());
+    const info = useQuery(orpc.app.info.queryOptions());
+    // The file manager's own name where it has one; `platform` is such as `darwin-arm64`.
+    const os = info.data?.platform.split('-')[0];
+    const fileManager = os === 'darwin' || os === 'win32' ? os : 'other';
     const showFolder = useMutation(
         orpc.folders.showData.mutationOptions({
             meta: { refresh: false },
@@ -134,7 +138,7 @@ function General() {
                             showFolder.mutate(undefined);
                         }}
                     >
-                        {t('settings.general.showInFinder')}
+                        {t(`settings.general.showFolder.${fileManager}`)}
                     </Button>
                 </div>
                 <p className="text-sm text-muted">{t('settings.general.dataFolderNote')}</p>

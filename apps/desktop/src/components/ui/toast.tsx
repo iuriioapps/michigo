@@ -69,8 +69,8 @@ function ToastItem({ toast }: { toast: BaseToast.Root.ToastObject<ToastData> }) 
                     aria-label={toast.data?.progressLabel}
                     className="mr-2"
                 >
-                    <Progress.Track className="h-1 overflow-hidden rounded-xs bg-[color-mix(in_oklch,var(--color-fg-inverse)_24%,transparent)]">
-                        <Progress.Indicator className="h-full rounded-xs bg-[var(--color-fg-inverse)] transition-[width] duration-normal" />
+                    <Progress.Track className="h-1 overflow-hidden rounded-[2px] bg-[color-mix(in_oklch,var(--color-fg-inverse)_24%,transparent)]">
+                        <Progress.Indicator className="h-full rounded-[2px] bg-[var(--color-fg-inverse)] transition-[width] duration-normal" />
                     </Progress.Track>
                 </Progress.Root>
             )}

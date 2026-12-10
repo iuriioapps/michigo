@@ -101,7 +101,7 @@ const spacings = {
 
 // Each line stops 2 px short of both ends, so neighbors that share a color still show a break.
 const word =
-    'cursor-pointer rounded-xs pb-1 leading-[1.45] box-decoration-clone bg-no-repeat ' +
+    'cursor-pointer rounded-[2px] pb-1 leading-[1.45] box-decoration-clone bg-no-repeat ' +
     'bg-position-[2px_100%] hover:bg-muted';
 
 const lines = {

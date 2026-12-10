@@ -50,7 +50,7 @@ describe('word view', () => {
         const table = screen.getByRole('table', { name: 'Words' });
 
         await expect.poll(() => within(table).queryByRole('button', { name: '魔法' })).toBeNull();
-        expect(within(table).getByRole('button', { name: '手紙' })).toBeInTheDocument();
+        expect(within(table).getByRole('button', { name: '夜明け' })).toBeInTheDocument();
     });
 
     it('opens on Gap words from Show Gap words in the coverage details', async () => {

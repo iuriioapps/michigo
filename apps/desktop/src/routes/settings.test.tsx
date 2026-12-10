@@ -209,6 +209,21 @@ describe('settings route', () => {
         ).toBeInTheDocument();
     });
 
+    it.each([
+        ['win32-x64', 'Show in File Explorer'],
+        ['linux-x64', 'Open data folder']
+    ])('names the file manager of %s', async (platform, name) => {
+        const stub = createApiStub();
+        renderRoute(
+            '/settings/general',
+            createApiStub({
+                app: { ...stub.app, info: () => Promise.resolve({ ...runtimeInfo, platform }) }
+            })
+        );
+
+        expect(await screen.findByRole('button', { name })).toBeVisible();
+    });
+
     it('shows the data folder main reports and opens it', async () => {
         const user = userEvent.setup();
         const showData = vi.fn<() => Promise<void>>(() => Promise.resolve());
@@ -219,7 +234,8 @@ describe('settings route', () => {
 
         expect(await screen.findByText(dataPath)).toBeVisible();
 
-        await user.click(screen.getByRole('button', { name: 'Show in Finder' }));
+        // The stub's main runs on macOS.
+        await user.click(await screen.findByRole('button', { name: 'Show in Finder' }));
 
         expect(showData).toHaveBeenCalledOnce();
     });
