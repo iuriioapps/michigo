@@ -17,6 +17,7 @@
         "**/dist-electron/**",
         "**/release/**",
         "apps/desktop/src/routeTree.gen.ts",
-        "apps/desktop/src/i18n/resources.d.ts"
+        "apps/desktop/src/i18n/resources.d.ts",
+        "**/fixtures/**"
     ]
 }

@@ -8,7 +8,7 @@
         "storybook": "turbo run storybook",
         "build": "turbo run build",
         "package": "turbo run package",
-        "check": "pnpm fmt:check && pnpm lint && pnpm i18n && pnpm typecheck && pnpm test",
+        "check": "pnpm fmt:check && pnpm lint && pnpm i18n && pnpm typecheck && pnpm test --coverage",
         "fmt": "oxfmt",
         "fmt:check": "oxfmt --check",
         "lint": "oxlint --deny-warnings --report-unused-disable-directives-severity=error",
