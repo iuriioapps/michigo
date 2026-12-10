@@ -37,7 +37,10 @@ const screens: Screen[] = [
         path: '/',
         heading: /^Projects$/u,
         open: async page => {
-            await page.getByRole('button', { name: 'New Project' }).first().click();
+            await page
+                .getByRole('main')
+                .getByRole('button', { name: 'New Project', exact: true })
+                .click();
             await page.getByRole('dialog').waitFor();
         }
     },
@@ -47,7 +50,10 @@ const screens: Screen[] = [
         path: '/projects/hoshi/sources',
         heading: /星降る森の旅人/u,
         open: async page => {
-            await page.getByRole('button', { name: 'Import' }).first().click();
+            await page
+                .getByRole('main')
+                .getByRole('button', { name: 'Import', exact: true })
+                .click();
             await page.getByRole('dialog').waitFor();
         }
     },
@@ -70,7 +76,10 @@ const screens: Screen[] = [
         path: '/projects/hoshi/sources/notes-1',
         heading: /旅のメモ/u,
         open: async page => {
-            await page.getByRole('button', { name: 'Reading options' }).first().click();
+            await page
+                .getByRole('main')
+                .getByRole('button', { name: 'Reading options', exact: true })
+                .click();
             await page.getByRole('dialog').waitFor();
         }
     },
@@ -87,7 +96,10 @@ const screens: Screen[] = [
         path: '/words',
         heading: /^Word Bank$/u,
         open: async page => {
-            await page.getByRole('button', { name: 'Add word' }).first().click();
+            await page
+                .getByRole('main')
+                .getByRole('button', { name: 'Add word', exact: true })
+                .click();
             await page.getByRole('dialog').waitFor();
         }
     },
@@ -133,8 +145,26 @@ async function show(screen: Screen) {
     await window.reload();
     await window.getByRole('heading', { level: 1, name: screen.heading }).waitFor();
     await screen.open?.(window);
-    // Transitions are 100 to 200 ms; a capture mid-fade would differ on every run.
-    await window.waitForTimeout(300);
+    await settled();
+}
+
+// Two frames for a transition to start, then until each one ends; a spinner never does.
+// A string: the e2e project has no DOM types.
+const settledScript = `(async () => {
+    for (let frame = 0; frame < 2; frame++) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+    await Promise.all(
+        document
+            .getAnimations()
+            .filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity)
+            .map(animation => animation.finished.catch(() => undefined))
+    );
+})()`;
+
+/** Waits until the transitions end, so the capture and axe see the colors at rest. */
+async function settled() {
+    await window.evaluate(settledScript);
 }
 
 async function seriousViolations(): Promise<string[]> {
@@ -173,7 +203,7 @@ describe.each(['light', 'dark'] as const)('every screen in %s', theme => {
             await show(screen);
             await setDark(theme === 'dark');
             // Colors fade over 100 ms; a capture mid-fade shows half-dark controls.
-            await window.waitForTimeout(300);
+            await settled();
             await window.screenshot({ path: path.join(capturesDir, theme, `${screen.name}.png`) });
             expect(await seriousViolations()).toEqual([]);
             // Content fits its page: only a table's own box may scroll sideways.
