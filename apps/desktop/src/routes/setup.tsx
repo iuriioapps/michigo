@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Banner } from '@/components/ui/banner';
@@ -43,6 +43,9 @@ const tick = 250;
  */
 function Setup() {
     const { t } = useTranslation();
+    const titleId = useId();
+    const openNoteId = useId();
+    const referenceId = useId();
     const toasts = useToastManager();
     const navigate = useNavigate();
     const [doneMb, setDoneMb] = useState(tokenizer.doneMb);
@@ -71,13 +74,13 @@ function Setup() {
     return (
         <div className="grid h-screen grid-cols-[minmax(22.5rem,3fr)_5fr] overflow-hidden">
             <section
-                aria-labelledby="setup-title"
+                aria-labelledby={titleId}
                 className="flex flex-col gap-6 overflow-y-auto px-14 pb-10"
             >
                 {/* The window drag band, which a page header carries elsewhere. */}
                 <div className="titlebar-drag sticky top-0 z-1 h-(--titlebar-inset) shrink-0 bg-base" />
                 <div className="mt-8 flex flex-col gap-2">
-                    <h1 id="setup-title">{t('setup.title')}</h1>
+                    <h1 id={titleId}>{t('setup.title')}</h1>
                     <p className="text-muted">{t('setup.intro')}</p>
                 </div>
                 <div className="flex flex-col gap-3">
@@ -120,7 +123,7 @@ function Setup() {
                         className="self-start"
                         // aria-disabled keeps it in the tab order with its reason.
                         aria-disabled={!installed || undefined}
-                        aria-describedby="setup-open-note"
+                        aria-describedby={openNoteId}
                         onClick={() => {
                             if (installed) {
                                 setTokenizerInstalled(true);
@@ -131,7 +134,7 @@ function Setup() {
                     >
                         {t('setup.open')}
                     </Button>
-                    <p id="setup-open-note" className="text-sm text-muted">
+                    <p id={openNoteId} className="text-sm text-muted">
                         {t('setup.openNote')}
                     </p>
                     {/* Says once that Michigo can open, where the counter would speak every tick. */}
@@ -139,12 +142,12 @@ function Setup() {
                 </div>
             </section>
             <section
-                aria-labelledby="setup-reference"
+                aria-labelledby={referenceId}
                 className="flex flex-col gap-4 overflow-y-auto border-l border-base bg-surface px-12 pb-10"
             >
                 <div className="titlebar-drag sticky top-0 z-1 h-(--titlebar-inset) shrink-0 bg-surface" />
                 <div className="mt-8 flex items-baseline gap-2">
-                    <h2 id="setup-reference">{t('setup.reference')}</h2>
+                    <h2 id={referenceId}>{t('setup.reference')}</h2>
                     <Meta>{t('setup.optional')}</Meta>
                 </div>
                 <p className="text-sm text-muted">{t('setup.referenceNote')}</p>
