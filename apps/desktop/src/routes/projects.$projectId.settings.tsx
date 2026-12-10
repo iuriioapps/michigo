@@ -38,6 +38,7 @@ function ProjectSettingsTab() {
                   sources,
                   lists: t('projectSettings.lists', { count: current.lists })
               });
+    // shortcut: nothing reads this yet, until Delete deletes for real (#170).
     const [alsoWords, setAlsoWords] = useState(false);
 
     return (
