@@ -1,12 +1,13 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setAnkiStatus } from '../fake/anki-status';
 import { renderRoute } from '../test/render';
 
 describe('Card Queue', () => {
     afterEach(() => {
+        vi.useRealTimers();
         setAnkiStatus('connected');
     });
 
@@ -65,15 +66,16 @@ describe('Card Queue', () => {
 
         expect(screen.queryByRole('button', { name: '雪' })).not.toBeInTheDocument();
 
-        // The 2 cards already in Anki are skipped and leave too; the one Anki refuses stays.
+        // The 2 cards already in Anki are skipped and leave too; the one Anki refuses stays. The
+        // Send steps on an interval; a fake one runs it to the end at once.
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
         await user.click(screen.getByRole('button', { name: 'Send all (10)' }));
+        act(() => {
+            vi.advanceTimersByTime(60_000);
+        });
 
         expect(
-            await screen.findByRole(
-                'heading',
-                { name: '7 created, 2 already in Anki, 1 failed' },
-                { timeout: 5000 }
-            )
+            await screen.findByRole('heading', { name: '7 created, 2 already in Anki, 1 failed' })
         ).toBeInTheDocument();
 
         await user.click(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);

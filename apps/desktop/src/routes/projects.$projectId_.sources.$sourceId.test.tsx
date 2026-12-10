@@ -156,4 +156,57 @@ describe('source route', () => {
             await screen.findByRole('switch', { name: /Highlight unknown words/ })
         ).not.toBeChecked();
     });
+
+    it('toggles line numbers with N and JLPT colors with J', async () => {
+        const user = userEvent.setup();
+        // Prose shows no line numbers until N; subtitles always number their Lines.
+        renderRoute('/projects/hoshi/sources/notes-1');
+
+        await screen.findByRole('button', { name: '魔法使い' });
+        await user.keyboard('n');
+        await user.keyboard('j');
+        await user.click(screen.getByRole('button', { name: 'Reading options' }));
+
+        expect(await screen.findByRole('switch', { name: /Line numbers/ })).toBeChecked();
+        // Both start off, so each key turned its option on.
+        expect(screen.getByRole('switch', { name: /Color by JLPT level/ })).toBeChecked();
+    });
+
+    it('grows the text with Mod and = and shrinks it with Mod and -', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources/notes-1');
+
+        const word = await screen.findByRole('button', { name: '魔法使い' });
+        const size = () => Number.parseFloat(getComputedStyle(word).fontSize);
+        const start = size();
+
+        await user.keyboard('{Control>}={/Control}');
+        await expect.poll(size).toBeGreaterThan(start);
+
+        await user.keyboard('{Control>}-{/Control}{Control>}-{/Control}');
+        await expect.poll(size).toBeLessThan(start);
+    });
+
+    it('renames the Source and moves it to a group from the Source menu', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources/notes-1');
+
+        await user.click(await screen.findByRole('button', { name: 'Source menu' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+        const title = await screen.findByRole('textbox', { name: /Name/ });
+        await user.clear(title);
+        await user.type(title, '旅のメモ 改');
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+        expect(await screen.findByText('Renamed the Source')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Source menu' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Move to group' }));
+        const groups = await screen.findByRole('menu', { name: 'Move to group' });
+        await user.click(
+            within(groups)
+                .getAllByRole('menuitem')
+                .find(item => item.getAttribute('aria-disabled') !== 'true')!
+        );
+        expect(await screen.findByText('Moved the Source')).toBeInTheDocument();
+    });
 });
