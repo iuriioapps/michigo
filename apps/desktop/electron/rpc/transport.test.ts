@@ -5,7 +5,7 @@ import { RPCLink } from '@orpc/client/message-port';
 import { type ContractRouterClient, eventIterator, oc } from '@orpc/contract';
 import { implement } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/message-port';
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished } from 'vitest';
 import { z } from 'zod';
 
 // A long action is a stream of progress that the renderer can cancel. This
@@ -31,6 +31,10 @@ it("streams progress over the port, and an abort in the client reaches the handl
         })
     });
     const { port1, port2 } = new MessageChannel();
+    onTestFinished(() => {
+        port1.close();
+        port2.close();
+    });
     new RPCHandler(router).upgrade(port1, { context: {} });
     port1.start();
     const client: ContractRouterClient<typeof contract> = createORPCClient(
@@ -40,19 +44,17 @@ it("streams progress over the port, and an abort in the client reaches the handl
 
     const controller = new AbortController();
     const progress: number[] = [];
-    try {
+    // The aborted stream ends with an error on the client side.
+    const ended: unknown = await (async () => {
         for await (const event of await client.count({ to: 100 }, { signal: controller.signal })) {
             progress.push(event.done);
             if (event.done === 3) {
                 controller.abort();
             }
         }
-    } catch {
-        // The aborted stream ends with an error on the client side.
-    }
+    })().catch((error: unknown) => error);
 
     await expect.poll(() => aborted).toBe(true);
     expect(progress).toEqual([1, 2, 3]);
-    port1.close();
-    port2.close();
+    expect(ended).toBeInstanceOf(Error);
 });
