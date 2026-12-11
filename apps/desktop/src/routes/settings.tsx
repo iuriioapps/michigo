@@ -29,7 +29,6 @@ function SettingsPage() {
         <>
             <PageHeader title={t('settings.title')} description={t('settings.description')}>
                 <Button
-                    variant="outline"
                     disabled={info.isFetching}
                     onClick={() => {
                         void queryClient.invalidateQueries({ queryKey: orpc.app.info.key() });
@@ -84,7 +83,7 @@ function SettingsPage() {
                                 <span className="font-mono">{module.name}</span>
                                 <span className="flex items-center gap-3">
                                     <span className="font-mono text-muted">{module.version}</span>
-                                    <Badge variant="muted">
+                                    <Badge tone="muted">
                                         {t(`settings.moduleStatus.${module.status}`)}
                                     </Badge>
                                 </span>

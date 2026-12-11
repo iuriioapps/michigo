@@ -24,7 +24,6 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
             description={t('errors.code', { code: errorCode(error) })}
         >
             <Button
-                variant="outline"
                 onClick={() => {
                     reset();
                     // Runs the loaders again, so a route that failed to load gets another try.
@@ -49,7 +48,7 @@ export function RouteNotFound() {
 
     return (
         <PageHeader title={t('routes.notFoundTitle')} description={t('routes.notFoundDescription')}>
-            <Link to="/" className={buttonClasses({ variant: 'outline' })}>
+            <Link to="/" className={buttonClasses()}>
                 {t('routes.backToProjects')}
             </Link>
         </PageHeader>
