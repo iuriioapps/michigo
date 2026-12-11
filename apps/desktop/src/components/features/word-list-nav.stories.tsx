@@ -1,5 +1,5 @@
-import preview from '../../.storybook/preview';
-import { withRouter } from '../../.storybook/router';
+import preview from '../../../.storybook/preview';
+import { withRouter } from '../../../.storybook/router';
 import { wordLists } from '@/fake/lists';
 
 import { WordListNav } from './word-list-nav';

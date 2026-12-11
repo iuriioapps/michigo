@@ -3,12 +3,12 @@ import { Download, Plus, RefreshCw, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AddWordDialog } from '@/components/add-word-dialog';
-import { AnkiUpdateDialog } from '@/components/anki-update-dialog';
+import { AddWordDialog } from '@/components/features/add-word-dialog';
+import { AnkiUpdateDialog } from '@/components/features/anki-update-dialog';
 import { PageHeader } from '@/components/patterns/page-header';
 import { Button } from '@/components/ui/button';
 import { useToastManager } from '@/components/ui/toast';
-import { WordView } from '@/components/word-view';
+import { WordView } from '@/components/features/word-view';
 import { projects } from '@/fake/projects';
 import { sourcesOf } from '@/fake/sources';
 import { wordsIn } from '@/fake/words';

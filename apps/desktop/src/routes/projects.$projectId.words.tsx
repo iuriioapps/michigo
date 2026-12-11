@@ -2,7 +2,7 @@ import { createFileRoute, getRouteApi, useLocation } from '@tanstack/react-route
 import { useState } from 'react';
 
 import type { ScopeTree } from '@/components/patterns/scope-picker';
-import { WordView } from '@/components/word-view';
+import { WordView } from '@/components/features/word-view';
 import { projectSources, sourcesOf } from '@/fake/sources';
 import { wordsIn } from '@/fake/words';
 import { textLang } from '@/lib/lang';
