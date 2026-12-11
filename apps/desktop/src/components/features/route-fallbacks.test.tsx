@@ -3,7 +3,7 @@ import { act, screen } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createApiStub, renderRoute } from '../test/render';
+import { createApiStub, renderRoute } from '@/test/render';
 
 describe('route fallbacks', () => {
     it('shows the not-found page inside the app shell for an unknown path', async () => {

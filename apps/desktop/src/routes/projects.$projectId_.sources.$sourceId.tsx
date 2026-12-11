@@ -3,7 +3,7 @@ import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { NameDialog } from '@/components/name-dialog';
+import { NameDialog } from '@/components/features/name-dialog';
 import { CoverageMeter } from '@/components/patterns/coverage-meter';
 import { PageHeader } from '@/components/patterns/page-header';
 import { ReadingOptions } from '@/components/patterns/reading-options';

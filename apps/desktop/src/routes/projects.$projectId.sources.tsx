@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { NameDialog } from '@/components/name-dialog';
+import { NameDialog } from '@/components/features/name-dialog';
 import { AddSourceDialog } from './-components/add-source-dialog';
 import {
     SourcesTable,

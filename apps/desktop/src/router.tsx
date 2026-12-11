@@ -2,7 +2,7 @@ import { errorLine } from '@michigo/log/renderer';
 import { MutationCache, type Query, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type RouterHistory, createHashHistory, createRouter } from '@tanstack/react-router';
 
-import { RouteError, RouteNotFound, RoutePending } from './components/route-fallbacks';
+import { RouteError, RouteNotFound, RoutePending } from './components/features/route-fallbacks';
 import { rpc } from './lib/rpc';
 import { routeTree } from './routeTree.gen';
 

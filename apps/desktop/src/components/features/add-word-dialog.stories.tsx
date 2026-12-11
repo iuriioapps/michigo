@@ -2,7 +2,7 @@ import { fn, screen } from 'storybook/test';
 
 import { settled } from '@/test/settled';
 
-import preview from '../../.storybook/preview';
+import preview from '../../../.storybook/preview';
 import { AddWordDialog } from './add-word-dialog';
 
 const meta = preview.meta({
