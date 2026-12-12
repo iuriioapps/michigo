@@ -1,4 +1,5 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { findAxeViolations } from './test/axe';
 import { screens, settled, stubText } from './test/screens';
@@ -14,8 +15,14 @@ describe('screens', () => {
     afterAll(() => {
         restore();
     });
-    afterEach(() => {
+    // A row may hold a progress run on fake timers, or widen the window.
+    const size = { width: window.innerWidth, height: window.innerHeight };
+    afterEach(async () => {
         document.documentElement.classList.remove('dark');
+        vi.useRealTimers();
+        if (window.innerWidth !== size.width || window.innerHeight !== size.height) {
+            await page.viewport(size.width, size.height);
+        }
     });
 
     it.each(screens)(

@@ -30,4 +30,19 @@ describe('catalog text', () => {
             'aria-label="Close"'
         ]);
     });
+
+    it('takes a link inside a catalog sentence as catalog text, and no other link', () => {
+        render(
+            <div>
+                <p>
+                    ⟦File a <a href="#report">bug report</a>.⟧
+                </p>
+                <p>
+                    See <a href="#other">the docs</a>
+                </p>
+            </div>
+        );
+
+        expect(findUntranslatedText(document.body, [])).toEqual(['See', 'the docs']);
+    });
 });

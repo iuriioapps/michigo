@@ -42,6 +42,18 @@ function untranslated(text: string, allowed: ReadonlySet<string>): boolean {
     return letter.test(rest) && !allowed.has(rest);
 }
 
+// A link that `<Trans>` puts in a catalog sentence, as in "⟦File a " <a>bug report</a> ".⟧".
+function linkInCatalogSentence(node: Node): boolean {
+    const link = node.parentElement?.closest('a');
+
+    return (
+        link !== null &&
+        link !== undefined &&
+        splitStart.test(link.previousSibling?.textContent ?? '') &&
+        splitEnd.test(link.nextSibling?.textContent ?? '')
+    );
+}
+
 /**
  * Visible text and text attributes with letters outside the catalog marks.
  * `allowed` lists the data the test put on screen, such as Project names.
@@ -67,6 +79,7 @@ export function findUntranslatedText(root: Element, allowed: readonly string[]):
                 node.parentElement?.querySelector(':scope > mark') !== null &&
                 allow.has(node.parentElement?.textContent?.trim() ?? '')
             ) &&
+            !linkInCatalogSentence(node) &&
             untranslated(text, allow)
         ) {
             found.push(text.trim());
