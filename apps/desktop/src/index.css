@@ -75,6 +75,7 @@
     --border-color-primary-hover: var(--color-primary-hover);
     --border-color-error: var(--color-error);
     --border-color-body: var(--color-fg-base);
+    --border-color-warning-line: var(--color-warning-line);
 
     --outline-color-focus: var(--color-border-focus);
     --outline-color-primary: var(--color-primary);
