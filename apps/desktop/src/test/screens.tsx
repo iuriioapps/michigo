@@ -93,7 +93,22 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     ['the Word Bank', () => show('/words', /Word Bank/)],
     ['Lists', () => show('/lists', /Lists/)],
     ['the Card queue', () => show('/queue', /Card queue/)],
-    ['a project', () => show('/projects/hoshi', /星降る森の旅人/)],
+    [
+        'a Project',
+        async () => {
+            await show('/projects/hoshi', /星降る森の旅人/);
+            await screen.findByRole('navigation', { name: /Project/ });
+        }
+    ],
+    [
+        'the coverage details of a Project',
+        async () => {
+            await show('/projects/hoshi/sources', /星降る森の旅人/);
+            await userEvent.click(screen.getByRole('button', { name: /Coverage/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    ['a Source', () => show('/projects/hoshi/sources/notes-1', /旅のメモ/)],
     ['a missing project', () => show('/projects/missing', /Project not found/)],
     ['a missing page', () => show('/no-such-page', /Page not found/)],
     [

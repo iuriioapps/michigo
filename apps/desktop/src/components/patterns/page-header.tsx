@@ -53,14 +53,15 @@ export function PageHeader({
     return (
         <header
             className={cn(
-                'relative flex items-start gap-6 px-8 pt-(--titlebar-inset)',
+                // Wraps in a narrow window, so the meter and buttons move under the title instead of squeezing it.
+                'relative flex flex-wrap items-start gap-x-6 gap-y-3 px-8 pt-(--titlebar-inset)',
                 styles.header,
                 className
             )}
             {...props}
         >
             <div className="titlebar-drag absolute inset-x-0 top-0 h-(--titlebar-inset)" />
-            <div className={cn('flex min-w-0 flex-1 flex-col', styles.title)}>
+            <div className={cn('flex min-w-60 flex-1 flex-col', styles.title)}>
                 {breadcrumb === undefined ? null : (
                     <Breadcrumb aria-label={t('patterns.pageHeader.breadcrumb')}>
                         {breadcrumb}
@@ -76,9 +77,10 @@ export function PageHeader({
                     <p className="mt-1 text-muted">{description}</p>
                 )}
             </div>
-            {meter === undefined ? null : <div className="shrink-0 self-end">{meter}</div>}
+            {/* ml-auto keeps the trailing parts on the right when they wrap under the title. */}
+            {meter === undefined ? null : <div className="ml-auto shrink-0 self-end">{meter}</div>}
             {actions === undefined ? null : (
-                <div className="flex shrink-0 items-center gap-2 self-end">{actions}</div>
+                <div className="ml-auto flex shrink-0 items-center gap-2 self-end">{actions}</div>
             )}
             {readingOptions === undefined && sourceMenu === undefined ? null : (
                 <div className="mb-2.5 flex shrink-0 items-center gap-1 self-end">
