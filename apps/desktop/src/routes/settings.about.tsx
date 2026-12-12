@@ -1,15 +1,18 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { Download, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SettingRow, SettingsGroup } from '@/components/patterns/settings-layout';
 import { Badge } from '@/components/ui/badge';
+import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { TextLink } from '@/components/ui/link';
 import { Switch } from '@/components/ui/switch';
 import { useToastManager } from '@/components/ui/toast';
 import { credits, tokenizerBuild } from '@/fake/about';
+import { latestRelease, useUpdateStatus, type UpdateStatus } from '@/fake/update';
 import { errorCode } from '@/lib/error-code';
 import { folderErrorText } from '@/lib/folder-error';
 import { orpc } from '@/lib/rpc';
@@ -46,6 +49,7 @@ function About() {
         })
     );
     const [checkOnStart, setCheckOnStart] = useState(true);
+    const update = useUpdateStatus();
 
     return (
         <>
@@ -61,19 +65,16 @@ function About() {
                         <p className="text-sm">
                             {t('settings.about.version', { version: info.data.version })}
                         </p>
-                        <div className="flex flex-col gap-1">
-                            <p className="font-medium text-heading">
-                                {t('settings.about.upToDate')}
-                            </p>
-                            <p className="text-sm text-muted">
-                                {t('settings.about.latest', { version: info.data.version })}
-                            </p>
-                        </div>
+                        <UpdateState status={update} version={info.data.version} />
                     </>
                 )}
                 <SettingRow
                     label={t('settings.about.checkOnStart')}
-                    description={t('settings.about.checkOnStartDescription')}
+                    description={
+                        update === 'available'
+                            ? `${t('settings.about.checkOnStartDescription')} ${t('settings.about.downloadNote')}`
+                            : t('settings.about.checkOnStartDescription')
+                    }
                     control={<Switch checked={checkOnStart} onCheckedChange={setCheckOnStart} />}
                 />
                 <p className="text-sm text-muted">
@@ -160,4 +161,49 @@ function About() {
             </SettingsGroup>
         </>
     );
+}
+
+/** What the update check found: up to date, a new release to download, or a failed check. */
+function UpdateState({ status, version }: { status: UpdateStatus; version: string }) {
+    const { t } = useTranslation();
+
+    switch (status) {
+        case 'available': {
+            return (
+                <Banner
+                    tone="info"
+                    icon={Download}
+                    title={t('settings.about.available', { version: latestRelease.version })}
+                    action={
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() => {
+                                // Main opens the release page in the browser.
+                                window.open(latestRelease.url);
+                            }}
+                        >
+                            {t('settings.about.download')}
+                            <ExternalLink />
+                        </Button>
+                    }
+                >
+                    {t('settings.about.availableBody')}{' '}
+                    <TextLink href={latestRelease.installUrl}>
+                        {t('settings.about.howToInstall')}
+                    </TextLink>
+                </Banner>
+            );
+        }
+        case 'failed': {
+            return <Banner tone="error">{t('settings.about.checkFailed')}</Banner>;
+        }
+        default: {
+            return (
+                <Banner tone="success" title={t('settings.about.upToDate')}>
+                    {t('settings.about.latest', { version })}
+                </Banner>
+            );
+        }
+    }
 }

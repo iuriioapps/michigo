@@ -6,6 +6,7 @@ import { createApiStub, renderRoute, runtimeInfo } from './render';
 
 import { readingOptionsKeys } from '../components/patterns/reading-options';
 import { setAnkiStatus } from '../fake/anki-status';
+import { setUpdateStatus } from '../fake/update';
 import { projects } from '../fake/projects';
 
 // Every fixture module, so a new one is covered without a list to keep up to date.
@@ -64,8 +65,9 @@ async function settled(element: Element) {
 }
 
 async function show(path: string, heading: RegExp) {
-    // Each row starts with Anki connected; a row about another state sets it after.
+    // Each row starts with Anki connected and Michigo up to date; a row about another state sets it after.
     setAnkiStatus('connected');
+    setUpdateStatus('upToDate');
     renderRoute(path, api());
     await screen.findByRole('heading', { name: heading, level: 1 });
 }
@@ -418,6 +420,38 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     ],
     ['Settings, Audio Sources', () => show('/settings/audio', /Settings/)],
     ['Settings, Anki', () => show('/settings/anki', /Settings/)],
+    [
+        'the update notice on start',
+        async () => {
+            await show('/', /Projects/);
+            act(() => {
+                setUpdateStatus('available');
+            });
+            await screen.findByText(/Michigo 1\.1\.0 is available/);
+            await settled(screen.getByRole('region', { name: /Notifications/ }));
+        }
+    ],
+    [
+        'Settings, About with an update available',
+        async () => {
+            await show('/settings/about', /Settings/);
+            act(() => {
+                setUpdateStatus('available');
+            });
+            await within(screen.getByRole('main')).findByRole('button', { name: /Download/ });
+            await settled(screen.getByRole('region', { name: /Notifications/ }));
+        }
+    ],
+    [
+        'Settings, About when the update check failed',
+        async () => {
+            await show('/settings/about', /Settings/);
+            act(() => {
+                setUpdateStatus('failed');
+            });
+            await screen.findByText(/Failed to check for updates/);
+        }
+    ],
     ['First start', () => show('/setup', /Set up Michigo/)],
     [
         'Settings, About',
