@@ -259,6 +259,30 @@ export default interface Resources {
         "translation": "My translation",
         "unrecognizedHint": "Michigo did not identify this text as a word. It counts as unknown until you act.",
         "useAsTranslation": "Use “{{sense}}” as my translation"
+      },
+      "wordViewBar": {
+        "count": "{{count, number}}",
+        "export": "Export CSV",
+        "filter": "Filter",
+        "filterActive_one": "Filter, {{count, number}} active",
+        "filterActive_other": "Filter, {{count, number}} active",
+        "groups": "Groups",
+        "known": "Known",
+        "knownValues": {
+          "all": "All",
+          "gap": "Gap words",
+          "known": "Known",
+          "unknown": "Unknown"
+        },
+        "scope": "Scope",
+        "search": "Search this table",
+        "sources_one": "{{count, number}} Source",
+        "sources_other": "{{count, number}} Sources",
+        "thisSource": "This Source",
+        "ungrouped": "Ungrouped",
+        "wholeProject": "Whole Project",
+        "words_one": "{{count, number}} word",
+        "words_other": "{{count, number}} words"
       }
     },
     "project": {
