@@ -32,8 +32,19 @@ export default interface Resources {
     },
     "patterns": {
       "readerText": {
+        "lineColumn": "Line",
+        "marks": {
+          "jlpt": "JLPT N{{level}}",
+          "pattern": "Grammar Pattern",
+          "stopword": "Stopword",
+          "unknown": "Unknown",
+          "unrecognized": "Unrecognized"
+        },
+        "pauseLine": "Pause line",
+        "pauseSentence": "Pause sentence",
         "playLine": "Play line",
-        "playSentence": "Play sentence"
+        "playSentence": "Play sentence",
+        "textColumn": "Text"
       },
       "readingOptions": {
         "colors": "Colors",

@@ -7,13 +7,22 @@ import '../../i18n';
 import { type ReaderBlock, ReaderText, type ReaderTextProps, type TokenRange } from './reader-text';
 
 const word = (text: string) => ({ text, wordId: text });
+const frame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
 
 // 0 旅, 1 の, 2 村, 3 。 | 4 雪, 5 が, 6 降る, 7 。
 const blocks: ReaderBlock[] = [
     {
         id: 'l1',
         sentences: [
-            { id: 's1', tokens: [word('旅'), word('の'), word('村'), { text: '。', wordId: null }] }
+            {
+                id: 's1',
+                tokens: [
+                    word('旅'),
+                    word('の'),
+                    { ...word('村'), unknown: true, jlpt: 3 },
+                    { text: '。', wordId: null }
+                ]
+            }
         ]
     },
     {
@@ -77,6 +86,49 @@ describe('ReaderText', () => {
         expect(screen.getByRole('button', { name: '雪' })).not.toHaveFocus();
     });
 
+    it.each(['lines', 'prose'] as const)(
+        'moves Up and Down to the nearest word on the next line, in %s',
+        async layout => {
+            render(<Reader layout={layout} />);
+
+            await userEvent.click(screen.getByRole('button', { name: '村' }));
+            await userEvent.keyboard('{ArrowDown}');
+            expect(screen.getByRole('button', { name: '降る' })).toHaveFocus();
+
+            await userEvent.keyboard('{ArrowUp}');
+            expect(screen.getByRole('button', { name: '村' })).toHaveFocus();
+        }
+    );
+
+    it('runs the keys of the feature and names them and the marks on each word', async () => {
+        const onKnown = vi.fn<(position: number) => void>();
+        const onClick = vi.fn<(...args: unknown[]) => void>();
+        const ref = { current: null as HTMLDivElement | null };
+
+        render(
+            <Reader
+                ref={ref}
+                colorByJlpt
+                playingId="l1"
+                shortcuts={{ k: onKnown }}
+                onClick={onClick}
+            />
+        );
+        const village = screen.getByRole('button', { name: '村' });
+
+        expect(village).toHaveAccessibleDescription('Unknown, JLPT N3');
+        expect(village).toHaveAttribute('aria-keyshortcuts', 'Shift+P K');
+        expect(screen.getByRole('button', { name: '旅' })).not.toHaveAttribute('aria-description');
+        expect(screen.getByRole('button', { name: 'Pause line', pressed: true })).toBeVisible();
+
+        await userEvent.click(village);
+        await userEvent.keyboard('k');
+
+        expect(onKnown).toHaveBeenCalledWith(2);
+        expect(onClick).toHaveBeenCalledOnce();
+        expect(ref.current).toContainElement(village);
+    });
+
     it('extends a range with Shift and the arrows and clears it with Escape', async () => {
         const onSelectRange = vi.fn<(...args: unknown[]) => void>();
 
@@ -125,7 +177,7 @@ describe('ReaderText', () => {
         expect(onOpenWord).not.toHaveBeenCalled();
     });
 
-    it('measures the first frame of an episode of 400 Lines', async () => {
+    it('measures the first frame and one arrow key of an episode of 400 Lines', async () => {
         const tokens = Array.from({ length: 20 }, (_, index) =>
             index % 5 === 4
                 ? { text: '、', wordId: null }
@@ -137,12 +189,30 @@ describe('ReaderText', () => {
         }));
         const start = performance.now();
 
-        const { container } = render(<ReaderText layout="lines" blocks={episode} colorByJlpt />);
-        await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
-        const elapsed = performance.now() - start;
+        const { container } = render(<Reader blocks={episode} colorByJlpt />);
+        await frame();
+        const first = performance.now() - start;
 
-        // The 300 ms budget of docs/quality-targets.md holds on the reference machine's production build; this prints the number.
-        console.warn(`Reader text, 400 Lines: ${elapsed.toFixed(0)} ms to the first frame`);
+        let keyDown = 0;
+        const onKeyDown = () => {
+            keyDown = performance.now();
+        };
+
+        window.addEventListener('keydown', onKeyDown, { capture: true });
+        // The first arrow warms up; the second one is measured.
+        await userEvent.keyboard('{Tab}{ArrowRight}');
+        await frame();
+        await userEvent.keyboard('{ArrowRight}');
+        await frame();
+        const arrow = performance.now() - keyDown;
+
+        window.removeEventListener('keydown', onKeyDown, { capture: true });
+
+        // The budgets of docs/quality-targets.md hold on the reference machine's production build; this prints the numbers.
+        console.warn(
+            `Reader text, 400 Lines (dev build, not the budget): ${first.toFixed(0)} ms to the first frame, ${arrow.toFixed(0)} ms for one arrow key`
+        );
         expect(container.querySelectorAll('[data-token]')).toHaveLength(6400);
+        expect(container.querySelector('[data-token="2"]')).toHaveFocus();
     });
 });

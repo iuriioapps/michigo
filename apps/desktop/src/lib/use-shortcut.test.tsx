@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { useRef } from 'react';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -10,7 +11,23 @@ function Search({ onFocusSearch }: { onFocusSearch: () => void }) {
     return <input aria-label="Search" />;
 }
 
+function Unmounted({ onRun }: { onRun: () => void }) {
+    // The ref is never attached, as for a target that is not rendered yet.
+    useShortcut({ k: onRun }, useRef<HTMLElement>(null));
+
+    return null;
+}
+
 describe('useShortcut', () => {
+    it('listens nowhere, not on the window, while its target is not mounted', async () => {
+        const onRun = vi.fn<(...args: unknown[]) => void>();
+
+        render(<Unmounted onRun={onRun} />);
+        await userEvent.keyboard('k');
+
+        expect(onRun).not.toHaveBeenCalled();
+    });
+
     it('runs a shortcut, but not while a text field has the focus', async () => {
         const onFocusSearch = vi.fn<(...args: unknown[]) => void>();
 

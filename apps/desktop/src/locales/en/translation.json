@@ -155,7 +155,18 @@
         },
         "readerText": {
             "playSentence": "Play sentence",
-            "playLine": "Play line"
+            "playLine": "Play line",
+            "pauseSentence": "Pause sentence",
+            "pauseLine": "Pause line",
+            "lineColumn": "Line",
+            "textColumn": "Text",
+            "marks": {
+                "unknown": "Unknown",
+                "jlpt": "JLPT N{{level}}",
+                "pattern": "Grammar Pattern",
+                "unrecognized": "Unrecognized",
+                "stopword": "Stopword"
+            }
         }
     }
 }
