@@ -156,17 +156,15 @@ function ReferenceData() {
                         readOnly
                         aria-label={t('settings.reference.manifestHeading')}
                         value={manifestUrl}
-                        className="min-w-60 flex-1 font-mono text-[13px]"
+                        className="min-w-60 flex-1 font-mono text-sm"
                     />
                     <Button onClick={confirm}>{t('settings.reference.change')}</Button>
                     <Button onClick={confirm}>{t('settings.reference.reset')}</Button>
-                    <span className="text-[13px] text-muted">
-                        {t('settings.reference.checked')}
-                    </span>
+                    <span className="text-sm text-muted">{t('settings.reference.checked')}</span>
                 </div>
             </SettingsGroup>
             <SettingsGroup heading={t('settings.reference.dictionaries')}>
-                <p className="text-[13px] text-muted">{t('settings.reference.dictionariesNote')}</p>
+                <p className="text-sm text-muted">{t('settings.reference.dictionariesNote')}</p>
                 <SortableList
                     density="compact"
                     columns={columns}
@@ -178,7 +176,7 @@ function ReferenceData() {
                 />
             </SettingsGroup>
             <SettingsGroup heading={t('settings.reference.pitch')}>
-                <p className="text-[13px] text-muted">{t('settings.reference.pitchNote')}</p>
+                <p className="text-sm text-muted">{t('settings.reference.pitchNote')}</p>
                 <SortableList
                     density="compact"
                     columns={columns}
@@ -190,11 +188,11 @@ function ReferenceData() {
                 />
             </SettingsGroup>
             <SettingsGroup heading={t('settings.reference.jlpt')}>
-                <p className="text-[13px] text-muted">{t('settings.reference.jlptNote')}</p>
+                <p className="text-sm text-muted">{t('settings.reference.jlptNote')}</p>
                 {activeList(t('settings.reference.jlpt'), jlptLists, jlpt, setJlpt)}
             </SettingsGroup>
             <SettingsGroup heading={t('settings.reference.frequency')}>
-                <p className="text-[13px] text-muted">{t('settings.reference.frequencyNote')}</p>
+                <p className="text-sm text-muted">{t('settings.reference.frequencyNote')}</p>
                 {activeList(
                     t('settings.reference.frequency'),
                     frequencyLists,
