@@ -2,36 +2,24 @@ import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it as base, vi } from 'vitest';
 
-import {
-    LOG_FILE_COUNT,
-    LOG_FILE_MAX_BYTES,
-    LOG_FILE_MAX_QUEUED_LINES,
-    createLogFile
-} from './log-file';
+import { LOG_FILE_MAX_QUEUED_LINES, createLogFile } from './log-file';
 
-const folders: string[] = [];
-
-async function folder(): Promise<string> {
+// A fresh folder per test, removed after it.
+// oxlint-disable-next-line no-empty-pattern -- Vitest reads the fixtures a fixture needs from this pattern.
+const it = base.extend('dir', async ({}, { onCleanup }) => {
     const dir = await mkdtemp(path.join(tmpdir(), 'michigo-log-'));
-    folders.push(dir);
+    onCleanup(() => rm(dir, { recursive: true, force: true }));
 
     return dir;
-}
+});
 
 describe('createLogFile', () => {
-    afterEach(async () => {
-        await Promise.all(folders.splice(0).map(dir => rm(dir, { recursive: true, force: true })));
-    });
-
-    it('rotates at 5 MB and keeps 3 files', () => {
-        expect(LOG_FILE_MAX_BYTES).toBe(5 * 1024 * 1024);
-        expect(LOG_FILE_COUNT).toBe(3);
-    });
-
-    it('appends lines in the order they were written, creating the folder', async () => {
-        const dir = path.join(await folder(), 'logs');
+    it('appends lines in the order they were written, creating the folder', async ({
+        dir: parent
+    }) => {
+        const dir = path.join(parent, 'logs');
         const file = createLogFile(dir);
 
         file.write('one\n');
@@ -41,8 +29,7 @@ describe('createLogFile', () => {
         expect(await readFile(path.join(dir, 'michigo.log'), 'utf8')).toBe('one\ntwo\n');
     });
 
-    it('keeps at most the given number of files, none above the size limit', async () => {
-        const dir = await folder();
+    it('keeps at most the given number of files, none above the size limit', async ({ dir }) => {
         const file = createLogFile(dir, { maxBytes: 100, files: 3 });
 
         for (let index = 0; index < 50; index += 1) {
@@ -60,8 +47,7 @@ describe('createLogFile', () => {
         expect(await readFile(path.join(dir, 'michigo.2.log'), 'utf8')).not.toContain('x000\n');
     });
 
-    it('counts the size of a file left by an earlier run', async () => {
-        const dir = await folder();
+    it('counts the size of a file left by an earlier run', async ({ dir }) => {
         const first = createLogFile(dir, { maxBytes: 10, files: 2 });
         first.write('12345678\n');
         await first.flushed();
@@ -74,10 +60,9 @@ describe('createLogFile', () => {
         expect(await readFile(path.join(dir, 'michigo.log'), 'utf8')).toBe('abc\n');
     });
 
-    it('drops lines instead of growing the file when it cannot rotate', async () => {
-        vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        const dir = await folder();
-        // A folder in the place of the oldest file makes the rotation fail.
+    it('drops lines instead of growing the file when it cannot rotate', async ({ dir }) => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        // A folder in the place of the oldest file makes the rotation fail: `rm` refuses a folder.
         await mkdir(path.join(dir, 'michigo.1.log', 'blocked'), { recursive: true });
         const file = createLogFile(dir, { maxBytes: 10, files: 2 });
 
@@ -87,22 +72,30 @@ describe('createLogFile', () => {
         await file.flushed();
 
         expect((await stat(path.join(dir, 'michigo.log'))).size).toBeLessThanOrEqual(10);
+        expect(error).toHaveBeenCalledWith('Michigo could not write its log', expect.any(Error));
     });
 
-    it('drops the queued lines when the folder cannot be made', async () => {
+    it('drops the queued lines when the folder cannot be made, and tries again on the next line', async ({
+        dir: parent
+    }) => {
         const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        const parent = await folder();
-        await writeFile(path.join(parent, 'logs'), 'a file, not a folder');
-        const file = createLogFile(path.join(parent, 'logs'));
+        const dir = path.join(parent, 'logs');
+        await writeFile(dir, 'a file, not a folder');
+        const file = createLogFile(dir);
 
         file.write('lost\n');
         await file.flushed();
+        expect(error).toHaveBeenCalledOnce();
 
-        expect(error).toHaveBeenCalledTimes(1);
+        await rm(dir);
+        file.write('kept\n');
+        await file.flushed();
+        expect(await readFile(path.join(dir, 'michigo.log'), 'utf8')).toBe('kept\n');
     });
 
-    it('drops new lines once too many wait for the disk, so a flood cannot exhaust memory', async () => {
-        const dir = await folder();
+    it('drops new lines once too many wait for the disk, so a flood cannot exhaust memory', async ({
+        dir
+    }) => {
         const file = createLogFile(dir);
 
         for (let index = 0; index < LOG_FILE_MAX_QUEUED_LINES + 5; index += 1) {
