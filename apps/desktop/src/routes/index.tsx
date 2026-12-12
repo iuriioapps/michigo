@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next';
 
 import { useNewProject } from '@/components/new-project-dialog';
 import { PageHeader } from '@/components/page-header';
-import { SegmentedControl } from '@/components/segmented-control';
 import { Button } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { errorCode } from '@/lib/error-code';
 import { orpc } from '@/lib/rpc';
 
@@ -29,7 +29,7 @@ function ProjectsPage() {
         <>
             <PageHeader title={t('projects.title')} description={t('projects.description')}>
                 <SegmentedControl
-                    label={t('projects.sortLabel')}
+                    aria-label={t('projects.sortLabel')}
                     value={sort}
                     onChange={setSort}
                     options={[
