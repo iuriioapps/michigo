@@ -1,17 +1,32 @@
-import { useQueryErrorResetBoundary } from '@tanstack/react-query';
+import { useMutation, useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { Link, type ErrorComponentProps, useRouter } from '@tanstack/react-router';
 import { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/patterns/page-header';
 import { Button, buttonClasses } from '@/components/ui/button';
+import { TextLink } from '@/components/ui/link';
+import { useToastManager } from '@/components/ui/toast';
 import { errorCode } from '@/lib/error-code';
+import { folderErrorText } from '@/lib/folder-error';
+import { orpc } from '@/lib/rpc';
+
+const reportUrl = 'https://github.com/iuriioapps/michigo/issues';
 
 /** Shown in the content pane when a route throws, so the sidebar stays usable. */
 export function RouteError({ error, reset }: ErrorComponentProps) {
     const { t } = useTranslation();
     const router = useRouter();
     const queryErrors = useQueryErrorResetBoundary();
+    const toasts = useToastManager();
+    const showLogs = useMutation(
+        orpc.folders.showLogs.mutationOptions({
+            meta: { refresh: false },
+            onError: failure => {
+                toasts.add({ title: folderErrorText(t, failure), type: 'error' });
+            }
+        })
+    );
 
     // Without this, a failed suspense query throws again on the retry render.
     useEffect(() => {
@@ -19,21 +34,50 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
     }, [queryErrors]);
 
     return (
-        <PageHeader
-            title={t('routes.errorTitle')}
-            description={t('errors.code', { code: errorCode(error) })}
-            actions={
-                <Button
-                    onClick={() => {
-                        reset();
-                        // Runs the loaders again, so a route that failed to load gets another try.
-                        void router.invalidate();
-                    }}
-                >
-                    {t('routes.tryAgain')}
-                </Button>
-            }
-        />
+        <>
+            <PageHeader
+                title={t('routes.errorTitle')}
+                description={t('routes.errorBody')}
+                actions={
+                    <Button
+                        onClick={() => {
+                            reset();
+                            // Runs the loaders again, so a route that failed to load gets another try.
+                            void router.invalidate();
+                        }}
+                    >
+                        {t('routes.tryAgain')}
+                    </Button>
+                }
+            />
+            <div className="flex flex-col gap-3 px-8 pb-8">
+                <div className="flex flex-wrap gap-2">
+                    <Button
+                        // shortcut: confirms only, as About does, until #164 copies the diagnostics.
+                        onClick={() => {
+                            toasts.add({ title: t('settings.about.copied'), type: 'success' });
+                        }}
+                    >
+                        {t('routes.copyDiagnostics')}
+                    </Button>
+                    <Button
+                        disabled={showLogs.isPending}
+                        onClick={() => {
+                            showLogs.mutate(undefined);
+                        }}
+                    >
+                        {t('routes.openLogs')}
+                    </Button>
+                </div>
+                <p className="text-sm">
+                    <Trans
+                        i18nKey="routes.errorReport"
+                        components={{ report: <TextLink href={reportUrl} /> }}
+                    />
+                </p>
+                <p className="text-sm text-muted">{t('errors.code', { code: errorCode(error) })}</p>
+            </div>
+        </>
     );
 }
 

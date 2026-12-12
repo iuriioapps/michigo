@@ -1,8 +1,10 @@
 import { ORPCError } from '@orpc/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fn } from 'storybook/test';
 
 import preview from '../../.storybook/preview';
 import { withRouter } from '../../.storybook/router';
+import { Toaster } from './ui/toast';
 
 import { RouteError, RouteNotFound, RoutePending } from './route-fallbacks';
 
@@ -19,7 +21,20 @@ const parameters = {
     }
 };
 
-const meta = preview.meta({ parameters, decorators: [withRouter] });
+// The error screen opens the log folder through a mutation, and confirms the copy with a toast.
+const queryClient = new QueryClient();
+
+const meta = preview.meta({
+    parameters,
+    decorators: [
+        withRouter,
+        Story => (
+            <QueryClientProvider client={queryClient}>
+                <Toaster>{Story()}</Toaster>
+            </QueryClientProvider>
+        )
+    ]
+});
 
 export const NotFound = meta.story({ render: () => <RouteNotFound /> });
 

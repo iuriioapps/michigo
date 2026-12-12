@@ -69,7 +69,11 @@
     },
     "routes": {
         "errorTitle": "Something went wrong",
+        "errorBody": "This screen could not load. Your data has not changed. Try again, or go to another screen from the sidebar.",
         "tryAgain": "Try again",
+        "copyDiagnostics": "Copy diagnostics",
+        "openLogs": "Open log folder",
+        "errorReport": "If it happens again, copy the diagnostics and paste them into a <report>bug report on GitHub</report>.",
         "notFoundTitle": "Page not found",
         "notFoundDescription": "Nothing lives at this address.",
         "backToProjects": "Back to projects"
@@ -290,7 +294,7 @@
             "troubleshooting": "Troubleshooting",
             "report": "If something goes wrong, copy the diagnostics and paste them into a bug report.",
             "copyDiagnostics": "Copy diagnostics",
-            "copied": "Copied the diagnostics",
+            "copied": "Diagnostics copied. Paste them into your bug report.",
             "openLogs": "Open log folder",
             "diagnosticsNote": "Diagnostics hold the Michigo and Electron versions, the system, the Tokenizer dictionary build and the last 200 lines of the log. The log never holds text from your Sources, your words, your notes or your keys.",
             "credits": "Credits for installed data",
