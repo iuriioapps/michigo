@@ -10,26 +10,6 @@
         "code": "Error code: {{code}}",
         "inline": "Something went wrong. Error code: {{code}}"
     },
-    "nav": {
-        "label": "Main",
-        "projects": "Projects",
-        "lists": "Lists",
-        "cardQueue": "Card queue",
-        "settings": "Settings",
-        "count": "{{count, number}}"
-    },
-    "sidebar": {
-        "appName": "Michigo",
-        "expand": "Expand sidebar",
-        "collapse": "Collapse sidebar",
-        "projects": "Projects",
-        "newProject": "New project",
-        "search": "Search",
-        "searchShortcut": "⌘K",
-        "ankiConnected": "AnkiConnect · connected",
-        "dictionariesLoaded_one": "{{count, number}} dictionary loaded",
-        "dictionariesLoaded_other": "{{count, number}} dictionaries loaded"
-    },
     "projects": {
         "title": "Projects",
         "description": "A project is a set of texts you want to understand: a show, a book, a blog.",
@@ -415,5 +395,9 @@
                 "failed_other": "Reference data: {{count, number}} failed"
             }
         }
+    },
+    "wordBank": {
+        "title": "Word Bank",
+        "description": "Every word met across all projects."
     }
 }
