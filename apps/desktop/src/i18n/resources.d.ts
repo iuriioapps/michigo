@@ -574,6 +574,67 @@ export default interface Resources {
     "wordBank": {
       "description": "Every word met across all projects.",
       "title": "Word Bank"
+    },
+    "wordView": {
+      "cancel": "Cancel",
+      "deleteBody_one": "You lose its Known value, Word List memberships, translation and note. If the word appears in a Source again, it enters as a new word.",
+      "deleteBody_other": "You lose their Known values, Word List memberships, translations and notes. A word that appears in a Source again enters as a new word.",
+      "deleteConfirm_one": "Delete {{count, number}} word",
+      "deleteConfirm_other": "Delete {{count, number}} words",
+      "deleteTitle_one": "Delete {{count, number}} word?",
+      "deleteTitle_other": "Delete {{count, number}} words?",
+      "detail": "Word detail",
+      "done": {
+        "listed_one": "Added {{count, number}} word to {{name}}",
+        "listed_other": "Added {{count, number}} words to {{name}}",
+        "named_one": "Added {{count, number}} word to Names",
+        "named_other": "Added {{count, number}} words to Names",
+        "queued_one": "Added {{count, number}} word to the Card Queue",
+        "queued_other": "Added {{count, number}} words to the Card Queue",
+        "stopped_one": "Added {{count, number}} word to Stopwords",
+        "stopped_other": "Added {{count, number}} words to Stopwords"
+      },
+      "exported_one": "Exported {{count, number}} word as CSV",
+      "exported_other": "Exported {{count, number}} words as CSV",
+      "kind": {
+        "compound": "Compound",
+        "unrecognized": "Unrecognized",
+        "word": "Word"
+      },
+      "likelyName": {
+        "no": "Not a likely name",
+        "yes": "Likely name"
+      },
+      "names": {
+        "only": "Names only",
+        "without": "Without names"
+      },
+      "noLevel": "No level",
+      "partOfSpeech": {
+        "adjective": "Adjective",
+        "adverb": "Adverb",
+        "expression": "Expression",
+        "name": "Proper noun",
+        "noun": "Noun",
+        "verb": "Verb"
+      },
+      "selectAll_one": "Select {{count, number}}",
+      "selectAll_other": "Select all {{count, number}}",
+      "sortAsc": "{{column}}, lowest first",
+      "sortDesc": "{{column}}, highest first",
+      "sortedBy": "Sorted by {{order}}",
+      "summary": {
+        "all_one": "{{count, number}} of {{total, number}} word match",
+        "all_other": "{{count, number}} of {{total, number}} words match",
+        "gap_one": "{{count, number}} of {{total, number}} Gap word match",
+        "gap_other": "{{count, number}} of {{total, number}} Gap words match",
+        "known_one": "{{count, number}} of {{total, number}} Known word match",
+        "known_other": "{{count, number}} of {{total, number}} Known words match",
+        "unknown_one": "{{count, number}} of {{total, number}} unknown word match",
+        "unknown_other": "{{count, number}} of {{total, number}} unknown words match"
+      },
+      "withUnrecognized_one": "{{summary}} ({{count, number}} Unrecognized)",
+      "withUnrecognized_other": "{{summary}} ({{count, number}} Unrecognized)"
     }
   }
 }
