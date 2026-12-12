@@ -28,7 +28,7 @@ export function DragPreview({ className, children, ...props }: ComponentProps<'s
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-2 rounded-md border border-strong bg-card px-3 py-1.5 text-[13px] text-heading shadow-xl',
+                'inline-flex items-center gap-2 rounded-md border border-strong bg-card px-3 py-1.5 text-sm text-heading shadow-xl',
                 className
             )}
             {...props}

@@ -71,6 +71,7 @@ export type DataTableSelection =
 // 4 + an 18 px line + 4 for the Gap words line, and 8 + 18 + 8 + 1 for the header. Separate
 // borders keep each rule inside its own row; collapsed ones share the 2 px cut rule between the
 // cut row and the Gap words line.
+// px, not rem: the virtualizer places rows with these numbers, so the cells must match them.
 const ROW_HEIGHT = 45;
 const GAP_HEIGHT = 26;
 const HEAD_HEIGHT = 35;

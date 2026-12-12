@@ -12,7 +12,7 @@ const meta = preview.meta({
                 <Meta>16 Sources</Meta>
             </>
         ),
-        children: <p className="py-2 pl-8 text-[13px]">Episode 1 to 16</p>
+        children: <p className="py-2 pl-8 text-sm">Episode 1 to 16</p>
     }
 });
 
@@ -25,7 +25,7 @@ export const ClosedInDialog = meta.story({
         label: 'Show the 3 skipped files',
         summary: (
             <>
-                <span className="text-[13px]">Skipped</span>
+                <span className="text-sm">Skipped</span>
                 <Meta>3 files</Meta>
             </>
         )

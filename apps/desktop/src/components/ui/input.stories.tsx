@@ -37,7 +37,7 @@ export const SmallNumeric = meta.story({
         'size': 'sm',
         'aria-label': 'Coverage target',
         'defaultValue': '95%',
-        'className': 'w-[70px] text-right'
+        'className': 'w-17.5 text-right'
     }
 });
 
