@@ -168,4 +168,76 @@ describe('word view', () => {
             .poll(() => screen.getByRole('checkbox', { name: /^Select all/ }))
             .not.toBePartiallyChecked();
     });
+
+    it('asks before deleting the selected words, then clears the selection', async () => {
+        const user = userEvent.setup();
+        await openWords();
+
+        await user.click(screen.getByRole('checkbox', { name: 'Select 雪' }));
+        await user.click(screen.getByRole('checkbox', { name: 'Select 魔法' }));
+        await user.click(screen.getByRole('button', { name: 'Delete' }));
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete 2 words?' });
+        await user.click(within(dialog).getByRole('button', { name: 'Delete 2 words' }));
+
+        await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Mark Known' })).not.toBeInTheDocument();
+    });
+
+    it('adds the selected words to a Word List, Names or Stopwords and says so', async () => {
+        const user = userEvent.setup();
+        await openWords();
+
+        await user.click(screen.getByRole('checkbox', { name: 'Select 雪' }));
+        await user.click(screen.getByRole('button', { name: 'Add to Word List' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Cooking' }));
+        expect(await screen.findByText('Added 1 word to Cooking')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('checkbox', { name: 'Select 雪' }));
+        await user.click(screen.getByRole('button', { name: 'Add to Names' }));
+        expect(await screen.findByText('Added 1 word to Names')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('checkbox', { name: 'Select 雪' }));
+        await user.click(screen.getByRole('button', { name: 'Add to Stopwords' }));
+        expect(await screen.findByText('Added 1 word to Stopwords')).toBeInTheDocument();
+    });
+
+    it('narrows the table to the search text', async () => {
+        const user = userEvent.setup();
+        const table = await openWords();
+
+        await user.click(screen.getByRole('button', { name: 'Search this table' }));
+        await user.type(screen.getByRole('textbox', { name: 'Search this table' }), '雪');
+
+        await expect.poll(() => within(table).queryByRole('button', { name: '魔法' })).toBeNull();
+        expect(within(table).getByRole('button', { name: '雪' })).toBeInTheDocument();
+    });
+
+    it('reverses the order when the sorted column is clicked', async () => {
+        const user = userEvent.setup();
+        const table = await openWords();
+        const header = within(table).getByRole('columnheader', { name: /Occurrences/ });
+        const first = () => within(table).getAllByRole('row')[1]?.textContent;
+        const before = first();
+
+        expect(header).toHaveAttribute('aria-sort', 'descending');
+        await user.click(within(header).getByRole('button'));
+
+        expect(header).toHaveAttribute('aria-sort', 'ascending');
+        await expect.poll(first).not.toBe(before);
+    });
+
+    it('brings the words back when a pill is removed', async () => {
+        const user = userEvent.setup();
+        const table = await openWords();
+
+        await user.click(screen.getByRole('button', { name: 'Filter' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'JLPT level' }));
+        await user.click(await screen.findByRole('menuitemcheckbox', { name: /N1/ }));
+        await user.keyboard('{Escape}');
+        await expect.poll(() => within(table).queryByRole('button', { name: '魔法' })).toBeNull();
+
+        await user.click(screen.getByRole('button', { name: 'Remove the JLPT level filter' }));
+
+        expect(await within(table).findByRole('button', { name: '魔法' })).toBeInTheDocument();
+    });
 });

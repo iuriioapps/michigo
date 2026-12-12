@@ -76,4 +76,21 @@ describe('Word Lists', () => {
             await screen.findByRole('heading', { name: 'Page not found', level: 1 })
         ).toBeVisible();
     });
+
+    it('renames a custom list and adds typed words to it', async () => {
+        const user = userEvent.setup();
+        renderRoute('/lists/cooking');
+
+        await user.click(await screen.findByRole('button', { name: 'Rename' }));
+        const name = await screen.findByRole('textbox', { name: 'Name' });
+        expect(name).toHaveValue('Cooking');
+        await user.type(name, ' at home');
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+        expect(await screen.findByText('Renamed the Word List')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Add word' }));
+        await user.type(await screen.findByRole('textbox', { name: 'Word or text' }), '冒険の旅');
+        await user.click(screen.getByRole('button', { name: 'Add 2 words' }));
+        expect(await screen.findByText('Added 2 words')).toBeInTheDocument();
+    });
 });
