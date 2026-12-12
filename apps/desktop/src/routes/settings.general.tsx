@@ -1,0 +1,124 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { ReadingOptions } from '@/components/patterns/reading-options';
+import { SettingRow, SettingsGroup } from '@/components/patterns/settings-layout';
+import { Button } from '@/components/ui/button';
+import { NumberStepper } from '@/components/ui/number-stepper';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { Switch } from '@/components/ui/switch';
+import { useToastManager } from '@/components/ui/toast';
+import { dataFolder } from '@/fake/about';
+import { globalTarget } from '@/fake/projects';
+import { readingDefaults, useReadingOptions } from '@/lib/reading-options';
+
+export const Route = createFileRoute('/settings/general')({ component: General });
+
+type Theme = 'light' | 'dark' | 'system';
+
+const themes: Theme[] = ['light', 'dark', 'system'];
+
+/**
+ * General settings: theme, the shared Reading options, the global Coverage target, two word detail
+ * switches and the data folder.
+ * shortcut: the values live in this page, until the Settings feature stores them in main.
+ */
+function General() {
+    const { t } = useTranslation();
+    const toasts = useToastManager();
+    const [theme, setTheme] = useState<Theme>('system');
+    const [target, setTarget] = useState(globalTarget);
+    const [jlpt, setJlpt] = useState(true);
+    const [pitch, setPitch] = useState(true);
+    const [options, setOptions] = useReadingOptions();
+
+    return (
+        <>
+            <SettingsGroup heading={t('settings.general.appearance')}>
+                <SettingRow
+                    label={t('settings.general.theme')}
+                    description={t('settings.general.themeDescription')}
+                    // oxlint-disable-next-line react/no-unstable-nested-components -- a render prop SettingRow calls with its label and description ids
+                    control={aria => (
+                        <SegmentedControl<Theme>
+                            {...aria}
+                            value={theme}
+                            onChange={setTheme}
+                            options={themes.map(item => ({
+                                value: item,
+                                label: t(`settings.general.themes.${item}`)
+                            }))}
+                        />
+                    )}
+                />
+                <SettingRow
+                    label={t('settings.general.readerText')}
+                    description={t('settings.general.readerTextDescription')}
+                    // A fieldset, not a Field: a Field would name the popover's switches after this row.
+                    fieldset
+                    control={
+                        // The same options the reader's header changes.
+                        <ReadingOptions
+                            values={options}
+                            defaults={readingDefaults}
+                            jlptListActive
+                            onChange={setOptions}
+                            onReset={() => {
+                                setOptions(readingDefaults);
+                            }}
+                            trigger={<Button>{t('settings.general.readingOptions')}</Button>}
+                        />
+                    }
+                />
+            </SettingsGroup>
+            <SettingsGroup heading={t('settings.general.coverage')}>
+                <SettingRow
+                    label={t('settings.general.target')}
+                    description={t('settings.general.targetDescription')}
+                    control={
+                        <NumberStepper
+                            label={t('settings.general.target')}
+                            min={1}
+                            max={100}
+                            value={target}
+                            // An emptied field keeps the last target.
+                            onValueChange={value => {
+                                if (value !== null) {
+                                    setTarget(value);
+                                }
+                            }}
+                            format={{ style: 'unit', unit: 'percent' }}
+                        />
+                    }
+                />
+                <SettingRow
+                    label={t('settings.general.jlpt')}
+                    description={t('settings.general.jlptDescription')}
+                    control={<Switch checked={jlpt} onCheckedChange={setJlpt} />}
+                />
+            </SettingsGroup>
+            <SettingsGroup heading={t('settings.general.wordDetail')}>
+                <SettingRow
+                    label={t('settings.general.pitch')}
+                    description={t('settings.general.pitchDescription')}
+                    control={<Switch checked={pitch} onCheckedChange={setPitch} />}
+                />
+            </SettingsGroup>
+            <SettingsGroup heading={t('settings.general.dataFolder')}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    {/* shortcut: a fixture path, until main reports the real folder. */}
+                    <code className="font-mono text-[13px]">{dataFolder}</code>
+                    <Button
+                        onClick={() => {
+                            toasts.add({ title: t('settings.general.shown') });
+                        }}
+                    >
+                        {t('settings.general.showInFinder')}
+                    </Button>
+                </div>
+                <p className="text-[13px] text-muted">{t('settings.general.dataFolderNote')}</p>
+            </SettingsGroup>
+        </>
+    );
+}
