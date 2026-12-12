@@ -41,13 +41,13 @@ function GetStarted({ onDismiss }: { onDismiss: () => void }) {
                         <div className="flex items-center gap-2">
                             <span
                                 aria-hidden
-                                className="grid size-5.5 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent"
+                                className="grid size-5.5 shrink-0 place-items-center rounded-full bg-accent text-xs/4 font-semibold text-accent"
                             >
                                 {t('projects.getStarted.number', { value: index + 1 })}
                             </span>
                             <h3>{t(`projects.getStarted.${step}.title`)}</h3>
                         </div>
-                        <p className="text-[13px] text-muted">
+                        <p className="text-sm text-muted">
                             {t(`projects.getStarted.${step}.description`)}
                         </p>
                     </li>
@@ -105,7 +105,7 @@ function ProjectsPage() {
                 ) : (
                     <ul
                         aria-label={t('projects.title')}
-                        className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4"
+                        className="grid grid-cols-[repeat(auto-fill,minmax(17.5rem,1fr))] gap-4"
                     >
                         {projects.map(project => (
                             <li key={project.id} className="grid">

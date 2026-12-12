@@ -24,19 +24,17 @@ export function Field({ label, description, error, className, children, ...props
             className={cn('flex flex-col gap-1', className)}
             {...props}
         >
-            <BaseField.Label className="text-[13px] font-medium text-heading">
-                {label}
-            </BaseField.Label>
+            <BaseField.Label className="text-sm font-medium text-heading">{label}</BaseField.Label>
             {children}
             {description === undefined ? null : (
-                <BaseField.Description className="text-xs text-muted">
+                <BaseField.Description className="text-xs/4 text-muted">
                     {description}
                 </BaseField.Description>
             )}
             {error === undefined ? null : (
                 <BaseField.Error
                     match
-                    className="inline-flex items-center gap-1 text-xs text-error"
+                    className="inline-flex items-center gap-1 text-xs/4 text-error"
                 >
                     <CircleAlert aria-hidden className="size-3 shrink-0" />
                     {error}
