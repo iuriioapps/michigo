@@ -80,6 +80,7 @@ These files load when you open a file that matches their paths. When you create 
 | `.claude/rules/ipc.md` | `apps/desktop/electron/`, `apps/desktop/shared/`, `src/lib/rpc.ts` | The oRPC contract, input validation and the steps to add a procedure |
 | `.claude/rules/renderer.md` | `apps/desktop/src/` | Routing, data from the main process and text |
 | `.claude/rules/components.md` | `apps/desktop/src/components/`, `.storybook/`, `*.stories.tsx` | Component APIs, styling state, stories, axe and tests |
+| `.claude/rules/tests.md` | Node tests in `packages/` and `electron/`, `fixtures/`, `vitest*.ts` | The shared test base, temp folders, time, fixtures and the coverage gate |
 | `.claude/rules/storage.md` | `packages/storage/` | Search keys, sorting, migrations, Snapshots, the file lock and worker entries |
 | `.claude/rules/tokenizer.md` | `packages/tokenizer/` | Lindera and the dictionary build |
 | `.claude/rules/dependencies.md` | `package.json` files, `pnpm-workspace.yaml`, `vite.config.ts`, `.nvmrc`, `dependabot.yml` | Where a dependency goes and the Node version pin |

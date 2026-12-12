@@ -1,8 +1,16 @@
 import type { Project, RuntimeInfo } from '@michigo/core/schemas';
-import { type Client, type ClientContext, type ClientLink, EventPublisher } from '@orpc/client';
+import {
+    type Client,
+    type ClientContext,
+    type ClientLink,
+    EventPublisher,
+    ORPCError
+} from '@orpc/client';
+import { isContractProcedure } from '@orpc/contract';
 import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 
+import { contract } from '../../shared/contract';
 // Loaded here, as main.tsx does.
 import '../i18n';
 import { followMainErrors } from '../lib/main-errors';
@@ -86,29 +94,63 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
     };
 }
 
-// Calls the stub function at the procedure's path, in place of the port to main.
+function at(root: unknown, path: readonly string[]): unknown {
+    let node = root;
+
+    for (const key of path) {
+        node = typeof node === 'object' && node !== null ? Reflect.get(node, key) : undefined;
+    }
+
+    return node;
+}
+
+// Calls the stub function at the procedure's path, in place of the port to main. The input and
+// output pass the contract's schemas, as they do in main, so a stub cannot drift from it.
 function linkTo(api: ApiStub): ClientLink<ClientContext> {
     return {
         call: async (path, input, options) => {
-            let procedure: unknown = api;
+            const procedure = at(api, path);
+            const declared = at(contract, path);
 
-            for (const key of path) {
-                procedure =
-                    typeof procedure === 'object' && procedure !== null
-                        ? Reflect.get(procedure, key)
-                        : undefined;
-            }
-            if (typeof procedure !== 'function') {
+            if (typeof procedure !== 'function' || !isContractProcedure(declared)) {
                 throw new Error(`The stub has no ${path.join('.')}`);
             }
+            const { inputSchema, outputSchema } = declared['~orpc'];
+            let value = input;
+
+            if (inputSchema !== undefined) {
+                const parsed = await inputSchema['~standard'].validate(input);
+
+                // Main answers input that fails its schema with BAD_REQUEST.
+                if (parsed.issues) {
+                    throw new ORPCError('BAD_REQUEST');
+                }
+                value = parsed.value;
+            }
             const output: unknown = await Reflect.apply(procedure, undefined, [
-                input,
+                value,
                 { signal: options.signal }
             ]);
 
-            return output;
+            // A stream is checked item by item in main; here it passes as it is.
+            if (outputSchema === undefined || isAsyncIterable(output)) {
+                return output;
+            }
+            const result = await outputSchema['~standard'].validate(output);
+
+            if (result.issues) {
+                throw new Error(
+                    `The stub's output for ${path.join('.')} breaks the contract: ${JSON.stringify(result.issues)}`
+                );
+            }
+
+            return result.value;
         }
     };
+}
+
+function isAsyncIterable(value: unknown): boolean {
+    return typeof value === 'object' && value !== null && Symbol.asyncIterator in value;
 }
 
 /**

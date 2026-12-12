@@ -10,7 +10,6 @@ export default defineConfig({
             'apps/desktop/vitest.renderer.config.ts',
             'apps/desktop/vitest.storybook.config.ts'
         ],
-        // Reported, not enforced: thresholds wait until there is real domain code.
         coverage: {
             provider: 'v8',
             include: [
@@ -26,8 +25,14 @@ export default defineConfig({
                 '**/routeTree.gen.ts',
                 '**/test/**',
                 // Fixture data stands in for main until each feature; it is not code to cover.
-                '**/src/fake/**'
-            ]
+                '**/src/fake/**',
+                '**/fixtures/**'
+            ],
+            // The domain packages are where v1 logic lands, so every file there must stay tested.
+            // The app is not gated: its renderer is checked by stories, screen rows and e2e too.
+            thresholds: {
+                'packages/*/src/**': { lines: 90, branches: 85, perFile: true }
+            }
         }
     }
 });

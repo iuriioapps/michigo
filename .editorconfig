@@ -15,3 +15,10 @@ indent_size = 2
 [*.md]
 # Two trailing spaces are a hard line break in Markdown.
 trim_trailing_whitespace = false
+
+[**/fixtures/**]
+# Test fixtures are exact bytes (a BOM, CRLF, Shift_JIS, UTF-16), so no editor rewrites them.
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
