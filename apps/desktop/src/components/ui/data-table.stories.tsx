@@ -167,23 +167,6 @@ export const Empty = meta.story({
     )
 });
 
-export const NoMatch = meta.story({
-    render: () => (
-        <Words
-            rowCount={0}
-            summary="No words match these filters"
-            empty={
-                <EmptyState
-                    size="compact"
-                    heading="No words match these filters"
-                    description="Remove a pill or clear them all."
-                    action={<Button size="sm">Clear filters</Button>}
-                />
-            }
-        />
-    )
-});
-
 // Some rows picked by id; the header checkbox shows the mixed state.
 export const SelectionSome = meta.story({
     render: () => <Words initialSelection={{ kind: 'ids', ids: new Set(['w0', 'w3']) }} />
@@ -205,6 +188,21 @@ export const GapWords = meta.story({
             }}
         />
     )
+});
+
+// With no target, the line names the last Gap word only.
+export const GapWordsNoTarget = meta.story({
+    render: () => <Words gap={{ after: 4, label: 'Gap words end here' }} />
+});
+
+// "Select all 50,000" with no exception: the header checkbox is checked.
+export const SelectionAll = meta.story({
+    render: () => <Words initialSelection={{ kind: 'all', except: new Set() }} />
+});
+
+// Sorted ascending: the header shows the up arrow.
+export const SortAscending = meta.story({
+    render: () => <Words sort={{ id: 'occurrences', desc: false }} />
 });
 
 // Rows 3 to 9 have not arrived; each shows a placeholder of the same height.

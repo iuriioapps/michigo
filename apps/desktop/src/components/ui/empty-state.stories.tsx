@@ -38,3 +38,13 @@ export const DropFilesOver = meta.story({
         className: 'max-w-60'
     }
 });
+
+/** Heads a section of the page, as the Get started list does on Projects. */
+export const SectionHeading = meta.story({
+    args: {
+        headingLevel: 2,
+        heading: 'No Projects yet',
+        description: 'A Project holds the Sources you read.',
+        action: <Button size="sm">New Project</Button>
+    }
+});

@@ -38,3 +38,14 @@ export const BuiltIn = meta.story({
     parameters: { themes: 'dark' },
     args: { list: list('global-stopwords'), rows: rowsOf('global-stopwords') }
 });
+
+/** A Project's own list, in its Lists tab: the owner shows beside the name. */
+export const ProjectList = meta.story({
+    parameters: { themes: 'light' },
+    args: {
+        list: list('magic'),
+        rows: rowsOf('magic'),
+        view: 'projectList',
+        owner: '星降る森の旅人'
+    }
+});

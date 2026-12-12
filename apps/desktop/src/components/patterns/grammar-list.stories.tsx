@@ -62,7 +62,8 @@ export const ProjectScope = meta.story({
     }
 });
 
-export const Source = meta.story();
+/** A Source's tab: its own examples, with no Source link and no Show all. */
+export const Source = meta.story({ args: { showSource: false, onShowAll: undefined } });
 
 export const AllKnown = meta.story({
     args: { patterns: patterns.map(item => ({ ...item, known: true })) }

@@ -36,3 +36,20 @@ export const States = meta.story({
 export const Open = meta.story({ args: { defaultOpen: true }, parameters: { themes: 'light' } });
 
 export const OpenDark = meta.story({ parameters: { themes: 'dark' }, args: { defaultOpen: true } });
+
+/** The default variant open, as Add to Word List in the selection bar. */
+export const OpenDefault = meta.story({
+    parameters: { themes: 'light' },
+    args: {
+        variant: 'default',
+        size: 'sm',
+        children: 'Add to Word List',
+        menuLabel: 'Choose a Word List',
+        defaultOpen: true
+    }
+});
+
+export const OpenDefaultDark = meta.story({
+    ...OpenDefault.input,
+    parameters: { themes: 'dark' }
+});

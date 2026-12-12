@@ -44,3 +44,9 @@ export const SourceTabs = meta.story({
         </Tabs>
     )
 });
+
+/** A narrow window: the tab row scrolls sideways instead of wrapping. */
+export const Narrow = meta.story({
+    decorators: [Story => <div className="w-60">{Story()}</div>],
+    render: ProjectTabs.input.render
+});

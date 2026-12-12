@@ -121,3 +121,20 @@ export const NoMatch = meta.story({
         </div>
     )
 });
+
+/** The frequency pill's summary for an open range, and for unranked words. */
+export const FrequencyRanges = meta.story({
+    args: {
+        pills: [
+            { ...frequency, open: false, range: { from: 2000, to: null, includeUnranked: false } },
+            { ...frequency, open: false, range: { from: null, to: 500, includeUnranked: true } },
+            { ...frequency, open: false, range: { from: null, to: null, includeUnranked: true } }
+        ]
+    }
+});
+
+/** No pill yet: only Add filter. */
+export const NoPills = meta.story({ args: { pills: [] } });
+
+/** Every property is a pill already, so Add filter is disabled. */
+export const NothingToAdd = meta.story({ args: { addable: [] } });

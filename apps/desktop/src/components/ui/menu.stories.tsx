@@ -1,5 +1,9 @@
 import { ArrowRight, ChevronDown, Download, Ellipsis, Folder, Pencil, Trash2 } from 'lucide-react';
 
+import { screen } from 'storybook/test';
+
+import { settled } from '@/test/settled';
+
 import preview from '../../../.storybook/preview';
 import { Button } from './button';
 import * as Menu from './menu';
@@ -119,3 +123,38 @@ export const RadioItemsDark = meta.story({ parameters: { themes: 'dark' }, rende
 export const CheckboxItems = meta.story({ parameters: { themes: 'light' }, render: LevelMenu });
 
 export const CheckboxItemsDark = meta.story({ parameters: { themes: 'dark' }, render: LevelMenu });
+
+function RowMenu() {
+    return (
+        <Menu.Root defaultOpen>
+            <Menu.Trigger render={<Button icon={32} aria-label="Menu for 第3話" />}>
+                <Ellipsis aria-hidden />
+            </Menu.Trigger>
+            <Menu.Popup aria-label="Menu for 第3話" className="w-50">
+                <Menu.Item>Rename</Menu.Item>
+                <Menu.SubmenuRoot>
+                    <Menu.SubmenuTrigger>Move to</Menu.SubmenuTrigger>
+                    <Menu.Popup side="right" sideOffset={0} aria-label="Move to">
+                        <Menu.Item disabled>Season 1</Menu.Item>
+                        <Menu.Item>Season 2</Menu.Item>
+                        <Menu.Item>Ungrouped</Menu.Item>
+                    </Menu.Popup>
+                </Menu.SubmenuRoot>
+                <Menu.Separator />
+                <Menu.Item variant="danger">Delete</Menu.Item>
+            </Menu.Popup>
+        </Menu.Root>
+    );
+}
+
+/** A submenu open beside its trigger, as the Sources table's Move to. */
+export const Submenu = meta.story({
+    parameters: { themes: 'light' },
+    render: RowMenu,
+    play: async ({ userEvent }) => {
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to' }));
+        await settled(await screen.findByRole('menu', { name: 'Move to' }));
+    }
+});
+
+export const SubmenuDark = meta.story({ ...Submenu.input, parameters: { themes: 'dark' } });

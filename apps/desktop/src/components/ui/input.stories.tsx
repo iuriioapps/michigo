@@ -83,3 +83,21 @@ export const TextAreaFocusedDark = meta.story({
     ...TextAreaFocused.input,
     parameters: { themes: 'dark' }
 });
+
+export const TextAreaInvalid = meta.story({
+    render: () => (
+        <Textarea
+            aria-label="My note"
+            aria-invalid
+            rows={2}
+            className="w-50"
+            defaultValue="spicy"
+        />
+    )
+});
+
+export const TextAreaDisabled = meta.story({
+    render: () => (
+        <Textarea aria-label="My note" disabled rows={2} className="w-50" defaultValue="spicy" />
+    )
+});

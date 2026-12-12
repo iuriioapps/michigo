@@ -1,4 +1,6 @@
-import { expect, fn, within } from 'storybook/test';
+import { expect, fn, screen, within } from 'storybook/test';
+
+import { settled } from '@/test/settled';
 
 import preview from '../../../.storybook/preview';
 import { Button } from '../ui/button';
@@ -95,4 +97,20 @@ export const Inline = meta.story({
             <ReadingOptionsPanel {...args} />
         </div>
     )
+});
+
+/** A custom color that is not a hex value yet: the field is marked invalid until it is one. */
+export const InvalidHex = meta.story({
+    ...light,
+    args: custom,
+    play: async ({ userEvent }) => {
+        // The color picker beside it holds the same value; the text field is the textbox.
+        const field = (await screen.findAllByRole('textbox')).find(
+            input => input instanceof HTMLInputElement && input.value === '#39322b'
+        )!;
+        await userEvent.clear(field);
+        await userEvent.type(field, '#39zz');
+        await expect(field).toHaveAttribute('aria-invalid', 'true');
+        await settled(screen.getByRole('dialog'));
+    }
 });
