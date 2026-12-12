@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { createLogger } from '@michigo/log';
 import { createRouterClient } from '@orpc/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createMainErrors } from './app';
 import { createRpcContext, router } from './index';
@@ -40,6 +40,10 @@ describe('log.write', () => {
         ipc = setup();
     });
 
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it('writes a renderer line as the renderer process, without logging the call itself', async () => {
         await ipc.write({
             level: 'error',
@@ -70,6 +74,8 @@ describe('log.write', () => {
     });
 
     it('writes at most 100 renderer lines per second, so a flood cannot push out the history', async () => {
+        // A slow runner can cross into the next second partway through the writes.
+        vi.useFakeTimers({ toFake: ['performance'] });
         const line = { level: 'info', scope: 'app', event: 'app.flood' };
 
         await Promise.all(Array.from({ length: 150 }, () => ipc.write(line)));
@@ -78,6 +84,8 @@ describe('log.write', () => {
     });
 
     it('counts a line that fails the schema toward the limit, so failures cannot flood the log either', async () => {
+        // A slow runner can cross into the next second partway through the writes.
+        vi.useFakeTimers({ toFake: ['performance'] });
         const bad = { level: 'debug', scope: 'app', event: 'app.flood' };
 
         await Promise.allSettled(Array.from({ length: 150 }, () => ipc.write(bad)));
@@ -87,19 +95,15 @@ describe('log.write', () => {
 
     it('marks the lines it dropped once the next second starts', async () => {
         vi.useFakeTimers({ toFake: ['performance'] });
-        try {
-            const line = { level: 'info', scope: 'app', event: 'app.flood' };
-            await Promise.all(Array.from({ length: 130 }, () => ipc.write(line)));
-            vi.advanceTimersByTime(1000);
+        const line = { level: 'info', scope: 'app', event: 'app.flood' };
+        await Promise.all(Array.from({ length: 130 }, () => ipc.write(line)));
+        vi.advanceTimersByTime(1000);
 
-            await ipc.write(line);
+        await ipc.write(line);
 
-            expect(ipc.lines).toContainEqual(
-                expect.objectContaining({ level: 'warn', event: 'log.dropped', count: 30 })
-            );
-        } finally {
-            vi.useRealTimers();
-        }
+        expect(ipc.lines).toContainEqual(
+            expect.objectContaining({ level: 'warn', event: 'log.dropped', count: 30 })
+        );
     });
 
     it('keeps the error of a renderer line at info', async () => {

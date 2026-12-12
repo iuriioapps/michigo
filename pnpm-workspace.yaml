@@ -21,10 +21,9 @@ catalog:
   # Tests only: Node 24 has no Temporal, Electron 45 does.
   temporal-polyfill: ^1.0.9
 
-# pnpm blocks install scripts by default; Electron's postinstall downloads its binary.
+# pnpm blocks install scripts by default; these packages need theirs. Electron has none: it
+# downloads its binary on first use, which the e2e global setup does once.
 allowBuilds:
-  # Electron's postinstall downloads its binary.
-  electron: true
   # Builds the Windows installer (used by the release matrix on windows-latest).
   electron-winstaller: true
   # esbuild (via tsx) installs its platform binary.
