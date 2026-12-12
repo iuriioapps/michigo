@@ -64,6 +64,10 @@
         {
             "files": ["apps/desktop/src/**"],
             "rules": {
+                "jsx-a11y/label-has-associated-control": [
+                    "error",
+                    { "controlComponents": ["Checkbox", "Radio", "Switch"] }
+                ],
                 "react/button-has-type": "error",
                 "react/no-danger": "error",
                 "react/no-array-index-key": "error",

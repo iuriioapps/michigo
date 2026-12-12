@@ -2,7 +2,7 @@ import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField as SearchInput } from '@/components/ui/search-field';
 
 export interface SearchFieldProps {
     collapsed?: boolean;
@@ -35,13 +35,13 @@ export function SearchField({ collapsed = false, onExpand }: SearchFieldProps) {
     }
 
     return (
-        <Input
+        <SearchInput
             type="search"
             placeholder={t('sidebar.search')}
             aria-label={t('sidebar.search')}
-            icon={<Search aria-hidden="true" />}
-            hint={<kbd className="font-mono">{t('sidebar.searchShortcut')}</kbd>}
-            className="mx-2.5"
+            hint={t('sidebar.searchShortcut')}
+            surface="side"
+            className="mx-3"
         />
     );
 }

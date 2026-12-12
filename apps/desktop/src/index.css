@@ -71,6 +71,7 @@
     --border-color-focus: var(--color-border-focus);
     --border-color-brand: var(--color-brand-200);
     --border-color-primary: var(--color-primary);
+    --border-color-primary-hover: var(--color-primary-hover);
     --border-color-error: var(--color-error);
     --border-color-body: var(--color-fg-base);
 
