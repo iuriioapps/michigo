@@ -29,7 +29,7 @@ export function SearchField({ hint, surface = 'card', className, ...props }: Sea
             className={cn(
                 'flex h-8 items-center gap-2 rounded-md border border-input px-3 text-muted',
                 surfaces[surface],
-                'focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus',
+                'focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-focus',
                 className
             )}
         >

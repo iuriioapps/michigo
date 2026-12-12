@@ -3,7 +3,7 @@ import { Progress as BaseProgress } from '@base-ui/react/progress';
 import { cn } from '@/lib/utils';
 
 const sizes = {
-    4: 'h-1 rounded-[2px]',
+    4: 'h-1 rounded-xs',
     8: 'h-2 rounded-sm'
 } as const;
 

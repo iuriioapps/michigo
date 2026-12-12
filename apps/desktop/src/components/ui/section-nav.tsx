@@ -30,10 +30,7 @@ export function SectionNav({
 export function SectionNavLabel({ className, ...props }: ComponentProps<'span'>) {
     return (
         <span
-            className={cn(
-                'px-2.5 pt-3 pb-1 text-[12px] font-medium text-muted first:pt-0',
-                className
-            )}
+            className={cn('px-2.5 pt-3 pb-1 text-xs font-medium text-muted first:pt-0', className)}
             {...props}
         />
     );
@@ -42,9 +39,6 @@ export function SectionNavLabel({ className, ...props }: ComponentProps<'span'>)
 /** The count after an item's label. */
 export function SectionNavCount({ className, ...props }: ComponentProps<'span'>) {
     return (
-        <span
-            className={cn('text-[12px] font-normal text-muted tabular-nums', className)}
-            {...props}
-        />
+        <span className={cn('text-xs font-normal text-muted tabular-nums', className)} {...props} />
     );
 }
