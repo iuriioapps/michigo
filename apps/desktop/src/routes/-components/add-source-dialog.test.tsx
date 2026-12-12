@@ -1,0 +1,80 @@
+import { screen, within } from '@testing-library/react';
+import { userEvent } from 'vitest/browser';
+import { describe, expect, it } from 'vitest';
+
+import { renderRoute } from '../../test/render';
+
+describe('Add Sources', () => {
+    it('previews the files, runs the import and sums it up', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources');
+
+        await user.click(await screen.findByRole('button', { name: 'Import' }));
+        await user.click(await screen.findByRole('button', { name: 'Choose files' }));
+
+        const dialog = await screen.findByRole('dialog');
+
+        expect(within(dialog).getByText('46 of 48 selected. Goes to Ungrouped.')).toBeVisible();
+        expect(within(dialog).getByRole('checkbox', { name: 'hoshi_s01e01' })).not.toBeChecked();
+
+        // A partly ticked group ticks every file first; a second click leaves its 44 files out.
+        const season = within(dialog).getByRole('checkbox', { name: 'Select Season 3' });
+        await user.click(season);
+        await user.click(season);
+        await user.click(within(dialog).getByRole('button', { name: 'Import 3 files' }));
+
+        expect(
+            await screen.findByRole('heading', { name: '2 imported, 5 skipped, 1 failed' })
+        ).toBeInTheDocument();
+    });
+
+    it('names a pasted text after its first line until a title is typed', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources');
+
+        await user.click(await screen.findByRole('button', { name: 'Import' }));
+        await user.click(await screen.findByRole('button', { name: 'Paste text' }));
+        const text = await screen.findByRole('textbox', { name: 'Text' });
+
+        // The Paste text button is gone, so focus moves to the field that replaced it.
+        await expect.poll(() => document.activeElement).toBe(text);
+        await user.keyboard('雪の村{Enter}二行目');
+
+        const title = screen.getByRole('textbox', { name: 'Title (required)' });
+
+        expect(title).toHaveValue('雪の村');
+
+        // An emptied title stays empty, and the Source cannot be added without one.
+        await user.clear(title);
+        expect(screen.getByRole('button', { name: 'Add Source' })).toBeDisabled();
+        await user.type(title, '雪');
+
+        await user.click(screen.getByRole('button', { name: 'Add Source' }));
+
+        await expect.poll(() => screen.queryByRole('textbox', { name: 'Text' })).toBeNull();
+    });
+
+    it('keeps what was imported when the run is canceled, and starts over on reopen', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources');
+
+        await user.click(await screen.findByRole('button', { name: 'Import' }));
+        await user.click(await screen.findByRole('button', { name: 'Choose files' }));
+        await user.click(await screen.findByRole('button', { name: 'Import 46 files' }));
+        // Cancel once a few files are in: those stay, and none failed.
+        await screen.findByRole('heading', { name: /Importing [3-9] of 46/ });
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+        expect(
+            await screen.findByRole('heading', { name: /^[1-9]\d* imported, 5 skipped, 0 failed$/ })
+        ).toBeVisible();
+
+        // The header's close button and the footer's Close share a name; press the footer one.
+        const closes = screen.getAllByRole('button', { name: 'Close' });
+        await user.click(closes[closes.length - 1]!);
+        await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
+        await user.click(screen.getByRole('button', { name: 'Import' }));
+
+        expect(await screen.findByRole('button', { name: 'Choose files' })).toBeInTheDocument();
+    });
+});

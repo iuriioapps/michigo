@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { NameDialog } from '@/components/name-dialog';
+import { AddSourceDialog } from './-components/add-source-dialog';
 import {
     SourcesTable,
     type SourcesTableItemKind,
@@ -41,11 +42,19 @@ interface Pending {
 
 function SourcesTab() {
     const { t } = useTranslation();
-    const { id: projectId, target } = project.useLoaderData();
+    const { id: projectId, name: projectName, target } = project.useLoaderData();
     const [tree, setTree] = useState(
         () => projectSources[projectId] ?? { groups: [], ungrouped: [] }
     );
     const [newGroupOpen, setNewGroupOpen] = useState(false);
+    // The group is kept while the dialog fades out.
+    const [importTo, setImportTo] = useState<{ open: boolean; group?: string }>({ open: false });
+    const importInto = (groupId: string) => {
+        setImportTo({
+            open: true,
+            group: tree.groups.find(group => group.id === groupId)?.name
+        });
+    };
     const [dialog, setDialog] = useState<'rename' | 'delete'>();
     const [pending, setPending] = useState<Pending>();
     const [alsoWords, setAlsoWords] = useState(false);
@@ -98,6 +107,15 @@ function SourcesTab() {
                     <Plus />
                     {t('sources.newGroup')}
                 </Button>
+                <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() => {
+                        setImportTo({ open: true });
+                    }}
+                >
+                    {t('sources.import')}
+                </Button>
             </div>
 
             <SourcesTable
@@ -136,9 +154,13 @@ function SourcesTab() {
                 onMoveGroup={(groupId, index) => {
                     setTree(current => moveGroup(current, groupId, index));
                 }}
-                // shortcut: no import yet, until the Add Source slice opens its dialog from here.
-                onImportHere={() => undefined}
-                onDropFiles={() => undefined}
+                onImportHere={groupId => {
+                    importInto(groupId);
+                }}
+                // shortcut: the dropped files are not read; the dialog shows the fixture files.
+                onDropFiles={groupId => {
+                    importInto(groupId);
+                }}
                 onRename={(kind, id) => {
                     open('rename', kind, id);
                 }}
@@ -147,6 +169,14 @@ function SourcesTab() {
                 }}
             />
 
+            <AddSourceDialog
+                open={importTo.open}
+                onClose={() => {
+                    setImportTo(current => ({ ...current, open: false }));
+                }}
+                project={projectName}
+                group={importTo.group}
+            />
             <NameDialog
                 open={newGroupOpen}
                 onClose={() => {

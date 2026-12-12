@@ -124,6 +124,24 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'the Add Sources preview',
+        async () => {
+            await show('/projects/hoshi/sources', /星降る森の旅人/);
+            await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
+            await userEvent.click(await screen.findByRole('button', { name: /Choose files/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'the Paste text dialog',
+        async () => {
+            await show('/projects/hoshi/sources', /星降る森の旅人/);
+            await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
+            await userEvent.click(await screen.findByRole('button', { name: /Paste text/ }));
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
         'the CSV import preview',
         async () => {
             await show('/words', /Word Bank/);
