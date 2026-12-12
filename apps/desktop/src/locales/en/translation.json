@@ -94,6 +94,10 @@
         "coverageBar": {
             "value": "{{value, number}}%",
             "valueWithTarget": "{{value, number}}%, target {{target, number}}%"
+        },
+        "toast": {
+            "close": "Close",
+            "region": "Notifications"
         }
     }
 }
