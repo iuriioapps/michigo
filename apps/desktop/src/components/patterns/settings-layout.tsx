@@ -94,7 +94,7 @@ export interface SettingRowProps extends Omit<BaseField.Root.Props, 'className' 
     description?: ReactNode;
     /**
      * The control on the right. Base UI Field links a Base UI control (Switch, Input, Checkbox,
-     * RadioGroup, Number stepper) by itself. Any other control takes the function form and
+     * RadioGroup, Number stepper, Select) by itself. Any other control takes the function form and
      * spreads the ids it needs; a button that opens something keeps its own name and takes
      * only `aria-describedby`.
      */
