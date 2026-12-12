@@ -937,5 +937,40 @@
         "skippedLabel_other": "Show the {{count, number}} skipped files and their reasons",
         "progressValue_one": "{{done, number}} of {{count, number}} file",
         "progressValue_other": "{{done, number}} of {{count, number}} files"
+    },
+    "search": {
+        "title": "Search: {{query}}",
+        "summary": "{{words}}, {{sentences}}",
+        "words_one": "{{count, number}} word",
+        "words_other": "{{count, number}} words",
+        "sentences_one": "{{count, number}} Sentence",
+        "sentences_other": "{{count, number}} Sentences",
+        "scope": "Search in",
+        "scopes": {
+            "source": "This Source",
+            "project": "This Project",
+            "everything": "Everything"
+        },
+        "wordsHeading": "Words",
+        "openHint": "Click a word to open its detail",
+        "sentencesHeading": "Sentences",
+        "sentence": "Sentence",
+        "source": "Source",
+        "more_one": "{{count, number}} more Sentence",
+        "more_other": "{{count, number}} more Sentences",
+        "showAll": "Show all",
+        "detail": "Word detail",
+        "empty": {
+            "heading": "Nothing matches",
+            "description": "No word in the Word Bank has this Spelling or reading, and no Sentence holds this text.",
+            "everything": "Search everything",
+            "addWord": "Add it as a word",
+            "exact": "Search matches the exact characters, so 食べる does not find 食べた. The word detail lists every form under Examples.",
+            "where": {
+                "source": "<query>{{query}}</query> in this Source",
+                "project": "<query>{{query}}</query> in this Project",
+                "everything": "<query>{{query}}</query> anywhere"
+            }
+        }
     }
 }
