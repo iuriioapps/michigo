@@ -1,0 +1,61 @@
+import { type RefObject, useEffect, useEffectEvent } from 'react';
+
+/** A handler that returns `false` leaves the key to the browser. */
+export type Shortcuts = Partial<Record<string, (event: KeyboardEvent) => boolean | void>>;
+
+/**
+ * Names a key press as the shortcut maps write it: `Mod+k`, `Shift+ArrowRight`, `Space`.
+ * shortcut: Ctrl counts as Mod on macOS too, until a shortcut needs Ctrl apart from ⌘ there.
+ */
+export function shortcutOf(event: KeyboardEvent): string {
+    const key =
+        event.key === ' ' ? 'Space' : event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    const mods = [
+        event.metaKey || event.ctrlKey ? 'Mod' : '',
+        event.altKey ? 'Alt' : '',
+        event.shiftKey ? 'Shift' : ''
+    ];
+
+    return [...mods, key].filter(Boolean).join('+');
+}
+
+function inTextField(target: EventTarget | null): boolean {
+    return (
+        target instanceof Element &&
+        target.closest(
+            'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+        ) !== null
+    );
+}
+
+/**
+ * The one keyboard hook of the renderer (ADR 0008). It listens on `target`, or on the
+ * window without one, and ignores keys typed into a text field or an IME composition.
+ */
+export function useShortcut(shortcuts: Shortcuts, target?: RefObject<HTMLElement | null>): void {
+    const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+        if (event.isComposing || inTextField(event.target)) {
+            return;
+        }
+        const run = shortcuts[shortcutOf(event)];
+
+        if (run !== undefined && run(event) !== false) {
+            event.preventDefault();
+        }
+    });
+
+    useEffect(() => {
+        const element: EventTarget = target?.current ?? window;
+        const listener = (event: Event) => {
+            if (event instanceof KeyboardEvent) {
+                onKeyDown(event);
+            }
+        };
+
+        element.addEventListener('keydown', listener);
+
+        return () => {
+            element.removeEventListener('keydown', listener);
+        };
+    }, [target]);
+}

@@ -31,6 +31,10 @@ export default interface Resources {
       "title": "New project"
     },
     "patterns": {
+      "readerText": {
+        "playLine": "Play line",
+        "playSentence": "Play sentence"
+      },
       "readingOptions": {
         "colors": "Colors",
         "contrast": "Contrast",

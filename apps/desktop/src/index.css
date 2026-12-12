@@ -88,6 +88,8 @@
     --font-display:
         'Lora Variable', 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', ui-serif, serif;
     --font-read: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', ui-serif, serif;
+    /* The Gothic choice of Reading options; the bundled Noto Sans JP face comes with #161. */
+    --font-gothic: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', ui-sans-serif, sans-serif;
     --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
     --radius-sm: 4px;
@@ -179,6 +181,8 @@
 
 .dark {
     --color-brand-100: oklch(0.28 0.1 260);
+    /* Declared again, or it keeps the brand-100 that :root resolved. */
+    --mark-bg: var(--color-brand-100);
     --color-brand-200: oklch(0.38 0.13 260);
 
     --color-bg-base: oklch(0.13 0.02 265);

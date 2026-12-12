@@ -34,7 +34,7 @@ export type PopoverSize = keyof typeof sizes;
 export interface PopupProps
     extends
         Styled<BasePopover.Popup.Props>,
-        Pick<BasePopover.Positioner.Props, 'side' | 'align' | 'sideOffset'> {
+        Pick<BasePopover.Positioner.Props, 'side' | 'align' | 'sideOffset' | 'anchor'> {
     /** `compact` has the arrow, for a popover anchored to reader text. */
     size?: PopoverSize;
 }
@@ -45,13 +45,19 @@ export function Popup({
     side = 'bottom',
     align = 'start',
     sideOffset = 8,
+    anchor,
     className,
     children,
     ...props
 }: PopupProps) {
     return (
         <BasePopover.Portal>
-            <BasePopover.Positioner side={side} align={align} sideOffset={sideOffset}>
+            <BasePopover.Positioner
+                side={side}
+                align={align}
+                sideOffset={sideOffset}
+                anchor={anchor}
+            >
                 <BasePopover.Popup
                     className={cn(floatingClasses, 'flex flex-col', sizes[size], className)}
                     {...props}

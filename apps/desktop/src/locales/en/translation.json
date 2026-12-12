@@ -152,6 +152,10 @@
             "grammar": "Grammar",
             "stopword": "Stopword (dimmed)",
             "reset": "Reset to defaults"
+        },
+        "readerText": {
+            "playSentence": "Play sentence",
+            "playLine": "Play line"
         }
     }
 }
