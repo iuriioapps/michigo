@@ -371,6 +371,9 @@
             "filterActive_one": "Filter, {{count, number}} active",
             "filterActive_other": "Filter, {{count, number}} active",
             "export": "Export CSV"
+        },
+        "sidePanel": {
+            "close": "Close"
         }
     }
 }
