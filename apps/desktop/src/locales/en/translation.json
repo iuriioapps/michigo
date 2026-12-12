@@ -8,7 +8,10 @@
     },
     "errors": {
         "code": "Error code: {{code}}",
-        "inline": "Something went wrong. Error code: {{code}}"
+        "inline": "Something went wrong. Error code: {{code}}",
+        "folders": {
+            "open": "Michigo could not open the folder. It may have been moved or deleted."
+        }
     },
     "projects": {
         "title": "Projects",
@@ -226,7 +229,6 @@
             "pitchDescription": "Shows the pitch pattern in the word detail. Anki cards follow their own template.",
             "dataFolder": "Data folder",
             "showInFinder": "Show in Finder",
-            "shown": "Opened the data folder",
             "dataFolderNote": "Keep this folder out of sync apps. To keep a copy in the cloud, save Backups to a synced folder."
         },
         "about": {
@@ -242,7 +244,6 @@
             "copyDiagnostics": "Copy diagnostics",
             "copied": "Copied the diagnostics",
             "openLogs": "Open log folder",
-            "logsOpened": "Opened the log folder",
             "diagnosticsNote": "Diagnostics hold the Michigo and Electron versions, the system, the Tokenizer dictionary build and the last 200 lines of the log. The log never holds text from your Sources, your words, your notes or your keys.",
             "credits": "Credits for installed data",
             "reportLink": "Open a bug report on GitHub",
@@ -326,8 +327,7 @@
             "restoreSnapshotTitle": "Restore the Snapshot of {{date, datetime(dateStyle: medium; timeStyle: short)}}?",
             "restoreBackupTitle": "Restore from a Backup?",
             "restoreBody": "Michigo takes a Snapshot of the data as it is now, restores the copy you chose and restarts.",
-            "cancel": "Cancel",
-            "folderUnavailable": "Choosing a Backup folder is not available yet"
+            "cancel": "Cancel"
         },
         "audio": {
             "heading": "Audio Sources",

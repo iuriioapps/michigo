@@ -9,8 +9,5 @@ export const credits: { name: string; license: string }[] = [
     { name: 'UniDic Pitch dictionary', license: 'BSD 3-clause, NINJAL' }
 ];
 
-/** The data folder main reports; the macOS default here. */
-export const dataFolder = '~/Library/Application Support/Michigo';
-
 /** The UniDic build the Tokenizer dictionary was made from. */
 export const tokenizerBuild = 'UniDic 2025.12';
