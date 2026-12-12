@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Download, Plus } from 'lucide-react';
+import { Download, Plus, RefreshCw, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AddWordDialog } from '@/components/add-word-dialog';
+import { AnkiUpdateDialog } from '@/components/anki-update-dialog';
 import { PageHeader } from '@/components/patterns/page-header';
 import { Button } from '@/components/ui/button';
 import { useToastManager } from '@/components/ui/toast';
@@ -11,6 +12,8 @@ import { WordView } from '@/components/word-view';
 import { projects } from '@/fake/projects';
 import { sourcesOf } from '@/fake/sources';
 import { wordsIn } from '@/fake/words';
+
+import { CsvImportDialog } from './-components/csv-import-dialog';
 
 export const Route = createFileRoute('/words')({ component: WordBankPage });
 
@@ -22,6 +25,7 @@ function WordBankPage() {
     const { t } = useTranslation();
     const toasts = useToastManager();
     const [addOpen, setAddOpen] = useState(false);
+    const [dialog, setDialog] = useState<'anki' | 'csv'>();
     const known = rows.filter(row => row.known).length;
 
     return (
@@ -39,6 +43,22 @@ function WordBankPage() {
                         >
                             <Plus />
                             {t('wordBank.addWord')}
+                        </Button>
+                        <Button
+                            onClick={() => {
+                                setDialog('anki');
+                            }}
+                        >
+                            <RefreshCw />
+                            {t('wordBank.updateFromAnki')}
+                        </Button>
+                        <Button
+                            onClick={() => {
+                                setDialog('csv');
+                            }}
+                        >
+                            <Upload />
+                            {t('wordBank.importCsv')}
                         </Button>
                         <Button
                             onClick={() => {
@@ -74,6 +94,18 @@ function WordBankPage() {
                     }}
                 />
             </div>
+            <AnkiUpdateDialog
+                open={dialog === 'anki'}
+                onClose={() => {
+                    setDialog(undefined);
+                }}
+            />
+            <CsvImportDialog
+                open={dialog === 'csv'}
+                onClose={() => {
+                    setDialog(undefined);
+                }}
+            />
             <AddWordDialog
                 open={addOpen}
                 onClose={() => {
