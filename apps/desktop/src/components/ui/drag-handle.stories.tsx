@@ -3,7 +3,7 @@ import { DragHandle, DragPreview } from './drag-handle';
 
 const meta = preview.meta({
     component: DragHandle,
-    args: { 'aria-label': 'Drag JMdict to reorder' }
+    args: { 'aria-label': 'Reorder JMdict' }
 });
 
 // Idle and dragging; hover and focus are live.

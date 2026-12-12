@@ -100,12 +100,13 @@
             "region": "Notifications"
         },
         "sortableList": {
-            "drag": "Drag {{name}} to reorder",
-            "menu": "Menu",
             "moveDown": "Move down",
             "moveUp": "Move up",
+            "moved_one": "{{name}} moved to position {{position, number}} of {{count, number}}",
+            "moved_other": "{{name}} moved to position {{position, number}} of {{count, number}}",
             "on": "On",
             "order": "Order",
+            "reorder": "Reorder {{name}}",
             "rowMenu": "Menu for {{name}}",
             "toggle": "{{name}} on"
         }
