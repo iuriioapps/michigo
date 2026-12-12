@@ -1,8 +1,22 @@
 import addonA11y from '@storybook/addon-a11y';
 import { definePreview } from '@storybook/react-vite';
+import { useLayoutEffect, type ReactNode } from 'react';
 
 import '../src/i18n';
 import '../src/index.css';
+
+// A popup portals to <body>, outside the themed panel, so a dark story themes the root too.
+function DarkRoot({ children }: { children: ReactNode }) {
+    useLayoutEffect(() => {
+        document.documentElement.classList.add('dark');
+
+        return () => {
+            document.documentElement.classList.remove('dark');
+        };
+    }, []);
+
+    return children;
+}
 
 export default definePreview({
     addons: [addonA11y()],
@@ -18,7 +32,7 @@ export default definePreview({
             const themes: readonly string[] =
                 parameters.themes === undefined ? ['light', 'dark'] : [parameters.themes];
 
-            return (
+            const panels = (
                 <div className="grid min-h-screen auto-cols-fr grid-flow-col">
                     {themes.map(theme => (
                         <div key={theme} className={`${theme} bg-base p-6 text-body`}>
@@ -27,6 +41,8 @@ export default definePreview({
                     ))}
                 </div>
             );
+
+            return parameters.themes === 'dark' ? <DarkRoot>{panels}</DarkRoot> : panels;
         }
     ]
 });
