@@ -94,7 +94,8 @@ describe('settings route', () => {
         );
 
         expect(await screen.findByText('Michigo 1.0.0')).toBeInTheDocument();
-        expect(screen.queryByText('electron')).not.toBeInTheDocument();
+        expect(screen.getByText('Node.js')).toBeInTheDocument();
+        expect(screen.queryByText('Electron')).not.toBeInTheDocument();
     });
 
     it("never shows oRPC's own message for a failure main did not plan", async () => {
@@ -132,8 +133,9 @@ describe('settings route', () => {
         renderRoute('/settings/reference');
 
         const active = await screen.findByRole('radio', { name: 'Jiten global list' });
-        const remove = screen.getAllByRole('button', { name: 'Remove' }).at(-1);
-        remove?.focus();
+        const remove = screen.getAllByRole('button', { name: 'Remove' }).at(-1)!;
+        remove.focus();
+        expect(remove).toHaveFocus();
         await user.keyboard('{ArrowUp}');
 
         expect(active).toBeChecked();

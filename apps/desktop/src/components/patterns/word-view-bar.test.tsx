@@ -29,7 +29,7 @@ function renderBar(props: {
 }
 
 // The search beside an open Word detail, as a word view draws them.
-function View() {
+function View({ onPanelClose }: { onPanelClose: () => void }) {
     const [search, setSearch] = useState('魔法');
     const [searchOpen, setSearchOpen] = useState(true);
     const [panelOpen, setPanelOpen] = useState(true);
@@ -52,7 +52,10 @@ function View() {
             <SidePanel
                 open={panelOpen}
                 aria-label="Word detail"
-                onClose={() => setPanelOpen(false)}
+                onClose={() => {
+                    onPanelClose();
+                    setPanelOpen(false);
+                }}
             >
                 <p>Detail</p>
             </SidePanel>
@@ -81,12 +84,14 @@ describe('WordViewBar', () => {
     });
 
     it('closes only the search on Escape, not an open Side panel', async () => {
-        render(<View />);
+        const onPanelClose = vi.fn<() => void>();
+        render(<View onPanelClose={onPanelClose} />);
 
         await userEvent.click(screen.getByRole('textbox', { name: 'Search this table' }));
         await userEvent.keyboard('{Escape}');
 
+        // The panel stays in the DOM while it fades out, so ask whether it was told to close.
         expect(screen.queryByRole('textbox')).toBeNull();
-        expect(screen.getByRole('dialog', { name: 'Word detail' })).toBeInTheDocument();
+        expect(onPanelClose).not.toHaveBeenCalled();
     });
 });
