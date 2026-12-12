@@ -60,7 +60,7 @@ export const ConfirmDanger = meta.story({
             tone="danger"
             title={
                 <>
-                    Delete <span lang="ja">葬送のフリーレン</span>?
+                    Delete <span lang="ja">星降る森の旅人</span>?
                 </>
             }
             confirmLabel="Delete Project"

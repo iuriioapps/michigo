@@ -5,13 +5,7 @@ import { Button } from '../ui/button';
 import { EmptyState } from '../ui/empty-state';
 import { SourcesTable, type SourcesTableGroup, type SourcesTableSource } from './sources-table';
 
-const titles = [
-    '冒険の終わり',
-    '別に魔法じゃなくたって…',
-    '人を殺す魔法',
-    '討伐の旅',
-    '魂の眠る地'
-];
+const titles = ['長い旅のあと', '春の花畑', '古い村の雪', '討伐の旅', '森の図書館'];
 
 function episode(
     number: number,
@@ -47,7 +41,7 @@ function season(n: number, size: number, collapsed: boolean, coverage = 88): Sou
 
 const book: SourcesTableSource = {
     id: 'book-1',
-    title: '原作 第1巻 第1話',
+    title: '旅のメモ 第1巻',
     format: 'Text (pasted)',
     words: 655,
     unknown: 188,
@@ -186,7 +180,7 @@ export const DragInProgress = meta.story({
         const dataTransfer = new DataTransfer();
         // A drag starts on the draggable row, from a point over its handle, which is hidden
         // from assistive technology and so has no name.
-        const row = canvas.getByRole('row', { name: /原作/ });
+        const row = canvas.getByRole('row', { name: /旅のメモ/ });
         const handle = within(row).getByRole('button', { hidden: true, name: '' });
         const { x, y } = handle.getBoundingClientRect();
         fire('dragstart', row, { dataTransfer, clientX: x + 8, clientY: y + 8 });
@@ -210,7 +204,7 @@ export const FileDropTarget = meta.story({
     beforeEach: () => endDrag,
     play: async ({ canvas }) => {
         const dataTransfer = new DataTransfer();
-        for (const name of ['frieren_s02e11.srt', 'frieren_s02e12.srt', 'frieren_s02e13.srt']) {
+        for (const name of ['hoshi_s02e11.srt', 'hoshi_s02e12.srt', 'hoshi_s02e13.srt']) {
             dataTransfer.items.add(new File([''], name));
         }
         const target = canvas.getByText('Season 2').closest('tr')!;

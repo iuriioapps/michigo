@@ -38,6 +38,8 @@ export interface EmptyStateProps extends ComponentProps<'div'> {
     /** Files are held over the drop zone. */
     over?: boolean;
     heading?: ReactNode;
+    /** Draws the heading as an `<h2>` or `<h3>`, for an empty state that heads a section of the page. */
+    headingLevel?: 2 | 3;
     description?: ReactNode;
     /** A button that resolves the empty state, such as "Clear filters". */
     action?: ReactNode;
@@ -48,6 +50,7 @@ export function EmptyState({
     size = 'view',
     variant,
     heading,
+    headingLevel,
     description,
     action,
     over = false,
@@ -55,6 +58,7 @@ export function EmptyState({
     ...props
 }: EmptyStateProps) {
     const kind = variant ?? size;
+    const Heading = headingLevel === undefined ? 'span' : headingLevel === 2 ? 'h2' : 'h3';
 
     return (
         <div
@@ -64,7 +68,7 @@ export function EmptyState({
         >
             {kind === 'drop' ? <Upload aria-hidden className="size-4" /> : null}
             {heading === undefined || heading === null ? null : (
-                <span className={headings[kind]}>{heading}</span>
+                <Heading className={headings[kind]}>{heading}</Heading>
             )}
             {description === undefined || description === null ? null : (
                 <span className={descriptions[kind]}>{description}</span>

@@ -249,7 +249,7 @@ const sources: Source[] = ['Season 1', 'Season 2', 'Lyrics'].flatMap((group, g) 
     { id: `g${g}`, title: group, words: 3120 - g * 400, group: true },
     ...[1, 2, 3].map(n => ({
         id: `s${g}-${n}`,
-        title: `S0${g + 1}E0${n} 冒険の終わり`,
+        title: `S0${g + 1}E0${n} 長い旅のあと`,
         words: 640 - n * 10,
         group: false
     }))

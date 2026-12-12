@@ -42,16 +42,10 @@ type Streamed<Output> =
 export type ApiStub = Stub<RpcClient>;
 
 /**
- * A stand-in for the main process.
- *
- * The projects namespace is backed by a real array rather than a fixed
- * resolved value, so `create` genuinely affects the next `list` — which is the
- * only way the create-then-refetch flow can be tested honestly.
+ * A stand-in for the main process. The projects namespace keeps a real array, so
+ * `create` affects the next `list`.
  */
-export function createApiStub(
-    overrides: Partial<ApiStub> = {},
-    seed: readonly string[] = []
-): ApiStub {
+export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
     const projects: Project[] = [];
 
     const add = (name: string): Project => {
@@ -66,8 +60,6 @@ export function createApiStub(
 
         return project;
     };
-
-    seed.forEach(add);
 
     return {
         app: {

@@ -42,7 +42,8 @@ function untranslated(text: string, allowed: ReadonlySet<string>): boolean {
 /**
  * Visible text and text attributes with letters outside the catalog marks.
  * `allowed` lists the data the test put on screen, such as Project names.
- * Dates are skipped: `InstantTime` formats them through the catalog.
+ * Dates are skipped: `InstantTime` formats them through the catalog. So is the hidden "x"
+ * that Base UI puts in a meter for VoiceOver.
  */
 export function findUntranslatedText(root: Element, allowed: readonly string[]): string[] {
     const allow = new Set(allowed);
@@ -52,7 +53,11 @@ export function findUntranslatedText(root: Element, allowed: readonly string[]):
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
         const text = node.textContent ?? '';
 
-        if (node.parentElement?.closest('time') === null && untranslated(text, allow)) {
+        if (
+            node.parentElement?.closest('time') === null &&
+            !(text.trim() === 'x' && node.parentElement?.closest('[role="meter"]') !== null) &&
+            untranslated(text, allow)
+        ) {
             found.push(text.trim());
         }
     }

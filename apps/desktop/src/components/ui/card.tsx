@@ -9,6 +9,8 @@ const base =
 // `flush` is for a list or table inside the card, which brings its own cell padding.
 const paddings = {
     default: 'p-4',
+    // A Project card on the Projects grid.
+    large: 'p-6',
     flush: 'overflow-hidden'
 } as const;
 

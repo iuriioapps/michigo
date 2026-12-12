@@ -19,8 +19,8 @@ export default interface Resources {
     "newProject": {
       "cancel": "Cancel",
       "name": "Name",
-      "submit": "OK",
-      "title": "New project"
+      "submit": "Create",
+      "title": "New Project"
     },
     "patterns": {
       "appSidebar": {
@@ -398,21 +398,45 @@ export default interface Resources {
       }
     },
     "project": {
-      "allProjects": "All projects",
-      "created": "created",
-      "description": "Nothing analyzed yet.",
-      "details": "Details",
-      "id": "id",
+      "allProjects": "All Projects",
       "notFoundDescription": "It may have been removed, or lost when the app last quit.",
       "notFoundTitle": "Project not found"
     },
     "projects": {
-      "description": "A project is a set of texts you want to understand: a show, a book, a blog.",
-      "empty": "No projects yet. Create one to get started.",
-      "newProject": "New project",
-      "sortByGroup": "By group",
-      "sortEasiest": "Easiest first",
-      "sortLabel": "Sort projects",
+      "card": {
+        "coverage": "Coverage",
+        "coverageOf": "Coverage of {{name}}",
+        "percent": "{{value, number(minimumFractionDigits: 1; maximumFractionDigits: 1; roundingMode: floor)}}%",
+        "reached": "Target of {{target, number}}% reached",
+        "wordsLeft_one": "{{count, number}} word to reach {{target, number}}%",
+        "wordsLeft_other": "{{count, number}} words to reach {{target, number}}%",
+        "words_one": "{{count, number}} word, {{unknown, number}} unknown",
+        "words_other": "{{count, number}} words, {{unknown, number}} unknown"
+      },
+      "count_one": "{{count, number}} Project",
+      "count_other": "{{count, number}} Projects",
+      "getStarted": {
+        "anki": {
+          "description": "Link Michigo to Anki to bring in your Known words and to send cards.",
+          "title": "Connect Anki"
+        },
+        "dismiss": "Dismiss Get started",
+        "known": {
+          "description": "Tell Michigo which words you already know, so that Coverage is right from the start.",
+          "title": "Mark the words you know"
+        },
+        "number": "{{value, number}}",
+        "project": {
+          "description": "A Project groups the Sources that you want to read, such as the episodes of one series.",
+          "title": "Create a Project"
+        },
+        "title": "Get started"
+      },
+      "newProject": "New Project",
+      "none": "No Projects yet",
+      "sources_one": "{{count, number}} Source",
+      "sources_other": "{{count, number}} Sources",
+      "summary": "{{projects}}, {{sources}}",
       "title": "Projects"
     },
     "queue": {
