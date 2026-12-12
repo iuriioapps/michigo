@@ -121,4 +121,26 @@ describe('settings route', () => {
         expect(active).toBeChecked();
         expect(screen.getByRole('radio', { name: 'BCCWJ' })).not.toBeChecked();
     });
+
+    it('moves focus to the next rule when one is removed', async () => {
+        const user = userEvent.setup();
+        renderRoute('/settings/anki');
+
+        await user.click(
+            await screen.findByRole('button', { name: /Remove the rule for Core 2k/ })
+        );
+
+        expect(screen.getByRole('button', { name: /Remove the rule for Mining/ })).toHaveFocus();
+    });
+
+    it('keeps the templates of each card format apart', async () => {
+        const user = userEvent.setup();
+        renderRoute('/settings/anki');
+
+        const notes = await screen.findByRole('textbox', { name: 'Template of Notes' });
+        await user.type(notes, '{{}notes}');
+        await user.click(screen.getByText('Reading', { selector: 'label' }));
+
+        expect(screen.getByRole('textbox', { name: 'Template of Notes' })).toHaveValue('');
+    });
 });

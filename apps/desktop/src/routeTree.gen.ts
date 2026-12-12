@@ -20,6 +20,8 @@ import { Route as ListsListIdRouteImport } from './routes/lists.$listId'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projectId'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAboutRouteImport } from './routes/settings.about'
+import { Route as SettingsAnkiRouteImport } from './routes/settings.anki'
+import { Route as SettingsAudioRouteImport } from './routes/settings.audio'
 import { Route as SettingsBackupRouteImport } from './routes/settings.backup'
 import { Route as SettingsGeneralRouteImport } from './routes/settings.general'
 import { Route as SettingsReferenceRouteImport } from './routes/settings.reference'
@@ -90,6 +92,16 @@ const SettingsIndexRoute = SettingsIndexRouteImport.update({
 const SettingsAboutRoute = SettingsAboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsAnkiRoute = SettingsAnkiRouteImport.update({
+  id: '/anki',
+  path: '/anki',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsAudioRoute = SettingsAudioRouteImport.update({
+  id: '/audio',
+  path: '/audio',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsBackupRoute = SettingsBackupRouteImport.update({
@@ -193,6 +205,8 @@ export interface FileRoutesByFullPath {
   '/lists/$listId': typeof ListsListIdRoute
   '/projects/$projectId': typeof ProjectsProjectIdRouteWithChildren
   '/settings/about': typeof SettingsAboutRoute
+  '/settings/anki': typeof SettingsAnkiRoute
+  '/settings/audio': typeof SettingsAudioRoute
   '/settings/backup': typeof SettingsBackupRoute
   '/settings/general': typeof SettingsGeneralRoute
   '/settings/reference': typeof SettingsReferenceRoute
@@ -219,6 +233,8 @@ export interface FileRoutesByTo {
   '/words': typeof WordsRoute
   '/lists/$listId': typeof ListsListIdRoute
   '/settings/about': typeof SettingsAboutRoute
+  '/settings/anki': typeof SettingsAnkiRoute
+  '/settings/audio': typeof SettingsAudioRoute
   '/settings/backup': typeof SettingsBackupRoute
   '/settings/general': typeof SettingsGeneralRoute
   '/settings/reference': typeof SettingsReferenceRoute
@@ -247,6 +263,8 @@ export interface FileRoutesById {
   '/lists/$listId': typeof ListsListIdRoute
   '/projects/$projectId': typeof ProjectsProjectIdRouteWithChildren
   '/settings/about': typeof SettingsAboutRoute
+  '/settings/anki': typeof SettingsAnkiRoute
+  '/settings/audio': typeof SettingsAudioRoute
   '/settings/backup': typeof SettingsBackupRoute
   '/settings/general': typeof SettingsGeneralRoute
   '/settings/reference': typeof SettingsReferenceRoute
@@ -278,6 +296,8 @@ export interface FileRouteTypes {
     | '/lists/$listId'
     | '/projects/$projectId'
     | '/settings/about'
+    | '/settings/anki'
+    | '/settings/audio'
     | '/settings/backup'
     | '/settings/general'
     | '/settings/reference'
@@ -304,6 +324,8 @@ export interface FileRouteTypes {
     | '/words'
     | '/lists/$listId'
     | '/settings/about'
+    | '/settings/anki'
+    | '/settings/audio'
     | '/settings/backup'
     | '/settings/general'
     | '/settings/reference'
@@ -331,6 +353,8 @@ export interface FileRouteTypes {
     | '/lists/$listId'
     | '/projects/$projectId'
     | '/settings/about'
+    | '/settings/anki'
+    | '/settings/audio'
     | '/settings/backup'
     | '/settings/general'
     | '/settings/reference'
@@ -439,6 +463,20 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/settings/about'
       preLoaderRoute: typeof SettingsAboutRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/anki': {
+      id: '/settings/anki'
+      path: '/anki'
+      fullPath: '/settings/anki'
+      preLoaderRoute: typeof SettingsAnkiRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/audio': {
+      id: '/settings/audio'
+      path: '/audio'
+      fullPath: '/settings/audio'
+      preLoaderRoute: typeof SettingsAudioRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/backup': {
@@ -570,6 +608,8 @@ const ListsRouteWithChildren = ListsRoute._addFileChildren(ListsRouteChildren)
 
 interface SettingsRouteChildren {
   SettingsAboutRoute: typeof SettingsAboutRoute
+  SettingsAnkiRoute: typeof SettingsAnkiRoute
+  SettingsAudioRoute: typeof SettingsAudioRoute
   SettingsBackupRoute: typeof SettingsBackupRoute
   SettingsGeneralRoute: typeof SettingsGeneralRoute
   SettingsReferenceRoute: typeof SettingsReferenceRoute
@@ -578,6 +618,8 @@ interface SettingsRouteChildren {
 
 const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsAboutRoute: SettingsAboutRoute,
+  SettingsAnkiRoute: SettingsAnkiRoute,
+  SettingsAudioRoute: SettingsAudioRoute,
   SettingsBackupRoute: SettingsBackupRoute,
   SettingsGeneralRoute: SettingsGeneralRoute,
   SettingsReferenceRoute: SettingsReferenceRoute,
