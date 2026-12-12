@@ -1,15 +1,19 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import { BookOpen, Check, ChevronRight, Ellipsis, Upload } from 'lucide-react';
 import {
+    createContext,
+    use,
     useCallback,
     useMemo,
     useRef,
     useState,
     type ComponentProps,
+    type ComponentType,
     type ReactElement,
     type ReactNode
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -101,9 +105,37 @@ type Row =
 
 const helper = createColumnHelper<typeof dataTableFeatures, Row>();
 
-function sourceCell(render: (row: Row & { kind: 'source' }) => ReactNode) {
-    return ({ row }: { row: { original: Row } }) =>
-        row.original.kind === 'source' ? render(row.original) : null;
+type SourceRow = Row & { kind: 'source' };
+
+/** What the cells read, so the columns stay one fixed list and React keeps each cell mounted. */
+interface CellContextValue {
+    table: string;
+    groups: readonly SourcesTableGroup[];
+    ungrouped: readonly SourcesTableSource[];
+    renderSourceLink: SourcesTableProps['renderSourceLink'];
+    move: (next: SourcesTableMove) => void;
+    onRename: SourcesTableProps['onRename'];
+    onDelete: SourcesTableProps['onDelete'];
+}
+
+const CellContext = createContext<CellContextValue | undefined>(undefined);
+
+function useCellContext(): CellContextValue {
+    const context = use(CellContext);
+
+    if (context === undefined) {
+        throw new Error('A Sources table cell renders outside the Sources table');
+    }
+
+    return context;
+}
+
+// The table renders each `cell` as a component, so a cell made inside the render would be a new
+// component type each time and remount, losing the row menu that focus returns to.
+function sourceCell(Render: ComponentType<SourceRow>) {
+    return function SourceCell({ row }: { row: { original: Row } }) {
+        return row.original.kind === 'source' ? <Render {...row.original} /> : null;
+    };
 }
 
 const linkClasses =
@@ -195,148 +227,11 @@ export function SourcesTable({
     const scroll = useRef<HTMLDivElement>(null);
     const table = useSourcesTableDrag(scroll, move, onDropFiles);
 
-    const columns = useMemo(
-        () =>
-            helper.columns([
-                helper.display({
-                    id: 'title',
-                    header: t('patterns.sourcesTable.title'),
-                    cell: sourceCell(({ source, place }) => (
-                        <div className="flex min-w-0 items-center gap-1">
-                            <RowDrag table={table} place={place} name={source.title} />
-                            <Tooltip.Root>
-                                <Tooltip.Trigger
-                                    render={renderSourceLink(source.id, {
-                                        lang: textLang(source.title),
-                                        className: linkClasses,
-                                        children: (
-                                            <>
-                                                <span className="truncate">{source.title}</span>
-                                                <BookOpen aria-hidden />
-                                            </>
-                                        )
-                                    })}
-                                />
-                                <Tooltip.Popup>
-                                    {t('patterns.sourcesTable.open', { name: source.title })}
-                                </Tooltip.Popup>
-                            </Tooltip.Root>
-                        </div>
-                    ))
-                }),
-                helper.display({
-                    id: 'kind',
-                    header: t('patterns.sourcesTable.kind'),
-                    size: 150,
-                    cell: sourceCell(({ source }) => (
-                        <span className="text-[13px]">{source.format}</span>
-                    ))
-                }),
-                helper.display({
-                    id: 'coverage',
-                    header: t('patterns.sourcesTable.coverage'),
-                    size: 200,
-                    cell: sourceCell(({ source }) => (
-                        <CoverageCell counts={source} name={source.title} />
-                    ))
-                }),
-                helper.display({
-                    id: 'words',
-                    header: t('patterns.sourcesTable.words'),
-                    size: 80,
-                    meta: { numeric: true },
-                    cell: sourceCell(({ source }) =>
-                        t('patterns.sourcesTable.number', { value: source.words })
-                    )
-                }),
-                helper.display({
-                    id: 'unknown',
-                    header: t('patterns.sourcesTable.unknown'),
-                    size: 80,
-                    meta: { numeric: true },
-                    cell: sourceCell(({ source }) =>
-                        t('patterns.sourcesTable.number', { value: source.unknown })
-                    )
-                }),
-                helper.display({
-                    id: 'gap',
-                    header: t('patterns.sourcesTable.gapWords'),
-                    size: 96,
-                    meta: { numeric: true },
-                    cell: sourceCell(({ source }) => <GapCell counts={source} />)
-                }),
-                helper.display({
-                    id: 'menu',
-                    header: MenuHeader,
-                    // The 28 px button and the cell's 12 px sides; the canvas's 48 clips it.
-                    size: 52,
-                    cell: sourceCell(({ source, place }) => (
-                        <RowMenu name={source.title}>
-                            <Menu.Item onClick={() => onRename('source', source.id)}>
-                                {t('patterns.sourcesTable.rename')}
-                            </Menu.Item>
-                            <Menu.Item
-                                disabled={place.index === 0}
-                                onClick={() => move({ ...place, index: place.index - 1 })}
-                            >
-                                {t('patterns.sourcesTable.moveUp')}
-                            </Menu.Item>
-                            <Menu.Item
-                                disabled={place.index === place.size - 1}
-                                onClick={() => move({ ...place, index: place.index + 1 })}
-                            >
-                                {t('patterns.sourcesTable.moveDown')}
-                            </Menu.Item>
-                            {groups.length === 0 ? null : (
-                                <Menu.SubmenuRoot>
-                                    <Menu.SubmenuTrigger>
-                                        {t('patterns.sourcesTable.moveTo')}
-                                    </Menu.SubmenuTrigger>
-                                    <Menu.Popup
-                                        side="right"
-                                        sideOffset={0}
-                                        aria-label={t('patterns.sourcesTable.moveTo')}
-                                    >
-                                        {[...groups, undefined].map(group => (
-                                            <Menu.Item
-                                                key={group?.id ?? ''}
-                                                disabled={(group?.id ?? null) === place.group}
-                                                onClick={() =>
-                                                    move({
-                                                        kind: 'source',
-                                                        id: source.id,
-                                                        group: group?.id ?? null,
-                                                        index:
-                                                            group?.sources.length ??
-                                                            ungrouped.length
-                                                    })
-                                                }
-                                            >
-                                                {group ? (
-                                                    <span lang={textLang(group.name)}>
-                                                        {group.name}
-                                                    </span>
-                                                ) : (
-                                                    t('patterns.sourcesTable.ungrouped')
-                                                )}
-                                            </Menu.Item>
-                                        ))}
-                                    </Menu.Popup>
-                                </Menu.SubmenuRoot>
-                            )}
-                            <Menu.Separator />
-                            <Menu.Item
-                                variant="danger"
-                                onClick={() => onDelete('source', source.id)}
-                            >
-                                {t('patterns.sourcesTable.delete')}
-                            </Menu.Item>
-                        </RowMenu>
-                    ))
-                })
-            ]),
-        [t, table, groups, ungrouped.length, renderSourceLink, move, onRename, onDelete]
+    const cellContext = useMemo(
+        () => ({ table, groups, ungrouped, renderSourceLink, move, onRename, onDelete }),
+        [table, groups, ungrouped, renderSourceLink, move, onRename, onDelete]
     );
+    const columns = useMemo(() => makeColumns(t), [t]);
 
     function renderGroup(row: Row, colSpan: number) {
         if (row.kind === 'ungrouped') {
@@ -432,27 +327,29 @@ export function SourcesTable({
     }
 
     return (
-        <DataTable
-            label={t('patterns.sourcesTable.label')}
-            className={className}
-            columns={columns}
-            rowCount={loading ? undefined : rows.length}
-            getRow={index => rows[index]}
-            getRowId={row =>
-                row.kind === 'ungrouped' ? 'ungrouped' : `${row.kind}:${row.place.id}`
-            }
-            getRowName={row =>
-                row.kind === 'source'
-                    ? row.source.title
-                    : row.kind === 'group'
-                      ? row.group.name
-                      : ''
-            }
-            renderGroup={renderGroup}
-            empty={empty}
-            summary={announcement}
-            scrollRef={scroll}
-        />
+        <CellContext value={cellContext}>
+            <DataTable
+                label={t('patterns.sourcesTable.label')}
+                className={className}
+                columns={columns}
+                rowCount={loading ? undefined : rows.length}
+                getRow={index => rows[index]}
+                getRowId={row =>
+                    row.kind === 'ungrouped' ? 'ungrouped' : `${row.kind}:${row.place.id}`
+                }
+                getRowName={row =>
+                    row.kind === 'source'
+                        ? row.source.title
+                        : row.kind === 'group'
+                          ? row.group.name
+                          : ''
+                }
+                renderGroup={renderGroup}
+                empty={empty}
+                summary={announcement}
+                scrollRef={scroll}
+            />
+        </CellContext>
     );
 }
 
@@ -518,4 +415,176 @@ function GapCell({ counts }: { counts: SourcesTableCounts }) {
     }
 
     return t('patterns.sourcesTable.number', { value: counts.gapWords });
+}
+
+function TitleCell({ source, place }: SourceRow) {
+    const { t } = useTranslation();
+    const { table, renderSourceLink } = useCellContext();
+
+    return (
+        <div className="flex min-w-0 items-center gap-1">
+            <RowDrag table={table} place={place} name={source.title} />
+            <Tooltip.Root>
+                <Tooltip.Trigger
+                    render={renderSourceLink(source.id, {
+                        lang: textLang(source.title),
+                        className: linkClasses,
+                        children: (
+                            <>
+                                <span className="truncate">{source.title}</span>
+                                <BookOpen aria-hidden />
+                            </>
+                        )
+                    })}
+                />
+                <Tooltip.Popup>
+                    {t('patterns.sourcesTable.open', { name: source.title })}
+                </Tooltip.Popup>
+            </Tooltip.Root>
+        </div>
+    );
+}
+
+function KindCell({ source }: SourceRow) {
+    return <span className="text-[13px]">{source.format}</span>;
+}
+
+function SourceCoverageCell({ source }: SourceRow) {
+    return <CoverageCell counts={source} name={source.title} />;
+}
+
+function WordsCell({ source }: SourceRow) {
+    const { t } = useTranslation();
+
+    return t('patterns.sourcesTable.number', { value: source.words });
+}
+
+function UnknownCell({ source }: SourceRow) {
+    const { t } = useTranslation();
+
+    return t('patterns.sourcesTable.number', { value: source.unknown });
+}
+
+function SourceGapCell({ source }: SourceRow) {
+    return <GapCell counts={source} />;
+}
+
+function SourceMenuCell({ source, place }: SourceRow) {
+    const { t } = useTranslation();
+    const { groups, ungrouped, move, onRename, onDelete } = useCellContext();
+
+    return (
+        <RowMenu name={source.title}>
+            <Menu.Item onClick={() => onRename('source', source.id)}>
+                {t('patterns.sourcesTable.rename')}
+            </Menu.Item>
+            <Menu.Item
+                disabled={place.index === 0}
+                onClick={() => move({ ...place, index: place.index - 1 })}
+            >
+                {t('patterns.sourcesTable.moveUp')}
+            </Menu.Item>
+            <Menu.Item
+                disabled={place.index === place.size - 1}
+                onClick={() => move({ ...place, index: place.index + 1 })}
+            >
+                {t('patterns.sourcesTable.moveDown')}
+            </Menu.Item>
+            {groups.length === 0 ? null : (
+                <Menu.SubmenuRoot>
+                    <Menu.SubmenuTrigger>{t('patterns.sourcesTable.moveTo')}</Menu.SubmenuTrigger>
+                    <Menu.Popup
+                        side="right"
+                        sideOffset={0}
+                        aria-label={t('patterns.sourcesTable.moveTo')}
+                    >
+                        {[...groups, undefined].map(group => (
+                            <Menu.Item
+                                key={group?.id ?? ''}
+                                disabled={(group?.id ?? null) === place.group}
+                                onClick={() =>
+                                    move({
+                                        kind: 'source',
+                                        id: source.id,
+                                        group: group?.id ?? null,
+                                        index: group?.sources.length ?? ungrouped.length
+                                    })
+                                }
+                            >
+                                {group ? (
+                                    <span lang={textLang(group.name)}>{group.name}</span>
+                                ) : (
+                                    t('patterns.sourcesTable.ungrouped')
+                                )}
+                            </Menu.Item>
+                        ))}
+                    </Menu.Popup>
+                </Menu.SubmenuRoot>
+            )}
+            <Menu.Separator />
+            <Menu.Item variant="danger" onClick={() => onDelete('source', source.id)}>
+                {t('patterns.sourcesTable.delete')}
+            </Menu.Item>
+        </RowMenu>
+    );
+}
+
+const cells = {
+    title: sourceCell(TitleCell),
+    kind: sourceCell(KindCell),
+    coverage: sourceCell(SourceCoverageCell),
+    words: sourceCell(WordsCell),
+    unknown: sourceCell(UnknownCell),
+    gap: sourceCell(SourceGapCell),
+    menu: sourceCell(SourceMenuCell)
+};
+
+function makeColumns(t: TFunction) {
+    return helper.columns([
+        helper.display({
+            id: 'title',
+            header: t('patterns.sourcesTable.title'),
+            cell: cells.title
+        }),
+        helper.display({
+            id: 'kind',
+            header: t('patterns.sourcesTable.kind'),
+            size: 150,
+            cell: cells.kind
+        }),
+        helper.display({
+            id: 'coverage',
+            header: t('patterns.sourcesTable.coverage'),
+            size: 200,
+            cell: cells.coverage
+        }),
+        helper.display({
+            id: 'words',
+            header: t('patterns.sourcesTable.words'),
+            size: 80,
+            meta: { numeric: true },
+            cell: cells.words
+        }),
+        helper.display({
+            id: 'unknown',
+            header: t('patterns.sourcesTable.unknown'),
+            size: 80,
+            meta: { numeric: true },
+            cell: cells.unknown
+        }),
+        helper.display({
+            id: 'gap',
+            header: t('patterns.sourcesTable.gapWords'),
+            size: 96,
+            meta: { numeric: true },
+            cell: cells.gap
+        }),
+        helper.display({
+            id: 'menu',
+            header: MenuHeader,
+            // The 28 px button and the cell's 12 px sides; the canvas's 48 clips it.
+            size: 52,
+            cell: cells.menu
+        })
+    ]);
 }
