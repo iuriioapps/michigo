@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
-import { AnkiUpdateDialog } from '@/components/anki-update-dialog';
+import { AnkiUpdateDialog } from '@/components/features/anki-update-dialog';
 import { SettingRow, SettingsGroup } from '@/components/patterns/settings-layout';
 import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';

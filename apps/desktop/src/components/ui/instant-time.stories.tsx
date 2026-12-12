@@ -1,4 +1,4 @@
-import preview from '../../.storybook/preview';
+import preview from '../../../.storybook/preview';
 import { InstantTime } from './instant-time';
 
 const meta = preview.meta({

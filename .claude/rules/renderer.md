@@ -79,7 +79,7 @@ Every string the learner sees is a key in `src/locales/en/translation.json`, rea
 - A count is a plural key with `_one` and `_other` and `{{count, number}}`. Never build a sentence by concatenation.
 - A failure shows its code, never its message, through `errorCode()` from `src/lib/error-code.ts`. An `ORPCError` gives its code (a Michigo code, `BAD_REQUEST` or `INTERNAL_SERVER_ERROR`), and any other error gives `renderer.uncaught`, because its message can be oRPC's English or the learner's text.
 - A failure the feature expects (`anki.closed`, a failed download) shows its own sentence from an `errors.<code>` key, with a retry, as ADR 0009 says. Any other failure shows `errors.inline` in the page, or the route error screen with `errors.code`.
-- An instant on screen is `<InstantTime value={ms} format="date" />` (or `"dateTime"`) from `src/components/instant-time.tsx`. It formats through the catalog's `format.*` keys, which take a `Temporal.Instant`, inside `<time dateTime>`. A sentence around a date is its own key with `{{date, datetime(…)}}`.
+- An instant on screen is `<InstantTime value={ms} format="date" />` (or `"dateTime"`) from `src/components/ui/instant-time.tsx`. It formats through the catalog's `format.*` keys, which take a `Temporal.Instant`, inside `<time dateTime>`. A sentence around a date is its own key with `{{date, datetime(…)}}`.
 - Japanese text has `lang="ja"`. Text the learner typed, which may or may not be Japanese, gets `lang={textLang(text)}` from `src/lib/lang.ts`.
 - `src/test/render.tsx` loads the catalog, as `main.tsx` does, and the tests run with `TZ=UTC`.
 

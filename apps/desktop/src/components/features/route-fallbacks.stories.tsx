@@ -2,9 +2,9 @@ import { ORPCError } from '@orpc/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fn } from 'storybook/test';
 
-import preview from '../../.storybook/preview';
-import { withRouter } from '../../.storybook/router';
-import { Toaster } from './ui/toast';
+import preview from '../../../.storybook/preview';
+import { withRouter } from '../../../.storybook/router';
+import { Toaster } from '@/components/ui/toast';
 
 import { RouteError, RouteNotFound, RoutePending } from './route-fallbacks';
 

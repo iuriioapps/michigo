@@ -3,10 +3,10 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { NameDialog } from '@/components/name-dialog';
+import { NameDialog } from '@/components/features/name-dialog';
 import { Button } from '@/components/ui/button';
 import { useToastManager } from '@/components/ui/toast';
-import { WordListNav } from '@/components/word-list-nav';
+import { WordListNav } from '@/components/features/word-list-nav';
 import { wordLists } from '@/fake/lists';
 
 export const Route = createFileRoute('/projects/$projectId/lists')({ component: ProjectLists });

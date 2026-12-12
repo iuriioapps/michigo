@@ -3,7 +3,7 @@ import { Plus, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useNewProject } from '@/components/new-project-dialog';
+import { useNewProject } from '@/components/features/new-project-dialog';
 import { PageHeader } from '@/components/patterns/page-header';
 import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';

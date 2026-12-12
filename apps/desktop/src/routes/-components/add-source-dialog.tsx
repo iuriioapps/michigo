@@ -2,7 +2,7 @@ import { ClipboardPaste, TriangleAlert, Upload } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { FilePicker } from '@/components/file-picker';
+import { FilePicker } from '@/components/ui/file-picker';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';

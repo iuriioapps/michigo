@@ -2,7 +2,7 @@ import { PROJECT_NAME_MAX_LENGTH } from '@michigo/core/schemas';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { NameDialog } from '@/components/name-dialog';
+import { NameDialog } from '@/components/features/name-dialog';
 
 function NewProjectDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
     const { t } = useTranslation();
