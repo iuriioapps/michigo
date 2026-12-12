@@ -352,6 +352,13 @@
             "cleared": "Cleared the sentence audio cache",
             "cacheNote": "When the cache is full, the audio played longest ago is removed first. Saved word Clips are not affected.",
             "linux": "On Linux the System voice row stays off: the system has no voice.",
+            "urlTemplate": "URL template",
+            "remove": "Remove {{name}}",
+            "removed": "Removed {{name}}",
+            "accessKey": "Access key ID",
+            "secretKey": "Secret key",
+            "region": "Region",
+            "voice": "Voice",
             "sources": {
                 "recordedA": {
                     "setup": "No setup",
@@ -371,7 +378,8 @@
                     "terms": "Not for shared decks"
                 },
                 "polly": {
-                    "setup": "{{region}}, {{voice}} (female)",
+                    "voice_female": "{{voice}} (female)",
+                    "voice_male": "{{voice}} (male)",
                     "terms": "Your account and key"
                 },
                 "azure": {

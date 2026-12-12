@@ -895,6 +895,7 @@ export default interface Resources {
       "app": "App",
       "appVersion": "{{app}} {{version}}",
       "audio": {
+        "accessKey": "Access key ID",
         "addCustom": "Add custom URL",
         "cache": "Sentence audio cache",
         "cacheNote": "When the cache is full, the audio played longest ago is removed first. Saved word Clips are not affected.",
@@ -913,6 +914,10 @@ export default interface Resources {
         "linux": "On Linux the System voice row stays off: the system has no voice.",
         "megabytes": "{{value, number}} MB",
         "order": "Michigo tries the Audio Sources from the top. Drag to reorder. A custom URL takes {term} and {reading}, the same as in Yomitan.",
+        "region": "Region",
+        "remove": "Remove {{name}}",
+        "removed": "Removed {{name}}",
+        "secretKey": "Secret key",
         "setup": "Setup",
         "source": "Audio Source",
         "sources": {
@@ -935,8 +940,9 @@ export default interface Resources {
             "terms": "Not for shared decks"
           },
           "polly": {
-            "setup": "{{region}}, {{voice}} (female)",
-            "terms": "Your account and key"
+            "terms": "Your account and key",
+            "voice_female": "{{voice}} (female)",
+            "voice_male": "{{voice}} (male)"
           },
           "recordedA": {
             "setup": "No setup",
@@ -949,7 +955,9 @@ export default interface Resources {
           }
         },
         "terms": "Terms",
-        "used": "{{value, number}} MB used"
+        "urlTemplate": "URL template",
+        "used": "{{value, number}} MB used",
+        "voice": "Voice"
       },
       "backup": {
         "actions": "Actions",
