@@ -95,6 +95,9 @@ export default interface Resources {
         "unranked": "no rank",
         "withUnranked": "{{range}}, or no rank"
       },
+      "pageHeader": {
+        "breadcrumb": "Breadcrumb"
+      },
       "readerText": {
         "lineColumn": "Line",
         "marks": {

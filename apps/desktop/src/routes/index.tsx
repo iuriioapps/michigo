@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useNewProject } from '@/components/new-project-dialog';
-import { PageHeader } from '@/components/page-header';
+import { PageHeader } from '@/components/patterns/page-header';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { errorCode } from '@/lib/error-code';
@@ -27,21 +27,27 @@ function ProjectsPage() {
 
     return (
         <>
-            <PageHeader title={t('projects.title')} description={t('projects.description')}>
-                <SegmentedControl
-                    aria-label={t('projects.sortLabel')}
-                    value={sort}
-                    onChange={setSort}
-                    options={[
-                        { value: 'group', label: t('projects.sortByGroup') },
-                        { value: 'easiest', label: t('projects.sortEasiest') }
-                    ]}
-                />
-                <Button variant="primary" onClick={openNewProject}>
-                    <Plus />
-                    {t('projects.newProject')}
-                </Button>
-            </PageHeader>
+            <PageHeader
+                title={t('projects.title')}
+                description={t('projects.description')}
+                actions={
+                    <>
+                        <SegmentedControl
+                            aria-label={t('projects.sortLabel')}
+                            value={sort}
+                            onChange={setSort}
+                            options={[
+                                { value: 'group', label: t('projects.sortByGroup') },
+                                { value: 'easiest', label: t('projects.sortEasiest') }
+                            ]}
+                        />
+                        <Button variant="primary" onClick={openNewProject}>
+                            <Plus />
+                            {t('projects.newProject')}
+                        </Button>
+                    </>
+                }
+            />
 
             <div className="px-8 pb-8">
                 {projects.isError ? (
