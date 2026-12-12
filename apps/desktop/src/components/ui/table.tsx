@@ -21,7 +21,7 @@ export const tableClasses = 'w-full border-collapse';
 
 export function thClasses(density: TableDensity = 'default'): string {
     return cn(
-        'border-b border-strong text-left text-[12px]/[18px] font-medium whitespace-nowrap text-muted',
+        'border-b border-strong text-left text-xs/4.5 font-medium whitespace-nowrap text-muted',
         pads[density]
     );
 }
@@ -55,7 +55,7 @@ const rowVariants = {
     cut: '[&>td]:border-b-2 [&>td]:border-primary',
     /** The note under the cut line. */
     gapnote:
-        '[&>td]:border-b-0 [&>td]:py-1 [&>td]:text-[12px]/[18px] [&>td]:font-medium [&>td]:text-accent'
+        '[&>td]:border-b-0 [&>td]:py-1 [&>td]:text-xs/4.5 [&>td]:font-medium [&>td]:text-accent'
 } as const;
 
 export type TableRowVariant = keyof typeof rowVariants;

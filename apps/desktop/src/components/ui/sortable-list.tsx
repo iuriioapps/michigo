@@ -252,7 +252,7 @@ function SortableRow({ list, item, index, last, onMove, onToggle, renderMenu }: 
                 onGenerateDragPreview: ({ nativeSetDragImage }) => {
                     setCustomNativeDragPreview({
                         nativeSetDragImage,
-                        getOffset: pointerOutsideOfPreview({ x: '16px', y: '8px' }),
+                        getOffset: pointerOutsideOfPreview({ x: '1rem', y: '0.5rem' }),
                         render: ({ container }) => {
                             setPreview(container);
 

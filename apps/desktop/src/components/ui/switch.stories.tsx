@@ -20,7 +20,7 @@ export const DisabledOn = meta.story({ args: { disabled: true, defaultChecked: t
 
 export const Labeled = meta.story({
     render: () => (
-        <label className="inline-flex items-center gap-2 text-[13px]">
+        <label className="inline-flex items-center gap-2 text-sm">
             <Switch defaultChecked />
             Known
         </label>

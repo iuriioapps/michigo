@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } fro
 
 const meta = preview.meta({ component: SortableList });
 
-const setup = 'text-[13px] text-muted';
+const setup = 'text-sm text-muted';
 
 const sources: SortableItem[] = [
     {
@@ -136,7 +136,7 @@ export const Dragging = meta.story({
                     ))}
                 </TableBody>
             </Table>
-            <DragPreview className="absolute top-[74px] left-24">JapanesePod101</DragPreview>
+            <DragPreview className="absolute top-18.5 left-24">JapanesePod101</DragPreview>
         </div>
     )
 });

@@ -34,9 +34,9 @@ function ToastItem({ toast }: { toast: BaseToast.Root.ToastObject<ToastData> }) 
         <BaseToast.Root
             toast={toast}
             className={
-                'flex flex-col gap-2 rounded-md bg-inverse py-2 pr-2 pl-4 text-[13px] text-inverse shadow-lg ' +
+                'flex flex-col gap-2 rounded-md bg-inverse py-2 pr-2 pl-4 text-sm text-inverse shadow-lg ' +
                 // A progress toast is a fixed width, so its bar does not jump as the text changes.
-                'data-[type=loading]:w-[360px] data-[type=loading]:pt-2.5 data-[type=loading]:pb-3 ' +
+                'data-[type=loading]:w-90 data-[type=loading]:pt-2.5 data-[type=loading]:pb-3 ' +
                 'transition duration-normal data-ending-style:translate-y-2 data-ending-style:opacity-0 ' +
                 'data-starting-style:translate-y-2 data-starting-style:opacity-0'
             }

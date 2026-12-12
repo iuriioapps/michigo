@@ -5,10 +5,10 @@ import { SlidersVertical } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const swatch =
-    'grid h-8 w-10 cursor-pointer place-items-center rounded-md border border-strong font-read text-[15px]/none ' +
+    'grid h-8 w-10 cursor-pointer place-items-center rounded-md border border-strong font-read text-md/none ' +
     // Selection is a ring in the box shadow, so the focus outline, further out, stays visible on it.
     'data-checked:shadow-[0_0_0_2px_var(--color-bg-base),0_0_0_4px_var(--color-primary)] ' +
-    'focus-visible:outline-offset-[6px]';
+    'focus-visible:outline-offset-6';
 
 export interface SwatchOption {
     value: string;
@@ -36,7 +36,7 @@ export function SwatchPicker({ options, customLabel, className, ...props }: Swat
             {options.map(option => (
                 <label
                     key={option.value}
-                    className="flex flex-col items-center gap-1 text-[11px] text-muted"
+                    className="flex flex-col items-center gap-1 text-2xs text-muted"
                 >
                     <Radio.Root
                         value={option.value}
@@ -55,7 +55,7 @@ export function SwatchPicker({ options, customLabel, className, ...props }: Swat
                 </label>
             ))}
             {customLabel === undefined ? null : (
-                <label className="flex flex-col items-center gap-1 text-[11px] text-muted">
+                <label className="flex flex-col items-center gap-1 text-2xs text-muted">
                     <Radio.Root value="custom" className={cn(swatch, 'border-dashed bg-base')}>
                         <SlidersVertical aria-hidden className="size-4" />
                     </Radio.Root>
