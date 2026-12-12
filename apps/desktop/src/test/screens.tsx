@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { vi } from 'vitest';
 
 import { createApiStub, dataPath, renderRoute, runtimeInfo } from './render';
+import { settled } from './settled';
 
 import { readingOptionsKeys } from '../components/patterns/reading-options';
 import { setAnkiStatus } from '../fake/anki-status';
@@ -54,23 +55,6 @@ function api() {
 // What the rows pick through a file picker, as a person picks in the system dialog.
 const csvPick = () => new File(['expression,kana\n食べる,たべる'], 'known-words.csv');
 const sourcePick = () => [new File(['1\n00:00:01,000 --> 00:00:02,000\n雪'], 'hoshi_s01e07.srt')];
-
-/** Waits for the enter transition, so axe reads the colors at full opacity. */
-export async function settled(element: Element) {
-    // A transition starts a frame after the element mounts; collect it only then.
-    for (let frame = 0; frame < 2; frame++) {
-        await new Promise(resolve => {
-            requestAnimationFrame(resolve);
-        });
-    }
-    await Promise.all(
-        element
-            .getAnimations({ subtree: true })
-            // A spinner never finishes; only the transitions settle.
-            .filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity)
-            .map(async animation => animation.finished)
-    );
-}
 
 async function show(path: string, heading: RegExp) {
     // Each row starts with Anki connected and Michigo up to date; a row about another state sets it after.

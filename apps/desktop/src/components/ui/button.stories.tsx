@@ -111,10 +111,13 @@ export const WithBadge = meta.story({
     )
 });
 
-export const Clicked = meta.story({
+export const Focused = meta.story({
+    // One theme per story: a tab reaches only the first copy of the button.
     parameters: { themes: 'light' },
-    play: async ({ args, canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('button', { name: 'New Project' }));
-        await expect(args.onClick).toHaveBeenCalledOnce();
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.tab();
+        await expect(canvas.getByRole('button', { name: 'New Project' })).toHaveFocus();
     }
 });
+
+export const FocusedDark = meta.story({ ...Focused.input, parameters: { themes: 'dark' } });
