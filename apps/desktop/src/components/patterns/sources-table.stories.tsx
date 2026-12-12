@@ -55,7 +55,7 @@ const groups = [season(1, 16, false), season(2, 10, true, 85.1)];
 const meta = preview.meta({
     component: SourcesTable,
     args: {
-        className: 'h-[480px]',
+        className: 'h-120',
         groups,
         ungrouped: [book],
         // Plain anchors stand in for the router links the feature renders.
@@ -106,7 +106,7 @@ function endDrag() {
 }
 
 // A one-theme story has the whole width; the Title column gets what the fixed columns leave.
-const wide = 'h-[480px] min-w-[960px]';
+const wide = 'h-120 min-w-240';
 
 // The Project with its groups, one open and one collapsed, then Ungrouped.
 export const Project = meta.story({});

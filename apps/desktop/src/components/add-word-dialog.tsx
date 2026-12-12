@@ -118,23 +118,23 @@ function AddWordForm({ onClose, list, onAdd }: Omit<AddWordDialogProps, 'open'>)
             ) : parts.length === 1 && first !== undefined ? (
                 <dl className={`${cardClasses()} grid grid-cols-3 gap-3`}>
                     <div className="flex flex-col gap-0.5">
-                        <dt className="text-[13px] text-muted">{t('addWord.word')}</dt>
+                        <dt className="text-sm text-muted">{t('addWord.word')}</dt>
                         <dd lang="ja" className="font-semibold text-heading">
                             {first.text}
                         </dd>
                     </div>
                     <div className="flex flex-col gap-0.5">
-                        <dt className="text-[13px] text-muted">{t('addWord.reading')}</dt>
+                        <dt className="text-sm text-muted">{t('addWord.reading')}</dt>
                         <dd lang="ja">{first.reading}</dd>
                     </div>
                     <div className="flex flex-col gap-0.5">
-                        <dt className="text-[13px] text-muted">{t('addWord.partOfSpeechLabel')}</dt>
+                        <dt className="text-sm text-muted">{t('addWord.partOfSpeechLabel')}</dt>
                         <dd>{t(`addWord.partOfSpeech.${first.partOfSpeech}`)}</dd>
                     </div>
                 </dl>
             ) : parts.length > 1 ? (
                 <fieldset className="flex flex-col gap-2">
-                    <legend className="mb-2 text-[13px] text-muted">
+                    <legend className="mb-2 text-sm text-muted">
                         {t('addWord.parts', { count: parts.length })}
                     </legend>
                     {parts.map((part, index) => (

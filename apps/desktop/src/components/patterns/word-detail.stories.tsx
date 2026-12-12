@@ -113,7 +113,7 @@ const meta = preview.meta({
     // The default panel width, as the artboard draws it.
     decorators: [
         Story => (
-            <div className="w-[400px] rounded-lg border border-base bg-card p-5">
+            <div className="w-100 rounded-lg border border-base bg-card p-5">
                 <Story />
             </div>
         )
