@@ -151,6 +151,27 @@ export default interface Resources {
         "unknown": "Unknown",
         "unrecognized": "Unrecognized"
       },
+      "selectionBar": {
+        "actions": {
+          "addToCardQueue": "Add to Card Queue",
+          "addToNames": "Add to Names",
+          "addToStopwords": "Add to Stopwords",
+          "addToWordList": "Add to Word List",
+          "delete": "Delete",
+          "makeGlobal": "Make global",
+          "markKnown": "Mark Known",
+          "markUnknown": "Mark unknown",
+          "removeFromList": "Remove from list"
+        },
+        "allMatching_one": "All {{count, number}} selected",
+        "allMatching_other": "All {{count, number}} selected",
+        "clear": "Clear selection",
+        "count": "{{count, number}}",
+        "selected_one": "{{count, number}} selected",
+        "selected_other": "{{count, number}} selected",
+        "toAdd_one": "{{count, number}} word to add",
+        "toAdd_other": "{{count, number}} words to add"
+      },
       "wordDetail": {
         "addPartOfSpeech": "Add",
         "addToCardQueue": "Add to Card Queue",
