@@ -6,6 +6,7 @@ export default interface Resources {
       "added": "Added the Source",
       "cancel": "Cancel",
       "choose": "Choose files",
+      "chooseAnother": "Choose another file",
       "close": "Close",
       "current": "<file>{{file}}</file>: tokenizing",
       "drop": "Drop files, folders or zip archives here",
@@ -44,6 +45,13 @@ export default interface Resources {
       "reason": {
         "empty": "<file>{{file}}</file>: the file has no text.",
         "format": "<file>{{file}}</file>: Michigo does not read this format."
+      },
+      "refused": {
+        "archive": "Michigo reads zip archives only. Unpack <file>“{{file}}”</file> and import the folder.",
+        "fileTooLarge": "<file>“{{file}}”</file> is over 20 MB. Nothing was imported.",
+        "tooLarge": "This selection is larger than 1 GB. Nothing was imported.",
+        "tooMany": "This selection has more than 2,000 files. Nothing was imported.",
+        "unreadable": "Michigo could not read any text from <file>“{{file}}”</file>. No Source was made."
       },
       "running": "Importing {{done, number}} of {{count, number}}",
       "selectGroup": "Select {{group}}",

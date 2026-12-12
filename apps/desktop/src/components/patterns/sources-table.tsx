@@ -79,8 +79,8 @@ export interface SourcesTableProps {
     /** A group moved by drag or menu, to `index` among the groups. */
     onMoveGroup: (groupId: string, index: number) => void;
     onImportHere: (groupId: string) => void;
-    /** Files from the OS dropped on a group row. */
-    onDropFiles: (groupId: string, files: File[]) => void;
+    /** Files from the OS dropped on a group row, and how many folders came with them. */
+    onDropFiles: (groupId: string, files: File[], folders: number) => void;
     onRename: (kind: SourcesTableItemKind, id: string) => void;
     onDelete: (kind: SourcesTableItemKind, id: string) => void;
     /** Layout only; the scroll box needs a height. */

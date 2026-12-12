@@ -1183,7 +1183,15 @@
         "skippedLabel_one": "Show the {{count, number}} skipped file and its reason",
         "skippedLabel_other": "Show the {{count, number}} skipped files and their reasons",
         "progressValue_one": "{{done, number}} of {{count, number}} file",
-        "progressValue_other": "{{done, number}} of {{count, number}} files"
+        "progressValue_other": "{{done, number}} of {{count, number}} files",
+        "refused": {
+            "archive": "Michigo reads zip archives only. Unpack <file>“{{file}}”</file> and import the folder.",
+            "tooMany": "This selection has more than 2,000 files. Nothing was imported.",
+            "tooLarge": "This selection is larger than 1 GB. Nothing was imported.",
+            "fileTooLarge": "<file>“{{file}}”</file> is over 20 MB. Nothing was imported.",
+            "unreadable": "Michigo could not read any text from <file>“{{file}}”</file>. No Source was made."
+        },
+        "chooseAnother": "Choose another file"
     },
     "search": {
         "title": "Search: {{query}}",

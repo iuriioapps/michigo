@@ -10,7 +10,7 @@ import {
     dropTargetForExternal,
     monitorForExternal
 } from '@atlaskit/pragmatic-drag-and-drop/external/adapter';
-import { containsFiles, getFiles } from '@atlaskit/pragmatic-drag-and-drop/external/file';
+import { containsFiles } from '@atlaskit/pragmatic-drag-and-drop/external/file';
 import type { DragLocationHistory } from '@atlaskit/pragmatic-drag-and-drop/types';
 import { autoScrollForElements } from '@atlaskit/pragmatic-drag-and-drop-auto-scroll/element';
 import { autoScrollForExternal } from '@atlaskit/pragmatic-drag-and-drop-auto-scroll/external';
@@ -22,6 +22,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type RefObject } fr
 import { createPortal } from 'react-dom';
 
 import { DragHandle, DragPreview } from '@/components/ui/drag-handle';
+import { droppedFiles } from '@/lib/dropped-files';
 import { textLang } from '@/lib/lang';
 
 import type { SourcesTableMove as Move, SourcesTablePlace as Place } from './sources-table';
@@ -102,7 +103,7 @@ const markAttributes: Record<Mark, [string, string][]> = {
 export function useSourcesTableDrag(
     scrollRef: RefObject<HTMLDivElement | null>,
     onMove: (move: Move) => void,
-    onDropFiles: (groupId: string, files: File[]) => void
+    onDropFiles: (groupId: string, files: File[], folders: number) => void
 ): string {
     const table = useId();
     const move = useEffectEvent(onMove);
@@ -184,7 +185,9 @@ export function useSourcesTableDrag(
                     const group = groupOver(location);
                     setMark();
                     if (group !== undefined) {
-                        dropFiles(group, getFiles({ source }));
+                        const { files, folders } = droppedFiles(source.items);
+
+                        dropFiles(group, files, folders);
                     }
                 }
             }),
