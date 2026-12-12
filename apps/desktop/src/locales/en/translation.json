@@ -501,6 +501,18 @@
             "ungrouped": "Ungrouped",
             "sources_one": "{{count, number}} Source",
             "sources_other": "{{count, number}} Sources"
+        },
+        "grammarList": {
+            "unknown": "Unknown patterns",
+            "known": "Known patterns",
+            "number": "{{value, number}}",
+            "times_one": "{{count, number}} time",
+            "times_other": "{{count, number}} times",
+            "markKnown": "Mark Known",
+            "markUnknown": "Mark unknown",
+            "showAll_one": "Show the {{count, number}} sentence",
+            "showAll_other": "Show all {{count, number}} sentences",
+            "noneUnknown": "Every Grammar Pattern in this Scope is Known."
         }
     },
     "wordBank": {
@@ -662,5 +674,10 @@
             "counts_one": "{{count, number}} time in this Source, {{project, number}} in this Project",
             "counts_other": "{{count, number}} times in this Source, {{project, number}} in this Project"
         }
+    },
+    "grammar": {
+        "showAll": "All sentences open in Search in a later version.",
+        "patterns_one": "{{count, number}} pattern",
+        "patterns_other": "{{count, number}} patterns"
     }
 }
