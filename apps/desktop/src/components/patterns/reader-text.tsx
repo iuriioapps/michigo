@@ -451,7 +451,7 @@ const Block = memo(function Block({
 export function ReaderText({
     layout,
     blocks,
-    fontSize = 1.375,
+    fontSize = 1.5,
     font = 'mincho',
     lineSpacing = 'normal',
     highlightUnknown = true,

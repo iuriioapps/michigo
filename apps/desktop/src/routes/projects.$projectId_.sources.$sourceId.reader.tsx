@@ -177,7 +177,7 @@ function ReaderTab() {
                     className="max-w-[34em]"
                     layout={source.layout}
                     blocks={blocks}
-                    fontSize={1.375 * options.textSize}
+                    fontSize={1.5 * options.textSize}
                     font={options.font}
                     lineSpacing={options.lineSpacing}
                     highlightUnknown={options.highlightUnknown}

@@ -587,7 +587,7 @@ function makeColumns(t: TFunction) {
         helper.display({
             id: 'gap',
             header: t('patterns.sourcesTable.gapWords'),
-            size: 96,
+            size: 112,
             meta: { numeric: true },
             cell: cells.gap
         }),
