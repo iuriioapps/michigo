@@ -10,7 +10,7 @@ export function Origin({ item }: { item: ReferenceItem }) {
     const { t } = useTranslation();
 
     return (
-        <span className="text-[13px] text-muted">
+        <span className="text-sm text-muted">
             {item.origin.kind === 'file'
                 ? t('settings.reference.file', { revision: item.origin.revision })
                 : item.origin.date === undefined
@@ -60,13 +60,13 @@ export function Status({ item }: { item: ReferenceItem }) {
                         max={status.total}
                         className="w-40"
                     />
-                    <span className="text-[13px] whitespace-nowrap text-muted">{progress}</span>
+                    <span className="text-sm whitespace-nowrap text-muted">{progress}</span>
                 </span>
             );
         }
         default: {
             return (
-                <span className="text-[13px] text-muted">
+                <span className="text-sm text-muted">
                     {t(`settings.reference.status.${status.kind}`)}
                 </span>
             );

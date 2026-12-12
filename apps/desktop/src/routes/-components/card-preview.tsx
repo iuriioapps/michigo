@@ -36,10 +36,10 @@ export function CardPreview({ card, format }: { card: QueuedCard; format: CardFo
         .join('');
     const document =
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><style>' +
-        'body{margin:0;padding:20px;font:15px/1.6 system-ui,sans-serif;background:#fffaf2;color:#1f2328}' +
-        '.field{padding:8px 0}.name{font-size:12px;color:#5b6170;font-family:system-ui,sans-serif}' +
-        '.first{padding-bottom:16px;margin-bottom:8px;border-bottom:2px solid #b9d7f5}' +
-        '.first .value{font-size:36px;line-height:1.3}' +
+        'body{margin:0;padding:1.25rem;font:0.9375rem/1.6 system-ui,sans-serif;background:#fffaf2;color:#1f2328}' +
+        '.field{padding:0.5rem 0}.name{font-size:0.75rem;color:#5b6170;font-family:system-ui,sans-serif}' +
+        '.first{padding-bottom:1rem;margin-bottom:0.5rem;border-bottom:2px solid #b9d7f5}' +
+        '.first .value{font-size:2.25rem;line-height:1.3}' +
         `</style></head><body>${fields}</body></html>`;
 
     return (
@@ -47,7 +47,7 @@ export function CardPreview({ card, format }: { card: QueuedCard; format: CardFo
             title={t('queue.previewFrame', { word: card.spelling })}
             sandbox=""
             srcDoc={document}
-            className="h-[480px] w-full rounded-lg border border-base"
+            className="h-120 w-full rounded-lg border border-base"
         />
     );
 }
