@@ -36,6 +36,8 @@ describe('a narrow window', () => {
         const title = await screen.findByRole('columnheader', { name: /Title/ });
 
         expect(title.getBoundingClientRect().width).toBeGreaterThan(150);
+        // Kind goes first; the Source's own header still shows it.
+        expect(screen.queryByRole('columnheader', { name: 'Kind' })).not.toBeInTheDocument();
     });
 
     it('leaves out the Card Queue preview and opens no word', async () => {

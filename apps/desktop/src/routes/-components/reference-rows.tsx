@@ -58,7 +58,8 @@ export function Status({ item }: { item: ReferenceItem }) {
                         getAriaValueText={() => progress}
                         value={status.done}
                         max={status.total}
-                        className="w-40"
+                        // Shrinks in a narrow table instead of pushing it past its box.
+                        className="min-w-12 flex-1 max-w-40"
                     />
                     <span className="text-sm whitespace-nowrap text-muted">{progress}</span>
                 </span>

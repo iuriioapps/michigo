@@ -28,6 +28,7 @@ import { Meta } from '@/components/ui/meta';
 import { numericClasses } from '@/components/ui/table';
 import * as Tooltip from '@/components/ui/tooltip';
 import { textLang } from '@/lib/lang';
+import { useWidth } from '@/lib/use-width';
 import { cn } from '@/lib/utils';
 
 import { RowDrag, useSourcesTableDrag } from './sources-table-drag';
@@ -226,6 +227,9 @@ export function SourcesTable({
 
     const scroll = useRef<HTMLDivElement>(null);
     const table = useSourcesTableDrag(scroll, move, onDropFiles);
+    const width = useWidth(scroll);
+    // A narrow box drops Kind, which the Source's own header shows, before the table scrolls.
+    const narrow = width !== undefined && width < fullWidth;
 
     const cellContext = useMemo(
         () => ({ table, groups, ungrouped, renderSourceLink, move, onRename, onDelete }),
@@ -250,7 +254,7 @@ export function SourcesTable({
 
         return (
             <>
-                <td colSpan={2} className={dataTableCellClasses}>
+                <td colSpan={narrow ? 1 : 2} className={dataTableCellClasses}>
                     <div className="flex min-w-0 items-center gap-1">
                         <Button
                             variant="ghost"
@@ -331,8 +335,9 @@ export function SourcesTable({
             <DataTable
                 label={t('patterns.sourcesTable.label')}
                 className={className}
-                // The fixed columns take about 700 px; the Title keeps the rest.
-                minWidth={900}
+                // The fixed columns take about 700 px, or 550 without Kind; the Title keeps the rest.
+                minWidth={narrow ? narrowWidth : fullWidth}
+                columnVisibility={narrow ? withoutKind : undefined}
                 columns={columns}
                 rowCount={loading ? undefined : rows.length}
                 getRow={index => rows[index]}
@@ -540,6 +545,11 @@ const cells = {
     gap: sourceCell(SourceGapCell),
     menu: sourceCell(SourceMenuCell)
 };
+
+// px, as the measure gives them.
+const fullWidth = 900;
+const narrowWidth = 750;
+const withoutKind = { kind: false };
 
 function makeColumns(t: TFunction) {
     return helper.columns([
