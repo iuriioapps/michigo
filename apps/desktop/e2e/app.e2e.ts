@@ -49,6 +49,36 @@ describe('the built app', () => {
         await expect(heading.isVisible()).resolves.toBe(true);
     });
 
+    it('loads every asset its own Content Security Policy allows', async () => {
+        const refused: string[] = [];
+        const listen = (message: { text(): string }) => {
+            if (message.text().includes('Content Security Policy')) {
+                refused.push(message.text().slice(0, 200));
+            }
+        };
+
+        window.on('console', listen);
+        try {
+            await window.reload();
+            await window.getByRole('heading', { level: 1, name: 'Projects' }).waitFor();
+            // Draws a character from each font's smallest subsets, so every subset loads.
+            // A string: the e2e project has no DOM types.
+            await window.evaluate(`(async () => {
+                const probe = document.createElement('div');
+                probe.innerHTML = ['font-sans', 'font-display', 'font-mono']
+                    .map(font => '<span class="' + font + '">Ѡ Ꙁ ₴ ẞ Ā</span>')
+                    .join('');
+                document.body.append(probe);
+                await document.fonts.ready;
+                probe.remove();
+            })()`);
+        } finally {
+            window.off('console', listen);
+        }
+
+        expect(refused).toEqual([]);
+    });
+
     it('keeps its user data in the folder the test chose', async () => {
         const userData = await app.evaluate(({ app: electronApp }) =>
             electronApp.getPath('userData')

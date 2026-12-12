@@ -53,5 +53,10 @@ export default defineConfig({
     ],
     resolve: {
         alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
+    },
+    build: {
+        // No asset becomes a data: URL: the CSP takes fonts from 'self' only, and a file:// app
+        // gains nothing from inlining. A small font subset was refused this way.
+        assetsInlineLimit: 0
     }
 });
