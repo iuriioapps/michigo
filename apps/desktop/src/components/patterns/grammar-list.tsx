@@ -43,7 +43,7 @@ export interface GrammarListProps {
 
 // The double amber line the reader draws under a Grammar Pattern.
 const patternMark =
-    'underline decoration-double decoration-(--color-warning-line) decoration-1 underline-offset-[6px] ' +
+    'underline decoration-double decoration-(--color-warning-line) decoration-1 underline-offset-6 ' +
     '[text-decoration-skip-ink:none]';
 
 function Section({
@@ -113,7 +113,7 @@ function Examples({
     return (
         <ul className="flex flex-col">
             {examples.map(example => (
-                <li key={example.id} className="flex items-baseline gap-3 py-1 text-[15px]">
+                <li key={example.id} className="flex items-baseline gap-3 py-1 text-md">
                     <span lang="ja" className="min-w-0 flex-1">
                         {example.before}
                         <span className={patternMark}>{example.match}</span>
@@ -122,7 +122,7 @@ function Examples({
                     {showSource ? (
                         <span
                             lang={textLang(example.source)}
-                            className="shrink-0 text-[13px] text-muted"
+                            className="shrink-0 text-sm text-muted"
                         >
                             {example.source}
                         </span>
@@ -157,9 +157,7 @@ export function GrammarList({
                 action={scope}
             >
                 {unknown.length === 0 ? (
-                    <p className="text-[13px] text-muted">
-                        {t('patterns.grammarList.noneUnknown')}
-                    </p>
+                    <p className="text-sm text-muted">{t('patterns.grammarList.noneUnknown')}</p>
                 ) : (
                     <ul className="flex flex-col gap-3">
                         {unknown.map(item => (
