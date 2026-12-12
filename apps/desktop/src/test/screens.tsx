@@ -142,7 +142,28 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await settled(await screen.findByRole('dialog'));
         }
     ],
-    ['Lists', () => show('/lists', /Lists/)],
+    [
+        'Word Lists',
+        async () => {
+            await show('/lists', /Word Lists/);
+            await screen.findByRole('heading', { name: /Names/, level: 2 });
+        }
+    ],
+    [
+        'the Delete Word List dialog',
+        async () => {
+            await show('/lists/cooking', /Word Lists/);
+            await userEvent.click(await screen.findByRole('button', { name: /Delete list/ }));
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
+    [
+        'the Lists tab of a Project',
+        async () => {
+            await show('/projects/hoshi/lists/magic', /星降る森の旅人/);
+            await screen.findByRole('heading', { name: /Magic words/, level: 2 });
+        }
+    ],
     ['the Card queue', () => show('/queue', /Card queue/)],
     [
         'a Project on its Sources tab',

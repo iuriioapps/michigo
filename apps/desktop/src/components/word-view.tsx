@@ -49,6 +49,8 @@ export interface WordViewProps {
     /** The bulk actions the view offers. */
     actions: readonly SelectionActionKind[];
     onAddWord?: () => void;
+    /** Takes the words out of the Word List the view shows; the caller drops them from `rows`. */
+    onRemoveFromList?: (ids: ReadonlySet<string>) => void;
     /** Shows Export CSV in the bar; a page that exports from its header leaves it out. */
     exportable?: boolean;
     /** Coverage has reached the target, so the view has no Gap words. */
@@ -81,6 +83,7 @@ export function WordView({
     actions,
     onAddWord,
     exportable = true,
+    onRemoveFromList,
     targetReached = false,
     preset,
     className
@@ -184,7 +187,11 @@ export function WordView({
         setSelection(emptySelection);
         focusTable();
     };
-    const done = (key: 'listed' | 'queued' | 'named' | 'stopped', words: number, name = '') => {
+    const done = (
+        key: 'listed' | 'queued' | 'named' | 'stopped' | 'removed',
+        words: number,
+        name = ''
+    ) => {
         toasts.add({ title: t(`wordView.done.${key}`, { count: words, name }), type: 'success' });
         clearSelection();
     };
@@ -380,6 +387,14 @@ export function WordView({
                                 ? () => {
                                       setKnownOf(reached, true);
                                       clearSelection();
+                                  }
+                                : undefined
+                        }
+                        onRemoveFromList={
+                            actions.includes('removeFromList') && onRemoveFromList !== undefined
+                                ? () => {
+                                      onRemoveFromList(reached);
+                                      done('removed', count);
                                   }
                                 : undefined
                         }

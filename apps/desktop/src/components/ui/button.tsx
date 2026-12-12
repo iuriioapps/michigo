@@ -13,12 +13,16 @@ const variants = {
     'default':
         'border-strong bg-card text-heading hover:bg-muted active:bg-border data-popup-open:bg-muted',
     'primary':
-        'border-transparent bg-primary text-on-accent hover:bg-primary-hover active:bg-primary-active ' +
+        'border-transparent bg-primary text-on-accent not-aria-disabled:hover:bg-primary-hover ' +
+        'not-aria-disabled:active:bg-primary-active ' +
         'data-popup-open:bg-primary-active',
     'ghost':
         'border-transparent bg-transparent text-muted hover:bg-muted hover:text-heading ' +
         'data-popup-open:bg-muted data-popup-open:text-heading',
-    'danger': 'border-strong bg-card text-danger hover:border-error hover:bg-error active:bg-error',
+    // An aria-disabled button stays still on hover, as a disabled one does.
+    'danger':
+        'border-strong bg-card text-danger not-aria-disabled:hover:border-error ' +
+        'not-aria-disabled:hover:bg-error not-aria-disabled:active:bg-error',
     // Quiet until hovered, for a row of actions on a tinted bar; a disabled one stays still.
     'quiet':
         'border-transparent bg-transparent text-heading not-disabled:not-aria-disabled:hover:border-base ' +

@@ -313,7 +313,8 @@ function makeColumns(view: WordTableView) {
         }),
         helper.accessor('kind', {
             header: header('kind'),
-            size: 96,
+            // Room for "Unrecognized" beside the cell padding.
+            size: 128,
             cell: ({ getValue }) => <KindCell kind={getValue()} />
         }),
         helper.accessor('occurrences', {

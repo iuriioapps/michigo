@@ -72,8 +72,38 @@
         "backToProjects": "Back to projects"
     },
     "lists": {
-        "title": "Lists",
-        "description": "Word lists that count as already known across every project."
+        "title": "Word Lists",
+        "description": "Named groups of words that you manage.",
+        "nav": "Word Lists",
+        "global": "Global",
+        "new": "New Word List",
+        "newShort": "New list",
+        "create": "Create list",
+        "created": "Created the Word List",
+        "builtIn": {
+            "names": "Names",
+            "stopwords": "Stopwords"
+        },
+        "builtInBadge": "Built in",
+        "builtInGroup": "Built in",
+        "projectGroup": "Project lists",
+        "count": "{{value, number}}",
+        "about": {
+            "names": "Names of people and places. A name counts in Coverage and is Known only when you mark it.",
+            "stopwords": "Coverage ignores the words in this list."
+        },
+        "addWord": "Add word",
+        "export": "Export CSV",
+        "rename": "Rename",
+        "renameTitle": "Rename Word List",
+        "save": "Save",
+        "renamed": "Renamed the Word List",
+        "delete": "Delete list",
+        "cancel": "Cancel",
+        "deleteTitle": "Delete <name>{{name}}</name>?",
+        "deleteBody_one": "Its {{count, number}} word stays in the Word Bank.",
+        "deleteBody_other": "Its {{count, number}} words stay in the Word Bank.",
+        "builtInReason": "Built-in lists cannot be renamed or deleted."
     },
     "queue": {
         "title": "Card queue",
@@ -628,7 +658,9 @@
             "named_one": "Added {{count, number}} word to Names",
             "named_other": "Added {{count, number}} words to Names",
             "stopped_one": "Added {{count, number}} word to Stopwords",
-            "stopped_other": "Added {{count, number}} words to Stopwords"
+            "stopped_other": "Added {{count, number}} words to Stopwords",
+            "removed_one": "Removed {{count, number}} word from the list",
+            "removed_other": "Removed {{count, number}} words from the list"
         },
         "deleteTitle_one": "Delete {{count, number}} word?",
         "deleteTitle_other": "Delete {{count, number}} words?",
