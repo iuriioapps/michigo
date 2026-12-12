@@ -63,6 +63,38 @@ export default interface Resources {
         "unofficial": "unofficial",
         "words": "Words"
       },
+      "filterPills": {
+        "add": "Add filter",
+        "clear": "Clear filters",
+        "count": "{{count, number}}",
+        "from": "From",
+        "groups": {
+          "reference": "Reference data",
+          "word": "Word"
+        },
+        "includeUnranked": "Include words with no rank",
+        "label": "Active filters",
+        "properties": {
+          "frequency": "Frequency rank",
+          "jlpt": "JLPT level",
+          "kind": "Kind",
+          "likelyName": "Likely name",
+          "names": "Names",
+          "partOfSpeech": "Part of speech",
+          "wordList": "Word List"
+        },
+        "property": "{{property}}:",
+        "range": "{{from, number}} to {{to, number}}",
+        "rangeFrom": "{{from, number}} and above",
+        "rangeTo": "up to {{to, number}}",
+        "ranksSource": "Ranks come from the active frequency list.",
+        "remove": "Remove the {{property}} filter",
+        "resetSort": "Sort by {{sort}} again",
+        "sortedBy": "Sorted by",
+        "to": "To",
+        "unranked": "no rank",
+        "withUnranked": "{{range}}, or no rank"
+      },
       "readerText": {
         "lineColumn": "Line",
         "marks": {

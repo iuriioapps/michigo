@@ -294,6 +294,38 @@
             "showAll_other": "Show all {{count, number}}",
             "deleteCompound": "Delete Compound",
             "deleteWord": "Delete word"
+        },
+        "filterPills": {
+            "label": "Active filters",
+            "add": "Add filter",
+            "groups": {
+                "word": "Word",
+                "reference": "Reference data"
+            },
+            "properties": {
+                "partOfSpeech": "Part of speech",
+                "wordList": "Word List",
+                "names": "Names",
+                "likelyName": "Likely name",
+                "kind": "Kind",
+                "jlpt": "JLPT level",
+                "frequency": "Frequency rank"
+            },
+            "property": "{{property}}:",
+            "count": "{{count, number}}",
+            "remove": "Remove the {{property}} filter",
+            "sortedBy": "Sorted by",
+            "resetSort": "Sort by {{sort}} again",
+            "clear": "Clear filters",
+            "from": "From",
+            "to": "To",
+            "range": "{{from, number}} to {{to, number}}",
+            "rangeFrom": "{{from, number}} and above",
+            "rangeTo": "up to {{to, number}}",
+            "unranked": "no rank",
+            "withUnranked": "{{range}}, or no rank",
+            "includeUnranked": "Include words with no rank",
+            "ranksSource": "Ranks come from the active frequency list."
         }
     }
 }
