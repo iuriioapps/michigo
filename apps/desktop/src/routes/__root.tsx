@@ -1,4 +1,5 @@
 import { ORPCError } from '@orpc/client';
+import { useMutation } from '@tanstack/react-query';
 import {
     Link,
     Outlet,
@@ -32,6 +33,7 @@ import {
 import { latestRelease, useUpdateStatus } from '@/fake/update';
 import { textLang } from '@/lib/lang';
 import { useMainError } from '@/lib/main-errors';
+import { orpc } from '@/lib/rpc';
 import { useShortcut } from '@/lib/use-shortcut';
 import { useSidebarCollapsed } from '@/lib/use-sidebar-collapsed';
 import type { RouterContext } from '@/router';
@@ -171,6 +173,7 @@ function UpdateNotice() {
 function StartupScreen({ state }: { state: Exclude<StartupState, 'ready'> }) {
     const { t } = useTranslation();
     const titleId = useId();
+    const quit = useMutation(orpc.app.quit.mutationOptions({ meta: { refresh: false } }));
     const progress =
         state === 'migrating' ? (
             <Progress
@@ -220,8 +223,9 @@ function StartupScreen({ state }: { state: Exclude<StartupState, 'ready'> }) {
                     <Button
                         variant="primary"
                         className="self-start"
+                        disabled={quit.isPending}
                         onClick={() => {
-                            window.close();
+                            quit.mutate(undefined);
                         }}
                     >
                         {t('system.newer.quit')}

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 
@@ -107,6 +107,39 @@ describe('Add Sources', () => {
         await user.click(screen.getByRole('button', { name: 'Choose another file' }));
 
         expect(screen.queryByText(/could not read any text/)).not.toBeInTheDocument();
+    });
+
+    it('keeps the drop highlight while files move over the parts of the zone', async () => {
+        render(
+            <Toaster>
+                <AddSourceDialog
+                    open
+                    onClose={() => undefined}
+                    project="星降る森の旅人"
+                    group="Season 1"
+                />
+            </Toaster>
+        );
+
+        const heading = await screen.findByText('Drop files, folders or zip archives here');
+        const zone = heading.parentElement!;
+
+        act(() => {
+            fireEvent.dragOver(zone);
+        });
+        expect(zone).toHaveAttribute('data-over');
+
+        // Onto the heading inside the zone: still over it.
+        act(() => {
+            fireEvent.dragLeave(zone, { relatedTarget: heading });
+        });
+        expect(zone).toHaveAttribute('data-over');
+
+        // Out of the zone: the highlight ends.
+        act(() => {
+            fireEvent.dragLeave(zone, { relatedTarget: document.body });
+        });
+        expect(zone).not.toHaveAttribute('data-over');
     });
 
     it('goes straight to the preview for dropped files within the limits', async () => {
