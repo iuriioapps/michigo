@@ -1,10 +1,23 @@
 import { screen } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import { setTokenizerInstalled } from '../fake/setup';
 import { renderRoute } from '../test/render';
 
 describe('First start', () => {
+    afterEach(() => {
+        setTokenizerInstalled(true);
+    });
+
+    it('opens a new install on the first start, whatever page it asks for', async () => {
+        setTokenizerInstalled(false);
+        const { router } = renderRoute('/words');
+
+        expect(await screen.findByRole('heading', { name: 'Set up Michigo' })).toBeVisible();
+        expect(router.state.location.pathname).toBe('/setup');
+    });
+
     it('opens Michigo only once the Tokenizer dictionary is installed', async () => {
         const user = userEvent.setup();
         const { router } = renderRoute('/setup');

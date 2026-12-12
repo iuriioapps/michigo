@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { InstantTime } from '@/components/instant-time';
 import { SettingRow, SettingsGroup } from '@/components/patterns/settings-layout';
+import { FilePicker } from '@/components/file-picker';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/dialog';
@@ -165,9 +166,10 @@ function Backup() {
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <code className="font-mono text-[13px]">{backupFolder}</code>
+                    {/* shortcut: says the picker is not available, until main opens a folder dialog that can create one. */}
                     <Button
                         onClick={() => {
-                            confirm(t('settings.backup.folderChosen'));
+                            confirm(t('settings.backup.folderUnavailable'));
                         }}
                     >
                         {t('settings.backup.chooseFolder')}
@@ -182,14 +184,15 @@ function Backup() {
                     >
                         {t('settings.backup.create')}
                     </Button>
-                    <Button
-                        onClick={() => {
-                            // shortcut: no file picker, until main opens one for a Backup zip.
+                    <FilePicker
+                        label={t('settings.backup.restoreFrom')}
+                        accept=".zip"
+                        onPick={() => {
                             setRestoring('backup');
                         }}
                     >
                         {t('settings.backup.restoreFrom')}
-                    </Button>
+                    </FilePicker>
                 </div>
                 <p className="text-[13px] text-muted">
                     {t('settings.backup.last', {

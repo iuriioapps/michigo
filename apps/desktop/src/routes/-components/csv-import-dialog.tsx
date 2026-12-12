@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { FilePicker } from '@/components/file-picker';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -32,6 +33,11 @@ const targets: Target[] = [
     'ignore'
 ];
 
+// A stable ref, so it runs when the step mounts and not on every render after.
+const focusFirstControl = (element: HTMLElement | null) => {
+    element?.querySelector('button')?.focus();
+};
+
 /**
  * Import words from a CSV file: a file, the column mapping, a preview and the result. It only
  * adds words and marks them Known.
@@ -54,6 +60,8 @@ function CsvImport({
 }) {
     const { t } = useTranslation();
     const [step, setStep] = useState<Step>('choose');
+    // shortcut: the chosen file names the import; its columns are the fixture's, until main reads it.
+    const [fileName, setFileName] = useState(csvFile.name);
     const [mapping, setMapping] = useState<Record<string, Target>>(() =>
         Object.fromEntries(csvFile.columns.map(column => [column.name, column.target]))
     );
@@ -63,9 +71,16 @@ function CsvImport({
     const hasWord = Object.values(mapping).includes('word');
     const { preview } = csvFile;
     const close = onClose;
-    const titles: Record<Step, string> = {
+    const titles: Record<Step, ReactNode> = {
         choose: t('csvImport.title'),
-        map: t('csvImport.mapTitle', { file: csvFile.name }),
+        // The file name is the learner's, in its own language.
+        map: (
+            <Trans
+                i18nKey="csvImport.mapTitle"
+                values={{ file: fileName }}
+                components={{ file: <span lang={textLang(fileName)} /> }}
+            />
+        ),
         preview: t('csvImport.previewTitle', { count: preview.rows }),
         done: t('csvImport.doneTitle')
     };
@@ -79,14 +94,17 @@ function CsvImport({
                         heading={t('csvImport.drop')}
                         description={t('csvImport.limit')}
                         action={
-                            <Button
-                                size="sm"
-                                onClick={() => {
+                            <FilePicker
+                                label={t('csvImport.choose')}
+                                accept=".csv,.tsv,.txt"
+                                onPick={([file]) => {
+                                    setFileName(file?.name ?? csvFile.name);
                                     setStep('map');
                                 }}
+                                size="sm"
                             >
                                 {t('csvImport.choose')}
-                            </Button>
+                            </FilePicker>
                         }
                     />
                     <p className="text-[13px] text-muted">{t('csvImport.about')}</p>
@@ -98,48 +116,51 @@ function CsvImport({
             {step === 'map' ? (
                 <>
                     <p className="text-[13px] text-muted">{t('csvImport.separator')}</p>
-                    <Table density="compact">
-                        <TableHead>
-                            <TableRow>
-                                <TableHeaderCell>{t('csvImport.column')}</TableHeaderCell>
-                                <TableHeaderCell>{t('csvImport.sample')}</TableHeaderCell>
-                                <TableHeaderCell>{t('csvImport.goesTo')}</TableHeaderCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {csvFile.columns.map(column => (
-                                <TableRow key={column.name}>
-                                    <TableCell className="font-mono text-[13px]">
-                                        {column.name}
-                                    </TableCell>
-                                    <TableCell lang={textLang(column.sample)}>
-                                        {column.sample}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Select
-                                            size="sm"
-                                            aria-label={t('csvImport.targetOf', {
-                                                column: column.name
-                                            })}
-                                            items={targets.map(target => ({
-                                                value: target,
-                                                label: t(`csvImport.targets.${target}`)
-                                            }))}
-                                            value={mapping[column.name] ?? 'ignore'}
-                                            onValueChange={value => {
-                                                if (value !== null) {
-                                                    setMapping(current => ({
-                                                        ...current,
-                                                        [column.name]: value
-                                                    }));
-                                                }
-                                            }}
-                                        />
-                                    </TableCell>
+                    {/* The button that opened this step is gone, after a pick or Back, so focus starts on the first mapping. */}
+                    <div ref={focusFirstControl}>
+                        <Table density="compact">
+                            <TableHead>
+                                <TableRow>
+                                    <TableHeaderCell>{t('csvImport.column')}</TableHeaderCell>
+                                    <TableHeaderCell>{t('csvImport.sample')}</TableHeaderCell>
+                                    <TableHeaderCell>{t('csvImport.goesTo')}</TableHeaderCell>
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
+                            </TableHead>
+                            <TableBody>
+                                {csvFile.columns.map(column => (
+                                    <TableRow key={column.name}>
+                                        <TableCell className="font-mono text-[13px]">
+                                            {column.name}
+                                        </TableCell>
+                                        <TableCell lang={textLang(column.sample)}>
+                                            {column.sample}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Select
+                                                size="sm"
+                                                aria-label={t('csvImport.targetOf', {
+                                                    column: column.name
+                                                })}
+                                                items={targets.map(target => ({
+                                                    value: target,
+                                                    label: t(`csvImport.targets.${target}`)
+                                                }))}
+                                                value={mapping[column.name] ?? 'ignore'}
+                                                onValueChange={value => {
+                                                    if (value !== null) {
+                                                        setMapping(current => ({
+                                                            ...current,
+                                                            [column.name]: value
+                                                        }));
+                                                    }
+                                                }}
+                                            />
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
                     <p className="text-[13px] text-muted">{t('csvImport.mapHint')}</p>
                     <label className="flex items-center gap-2 text-[13px]">
                         <Checkbox checked={markKnown} onCheckedChange={setMarkKnown} />
