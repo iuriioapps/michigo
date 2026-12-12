@@ -189,7 +189,8 @@ describe('word view', () => {
 
         await user.click(screen.getByRole('checkbox', { name: 'Select 雪' }));
         await user.click(screen.getByRole('button', { name: 'Add to Word List' }));
-        await user.click(await screen.findByRole('menuitem', { name: 'Cooking' }));
+        const lists = await screen.findByRole('menu', { name: 'Word Lists' });
+        await user.click(within(lists).getByRole('menuitem', { name: 'Cooking' }));
         expect(await screen.findByText('Added 1 word to Cooking')).toBeInTheDocument();
 
         await user.click(screen.getByRole('checkbox', { name: 'Select 雪' }));

@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/patterns/page-header';
@@ -45,6 +45,7 @@ const formats: CardFormat[] = ['expression', 'reading'];
  */
 function QueuePage() {
     const { t } = useTranslation();
+    const sendBlockedId = useId();
     const toasts = useToastManager();
     const [cards, setCards] = useState(queuedCards);
     const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -113,7 +114,7 @@ function QueuePage() {
                                 menuLabel={t('queue.format')}
                                 // aria-disabled keeps the format menu open to change.
                                 aria-disabled={!sendable || undefined}
-                                aria-describedby={sendable ? undefined : 'queue-send-blocked'}
+                                aria-describedby={sendable ? undefined : sendBlockedId}
                                 onClick={() => {
                                     if (sendable) {
                                         setSending(
@@ -185,7 +186,7 @@ function QueuePage() {
                                     </Button>
                                 }
                             >
-                                <span id="queue-send-blocked">{t(`queue.anki.${anki}`)}</span>
+                                <span id={sendBlockedId}>{t(`queue.anki.${anki}`)}</span>
                             </Banner>
                         )}
                         {anki !== 'connected' || formatReady ? null : (
@@ -197,9 +198,7 @@ function QueuePage() {
                                     </Link>
                                 }
                             >
-                                <span id="queue-send-blocked">
-                                    {t(`queue.anki.notSetUp.${format}`)}
-                                </span>
+                                <span id={sendBlockedId}>{t(`queue.anki.notSetUp.${format}`)}</span>
                             </Banner>
                         )}
                         {inAnki === 0 ? null : (
@@ -319,7 +318,7 @@ function QueuePage() {
                                 </span>
                             </div>
                             <CardPreview card={open} format={format} />
-                            <Link to="/settings" className={linkClasses()}>
+                            <Link to="/settings/anki" className={linkClasses()}>
                                 {t('queue.editFormats')}
                             </Link>
                         </aside>

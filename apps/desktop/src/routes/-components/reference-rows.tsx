@@ -82,17 +82,35 @@ export function Actions({ item, onAction }: { item: ReferenceItem; onAction: () 
     return (
         <span className="flex justify-end gap-2">
             {item.status.kind === 'update' ? (
-                <Button size="sm" onClick={onAction}>
+                <Button
+                    size="sm"
+                    aria-label={t('settings.reference.updateOf', { name: item.name })}
+                    onClick={onAction}
+                >
                     {t('settings.reference.update')}
                 </Button>
             ) : null}
             {item.builtIn === true ? (
-                <Button size="sm" onClick={onAction}>
+                <Button
+                    size="sm"
+                    aria-label={t('settings.reference.refreshOf', { name: item.name })}
+                    onClick={onAction}
+                >
                     {t('settings.reference.refresh')}
                 </Button>
             ) : null}
             {item.status.kind === 'building' ? null : (
-                <Button size="sm" onClick={onAction}>
+                <Button
+                    size="sm"
+                    // The visible word starts the name; the item tells the rows apart.
+                    aria-label={t(
+                        item.status.kind === 'downloading'
+                            ? 'settings.reference.cancelOf'
+                            : 'settings.reference.removeOf',
+                        { name: item.name }
+                    )}
+                    onClick={onAction}
+                >
                     {item.status.kind === 'downloading'
                         ? t('settings.reference.cancel')
                         : t('settings.reference.remove')}

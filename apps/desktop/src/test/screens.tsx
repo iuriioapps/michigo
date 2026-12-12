@@ -415,7 +415,9 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         'the Restore Snapshot dialog',
         async () => {
             await show('/settings/backup', /Settings/);
-            await userEvent.click(screen.getAllByRole('button', { name: /^\W*Restore\W*$/ })[0]!);
+            await userEvent.click(
+                screen.getAllByRole('button', { name: /^\W*Restore the Snapshot of/ })[0]!
+            );
             await settled(await screen.findByRole('alertdialog'));
         }
     ],

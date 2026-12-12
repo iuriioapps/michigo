@@ -127,12 +127,26 @@ describe('settings route', () => {
         ).not.toBeChecked();
     });
 
+    it('names each row button with its item, after the word it shows', async () => {
+        renderRoute('/settings/reference');
+
+        // The same visible word on every row, told apart by the item.
+        expect(
+            await screen.findByRole('button', { name: 'Update JMdict (English)' })
+        ).toHaveTextContent('Update');
+        expect(screen.getByRole('button', { name: 'Refresh Jiten global list' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Remove JMnedict' })).toBeVisible();
+        expect(
+            screen.getByRole('button', { name: 'Cancel the download of UniDic Pitch dictionary' })
+        ).toBeVisible();
+    });
+
     it('leaves the active list alone when an arrow key moves on a row button', async () => {
         const user = userEvent.setup();
         renderRoute('/settings/reference');
 
         const active = await screen.findByRole('radio', { name: 'Jiten global list' });
-        const remove = screen.getAllByRole('button', { name: 'Remove' }).at(-1)!;
+        const remove = screen.getByRole('button', { name: 'Remove BCCWJ' });
         remove.focus();
         expect(remove).toHaveFocus();
         await user.keyboard('{ArrowUp}');
@@ -167,10 +181,17 @@ describe('settings route', () => {
         const user = userEvent.setup();
         renderRoute('/settings/backup');
 
-        await user.click((await screen.findAllByRole('button', { name: 'Restore' }))[0]!);
+        const restores = await screen.findAllByRole('button', {
+            name: /^Restore the Snapshot of /
+        });
+        // Each row's button names its own Snapshot.
+        const names = restores.map(button => button.getAttribute('aria-label'));
+        expect(new Set(names).size).toBe(restores.length);
+
+        await user.click(restores[0]!);
 
         expect(
-            await screen.findByRole('alertdialog', { name: /Restore the Snapshot of/ })
+            await screen.findByRole('alertdialog', { name: `${names[0]}?` })
         ).toBeInTheDocument();
     });
 

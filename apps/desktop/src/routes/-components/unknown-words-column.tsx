@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Meta } from '@/components/ui/meta';
@@ -29,14 +30,15 @@ export function UnknownWordsColumn({
     onKnownChange
 }: UnknownWordsColumnProps) {
     const { t } = useTranslation();
+    const headingId = useId();
 
     return (
         <aside
-            aria-labelledby="unknown-words"
+            aria-labelledby={headingId}
             className="flex w-180 flex-none flex-col gap-3 overflow-y-auto border-l border-base px-6 py-8"
         >
             <div className="flex items-baseline gap-2">
-                <h2 id="unknown-words">{t('reader.unknown.heading')}</h2>
+                <h2 id={headingId}>{t('reader.unknown.heading')}</h2>
                 <Meta>{t('reader.unknown.count', { count: rows.length })}</Meta>
             </div>
             <p className="text-sm text-muted">{t('reader.unknown.note')}</p>
@@ -71,7 +73,13 @@ export function UnknownWordsColumn({
                             <TableCell lang="ja" className="text-sm">
                                 {row.reading}
                             </TableCell>
-                            <TableCell className={numericClasses}>{row.occurrences}</TableCell>
+                            <TableCell className={numericClasses}>
+                                {row.occurrences === undefined
+                                    ? null
+                                    : t('reader.unknown.occurrencesValue', {
+                                          value: row.occurrences
+                                      })}
+                            </TableCell>
                             <TableCell className="text-sm text-muted">
                                 {row.jlpt === undefined
                                     ? null
