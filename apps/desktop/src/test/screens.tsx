@@ -6,6 +6,7 @@ import { createApiStub, renderRoute, runtimeInfo } from './render';
 
 import { readingOptionsKeys } from '../components/patterns/reading-options';
 import { setAnkiStatus } from '../fake/anki-status';
+import { setSetupProblems } from '../fake/setup';
 import { setUpdateStatus } from '../fake/update';
 import { projects } from '../fake/projects';
 
@@ -68,6 +69,7 @@ async function show(path: string, heading: RegExp) {
     // Each row starts with Anki connected and Michigo up to date; a row about another state sets it after.
     setAnkiStatus('connected');
     setUpdateStatus('upToDate');
+    setSetupProblems('none');
     renderRoute(path, api());
     await screen.findByRole('heading', { name: heading, level: 1 });
 }
@@ -453,6 +455,37 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     ['First start', () => show('/setup', /Set up Michigo/)],
+    ...(
+        [
+            ['no connection', { download: 'offline' }, /No network connection/],
+            ['an interrupted download', { download: 'interrupted' }, /connection timed out/],
+            ['too little disk space', { download: 'disk' }, /free disk space/],
+            ['a file that does not match', { download: 'mismatch' }, /not the one this version/],
+            ['an unreachable Manifest', { manifest: 'unreachable' }, /could not read the Manifest/],
+            [
+                'a newer Manifest and a failed item',
+                { manifest: 'newer', failedItems: ['jiten'] },
+                /needs a newer Michigo/
+            ]
+        ] as const
+    ).map(([state, problems, text]): [name: string, render: () => Promise<void>] => [
+        `First start with ${state}`,
+        async () => {
+            await show('/setup', /Set up Michigo/);
+            act(() => {
+                setSetupProblems(problems);
+            });
+            await screen.findByText(text);
+        }
+    ]),
+    [
+        'First start, the warning for another Manifest',
+        async () => {
+            await show('/setup', /Set up Michigo/);
+            await userEvent.click(screen.getByRole('button', { name: /Use another Manifest/ }));
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
     [
         'Settings, About',
         async () => {
