@@ -1,42 +1,32 @@
-import { createLogger } from '@michigo/log';
 import { createRouterClient } from '@orpc/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+import { captureLogs } from '../test/logs';
+import { createMainErrors } from './app';
+import { createRpcContext, router } from './index';
 
 const electron = vi.hoisted(() => ({
     getPath: vi.fn<(name: string) => string>(name => `/paths/${name}`),
     openPath: vi.fn<(path: string) => Promise<string>>(),
-    showOpenDialog: vi.fn<() => Promise<{ canceled: boolean; filePaths: string[] }>>()
+    showOpenDialog: vi.fn<() => Promise<{ canceled: boolean; filePaths: string[] }>>(),
+    getFocusedWindow: vi.fn<() => object | null>(() => null)
 }));
 
 vi.mock('electron', () => ({
     app: { getPath: electron.getPath, getName: () => 'Michigo', getVersion: () => '1.0.0' },
     shell: { openPath: electron.openPath },
     dialog: { showOpenDialog: electron.showOpenDialog },
-    BrowserWindow: { getFocusedWindow: () => null },
+    BrowserWindow: { getFocusedWindow: electron.getFocusedWindow },
     ipcMain: { on: () => undefined }
 }));
 
-const { createMainErrors } = await import('./app');
-const { createRpcContext, router } = await import('./index');
-
-const logger = (process: 'main' | 'renderer') =>
-    createLogger({ process, write: () => undefined, dataDir: '/data', homeDir: '/home/learner' });
-
 function client() {
     return createRouterClient(router, {
-        context: createRpcContext(
-            { main: logger('main'), renderer: logger('renderer') },
-            createMainErrors()
-        )
+        context: createRpcContext(captureLogs(), createMainErrors())
     });
 }
 
 describe('folders', () => {
-    beforeEach(() => {
-        electron.openPath.mockReset();
-        electron.showOpenDialog.mockReset();
-    });
-
     it('reports the data folder and opens it and the log folder', async () => {
         electron.openPath.mockResolvedValue('');
         const rpc = client();
@@ -62,8 +52,20 @@ describe('folders', () => {
 
         await expect(rpc.folders.choose()).resolves.toEqual({ path: '/Backups' });
         await expect(rpc.folders.choose()).resolves.toEqual({ path: null });
+        expect(electron.showOpenDialog).toHaveBeenCalledTimes(2);
         // A folder, which the dialog can also create.
         expect(electron.showOpenDialog).toHaveBeenCalledWith({
+            properties: ['openDirectory', 'createDirectory']
+        });
+    });
+
+    it('opens the dialog on the focused window, and takes no folder as none', async () => {
+        const window = { id: 1 };
+        electron.getFocusedWindow.mockReturnValue(window);
+        electron.showOpenDialog.mockResolvedValue({ canceled: false, filePaths: [] });
+
+        await expect(client().folders.choose()).resolves.toEqual({ path: null });
+        expect(electron.showOpenDialog).toHaveBeenCalledWith(window, {
             properties: ['openDirectory', 'createDirectory']
         });
     });
