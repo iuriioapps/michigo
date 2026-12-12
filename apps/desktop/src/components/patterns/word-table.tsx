@@ -228,7 +228,7 @@ function WordCell({ word }: { word: WordTableRow }) {
                 type="button"
                 lang="ja"
                 className={cn(
-                    'cursor-pointer truncate rounded-sm text-lg/6 text-heading hover:text-accent',
+                    'cursor-pointer truncate rounded-sm text-base/6 text-heading hover:text-accent',
                     word.kind === 'unrecognized' ? unrecognizedClasses : ''
                 )}
                 onClick={() => onOpenWord(word.id)}

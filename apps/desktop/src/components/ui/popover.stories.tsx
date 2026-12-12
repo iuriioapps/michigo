@@ -35,7 +35,7 @@ function GrammarPattern() {
         <Popover.Root defaultOpen>
             <Popover.Trigger
                 lang="ja"
-                className="cursor-pointer font-read text-3xl/[1.6] text-heading"
+                className="cursor-pointer font-read text-xl/[1.6] text-heading"
             >
                 てしまって
             </Popover.Trigger>

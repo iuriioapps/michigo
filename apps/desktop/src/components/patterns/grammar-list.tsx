@@ -113,7 +113,7 @@ function Examples({
     return (
         <ul className="flex flex-col">
             {examples.map(example => (
-                <li key={example.id} className="flex items-baseline gap-3 py-1 text-md">
+                <li key={example.id} className="flex items-baseline gap-3 py-1 text-base">
                     <span lang="ja" className="min-w-0 flex-1">
                         {example.before}
                         <span className={patternMark}>{example.match}</span>

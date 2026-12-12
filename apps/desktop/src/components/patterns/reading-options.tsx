@@ -97,7 +97,7 @@ const jlptLevels = [
     { level: 1, line: 'bg-jl1' }
 ] as const;
 
-const row = 'flex min-h-8 items-center gap-2.5 text-base text-heading';
+const row = 'flex min-h-8 items-center gap-2.5 text-sm text-heading';
 const section = 'text-sm font-medium text-heading';
 const legend = 'flex flex-wrap gap-x-3 gap-y-1.5 pl-0.5 text-xs text-muted';
 const legendItem = 'inline-flex items-center gap-1.5';
@@ -175,7 +175,7 @@ export function ReadingOptionsPanel({
                 />
             </div>
             <div className="flex flex-col gap-2">
-                <span id={colorsId} className="text-base text-heading">
+                <span id={colorsId} className="text-sm text-heading">
                     {t('patterns.readingOptions.colors')}
                 </span>
                 <SwatchPicker
