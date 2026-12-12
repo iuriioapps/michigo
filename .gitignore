@@ -159,3 +159,6 @@ storybook-static
 
 # Vitest browser failure screenshots
 .vitest
+
+# End-to-end screen captures, for review
+apps/desktop/e2e/captures/
