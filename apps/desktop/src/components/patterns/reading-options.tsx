@@ -250,7 +250,7 @@ export function ReadingOptionsPanel({
             ) : null}
             <ul aria-label={t('patterns.readingOptions.marksLegend')} className={legend}>
                 <li className={legendItem}>
-                    <i className="h-3 w-4 rounded-xs bg-mark" />
+                    <i className="h-3 w-4 rounded-[2px] bg-mark" />
                     {t('patterns.readingOptions.unknown')}
                 </li>
                 <li className={legendItem}>

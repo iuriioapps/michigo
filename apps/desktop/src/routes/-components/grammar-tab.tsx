@@ -35,6 +35,7 @@ export function GrammarTab({ share, scope }: { share: number; scope?: ReactNode 
                     inSource
                         ? undefined
                         : () => {
+                              // shortcut: says where Show all leads, until Search shows a pattern's sentences (#203).
                               toasts.add({ title: t('grammar.showAll') });
                           }
                 }

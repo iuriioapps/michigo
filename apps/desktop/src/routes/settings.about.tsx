@@ -72,7 +72,7 @@ function About() {
                     label={t('settings.about.checkOnStart')}
                     description={
                         update === 'available'
-                            ? `${t('settings.about.checkOnStartDescription')} ${t('settings.about.downloadNote')}`
+                            ? t('settings.about.checkOnStartDownload')
                             : t('settings.about.checkOnStartDescription')
                     }
                     control={<Switch checked={checkOnStart} onCheckedChange={setCheckOnStart} />}
