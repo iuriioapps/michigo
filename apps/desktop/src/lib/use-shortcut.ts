@@ -28,13 +28,28 @@ function inTextField(target: EventTarget | null): boolean {
     );
 }
 
+// Menus, lists and modal dialogs handle their own keys, such as typeahead.
+function inOwnKeys(target: EventTarget | null): boolean {
+    return (
+        target instanceof Element &&
+        target.closest('[role="menu"], [role="listbox"], [aria-modal="true"]') !== null
+    );
+}
+
 /**
  * The one keyboard hook of the renderer (ADR 0008). It listens on `target`, or on the
- * window without one, and ignores keys typed into a text field or an IME composition.
+ * window without one, and ignores keys typed into a text field or an IME composition. On the
+ * window it also ignores a key another handler took, and keys inside a menu, list or modal.
  */
 export function useShortcut(shortcuts: Shortcuts, target?: RefObject<HTMLElement | null>): void {
     const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-        if (event.isComposing || inTextField(event.target)) {
+        const global = target === undefined;
+
+        if (
+            event.isComposing ||
+            inTextField(event.target) ||
+            (global && (event.defaultPrevented || inOwnKeys(event.target)))
+        ) {
             return;
         }
         const run = shortcuts[shortcutOf(event)];

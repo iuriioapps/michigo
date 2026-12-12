@@ -4,13 +4,15 @@ import { userEvent } from 'vitest/browser';
 
 import { createApiStub, renderRoute, runtimeInfo } from './render';
 
+import { readingOptionsKeys } from '../components/patterns/reading-options';
 import { projects } from '../fake/projects';
 
 // Every fixture module, so a new one is covered without a list to keep up to date.
 const fixtures = import.meta.glob<Record<string, unknown>>('../fake/*.ts', { eager: true });
 
 // Ids and codes such as 'hoshi' or 'connected' stay out, so a raw code on screen still fails.
-const codeKeys = /^(id|.*Id|format|layout|kind|status|scope|partOfSpeech|anki|targetSetOn)$/u;
+const codeKeys =
+    /^(id|.*Ids?|format|layout|kind|status|scope|partOfSpeech|anki|targetSetOn|counting)$/u;
 
 function strings(value: unknown, key = ''): string[] {
     if (typeof value === 'string') {
@@ -29,6 +31,9 @@ function strings(value: unknown, key = ''): string[] {
 export const stubText = [
     ...Object.values(fixtures).flatMap(module => strings(module)),
     ...projects.map(project => (Array.from(project.name)[0] ?? '').toUpperCase()),
+    // The Reading options sample and the reader keys it names.
+    'あ',
+    ...Object.values(readingOptionsKeys),
     runtimeInfo.platform,
     ...runtimeInfo.modules.map(module => module.name)
 ];
@@ -165,7 +170,51 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await settled(await screen.findByRole('menu'));
         }
     ],
-    ['a Source', () => show('/projects/hoshi/sources/notes-1', /旅のメモ/)],
+    [
+        'a Source in the Reader',
+        async () => {
+            await show('/projects/hoshi/sources/notes-1', /旅のメモ/);
+            await screen.findByRole('button', { name: /魔法使い/ });
+        }
+    ],
+    [
+        'subtitles in the Reader',
+        async () => {
+            await show('/projects/hoshi/sources/s1e01', /第1話/);
+            await screen.findByRole('button', { name: /魔法使い/ });
+        }
+    ],
+    [
+        'a word open beside the Reader',
+        async () => {
+            await show('/projects/hoshi/sources/notes-1', /旅のメモ/);
+            await userEvent.click(await screen.findByRole('button', { name: /魔法使い/ }));
+            await screen.findByRole('dialog', { name: /Word detail/ });
+        }
+    ],
+    [
+        'Reading options in the Reader',
+        async () => {
+            await show('/projects/hoshi/sources/notes-1', /旅のメモ/);
+            await userEvent.click(screen.getByRole('button', { name: /Reading options/ }));
+            await settled(await screen.findByRole('dialog', { name: /Reading options/ }));
+        }
+    ],
+    [
+        'the Source menu',
+        async () => {
+            await show('/projects/hoshi/sources/notes-1', /旅のメモ/);
+            await userEvent.click(screen.getByRole('button', { name: /Source menu/ }));
+            await settled(await screen.findByRole('menu'));
+        }
+    ],
+    [
+        'the Words tab of a Source',
+        async () => {
+            await show('/projects/hoshi/sources/notes-1/words', /旅のメモ/);
+            await screen.findByRole('table', { name: /Words/ });
+        }
+    ],
     ['a missing project', () => show('/projects/missing', /Project not found/)],
     ['a missing page', () => show('/no-such-page', /Page not found/)],
     [
