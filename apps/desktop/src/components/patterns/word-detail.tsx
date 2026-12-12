@@ -1,5 +1,5 @@
-import { Play, Plus, Trash2 } from 'lucide-react';
-import type { ComponentProps } from 'react';
+import { ChevronDown, Play, Plus, Trash2 } from 'lucide-react';
+import { type ComponentProps, type KeyboardEvent, type Ref, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,7 @@ import { Chip } from '@/components/ui/chip';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
 import { linkClasses } from '@/components/ui/link';
+import * as Menu from '@/components/ui/menu';
 import { Meta } from '@/components/ui/meta';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
@@ -31,7 +32,7 @@ import {
     type RelatedEntry,
     Section
 } from './word-detail/entries';
-import { type PitchReading, Readings } from './word-detail/pitch';
+import { type PitchPattern, type PitchReading, Readings } from './word-detail/pitch';
 
 export type {
     CardQueueState,
@@ -39,6 +40,7 @@ export type {
     ExamplesScope,
     Headword,
     Kanji,
+    PitchPattern,
     PitchReading,
     RelatedEntry,
     WordListMembership
@@ -52,24 +54,6 @@ export type WordKind =
     | 'projectName'
     | 'globalName'
     | 'stopword';
-
-/** The actions that carry no value; the feature runs each one. */
-export type WordAction =
-    | 'play'
-    | 'addToCardQueue'
-    | 'removeFromCardQueue'
-    | 'addPartOfSpeech'
-    | 'resetPartsOfSpeech'
-    | 'addToNames'
-    | 'promote'
-    | 'addToStopwords'
-    | 'makeGlobalName'
-    | 'removeFromNames'
-    | 'removeFromStopwords'
-    | 'delete'
-    | 'openAudioSettings'
-    | 'openReferenceSettings'
-    | 'showAllExamples';
 
 /** Every section shows only when its prop is given, so a variant leaves out what it lacks. */
 export interface WordDetailProps extends Omit<ComponentProps<'div'>, 'children'> {
@@ -106,17 +90,42 @@ export interface WordDetailProps extends Omit<ComponentProps<'div'>, 'children'>
     examplesScope?: ExamplesScope;
     /** How many Sentences the examples scope holds. */
     exampleCount?: number;
-    onAction?: (action: WordAction) => void;
+    /** For an Unrecognized piece: the Dictionary that has no entry for it. */
+    noEntryIn?: string;
+    /**
+     * The Known switch, the first control the learner needs. The side panel passes it to its
+     * Dialog's `initialFocus`, since the Play button comes before it in the header.
+     */
+    knownRef?: Ref<HTMLElement>;
+    onPlay?: () => void;
     onKnownChange?: (known: boolean) => void;
     onWordListChange?: (id: string, member: boolean) => void;
+    onNewWordList?: () => void;
+    onAddToCardQueue?: () => void;
+    onRemoveFromCardQueue?: () => void;
+    /** Reported on blur or Enter, not on every key. */
     onTranslationChange?: (text: string) => void;
+    /** Reported on blur, not on every key. */
     onNoteChange?: (text: string) => void;
     /** A Compound's reading. */
     onReadingChange?: (kana: string) => void;
+    onAddPartOfSpeech?: () => void;
     onRemovePartOfSpeech?: (partOfSpeech: string) => void;
+    onResetPartsOfSpeech?: () => void;
+    onAddToNames?: () => void;
+    onPromote?: () => void;
+    onAddToStopwords?: () => void;
+    onMakeGlobalName?: () => void;
+    onRemoveFromNames?: () => void;
+    onRemoveFromStopwords?: () => void;
+    onDelete?: () => void;
+    onOpenAudioSettings?: () => void;
+    onOpenReferenceSettings?: () => void;
+    onExpandReading?: (entryId: string) => void;
     onMakeCompound?: (entryId: string) => void;
     onExamplesScopeChange?: (scope: ExamplesScope) => void;
     onOpenExample?: (id: string) => void;
+    onShowAllExamples?: () => void;
 }
 
 const kindLabels: Partial<
@@ -135,15 +144,13 @@ const hints: Partial<Record<WordKind, 'unrecognizedHint' | 'promotedHint' | 'sto
     stopword: 'stopwordHint'
 };
 
-type KindAction = Extract<
-    WordAction,
+type KindAction =
     | 'addToNames'
     | 'promote'
     | 'addToStopwords'
     | 'makeGlobalName'
     | 'removeFromNames'
-    | 'removeFromStopwords'
->;
+    | 'removeFromStopwords';
 
 const kindActions: Partial<Record<WordKind, readonly KindAction[]>> = {
     unrecognized: ['addToNames', 'promote', 'addToStopwords'],
@@ -152,12 +159,67 @@ const kindActions: Partial<Record<WordKind, readonly KindAction[]>> = {
     stopword: ['removeFromStopwords']
 };
 
+/**
+ * A Personal Dictionary field that keeps the typed text as a draft and reports it once, on
+ * commit, so a keystroke does not write. The draft follows a new value from the feature.
+ */
+function CommitField({
+    label,
+    value,
+    multiline = false,
+    onCommit
+}: {
+    label: string;
+    value: string;
+    /** A note takes Enter as a new line, so it commits on blur only. */
+    multiline?: boolean;
+    onCommit: (text: string) => void;
+}) {
+    const [draft, setDraft] = useState(value);
+    const [shown, setShown] = useState(value);
+
+    if (value !== shown) {
+        setShown(value);
+        setDraft(value);
+    }
+
+    const commit = () => {
+        if (draft !== value) {
+            onCommit(draft);
+        }
+    };
+    const control = {
+        lang: textLang(draft),
+        value: draft,
+        onValueChange: setDraft,
+        onBlur: commit
+    };
+
+    return (
+        <Field label={label}>
+            {multiline ? (
+                <Textarea rows={2} {...control} />
+            ) : (
+                <Input
+                    {...control}
+                    onKeyDown={(event: KeyboardEvent) => {
+                        // Enter also confirms an IME conversion, which must not commit.
+                        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                            commit();
+                        }
+                    }}
+                />
+            )}
+        </Field>
+    );
+}
+
 const deletes: Partial<Record<WordKind, 'deleteCompound' | 'deleteWord'>> = {
     compound: 'deleteCompound',
     promoted: 'deleteWord'
 };
 
-/** The content of the Word detail panel or card. The first control is Known, for the panel to focus. */
+/** The content of the Word detail panel or card. */
 export function WordDetail({
     kind = 'word',
     spelling,
@@ -184,24 +246,51 @@ export function WordDetail({
     examples,
     examplesScope = 'project',
     exampleCount = 0,
-    onAction,
+    noEntryIn,
+    knownRef,
+    onPlay,
     onKnownChange,
     onWordListChange,
+    onNewWordList,
+    onAddToCardQueue,
+    onRemoveFromCardQueue,
     onTranslationChange,
     onNoteChange,
     onReadingChange,
+    onAddPartOfSpeech,
     onRemovePartOfSpeech,
+    onResetPartsOfSpeech,
+    onAddToNames,
+    onPromote,
+    onAddToStopwords,
+    onMakeGlobalName,
+    onRemoveFromNames,
+    onRemoveFromStopwords,
+    onDelete,
+    onOpenAudioSettings,
+    onOpenReferenceSettings,
+    onExpandReading,
     onMakeCompound,
     onExamplesScopeChange,
     onOpenExample,
+    onShowAllExamples,
     className,
     ...props
 }: WordDetailProps) {
     const { t } = useTranslation();
-    const act = (action: WordAction) => () => onAction?.(action);
     const kindLabel = kindLabels[kind];
     const hint = hints[kind];
     const remove = deletes[kind];
+    const runs: Record<KindAction, (() => void) | undefined> = {
+        addToNames: onAddToNames,
+        promote: onPromote,
+        addToStopwords: onAddToStopwords,
+        makeGlobalName: onMakeGlobalName,
+        removeFromNames: onRemoveFromNames,
+        removeFromStopwords: onRemoveFromStopwords
+    };
+    // An Unrecognized piece shows one summary line per lookup instead of the sections.
+    const unrecognized = kind === 'unrecognized';
 
     return (
         <div className={cn('flex flex-col gap-3', className)} {...props}>
@@ -210,7 +299,7 @@ export function WordDetail({
                     lang="ja"
                     className={cn(
                         'text-[20px] font-semibold whitespace-nowrap',
-                        kind === 'unrecognized' &&
+                        unrecognized &&
                             'underline decoration-(--color-fg-muted) decoration-dashed decoration-[1.5px] underline-offset-[7px]',
                         kind === 'stopword' && 'text-muted'
                     )}
@@ -221,26 +310,34 @@ export function WordDetail({
                 {kindLabel === undefined ? null : (
                     <Meta>{t(`patterns.wordDetail.kind.${kindLabel}`)}</Meta>
                 )}
-                {kind === 'unrecognized' ? (
+                {unrecognized ? (
                     <Chip tone="dashed">{t('patterns.wordDetail.kind.unrecognized')}</Chip>
                 ) : null}
                 {likelyName ? (
                     <Chip tone="brand">{t('patterns.wordDetail.likelyName')}</Chip>
                 ) : null}
-                <span className="ml-auto flex items-center gap-3">
-                    {known === undefined ? null : (
-                        <label className="inline-flex items-center gap-2 text-[13px]">
-                            <Switch checked={known} onCheckedChange={k => onKnownChange?.(k)} />
-                            {t('patterns.wordDetail.known')}
-                        </label>
-                    )}
-                    {audio === undefined ? null : (
-                        <Button size="sm" disabled={audio === 'off'} onClick={act('play')}>
-                            <Play aria-hidden />
-                            {t('patterns.wordDetail.play')}
-                        </Button>
-                    )}
-                </span>
+                {audio === undefined ? null : kind === 'compound' || kind === 'promoted' ? (
+                    <Button
+                        variant="ghost"
+                        icon={28}
+                        className="ml-auto"
+                        aria-label={t('patterns.wordDetail.playWord')}
+                        disabled={audio === 'off'}
+                        onClick={onPlay}
+                    >
+                        <Play aria-hidden />
+                    </Button>
+                ) : (
+                    <Button
+                        size="sm"
+                        className="ml-auto"
+                        disabled={audio === 'off'}
+                        onClick={onPlay}
+                    >
+                        <Play aria-hidden />
+                        {t('patterns.wordDetail.play')}
+                    </Button>
+                )}
             </div>
             {audio === 'off' ? (
                 <p className="flex flex-wrap items-center gap-x-2 text-[13px]">
@@ -248,7 +345,7 @@ export function WordDetail({
                     <button
                         type="button"
                         className={cn(linkClasses({ size: 'sm' }), 'min-h-6')}
-                        onClick={act('openAudioSettings')}
+                        onClick={onOpenAudioSettings}
                     >
                         {t('patterns.wordDetail.openAudioSettings')}
                     </button>
@@ -263,7 +360,7 @@ export function WordDetail({
                     />
                 </Field>
             ) : (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 empty:hidden">
                     {lemma === undefined ? null : (
                         <span lang="ja" className="text-base font-semibold text-heading">
                             {lemma}
@@ -293,15 +390,22 @@ export function WordDetail({
                                 {name}
                             </Chip>
                         ))}
-                        <Button variant="ghost" size="sm" onClick={act('addPartOfSpeech')}>
-                            <Plus aria-hidden />
-                            {t('patterns.wordDetail.addPartOfSpeech')}
-                        </Button>
+                        {/* The artboard draws Add as a dashed Chip; the button gives it a 24 px target. */}
+                        <button
+                            type="button"
+                            className="inline-flex min-h-6 cursor-pointer items-center rounded-full"
+                            onClick={onAddPartOfSpeech}
+                        >
+                            <Chip tone="dashed">
+                                <Plus aria-hidden />
+                                {t('patterns.wordDetail.addPartOfSpeech')}
+                            </Chip>
+                        </button>
                         {partsOfSpeechChanged ? (
                             <button
                                 type="button"
                                 className={cn(linkClasses({ size: 'sm' }), 'ml-auto min-h-6')}
-                                onClick={act('resetPartsOfSpeech')}
+                                onClick={onResetPartsOfSpeech}
                             >
                                 {t('patterns.wordDetail.resetPartsOfSpeech')}
                             </button>
@@ -313,120 +417,163 @@ export function WordDetail({
                 <p className="text-[13px] text-muted">{t(`patterns.wordDetail.${hint}`)}</p>
             )}
             <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                {known === undefined ? null : (
+                    <label className="inline-flex items-center gap-2 text-[13px]">
+                        <Switch
+                            ref={knownRef}
+                            checked={known}
+                            onCheckedChange={k => onKnownChange?.(k)}
+                        />
+                        {t('patterns.wordDetail.known')}
+                    </label>
+                )}
                 {wordLists === undefined ? null : (
                     <WordLists
                         lists={wordLists}
                         onChange={(id, member) => onWordListChange?.(id, member)}
+                        onNew={() => onNewWordList?.()}
                     />
                 )}
                 {cardQueue === undefined ? null : (
                     <CardQueue
                         state={cardQueue}
-                        onAdd={act('addToCardQueue')}
-                        onRemove={act('removeFromCardQueue')}
+                        onAdd={() => onAddToCardQueue?.()}
+                        onRemove={() => onRemoveFromCardQueue?.()}
                     />
                 )}
                 {(kindActions[kind] ?? []).map((action, index) => (
                     <Button
                         key={action}
                         size="sm"
-                        variant={kind === 'unrecognized' && index === 0 ? 'primary' : 'default'}
-                        onClick={act(action)}
+                        variant={unrecognized && index === 0 ? 'primary' : 'default'}
+                        onClick={runs[action]}
                     >
                         {t(`patterns.wordDetail.${action}`)}
                     </Button>
                 ))}
+                {kind === 'word' && known !== undefined ? (
+                    <Menu.Root>
+                        <Menu.Trigger render={<Button size="sm" />}>
+                            {t('patterns.wordDetail.more')}
+                            <ChevronDown aria-hidden />
+                        </Menu.Trigger>
+                        <Menu.Popup aria-label={t('patterns.wordDetail.more')}>
+                            <Menu.Item onClick={onAddToNames}>
+                                {t('patterns.wordDetail.addToNames')}
+                            </Menu.Item>
+                            <Menu.Item onClick={onAddToStopwords}>
+                                {t('patterns.wordDetail.addToStopwords')}
+                            </Menu.Item>
+                        </Menu.Popup>
+                    </Menu.Root>
+                ) : null}
             </div>
             {translation === undefined && note === undefined ? null : (
                 <>
                     <Separator />
                     <Section title={t('patterns.wordDetail.personalDictionary')}>
                         {translation === undefined ? null : (
-                            <Field label={t('patterns.wordDetail.translation')}>
-                                <Input
-                                    lang={textLang(translation)}
-                                    value={translation}
-                                    onValueChange={text => onTranslationChange?.(text)}
-                                />
-                            </Field>
+                            <CommitField
+                                label={t('patterns.wordDetail.translation')}
+                                value={translation}
+                                onCommit={text => onTranslationChange?.(text)}
+                            />
                         )}
                         {note === undefined ? null : (
-                            <Field label={t('patterns.wordDetail.note')}>
-                                <Textarea
-                                    rows={2}
-                                    lang={textLang(note)}
-                                    value={note}
-                                    onChange={event => onNoteChange?.(event.target.value)}
-                                />
-                            </Field>
+                            <CommitField
+                                multiline
+                                label={t('patterns.wordDetail.note')}
+                                value={note}
+                                onCommit={text => onNoteChange?.(text)}
+                            />
                         )}
                     </Section>
                 </>
             )}
-            {headwords === undefined ? null : (
-                <>
-                    <Separator />
-                    <Section title={t('patterns.wordDetail.headwords')}>
-                        {headwords.length > 0 ? (
-                            <Headwords
-                                headwords={headwords}
-                                onUseSense={text => onTranslationChange?.(text)}
-                            />
-                        ) : (
-                            <p className="text-[13px] text-muted">
-                                {t(
-                                    dictionaryInstalled
-                                        ? 'patterns.wordDetail.noEntry'
-                                        : 'patterns.wordDetail.noDictionary'
-                                )}
+            {unrecognized ? (
+                noEntryIn === undefined && examples === undefined ? null : (
+                    <>
+                        <Separator />
+                        {noEntryIn === undefined ? null : (
+                            <p className="text-[13px]">
+                                {t('patterns.wordDetail.noEntryIn', { dictionary: noEntryIn })}
                             </p>
                         )}
-                        {dictionaryInstalled ? null : (
-                            <Button
-                                size="sm"
-                                className="self-start"
-                                onClick={act('openReferenceSettings')}
-                            >
-                                {t('patterns.wordDetail.openReferenceSettings')}
-                            </Button>
+                        {examples === undefined ? null : (
+                            <p className="text-[13px]">
+                                {t('patterns.wordDetail.exactExamples', { count: exampleCount })}
+                            </p>
                         )}
-                    </Section>
-                </>
-            )}
-            <RelatedEntries
-                title={t('patterns.wordDetail.otherReadings')}
-                entries={otherReadings}
-            />
-            <RelatedEntries title={t('patterns.wordDetail.sameReading')} entries={sameReading} />
-            <RelatedEntries
-                title={t('patterns.wordDetail.longerEntries')}
-                entries={longerEntries}
-                actionLabel={t('patterns.wordDetail.makeCompound')}
-                onAction={id => onMakeCompound?.(id)}
-            />
-            <KanjiCards kanji={kanji} />
-            {examples === undefined ? null : (
+                    </>
+                )
+            ) : (
                 <>
-                    <Separator />
-                    <Examples
-                        examples={examples}
-                        scope={examplesScope}
-                        total={exampleCount}
-                        onScopeChange={scope => onExamplesScopeChange?.(scope)}
-                        onOpen={id => onOpenExample?.(id)}
-                        onShowAll={act('showAllExamples')}
+                    {headwords === undefined ? null : (
+                        <>
+                            <Separator />
+                            <Section title={t('patterns.wordDetail.headwords')}>
+                                {headwords.length > 0 ? (
+                                    <Headwords
+                                        headwords={headwords}
+                                        onUseSense={text => onTranslationChange?.(text)}
+                                    />
+                                ) : (
+                                    <p className="text-[13px] text-muted">
+                                        {t(
+                                            dictionaryInstalled
+                                                ? 'patterns.wordDetail.noEntry'
+                                                : 'patterns.wordDetail.noDictionary'
+                                        )}
+                                    </p>
+                                )}
+                                {dictionaryInstalled ? null : (
+                                    <Button
+                                        size="sm"
+                                        className="self-start"
+                                        onClick={onOpenReferenceSettings}
+                                    >
+                                        {t('patterns.wordDetail.openReferenceSettings')}
+                                    </Button>
+                                )}
+                            </Section>
+                        </>
+                    )}
+                    <RelatedEntries
+                        title={t('patterns.wordDetail.otherReadings')}
+                        entries={otherReadings}
+                        actionLabel={t('patterns.wordDetail.expandReading')}
+                        onAction={id => onExpandReading?.(id)}
                     />
+                    <RelatedEntries
+                        title={t('patterns.wordDetail.sameReading')}
+                        entries={sameReading}
+                    />
+                    <RelatedEntries
+                        title={t('patterns.wordDetail.longerEntries')}
+                        entries={longerEntries}
+                        actionLabel={t('patterns.wordDetail.makeCompound')}
+                        onAction={id => onMakeCompound?.(id)}
+                    />
+                    <KanjiCards kanji={kanji} word={lemma ?? spelling} />
+                    {examples === undefined ? null : (
+                        <>
+                            <Separator />
+                            <Examples
+                                examples={examples}
+                                scope={examplesScope}
+                                total={exampleCount}
+                                onScopeChange={scope => onExamplesScopeChange?.(scope)}
+                                onOpen={id => onOpenExample?.(id)}
+                                onShowAll={() => onShowAllExamples?.()}
+                            />
+                        </>
+                    )}
                 </>
             )}
             {remove === undefined ? null : (
                 <>
                     <Separator />
-                    <Button
-                        variant="danger"
-                        size="sm"
-                        className="self-start"
-                        onClick={act('delete')}
-                    >
+                    <Button variant="danger" size="sm" className="self-start" onClick={onDelete}>
                         <Trash2 aria-hidden />
                         {t(`patterns.wordDetail.${remove}`)}
                     </Button>

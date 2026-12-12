@@ -1,6 +1,6 @@
 import { CornerLeftUp } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,6 +10,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { textLang } from '@/lib/lang';
 import { cn } from '@/lib/utils';
 
+import { Explained } from './explained';
 import { type PitchReading, Readings } from './pitch';
 
 /** A Dictionary headword with its senses, grouped by the Dictionary they come from. */
@@ -34,6 +35,8 @@ export interface RelatedEntry {
 export interface Kanji {
     character: string;
     strokes: number;
+    /** The English meanings, from KANJIDIC2. */
+    meanings: readonly string[];
     on: readonly string[];
     /** `current` marks the reading this word uses. */
     kun: readonly { reading: string; okurigana?: string; current?: boolean }[];
@@ -93,7 +96,8 @@ export function Headwords({
                         const sense = t('patterns.wordDetail.sense', { number: index + 1, text });
 
                         return (
-                            <div key={text} className="flex items-start gap-2">
+                            // oxlint-disable-next-line react/no-array-index-key -- senses are numbered by position and may repeat
+                            <div key={index} className="flex items-start gap-2">
                                 <span lang={textLang(text)} className="min-w-0 flex-1">
                                     {sense}
                                 </span>
@@ -137,7 +141,9 @@ export function RelatedEntries({
                     <div className="flex flex-wrap items-center gap-2">
                         <Spelling>{entry.spelling}</Spelling>
                         <Readings readings={entry.readings} />
-                        {entry.tag === undefined ? null : <Meta>{entry.tag}</Meta>}
+                        {entry.tag === undefined ? null : (
+                            <Meta lang={textLang(entry.tag)}>{entry.tag}</Meta>
+                        )}
                         {actionLabel === undefined ? null : (
                             <Button
                                 size="sm"
@@ -157,7 +163,10 @@ export function RelatedEntries({
     );
 }
 
-export function KanjiCards({ kanji }: { kanji: readonly Kanji[] }) {
+const labelClasses = 'w-9 shrink-0 text-[13px] text-muted';
+
+/** The kanji of `word`, each with its readings and meanings, and a note on where they come from. */
+export function KanjiCards({ kanji, word }: { kanji: readonly Kanji[]; word: string }) {
     const { t } = useTranslation();
 
     return kanji.length === 0 ? null : (
@@ -167,7 +176,7 @@ export function KanjiCards({ kanji }: { kanji: readonly Kanji[] }) {
                     key={item.character}
                     className="grid grid-cols-[72px_minmax(0,1fr)] items-start gap-x-4 gap-y-1"
                 >
-                    <div className="row-span-2 flex flex-col items-center gap-1">
+                    <div className="row-span-3 flex flex-col items-center gap-1">
                         <span
                             lang="ja"
                             className="size-16 rounded-md border border-base bg-surface text-center text-5xl/16 text-heading"
@@ -179,9 +188,12 @@ export function KanjiCards({ kanji }: { kanji: readonly Kanji[] }) {
                         </span>
                     </div>
                     <div className="flex items-start gap-2.5">
-                        <span className="w-9 shrink-0 text-[13px] text-muted">
+                        <Explained
+                            trigger={<span className={labelClasses} />}
+                            explanation={t('patterns.wordDetail.onExplanation')}
+                        >
                             {t('patterns.wordDetail.on')}
-                        </span>
+                        </Explained>
                         <span className="flex flex-wrap gap-x-3 gap-y-1">
                             {item.on.map(reading => (
                                 <Meta key={reading} tone="jp">
@@ -191,20 +203,42 @@ export function KanjiCards({ kanji }: { kanji: readonly Kanji[] }) {
                         </span>
                     </div>
                     <div className="flex items-start gap-2.5">
-                        <span className="w-9 shrink-0 text-[13px] text-muted">
+                        <Explained
+                            trigger={<span className={labelClasses} />}
+                            explanation={t('patterns.wordDetail.kunExplanation')}
+                        >
                             {t('patterns.wordDetail.kun')}
-                        </span>
+                        </Explained>
                         <span className="flex flex-wrap gap-x-3 gap-y-1">
-                            {item.kun.map(({ reading, okurigana, current }) => (
-                                <Meta key={reading} tone={current === true ? 'current' : 'jp'}>
+                            {item.kun.map(({ reading, okurigana, current }, index) => (
+                                <Meta
+                                    // oxlint-disable-next-line react/no-array-index-key -- a reading repeats with other okurigana
+                                    key={index}
+                                    tone={current === true ? 'current' : 'jp'}
+                                >
                                     {reading}
                                     <span className="text-muted">{okurigana}</span>
                                 </Meta>
                             ))}
                         </span>
                     </div>
+                    <div className="flex items-start gap-2.5">
+                        <span className={labelClasses}>{t('patterns.wordDetail.means')}</span>
+                        <ul className="flex list-disc flex-col gap-0.5 pl-4.5 text-[13px]">
+                            {item.meanings.map(meaning => (
+                                <li key={meaning}>{meaning}</li>
+                            ))}
+                        </ul>
+                    </div>
                 </Card>
             ))}
+            <p className="-mt-1.5 text-[13px] text-muted">
+                <Trans
+                    i18nKey="patterns.wordDetail.kanjiNote"
+                    values={{ word }}
+                    components={{ ja: <span lang="ja" /> }}
+                />
+            </p>
         </Section>
     );
 }
@@ -266,13 +300,9 @@ export function Examples({
                 </div>
             ))}
             {total > examples.length ? (
-                <button
-                    type="button"
-                    className={cn(linkClasses({ size: 'sm' }), 'min-h-6 self-start')}
-                    onClick={onShowAll}
-                >
+                <Button size="sm" className="self-start" onClick={onShowAll}>
                     {t('patterns.wordDetail.showAll', { count: total })}
-                </button>
+                </Button>
             ) : null}
         </section>
     );
