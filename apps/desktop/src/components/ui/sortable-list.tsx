@@ -41,6 +41,8 @@ export interface SortableItem {
     cells: ReactNode[];
     /** The switch value; read only when the list has `onToggle`. */
     on?: boolean;
+    /** A switch that cannot turn on, such as a source the system does not have. */
+    toggleDisabled?: boolean;
     /** False for a row that keeps its place: no drag and no Move up or Move down. */
     canMove?: boolean;
 }
@@ -318,6 +320,7 @@ function SortableRow({ list, item, index, last, onMove, onToggle, renderMenu }: 
                 <TableCell>
                     <Switch
                         checked={item.on ?? false}
+                        disabled={item.toggleDisabled}
                         onCheckedChange={on => onToggle(item.id, on)}
                         aria-label={t('ui.sortableList.toggle', { name: item.label })}
                     />

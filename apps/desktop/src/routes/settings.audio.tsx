@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { SortableList } from '@/components/ui/sortable-list';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { useToastManager } from '@/components/ui/toast';
 import {
     audioCacheUsedMb,
@@ -17,6 +18,7 @@ import {
     pollyVoices,
     type AudioSource
 } from '@/fake/integrations';
+import { useSystem } from '@/fake/system';
 
 export const Route = createFileRoute('/settings/audio')({ component: AudioSources });
 
@@ -32,6 +34,7 @@ function AudioSources() {
     const toasts = useToastManager();
     const [sources, setSources] = useState(audioSources);
     const [limit, setLimit] = useState('250');
+    const { systemVoice } = useSystem();
     // What each source needs set up, and its terms, in the catalog's words.
     const setupText = (source: AudioSource) => {
         switch (source.id) {
@@ -85,7 +88,9 @@ function AudioSources() {
                     items={sources.map(source => ({
                         id: source.id,
                         label: source.name,
-                        on: source.on,
+                        // A system without a voice keeps the System voice row off.
+                        on: source.id === 'os' && !systemVoice ? false : source.on,
+                        toggleDisabled: source.id === 'os' && !systemVoice,
                         cells: [
                             <span key="name" className="flex flex-col">
                                 <span>{source.name}</span>
@@ -118,8 +123,6 @@ function AudioSources() {
                     }}
                 />
                 <p className="text-sm text-muted">{t('settings.audio.order')}</p>
-                {/* shortcut: a note, until the list can disable the row where the system has no voice. */}
-                <p className="text-sm text-muted">{t('settings.audio.linux')}</p>
             </SettingsGroup>
             <SettingsGroup heading={t('settings.audio.cache')}>
                 <SettingRow
@@ -168,6 +171,8 @@ function SetupCell({ source, text }: { source: AudioSource; text: string }) {
     const [osVoice, setOsVoice] = useState(source.setup?.voice ?? osVoices[0] ?? null);
     const [region, setRegion] = useState(source.setup?.region ?? pollyRegions[0] ?? null);
     const [pollyVoice, setPollyVoice] = useState(source.setup?.voice ?? null);
+    const { systemVoice, keyring } = useSystem();
+    const [keyringOpen, setKeyringOpen] = useState(false);
 
     switch (source.id) {
         case 'local': {
@@ -195,6 +200,15 @@ function SetupCell({ source, text }: { source: AudioSource; text: string }) {
             );
         }
         case 'os': {
+            if (!systemVoice) {
+                return (
+                    <span className="flex flex-col gap-0.5 text-sm">
+                        <span className="text-heading">{t('settings.audio.unavailable')}</span>
+                        <span className="text-muted">{t('settings.audio.noVoice')}</span>
+                    </span>
+                );
+            }
+
             return (
                 <Select<string | null>
                     size="sm"
@@ -223,7 +237,28 @@ function SetupCell({ source, text }: { source: AudioSource; text: string }) {
                         className="w-28"
                         aria-label={t('settings.audio.secretKey')}
                         placeholder={t('settings.audio.secretKey')}
+                        // Without a keyring, a key is stored only after a warning.
+                        onBlur={event => {
+                            if (!keyring && event.currentTarget.value !== '') {
+                                setKeyringOpen(true);
+                            }
+                        }}
                     />
+                    <ConfirmDialog
+                        open={keyringOpen}
+                        onClose={() => {
+                            setKeyringOpen(false);
+                        }}
+                        title={t('system.keyring.title')}
+                        confirmLabel={t('system.keyring.confirm')}
+                        cancelLabel={t('system.keyring.cancel')}
+                        onConfirm={() => {
+                            setKeyringOpen(false);
+                            toasts.add({ title: t('system.keyring.stored') });
+                        }}
+                    >
+                        <p>{t('system.keyring.body')}</p>
+                    </ConfirmDialog>
                     <Select<string | null>
                         size="sm"
                         aria-label={t('settings.audio.region')}
