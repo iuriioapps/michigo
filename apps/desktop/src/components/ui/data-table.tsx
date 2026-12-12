@@ -133,6 +133,8 @@ export interface DataTableProps<TRow extends RowData> {
     summary?: string;
     /** Layout only; the scroll box needs a height. */
     className?: string;
+    /** Pixels below which the table scrolls sideways, so a column without a size keeps room. */
+    minWidth?: number;
     /** Receives the scroll box, for an auto-scroll during a drag. */
     scrollRef?: Ref<HTMLDivElement | null>;
 }
@@ -284,6 +286,7 @@ export function DataTable<TRow extends RowData>({
     empty,
     summary,
     className,
+    minWidth,
     scrollRef
 }: DataTableProps<TRow>) {
     const { t } = useTranslation();
@@ -414,6 +417,7 @@ export function DataTable<TRow extends RowData>({
                     aria-rowcount={loading ? undefined : total + 1}
                     aria-busy={loading || undefined}
                     className={tableBase}
+                    style={minWidth === undefined ? undefined : { minWidth }}
                 >
                     <colgroup>
                         {hasSelection ? <col className="w-11" /> : null}

@@ -404,6 +404,14 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     ['Settings, General', () => show('/settings/general', /Settings/)],
     ['Settings, Reference data', () => show('/settings/reference', /Settings/)],
     ['Settings, Backup', () => show('/settings/backup', /Settings/)],
+    [
+        'the Restore Snapshot dialog',
+        async () => {
+            await show('/settings/backup', /Settings/);
+            await userEvent.click(screen.getAllByRole('button', { name: /^\W*Restore\W*$/ })[0]!);
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
     ['Settings, Audio Sources', () => show('/settings/audio', /Settings/)],
     ['Settings, Anki', () => show('/settings/anki', /Settings/)],
     ['First start', () => show('/setup', /Set up Michigo/)],

@@ -331,6 +331,8 @@ export function SourcesTable({
             <DataTable
                 label={t('patterns.sourcesTable.label')}
                 className={className}
+                // The fixed columns take about 700 px; the Title keeps the rest.
+                minWidth={900}
                 columns={columns}
                 rowCount={loading ? undefined : rows.length}
                 getRow={index => rows[index]}

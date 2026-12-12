@@ -71,14 +71,14 @@ function Setup() {
                     <p className="text-[13px] text-muted">
                         {t('setup.tokenizerCredit', { build: tokenizer.build })}
                     </p>
-                    <p className="flex items-baseline gap-2">
-                        <span className="text-[32px] font-semibold text-heading tabular-nums">
+                    <p className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-[32px] font-semibold whitespace-nowrap text-heading tabular-nums">
                             {t('setup.megabytes', { value: doneMb })}
                         </span>
-                        <span className="text-muted">
+                        <span className="whitespace-nowrap text-muted">
                             {t('setup.of', { value: tokenizer.totalMb })}
                         </span>
-                        <span className="ml-auto text-[13px] text-muted">
+                        <span className="ml-auto text-[13px] whitespace-nowrap text-muted">
                             {installed
                                 ? t('setup.installed')
                                 : t('setup.minutesLeft', { count: minutes })}

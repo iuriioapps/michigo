@@ -6,6 +6,7 @@ import { InstantTime } from '@/components/instant-time';
 import { SettingRow, SettingsGroup } from '@/components/patterns/settings-layout';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { NumberStepper } from '@/components/ui/number-stepper';
 import { Select } from '@/components/ui/select';
 import {
@@ -17,7 +18,7 @@ import {
     TableRow
 } from '@/components/ui/table';
 import { useToastManager } from '@/components/ui/toast';
-import { backupFolder, lastBackup, snapshots } from '@/fake/reference';
+import { backupFolder, lastBackup, snapshots, type FakeSnapshot } from '@/fake/reference';
 
 export const Route = createFileRoute('/settings/backup')({ component: Backup });
 
@@ -39,6 +40,14 @@ function Backup() {
     const [keepBackups, setKeepBackups] = useState<number | null>(3);
     const confirm = (title: string) => {
         toasts.add({ title });
+    };
+    // A Snapshot or a Backup to restore, asked about first: a restore replaces the data.
+    const [restoring, setRestoringValue] = useState<FakeSnapshot | 'backup'>('backup');
+    // The target stays while the dialog fades, so its title does not change on the way out.
+    const [restoreOpen, setRestoreOpen] = useState(false);
+    const setRestoring = (target: FakeSnapshot | 'backup') => {
+        setRestoringValue(target);
+        setRestoreOpen(true);
     };
 
     return (
@@ -101,7 +110,7 @@ function Backup() {
                                     <Button
                                         size="sm"
                                         onClick={() => {
-                                            confirm(t('settings.backup.restoring'));
+                                            setRestoring(snapshot);
                                         }}
                                     >
                                         {t('settings.backup.restore')}
@@ -175,7 +184,8 @@ function Backup() {
                     </Button>
                     <Button
                         onClick={() => {
-                            confirm(t('settings.backup.restoring'));
+                            // shortcut: no file picker, until main opens one for a Backup zip.
+                            setRestoring('backup');
                         }}
                     >
                         {t('settings.backup.restoreFrom')}
@@ -187,6 +197,29 @@ function Backup() {
                     })}
                 </p>
             </SettingsGroup>
+            <ConfirmDialog
+                open={restoreOpen}
+                onClose={() => {
+                    setRestoreOpen(false);
+                }}
+                tone="danger"
+                title={
+                    restoring === 'backup'
+                        ? t('settings.backup.restoreBackupTitle')
+                        : t('settings.backup.restoreSnapshotTitle', {
+                              date: Temporal.Instant.fromEpochMilliseconds(restoring.at)
+                          })
+                }
+                confirmLabel={t('settings.backup.restore')}
+                cancelLabel={t('settings.backup.cancel')}
+                // shortcut: only confirms, until the Backup feature restores and restarts.
+                onConfirm={() => {
+                    setRestoreOpen(false);
+                    confirm(t('settings.backup.restoring'));
+                }}
+            >
+                <p>{t('settings.backup.restoreBody')}</p>
+            </ConfirmDialog>
         </>
     );
 }
