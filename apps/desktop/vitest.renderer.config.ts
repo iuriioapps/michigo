@@ -11,6 +11,10 @@ export default mergeConfig(
             name: 'renderer',
             include: ['src/**/*.test.{ts,tsx}'],
             setupFiles: ['./src/test/setup.ts'],
+            // Undo every spy, stubbed env value and stubbed global after each test.
+            restoreMocks: true,
+            unstubEnvs: true,
+            unstubGlobals: true,
             browser: {
                 enabled: true,
                 headless: true,

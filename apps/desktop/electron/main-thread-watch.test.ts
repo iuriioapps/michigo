@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { createLogger } from '@michigo/log';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
