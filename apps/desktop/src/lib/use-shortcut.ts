@@ -7,7 +7,7 @@ export type Shortcuts = Partial<Record<string, (event: KeyboardEvent) => boolean
  * Names a key press as the shortcut maps write it: `Mod+k`, `Shift+ArrowRight`, `Space`.
  * shortcut: Ctrl counts as Mod on macOS too, until a shortcut needs Ctrl apart from ⌘ there.
  */
-export function shortcutOf(event: KeyboardEvent): string {
+function shortcutOf(event: KeyboardEvent): string {
     const key =
         event.key === ' ' ? 'Space' : event.key.length === 1 ? event.key.toLowerCase() : event.key;
     const mods = [
