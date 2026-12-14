@@ -1,20 +1,34 @@
 import preview from '../../../.storybook/preview';
-import { WordDetail, type WordDetailProps } from './word-detail';
+import { type PitchPattern, WordDetail, type WordDetailProps } from './word-detail';
+
+// Fixtures hand-write the patterns that packages/pitch computes.
+const sources = ['UniDic Pitch dictionary'];
+const karai: PitchPattern = {
+    morae: [
+        { text: 'か', high: false },
+        { text: 'ら', high: true },
+        { text: 'い', high: false }
+    ],
+    position: 2,
+    category: 'nakadaka',
+    sources
+};
 
 const full: WordDetailProps = {
     spelling: '辛くなかった',
     inflection: 'negative, past',
     audio: 'on',
     lemma: '辛い',
-    readings: [{ kana: 'からい', accent: 2 }],
+    readings: [{ kana: 'からい', pitch: karai }],
     jlpt: 5,
     frequencyRank: 2871,
     partsOfSpeech: ['adjective', 'i-adjective'],
     partsOfSpeechChanged: true,
     known: false,
     wordLists: [
-        { id: 'core', name: 'Core 2k', member: true },
-        { id: 'frieren', name: 'フリーレン', member: false }
+        { id: 'magic', name: 'Magic-related words', member: true, scope: 'project' },
+        { id: 'journey', name: '旅の言葉', member: false, scope: 'project' },
+        { id: 'cooking', name: 'Cooking', member: false, scope: 'global' }
     ],
     cardQueue: 'none',
     translation: 'spicy',
@@ -23,7 +37,7 @@ const full: WordDetailProps = {
         {
             id: 'karai',
             spelling: '辛い',
-            readings: [{ kana: 'からい', accent: 2 }],
+            readings: [{ kana: 'からい', pitch: karai }],
             dictionaries: [
                 {
                     name: 'JMdict',
@@ -37,7 +51,21 @@ const full: WordDetailProps = {
         {
             id: 'tsurai',
             spelling: '辛い',
-            readings: [{ kana: 'つらい', accent: 0 }],
+            readings: [
+                {
+                    kana: 'つらい',
+                    pitch: {
+                        morae: [
+                            { text: 'つ', high: false },
+                            { text: 'ら', high: true },
+                            { text: 'い', high: true }
+                        ],
+                        position: 0,
+                        category: 'heiban',
+                        sources
+                    }
+                }
+            ],
             gloss: 'JMdict: 1. painful; bitter; heart-breaking 2. tough; difficult'
         }
     ],
@@ -63,10 +91,12 @@ const full: WordDetailProps = {
         {
             character: '辛',
             strokes: 7,
+            meanings: ['spicy', 'bitter', 'hot', 'acrid'],
             on: ['シン'],
             kun: [
                 { reading: 'から', okurigana: 'い', current: true },
-                { reading: 'つら', okurigana: 'い' }
+                { reading: 'つら', okurigana: 'い' },
+                { reading: 'かのと' }
             ]
         }
     ],
@@ -120,7 +150,7 @@ export const Unrecognized = meta.story({
         kind: 'unrecognized',
         spelling: 'ゼーリエ',
         likelyName: true,
-        headwords: [],
+        noEntryIn: 'JMnedict',
         examples: [],
         exampleCount: 39
     }
@@ -173,7 +203,24 @@ export const NoDictionaryInstalled = meta.story({
 });
 
 export const AudioOff = meta.story({
-    args: { spelling: '待つ', audio: 'off', readings: [{ kana: 'まつ', accent: 1 }] }
+    args: {
+        spelling: '待つ',
+        audio: 'off',
+        readings: [
+            {
+                kana: 'まつ',
+                pitch: {
+                    morae: [
+                        { text: 'ま', high: true },
+                        { text: 'つ', high: false }
+                    ],
+                    position: 1,
+                    category: 'atamadaka',
+                    sources
+                }
+            }
+        ]
+    }
 });
 
 export const SeveralPitchValues = meta.story({
@@ -181,8 +228,30 @@ export const SeveralPitchValues = meta.story({
         spelling: '皆',
         lemma: '皆',
         readings: [
-            { kana: 'みな', accent: 2 },
-            { kana: 'みな', accent: 0 }
+            {
+                kana: 'みな',
+                pitch: {
+                    morae: [
+                        { text: 'み', high: false },
+                        { text: 'な', high: true }
+                    ],
+                    position: 2,
+                    category: 'odaka',
+                    sources
+                }
+            },
+            {
+                kana: 'みな',
+                pitch: {
+                    morae: [
+                        { text: 'み', high: false },
+                        { text: 'な', high: true }
+                    ],
+                    position: 0,
+                    category: 'heiban',
+                    sources
+                }
+            }
         ]
     }
 });

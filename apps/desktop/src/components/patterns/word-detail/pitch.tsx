@@ -3,71 +3,66 @@ import { useTranslation } from 'react-i18next';
 import { Meta } from '@/components/ui/meta';
 import { cn } from '@/lib/utils';
 
-/** A reading in kana with its Pitch accent. */
+import { Explained } from './explained';
+
+/**
+ * A Pitch accent pattern as `packages/pitch` computes it (#93): the morae already split and
+ * marked high or low. The renderer only draws it.
+ */
+export interface PitchPattern {
+    morae: readonly { text: string; high: boolean }[];
+    /** The mora after which the pitch drops, counted from 1; 0 never drops. Shown as the number. */
+    position: number;
+    category: 'heiban' | 'atamadaka' | 'nakadaka' | 'odaka';
+    /** The Pitch dictionaries the pattern comes from. */
+    sources: readonly string[];
+}
+
+/** A reading in kana with its Pitch accent, left out when no Pitch dictionary has it. */
 export interface PitchReading {
     kana: string;
-    /** The mora after which the pitch drops: 0 never drops. Left out when no Pitch dictionary has it. */
-    accent?: number;
+    pitch?: PitchPattern;
 }
 
-// A small kana belongs to the mora before it; っ and ー count as morae of their own.
-const mora = /.[ぁぃぅぇぉゃゅょゎァィゥェォャュョヮ]?/gu;
-
-function patternOf(accent: number, length: number) {
-    if (accent === 0) {
-        return 'heiban';
-    }
-    if (accent === 1) {
-        return 'atamadaka';
-    }
-
-    return accent >= length ? 'odaka' : 'nakadaka';
-}
-
-/** The kana with an overline over the high morae and a drop marker after the last one. */
-export function PitchKana({ kana, accent, className }: PitchReading & { className?: string }) {
-    const morae = kana.match(mora) ?? [];
-    // Tokyo pitch: the first mora is low unless the drop follows it.
-    const start = accent === 1 ? 0 : 1;
-    const end = accent === 0 ? morae.length : (accent ?? 0);
-
+/** The kana with an overline over the high morae and a drop marker after the drop mora. */
+export function PitchKana({ kana, pitch, className }: PitchReading & { className?: string }) {
     return (
         <span lang="ja" className={cn('text-base text-heading', className)}>
-            {accent === undefined ? (
-                kana
-            ) : (
-                <>
-                    {morae.slice(0, start).join('')}
-                    <span
-                        className={cn(
-                            'border-t-[1.5px] border-current pt-px',
-                            accent > 0 && 'border-r-[1.5px] pr-px'
-                        )}
-                    >
-                        {morae.slice(start, end).join('')}
-                    </span>
-                    {morae.slice(end).join('')}
-                </>
-            )}
+            {pitch === undefined
+                ? kana
+                : pitch.morae.map((mora, index) => (
+                      <span
+                          // oxlint-disable-next-line react/no-array-index-key -- the morae are a fixed sequence
+                          key={index}
+                          className={cn(
+                              mora.high && 'border-t-[1.5px] border-current pt-px',
+                              index + 1 === pitch.position && 'border-r-[1.5px] pr-px'
+                          )}
+                      >
+                          {mora.text}
+                      </span>
+                  ))}
         </span>
     );
 }
 
-/** Each reading with its pattern drawn and its accent number, whose title names the pattern. */
+/** Each reading with its pattern drawn and its number, which explains the pattern and its sources. */
 export function Readings({ readings }: { readings: readonly PitchReading[] }) {
     const { t } = useTranslation();
 
-    return readings.map(reading => (
-        <span key={`${reading.kana}${String(reading.accent)}`} className="inline-flex gap-2">
-            <PitchKana {...reading} />
-            {reading.accent === undefined ? null : (
-                <Meta
-                    title={t(
-                        `patterns.wordDetail.pitch.${patternOf(reading.accent, reading.kana.match(mora)?.length ?? 0)}`
-                    )}
+    return readings.map(({ kana, pitch }) => (
+        <span key={`${kana}${String(pitch?.position)}`} className="inline-flex gap-2">
+            <PitchKana kana={kana} pitch={pitch} />
+            {pitch === undefined ? null : (
+                <Explained
+                    trigger={<Meta />}
+                    explanation={t('patterns.wordDetail.pitch.explanation', {
+                        pattern: t(`patterns.wordDetail.pitch.${pitch.category}`),
+                        sources: pitch.sources
+                    })}
                 >
-                    {reading.accent}
-                </Meta>
+                    {pitch.position}
+                </Explained>
             )}
         </span>
     ));
