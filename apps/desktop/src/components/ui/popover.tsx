@@ -18,7 +18,8 @@ export const floatingClasses =
 
 const sizes = {
     default: 'gap-3 p-4',
-    compact: 'gap-2 p-3'
+    compact: 'gap-2 p-3',
+    field: 'gap-2 p-2'
 } as const;
 
 // A 10 px square turned 45°, showing the two edges that face the anchor.
@@ -35,7 +36,7 @@ export interface PopupProps
     extends
         Styled<BasePopover.Popup.Props>,
         Pick<BasePopover.Positioner.Props, 'side' | 'align' | 'sideOffset' | 'anchor'> {
-    /** `compact` has the arrow, for a popover anchored to reader text. */
+    /** `compact` has the arrow, for a popover anchored to reader text; `field` wraps a lone field. */
     size?: PopoverSize;
 }
 
