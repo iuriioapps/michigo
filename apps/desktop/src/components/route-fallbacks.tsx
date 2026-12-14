@@ -3,7 +3,7 @@ import { Link, type ErrorComponentProps, useRouter } from '@tanstack/react-route
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { PageHeader } from '@/components/page-header';
+import { PageHeader } from '@/components/patterns/page-header';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { errorCode } from '@/lib/error-code';
 
@@ -22,17 +22,18 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
         <PageHeader
             title={t('routes.errorTitle')}
             description={t('errors.code', { code: errorCode(error) })}
-        >
-            <Button
-                onClick={() => {
-                    reset();
-                    // Runs the loaders again, so a route that failed to load gets another try.
-                    void router.invalidate();
-                }}
-            >
-                {t('routes.tryAgain')}
-            </Button>
-        </PageHeader>
+            actions={
+                <Button
+                    onClick={() => {
+                        reset();
+                        // Runs the loaders again, so a route that failed to load gets another try.
+                        void router.invalidate();
+                    }}
+                >
+                    {t('routes.tryAgain')}
+                </Button>
+            }
+        />
     );
 }
 
@@ -47,10 +48,14 @@ export function RouteNotFound() {
     const { t } = useTranslation();
 
     return (
-        <PageHeader title={t('routes.notFoundTitle')} description={t('routes.notFoundDescription')}>
-            <Link to="/" className={buttonClasses()}>
-                {t('routes.backToProjects')}
-            </Link>
-        </PageHeader>
+        <PageHeader
+            title={t('routes.notFoundTitle')}
+            description={t('routes.notFoundDescription')}
+            actions={
+                <Link to="/" className={buttonClasses()}>
+                    {t('routes.backToProjects')}
+                </Link>
+            }
+        />
     );
 }
