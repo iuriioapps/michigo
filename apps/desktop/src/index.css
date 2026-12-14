@@ -77,6 +77,12 @@
     --border-color-body: var(--color-fg-base);
     --border-color-warning-line: var(--color-warning-line);
 
+    /* The rings of the coverage meter. */
+    --stroke-border: var(--color-border-base);
+    --stroke-meter-cov: var(--color-meter-cov);
+    --stroke-meter-known: var(--color-meter-known);
+    --stroke-meter-goal: var(--color-meter-goal);
+
     --outline-color-focus: var(--color-border-focus);
     --outline-color-primary: var(--color-primary);
     --ring-color-base: var(--color-border-base);
