@@ -271,6 +271,11 @@ export default interface Resources {
         "value": "{{value, number}}%",
         "valueWithTarget": "{{value, number}}%, target {{target, number}}%"
       },
+      "dataTable": {
+        "selectAll": "Select all",
+        "selectAllCount": "Select all, {{selected, number}} of {{count, number}} selected",
+        "selectRow": "Select {{name}}"
+      },
       "numberStepper": {
         "decrease": "Decrease",
         "increase": "Increase"
