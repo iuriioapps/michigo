@@ -99,7 +99,10 @@ function createWindow(log: Logger): void {
         // The design puts the traffic lights inside the sidebar, so macOS loses its
         // title bar and the sidebar supplies its own drag strip. Other platforms
         // keep their normal frame until there is a design for them.
-        ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' as const } : {}),
+        // The lights sit in the sidebar's 44 px drag band and inside its 72 px rail.
+        ...(process.platform === 'darwin'
+            ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 14 } }
+            : {}),
         webPreferences: {
             preload: path.join(moduleDir, 'preload.cjs'),
             // Electron's security baseline: the renderer is a locked-down browser
