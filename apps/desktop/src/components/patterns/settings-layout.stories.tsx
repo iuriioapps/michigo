@@ -6,6 +6,7 @@ import { NumberStepper } from '../ui/number-stepper';
 import { Radio, RadioGroup } from '../ui/radio';
 import { SectionNav, sectionNavItemClasses } from '../ui/section-nav';
 import { SegmentedControl } from '../ui/segmented-control';
+import { Select } from '../ui/select';
 import { Separator } from '../ui/separator';
 import { Switch } from '../ui/switch';
 import { SettingRow, SettingsGroup, SettingsLayout } from './settings-layout';
@@ -157,6 +158,25 @@ export const SegmentedRow = meta.story({
                     value="21"
                 />
             )}
+        />
+    )
+});
+
+export const SelectRow = meta.story({
+    render: () => (
+        <SettingRow
+            label="Deck"
+            description="New cards go to this deck."
+            control={
+                <Select
+                    aria-label="Deck"
+                    items={[
+                        { value: 'mining', label: 'Japanese::Mining' },
+                        { value: 'core', label: 'Core 2k' }
+                    ]}
+                    defaultValue="mining"
+                />
+            }
         />
     )
 });
