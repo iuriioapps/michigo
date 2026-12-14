@@ -10,15 +10,23 @@ const base =
 
 // The open state is Base UI's `data-popup-open` on the trigger of a Menu, Popover or Select.
 const variants = {
-    default:
+    'default':
         'border-strong bg-card text-heading hover:bg-muted active:bg-border data-popup-open:bg-muted',
-    primary:
+    'primary':
         'border-transparent bg-primary text-on-accent hover:bg-primary-hover active:bg-primary-active ' +
         'data-popup-open:bg-primary-active',
-    ghost:
+    'ghost':
         'border-transparent bg-transparent text-muted hover:bg-muted hover:text-heading ' +
         'data-popup-open:bg-muted data-popup-open:text-heading',
-    danger: 'border-strong bg-card text-danger hover:border-error hover:bg-error active:bg-error'
+    'danger': 'border-strong bg-card text-danger hover:border-error hover:bg-error active:bg-error',
+    // Quiet until hovered, for a row of actions on a tinted bar; a disabled one stays still.
+    'quiet':
+        'border-transparent bg-transparent text-heading not-disabled:not-aria-disabled:hover:border-base ' +
+        'not-disabled:not-aria-disabled:hover:bg-base not-disabled:not-aria-disabled:active:bg-border ' +
+        'data-popup-open:border-base data-popup-open:bg-base',
+    'quiet-danger':
+        'border-transparent bg-transparent text-danger not-disabled:not-aria-disabled:hover:border-base ' +
+        'not-disabled:not-aria-disabled:hover:bg-error'
 } as const;
 
 const sizes = {
