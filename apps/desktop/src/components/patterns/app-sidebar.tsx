@@ -249,9 +249,7 @@ export function AppSidebar({
     return (
         <aside
             className={cn(
-                // The divider is an inset shadow, not a border. A border leaves 71 px inside the
-                // 72 px rail, which centers each icon on a half pixel and blurs its 1 px strokes.
-                'flex shrink-0 flex-col bg-side shadow-[inset_-1px_0_0_var(--color-border-base)]',
+                'flex shrink-0 flex-col border-r border-base bg-side',
                 rail ? 'w-18' : 'w-60',
                 className
             )}
