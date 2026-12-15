@@ -295,6 +295,50 @@ export default interface Resources {
         "unrecognizedHint": "Michigo did not identify this text as a word. It counts as unknown until you act.",
         "useAsTranslation": "Use “{{sense}}” as my translation"
       },
+      "wordTable": {
+        "addWord": "Add word",
+        "clearFilters": "Clear filters",
+        "columns": {
+          "frequencyRank": "Freq. rank",
+          "jlpt": "JLPT",
+          "kind": "Kind",
+          "known": "Known",
+          "meaning": "Meaning",
+          "occurrences": "Occurrences",
+          "reading": "Reading",
+          "sources": "Sources",
+          "word": "Word",
+          "wordLists": "Word Lists"
+        },
+        "empty": {
+          "allKnown": "No unknown words",
+          "allKnownHint": "Every word of this Project is Known.",
+          "allKnownWordBankHint": "Every word in the Word Bank is Known.",
+          "emptyList": "This list is empty",
+          "emptyListHint": "Add words from any word table or the Word detail.",
+          "gapWords": "Coverage already reaches the target",
+          "noMatch": "No words match these filters",
+          "noMatchHint": "Remove a pill or clear them all.",
+          "noneKnown": "No Known words",
+          "noneKnownHint": "No word in this Scope is Known yet."
+        },
+        "gap": "Gap words end here. Coverage reaches the {{target, number}}% target.",
+        "hints": {
+          "jlpt": "Unofficial JLPT level",
+          "occurrences": "Occurrences in this Project",
+          "sources": "Counts update when a Source is next loaded"
+        },
+        "kind": {
+          "compound": "Compound",
+          "unrecognized": "Unrecognized"
+        },
+        "knownSwitch": "Known: {{word}}",
+        "label": "Words",
+        "level": "N{{level, number}}",
+        "noAudioUnrecognized": "No audio for Unrecognized text",
+        "number": "{{value, number}}",
+        "play": "Play {{word}}"
+      },
       "wordViewBar": {
         "count": "{{count, number}}",
         "export": "Export CSV",
