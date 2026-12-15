@@ -30,7 +30,7 @@ function renderTable(props: Partial<SourcesTableProps>) {
                     coverage: 88,
                     target: 95,
                     gapWords: 131,
-                    sources: [source('s1', 'S01E01 冒険の終わり'), source('s2', 'S01E02 別に')]
+                    sources: [source('s1', 'S01E01 長い旅のあと'), source('s2', 'S01E02 春の')]
                 },
                 {
                     id: 'g2',
@@ -44,7 +44,7 @@ function renderTable(props: Partial<SourcesTableProps>) {
                     sources: [source('s3', 'S02E01 北へ')]
                 }
             ]}
-            ungrouped={[source('s4', '原作 第1巻 第1話')]}
+            ungrouped={[source('s4', '旅のメモ 第1巻')]}
             renderSourceLink={(id, { children, ...link }) => (
                 <a href={`#${id}`} {...link}>
                     {children}
@@ -81,13 +81,13 @@ describe('SourcesTable', () => {
         const onMoveSource = vi.fn<(id: string, group: string | null, index: number) => void>();
         renderTable({ onMoveSource });
 
-        await userEvent.click(screen.getByRole('button', { name: 'Menu for 原作 第1巻 第1話' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Menu for 旅のメモ 第1巻' }));
         await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to' }));
         await userEvent.click(await screen.findByRole('menuitem', { name: 'Season 2' }));
 
         expect(onMoveSource).toHaveBeenCalledWith('s4', 'g2', 1);
         expect(screen.getByRole('status')).toHaveTextContent(
-            'Moved 原作 第1巻 第1話 to position 2 in Season 2'
+            'Moved 旅のメモ 第1巻 to position 2 in Season 2'
         );
     });
 
@@ -105,7 +105,7 @@ describe('SourcesTable', () => {
     it('leaves out Move to when the Project has no group', async () => {
         renderTable({ groups: [] });
 
-        await userEvent.click(screen.getByRole('button', { name: 'Menu for 原作 第1巻 第1話' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Menu for 旅のメモ 第1巻' }));
 
         expect(await screen.findByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
         expect(screen.queryByRole('menuitem', { name: 'Move to' })).toBeNull();
@@ -114,14 +114,14 @@ describe('SourcesTable', () => {
     it('links a Source title to the Reader', () => {
         renderTable({});
 
-        expect(screen.getByRole('link', { name: 'S01E02 別に' })).toHaveAttribute('href', '#s2');
+        expect(screen.getByRole('link', { name: 'S01E02 春の' })).toHaveAttribute('href', '#s2');
     });
 
     it('moves a Source dropped on a group row into that group', async () => {
         const onMoveSource = vi.fn<(id: string, group: string | null, index: number) => void>();
         renderTable({ onMoveSource });
         // The handle is hidden from assistive technology, so it has no name.
-        const row = screen.getByRole('row', { name: /原作/ });
+        const row = screen.getByRole('row', { name: /旅のメモ/ });
 
         await userEvent.dragAndDrop(
             within(row).getByRole('button', { hidden: true, name: '' }),
@@ -130,7 +130,7 @@ describe('SourcesTable', () => {
 
         expect(onMoveSource).toHaveBeenCalledWith('s4', 'g2', 1);
         expect(screen.getByRole('status')).toHaveTextContent(
-            'Moved 原作 第1巻 第1話 to position 2 in Season 2'
+            'Moved 旅のメモ 第1巻 to position 2 in Season 2'
         );
     });
 });

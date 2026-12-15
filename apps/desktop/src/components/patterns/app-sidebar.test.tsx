@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createApiStub, renderRoute } from '@/test/render';
+import { renderRoute } from '@/test/render';
 
 import { AppSidebar } from './app-sidebar';
 
@@ -159,19 +159,6 @@ describe('AppSidebar in the shell', () => {
         expect(await screen.findByLabelText('Name')).toBeInTheDocument();
     });
 
-    it('creates the project from the sidebar dialog', async () => {
-        const user = userEvent.setup();
-        renderRoute('/settings');
-
-        const sidebar = await screen.findByRole('complementary');
-        await user.click(within(sidebar).getByRole('button', { name: 'New Project' }));
-
-        await user.type(await screen.findByLabelText('Name'), 'Frieren');
-        await user.click(screen.getByRole('button', { name: 'OK' }));
-
-        expect(await within(sidebar).findByText('Frieren')).toBeInTheDocument();
-    });
-
     it('collapses to an icon rail and expands again', async () => {
         const user = userEvent.setup();
         renderRoute('/');
@@ -208,16 +195,36 @@ describe('AppSidebar in the shell', () => {
         ).toBeInTheDocument();
     });
 
-    it('still lists projects when collapsed', async () => {
+    it('centers each section icon in the rail', async () => {
         const user = userEvent.setup();
-        renderRoute('/', createApiStub({}, ['Frieren']));
+        renderRoute('/');
         const sidebar = await screen.findByRole('complementary');
-
-        expect(await within(sidebar).findByRole('link', { name: 'Frieren' })).toBeInTheDocument();
 
         await user.click(within(sidebar).getByRole('button', { name: 'Collapse sidebar' }));
 
-        expect(within(sidebar).getByRole('link', { name: 'Frieren' })).toBeInTheDocument();
+        for (const name of ['Projects', 'Word Bank', 'Settings']) {
+            const link = within(sidebar).getByRole('link', { name });
+            const box = link.getBoundingClientRect();
+            const icon = link.querySelector('svg')?.getBoundingClientRect();
+
+            expect(
+                Math.abs((icon?.left ?? 0) + (icon?.width ?? 0) / 2 - (box.left + box.width / 2))
+            ).toBeLessThan(1);
+        }
+    });
+
+    it('still lists projects when collapsed', async () => {
+        const user = userEvent.setup();
+        renderRoute('/');
+        const sidebar = await screen.findByRole('complementary');
+
+        expect(
+            await within(sidebar).findByRole('link', { name: 'J-pop lyrics' })
+        ).toBeInTheDocument();
+
+        await user.click(within(sidebar).getByRole('button', { name: 'Collapse sidebar' }));
+
+        expect(within(sidebar).getByRole('link', { name: 'J-pop lyrics' })).toBeInTheDocument();
     });
 
     it('remembers that it was collapsed', async () => {

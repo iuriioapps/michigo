@@ -10,7 +10,7 @@ const tree: ScopeTree = {
     groups: [
         {
             id: 'volume',
-            name: '原作 第1巻',
+            name: '旅のメモ',
             lang: 'ja',
             sources: [
                 { id: 'chapter-1', title: '第1話', lang: 'ja', count: 655 },

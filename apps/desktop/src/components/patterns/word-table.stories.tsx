@@ -38,8 +38,8 @@ const rows: WordTableRow[] = [
         wordLists: ['Magic-related words']
     }),
     word({
-        id: 'serie',
-        spelling: 'ゼーリエ',
+        id: 'neira',
+        spelling: 'ネイラ',
         kind: 'unrecognized',
         occurrences: 39,
         sources: 9,

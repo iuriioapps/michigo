@@ -95,9 +95,9 @@ export const Type = meta.story({
     render: () => (
         <div className="flex flex-col gap-4">
             <h1>Projects</h1>
-            <h1 lang="ja">葬送のフリーレン</h1>
+            <h1 lang="ja">星降る森の旅人</h1>
             <h2>
-                Delete <span lang="ja">葬送のフリーレン</span>?
+                Delete <span lang="ja">星降る森の旅人</span>?
             </h2>
             <h3>Appearance</h3>
             <p lang="ja" className="font-read text-[22px]/[2.2] text-heading">

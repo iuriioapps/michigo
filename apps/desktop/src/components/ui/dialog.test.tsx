@@ -62,7 +62,7 @@ function WithCheckbox({ pending, onClose }: { pending: boolean; onClose: () => v
         <ConfirmDialog
             open
             onClose={onClose}
-            title="Delete 葬送のフリーレン?"
+            title="Delete 星降る森の旅人?"
             confirmLabel="Delete Project"
             cancelLabel="Cancel"
             onConfirm={vi.fn<() => void>()}

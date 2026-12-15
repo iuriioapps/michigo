@@ -4,19 +4,37 @@ import { userEvent } from 'vitest/browser';
 
 import { createApiStub, renderRoute, runtimeInfo } from './render';
 
-export const projectNames = ['Frieren', '葬送のフリーレン'];
+import { projects } from '../fake/projects';
 
-/** What the stub puts on screen: names, ids, a name's initial on the rail, runtime info. */
+// Every fixture module, so a new one is covered without a list to keep up to date.
+const fixtures = import.meta.glob<Record<string, unknown>>('../fake/*.ts', { eager: true });
+
+function strings(value: unknown): string[] {
+    if (typeof value === 'string') {
+        return [value];
+    }
+    if (typeof value === 'object' && value !== null) {
+        return Object.values(value).flatMap(strings);
+    }
+
+    return [];
+}
+
+// Ids and codes such as 'hoshi' or 'connected' stay out, so a raw code on screen still fails.
+const isCode = (text: string) => /^[a-z0-9-]+$/u.test(text);
+
+/** What the fixtures and the stub put on screen: fixture text, a name's initial on the rail, runtime info. */
 export const stubText = [
-    ...projectNames,
-    ...projectNames.map(name => name.slice(0, 1).toUpperCase()),
-    ...projectNames.map((_name, index) => `project-${String(index)}`),
+    ...Object.values(fixtures)
+        .flatMap(strings)
+        .filter(text => !isCode(text)),
+    ...projects.map(project => (Array.from(project.name)[0] ?? '').toUpperCase()),
     runtimeInfo.platform,
     ...runtimeInfo.modules.map(module => module.name)
 ];
 
 function api() {
-    return createApiStub({}, projectNames);
+    return createApiStub();
 }
 
 /** Waits for the enter transition, so axe reads the colors at full opacity. */
@@ -37,15 +55,29 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         'the Projects page',
         async () => {
             await show('/', /Projects/);
-            await screen.findAllByText(projectNames[0] ?? '');
+            await screen.findAllByText(projects[0]?.name ?? '');
         }
     ],
     [
-        'the New project dialog',
+        'the Projects page on a first open',
+        async () => {
+            const kept = projects.splice(0);
+
+            // The page read the empty list on render, and nothing re-reads it before the checks.
+            try {
+                await show('/', /Projects/);
+                await screen.findByRole('region', { name: /Get started/ });
+            } finally {
+                projects.push(...kept);
+            }
+        }
+    ],
+    [
+        'the New Project dialog',
         async () => {
             await show('/', /Projects/);
             await userEvent.click(
-                within(screen.getByRole('main')).getByRole('button', { name: /New project/ })
+                within(screen.getByRole('main')).getByRole('button', { name: /New Project/ })
             );
             await settled(await screen.findByRole('dialog'));
         }
@@ -61,7 +93,7 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     ['the Word Bank', () => show('/words', /Word Bank/)],
     ['Lists', () => show('/lists', /Lists/)],
     ['the Card queue', () => show('/queue', /Card queue/)],
-    ['a project', () => show('/projects/project-0', /Frieren/)],
+    ['a project', () => show('/projects/hoshi', /星降る森の旅人/)],
     ['a missing project', () => show('/projects/missing', /Project not found/)],
     ['a missing page', () => show('/no-such-page', /Page not found/)],
     [

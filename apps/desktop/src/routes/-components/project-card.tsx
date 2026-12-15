@@ -1,29 +1,68 @@
-import type { Project } from '@michigo/core/schemas';
 import { Link } from '@tanstack/react-router';
+import { Check } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
-import { InstantTime } from '@/components/instant-time';
+import type { FakeProject } from '@/fake/projects';
+import { cardClasses } from '@/components/ui/card';
+import { CoverageBar } from '@/components/ui/coverage-bar';
+import { Meta } from '@/components/ui/meta';
 import { textLang } from '@/lib/lang';
+import { cn } from '@/lib/utils';
 
-/**
- * Deliberately plain. The mock's card (progress bar, coverage stats, subtitle
- * counts) is a separate effort; this one exists so the grid has something real
- * to render and the create flow has something visible to change.
- *
- * The whole card is the link, so the hit target matches what looks clickable.
- */
-export function ProjectCard({ project }: { project: Project }) {
+/** One Project on the Projects grid: its Coverage against the target. The whole card is the link. */
+export function ProjectCard({ project }: { project: FakeProject }) {
+    const { t } = useTranslation();
+    const unknown = project.totalWords - project.knownWords;
+    const reached = project.coverage >= project.target;
+
     return (
         <Link
             to="/projects/$projectId"
             params={{ projectId: project.id }}
-            className="surface flex flex-col gap-1 p-4 transition-shadow hover:ring-focus"
+            className={cn(cardClasses({ padding: 'large' }), 'flex flex-col gap-4')}
         >
-            <h3 lang={textLang(project.name)}>{project.name}</h3>
-            <InstantTime
-                value={project.createdAt}
-                format="date"
-                className="font-mono text-xs text-muted"
+            <div className="flex items-start justify-between gap-3">
+                <h2
+                    lang={textLang(project.name)}
+                    className="min-w-0 text-[18px]/[1.3] font-semibold [overflow-wrap:anywhere]"
+                >
+                    {project.name}
+                </h2>
+                <Meta>{t('projects.sources', { count: project.sourceCount })}</Meta>
+            </div>
+            <div className="flex flex-col gap-1">
+                <span className="text-[40px]/none font-semibold tracking-[-0.02em] text-heading tabular-nums">
+                    {t('projects.card.percent', { value: project.coverage })}
+                </span>
+                <span className="text-[13px] text-muted">{t('projects.card.coverage')}</span>
+            </div>
+            <CoverageBar
+                size={6}
+                value={project.coverage}
+                target={project.target}
+                aria-label={t('projects.card.coverageOf', { name: project.name })}
             />
+            <div className="flex flex-col gap-0.5 text-[13px]">
+                <span>
+                    {t('projects.card.words', {
+                        count: project.totalWords,
+                        unknown
+                    })}
+                </span>
+                {reached ? (
+                    <Meta>
+                        <Check aria-hidden />
+                        {t('projects.card.reached', { target: project.target })}
+                    </Meta>
+                ) : (
+                    <span className="text-muted">
+                        {t('projects.card.wordsLeft', {
+                            count: project.wordsLeft,
+                            target: project.target
+                        })}
+                    </span>
+                )}
+            </div>
         </Link>
     );
 }

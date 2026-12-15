@@ -38,7 +38,7 @@ const winter = [
     sentence('s3', '長い:5 冬:5 が 終わら:4 なければならない:g 、 と 誰も:5 が 思っ:4 て い た 。'),
     sentence(
         's4',
-        'ゼーリエ:x という:s 名前:5 を 聞い:5 たことがある:g 人:5 は 、 ほとんど:3 いなかっ:5 た 。'
+        'ネイラ:x という:s 名前:5 を 聞い:5 たことがある:g 人:5 は 、 ほとんど:3 いなかっ:5 た 。'
     )
 ];
 const prose = [
@@ -55,9 +55,9 @@ const meta = preview.meta({ component: ReaderText, args: { layout: 'prose', bloc
 const marks: [string, string][] = [
     ['known', '小さな:5'],
     ['unknown', '魔法使い:u'],
-    ['Unrecognized', 'ゼーリエ:x'],
+    ['Unrecognized', 'ネイラ:x'],
     ['Grammar Pattern', 'てしまって:g'],
-    ['likely name: no mark', 'ヒンメル'],
+    ['likely name: no mark', 'ロアン'],
     ['in Stopwords: dimmed', 'という:s'],
     ['N5', '中:5'],
     ['N4', '彼女:4'],

@@ -9,8 +9,8 @@ import { CreateProjectInputSchema, ProjectSchema } from './schemas';
  */
 describe('CreateProjectInputSchema', () => {
     it('trims surrounding whitespace', () => {
-        expect(CreateProjectInputSchema.parse({ name: '  Frieren  ' })).toEqual({
-            name: 'Frieren'
+        expect(CreateProjectInputSchema.parse({ name: '  Starfall  ' })).toEqual({
+            name: 'Starfall'
         });
     });
 
@@ -30,7 +30,7 @@ describe('CreateProjectInputSchema', () => {
 });
 
 describe('ProjectSchema', () => {
-    const project = { id: '0b6c2d2e-4f1a-4c4e-9d3b-2f6a1e8c9d10', name: 'Frieren' };
+    const project = { id: '0b6c2d2e-4f1a-4c4e-9d3b-2f6a1e8c9d10', name: 'Starfall' };
 
     it('takes createdAt as integer epoch milliseconds', () => {
         expect(ProjectSchema.safeParse({ ...project, createdAt: 1_790_294_400_000 }).success).toBe(
