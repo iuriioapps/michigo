@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 
 import { renderRoute } from '../test/render';
@@ -52,5 +52,91 @@ describe('project route', () => {
         expect(
             await screen.findByRole('heading', { name: 'Project not found', level: 1 })
         ).toBeInTheDocument();
+    });
+});
+
+describe('project tabs', () => {
+    it('opens on the Sources tab and moves between tabs', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi');
+
+        const tabs = await screen.findByRole('navigation', { name: 'Project' });
+
+        await expect
+            .poll(() => within(tabs).getByRole('link', { name: 'Sources' }))
+            .toHaveAttribute('aria-current', 'page');
+
+        await user.click(within(tabs).getByRole('link', { name: 'Grammar' }));
+
+        await expect
+            .poll(() => within(tabs).getByRole('link', { name: 'Grammar' }))
+            .toHaveAttribute('aria-current', 'page');
+    });
+
+    it('opens the Settings tab from Change the target in the coverage details', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi');
+
+        await user.click(await screen.findByRole('button', { name: /Show the details/ }));
+        await user.click(await screen.findByRole('button', { name: 'Change the target' }));
+
+        await expect
+            .poll(() => screen.getByRole('link', { name: 'Settings', current: 'page' }))
+            .toBeVisible();
+    });
+
+    it('shows a Source with its Project and group in the breadcrumb', async () => {
+        renderRoute('/projects/hoshi/sources/s2e02');
+
+        expect(
+            await screen.findByRole('heading', { name: '第12話 静かな湖', level: 1 })
+        ).toHaveAttribute('lang', 'ja');
+        // Scoped to the content pane: the sidebar lists the Project too.
+        expect(
+            within(screen.getByRole('main')).getByRole('link', { name: '星降る森の旅人' })
+        ).toHaveAttribute('href', '/projects/hoshi/sources');
+        expect(screen.getByText('Season 2')).toBeVisible();
+    });
+
+    it('says so when the Source matches nothing', async () => {
+        renderRoute('/projects/hoshi/sources/nope');
+
+        expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeVisible();
+    });
+
+    it('draws the whole underline of the current tab inside the tab row', async () => {
+        renderRoute('/projects/hoshi');
+
+        const tabs = await screen.findByRole('navigation', { name: 'Project' });
+        const current = await within(tabs).findByRole('link', { current: 'page' });
+
+        // The row scrolls sideways only, so nothing of the tab may reach below it.
+        expect(tabs.scrollHeight).toBe(tabs.clientHeight);
+        expect(current.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+            tabs.getBoundingClientRect().bottom
+        );
+        expect(getComputedStyle(current).borderBottomWidth).toBe('2px');
+    });
+
+    it('keeps the title readable in a narrow window', async () => {
+        // The 1100 px window at 200% zoom.
+        await page.viewport(550, 750);
+
+        try {
+            renderRoute('/projects/hoshi');
+
+            const title = await screen.findByRole('heading', { level: 1 });
+
+            // The whole title shows: the meter wraps under it instead of squeezing it.
+            expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
+            expect(title.clientWidth).toBeGreaterThan(0);
+            expect(
+                within(screen.getByRole('navigation', { name: 'Project' })).getByRole('link', {
+                    name: 'Settings'
+                })
+            ).toBeInTheDocument();
+        } finally {
+            await page.viewport(1100, 750);
+        }
     });
 });

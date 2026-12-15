@@ -400,7 +400,15 @@ export default interface Resources {
     "project": {
       "allProjects": "All Projects",
       "notFoundDescription": "It may have been removed, or lost when the app last quit.",
-      "notFoundTitle": "Project not found"
+      "notFoundTitle": "Project not found",
+      "tabs": {
+        "grammar": "Grammar",
+        "label": "Project",
+        "lists": "Lists",
+        "settings": "Settings",
+        "sources": "Sources",
+        "words": "Words"
+      }
     },
     "projects": {
       "card": {
@@ -466,6 +474,16 @@ export default interface Resources {
       "refresh": "Refresh",
       "runtime": "Runtime",
       "title": "Settings"
+    },
+    "sources": {
+      "format": {
+        "ass": "Subtitles (ASS)",
+        "lrc": "Lyrics (LRC)",
+        "pasted": "Text (pasted)",
+        "srt": "Subtitles (SRT)",
+        "txt": "Text (TXT)",
+        "vtt": "Subtitles (WebVTT)"
+      }
     },
     "ui": {
       "coverageBar": {

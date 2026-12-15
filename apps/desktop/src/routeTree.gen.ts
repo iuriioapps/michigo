@@ -15,6 +15,13 @@ import { Route as QueueRouteImport } from './routes/queue'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as WordsRouteImport } from './routes/words'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projectId'
+import { Route as ProjectsProjectIdIndexRouteImport } from './routes/projects.$projectId.index'
+import { Route as ProjectsProjectIdGrammarRouteImport } from './routes/projects.$projectId.grammar'
+import { Route as ProjectsProjectIdListsRouteImport } from './routes/projects.$projectId.lists'
+import { Route as ProjectsProjectIdSettingsRouteImport } from './routes/projects.$projectId.settings'
+import { Route as ProjectsProjectIdSourcesRouteImport } from './routes/projects.$projectId.sources'
+import { Route as ProjectsProjectIdWordsRouteImport } from './routes/projects.$projectId.words'
+import { Route as ProjectsProjectIdSourcesSourceIdRouteImport } from './routes/projects.$projectId_.sources.$sourceId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +53,45 @@ const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
   path: '/projects/$projectId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjectsProjectIdIndexRoute = ProjectsProjectIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProjectsProjectIdRoute,
+} as any)
+const ProjectsProjectIdGrammarRoute =
+  ProjectsProjectIdGrammarRouteImport.update({
+    id: '/grammar',
+    path: '/grammar',
+    getParentRoute: () => ProjectsProjectIdRoute,
+  } as any)
+const ProjectsProjectIdListsRoute = ProjectsProjectIdListsRouteImport.update({
+  id: '/lists',
+  path: '/lists',
+  getParentRoute: () => ProjectsProjectIdRoute,
+} as any)
+const ProjectsProjectIdSettingsRoute =
+  ProjectsProjectIdSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => ProjectsProjectIdRoute,
+  } as any)
+const ProjectsProjectIdSourcesRoute =
+  ProjectsProjectIdSourcesRouteImport.update({
+    id: '/sources',
+    path: '/sources',
+    getParentRoute: () => ProjectsProjectIdRoute,
+  } as any)
+const ProjectsProjectIdWordsRoute = ProjectsProjectIdWordsRouteImport.update({
+  id: '/words',
+  path: '/words',
+  getParentRoute: () => ProjectsProjectIdRoute,
+} as any)
+const ProjectsProjectIdSourcesSourceIdRoute =
+  ProjectsProjectIdSourcesSourceIdRouteImport.update({
+    id: '/projects/$projectId_/sources/$sourceId',
+    path: '/projects/$projectId/sources/$sourceId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -53,7 +99,14 @@ export interface FileRoutesByFullPath {
   '/queue': typeof QueueRoute
   '/settings': typeof SettingsRoute
   '/words': typeof WordsRoute
-  '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/projects/$projectId': typeof ProjectsProjectIdRouteWithChildren
+  '/projects/$projectId/grammar': typeof ProjectsProjectIdGrammarRoute
+  '/projects/$projectId/lists': typeof ProjectsProjectIdListsRoute
+  '/projects/$projectId/settings': typeof ProjectsProjectIdSettingsRoute
+  '/projects/$projectId/sources': typeof ProjectsProjectIdSourcesRoute
+  '/projects/$projectId/words': typeof ProjectsProjectIdWordsRoute
+  '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
+  '/projects/$projectId/sources/$sourceId': typeof ProjectsProjectIdSourcesSourceIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -61,7 +114,13 @@ export interface FileRoutesByTo {
   '/queue': typeof QueueRoute
   '/settings': typeof SettingsRoute
   '/words': typeof WordsRoute
-  '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/projects/$projectId/grammar': typeof ProjectsProjectIdGrammarRoute
+  '/projects/$projectId/lists': typeof ProjectsProjectIdListsRoute
+  '/projects/$projectId/settings': typeof ProjectsProjectIdSettingsRoute
+  '/projects/$projectId/sources': typeof ProjectsProjectIdSourcesRoute
+  '/projects/$projectId/words': typeof ProjectsProjectIdWordsRoute
+  '/projects/$projectId': typeof ProjectsProjectIdIndexRoute
+  '/projects/$projectId/sources/$sourceId': typeof ProjectsProjectIdSourcesSourceIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -70,15 +129,45 @@ export interface FileRoutesById {
   '/queue': typeof QueueRoute
   '/settings': typeof SettingsRoute
   '/words': typeof WordsRoute
-  '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/projects/$projectId': typeof ProjectsProjectIdRouteWithChildren
+  '/projects/$projectId/grammar': typeof ProjectsProjectIdGrammarRoute
+  '/projects/$projectId/lists': typeof ProjectsProjectIdListsRoute
+  '/projects/$projectId/settings': typeof ProjectsProjectIdSettingsRoute
+  '/projects/$projectId/sources': typeof ProjectsProjectIdSourcesRoute
+  '/projects/$projectId/words': typeof ProjectsProjectIdWordsRoute
+  '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
+  '/projects/$projectId_/sources/$sourceId': typeof ProjectsProjectIdSourcesSourceIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/lists' | '/queue' | '/settings' | '/words' | '/projects/$projectId'
+    | '/'
+    | '/lists'
+    | '/queue'
+    | '/settings'
+    | '/words'
+    | '/projects/$projectId'
+    | '/projects/$projectId/grammar'
+    | '/projects/$projectId/lists'
+    | '/projects/$projectId/settings'
+    | '/projects/$projectId/sources'
+    | '/projects/$projectId/words'
+    | '/projects/$projectId/'
+    | '/projects/$projectId/sources/$sourceId'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/lists' | '/queue' | '/settings' | '/words' | '/projects/$projectId'
+    | '/'
+    | '/lists'
+    | '/queue'
+    | '/settings'
+    | '/words'
+    | '/projects/$projectId/grammar'
+    | '/projects/$projectId/lists'
+    | '/projects/$projectId/settings'
+    | '/projects/$projectId/sources'
+    | '/projects/$projectId/words'
+    | '/projects/$projectId'
+    | '/projects/$projectId/sources/$sourceId'
   id:
     | '__root__'
     | '/'
@@ -87,6 +176,13 @@ export interface FileRouteTypes {
     | '/settings'
     | '/words'
     | '/projects/$projectId'
+    | '/projects/$projectId/grammar'
+    | '/projects/$projectId/lists'
+    | '/projects/$projectId/settings'
+    | '/projects/$projectId/sources'
+    | '/projects/$projectId/words'
+    | '/projects/$projectId/'
+    | '/projects/$projectId_/sources/$sourceId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,7 +191,8 @@ export interface RootRouteChildren {
   QueueRoute: typeof QueueRoute
   SettingsRoute: typeof SettingsRoute
   WordsRoute: typeof WordsRoute
-  ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
+  ProjectsProjectIdRoute: typeof ProjectsProjectIdRouteWithChildren
+  ProjectsProjectIdSourcesSourceIdRoute: typeof ProjectsProjectIdSourcesSourceIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -142,8 +239,78 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projects/$projectId/': {
+      id: '/projects/$projectId/'
+      path: '/'
+      fullPath: '/projects/$projectId/'
+      preLoaderRoute: typeof ProjectsProjectIdIndexRouteImport
+      parentRoute: typeof ProjectsProjectIdRoute
+    }
+    '/projects/$projectId/grammar': {
+      id: '/projects/$projectId/grammar'
+      path: '/grammar'
+      fullPath: '/projects/$projectId/grammar'
+      preLoaderRoute: typeof ProjectsProjectIdGrammarRouteImport
+      parentRoute: typeof ProjectsProjectIdRoute
+    }
+    '/projects/$projectId/lists': {
+      id: '/projects/$projectId/lists'
+      path: '/lists'
+      fullPath: '/projects/$projectId/lists'
+      preLoaderRoute: typeof ProjectsProjectIdListsRouteImport
+      parentRoute: typeof ProjectsProjectIdRoute
+    }
+    '/projects/$projectId/settings': {
+      id: '/projects/$projectId/settings'
+      path: '/settings'
+      fullPath: '/projects/$projectId/settings'
+      preLoaderRoute: typeof ProjectsProjectIdSettingsRouteImport
+      parentRoute: typeof ProjectsProjectIdRoute
+    }
+    '/projects/$projectId/sources': {
+      id: '/projects/$projectId/sources'
+      path: '/sources'
+      fullPath: '/projects/$projectId/sources'
+      preLoaderRoute: typeof ProjectsProjectIdSourcesRouteImport
+      parentRoute: typeof ProjectsProjectIdRoute
+    }
+    '/projects/$projectId/words': {
+      id: '/projects/$projectId/words'
+      path: '/words'
+      fullPath: '/projects/$projectId/words'
+      preLoaderRoute: typeof ProjectsProjectIdWordsRouteImport
+      parentRoute: typeof ProjectsProjectIdRoute
+    }
+    '/projects/$projectId_/sources/$sourceId': {
+      id: '/projects/$projectId_/sources/$sourceId'
+      path: '/projects/$projectId/sources/$sourceId'
+      fullPath: '/projects/$projectId/sources/$sourceId'
+      preLoaderRoute: typeof ProjectsProjectIdSourcesSourceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
+
+interface ProjectsProjectIdRouteChildren {
+  ProjectsProjectIdGrammarRoute: typeof ProjectsProjectIdGrammarRoute
+  ProjectsProjectIdListsRoute: typeof ProjectsProjectIdListsRoute
+  ProjectsProjectIdSettingsRoute: typeof ProjectsProjectIdSettingsRoute
+  ProjectsProjectIdSourcesRoute: typeof ProjectsProjectIdSourcesRoute
+  ProjectsProjectIdWordsRoute: typeof ProjectsProjectIdWordsRoute
+  ProjectsProjectIdIndexRoute: typeof ProjectsProjectIdIndexRoute
+}
+
+const ProjectsProjectIdRouteChildren: ProjectsProjectIdRouteChildren = {
+  ProjectsProjectIdGrammarRoute: ProjectsProjectIdGrammarRoute,
+  ProjectsProjectIdListsRoute: ProjectsProjectIdListsRoute,
+  ProjectsProjectIdSettingsRoute: ProjectsProjectIdSettingsRoute,
+  ProjectsProjectIdSourcesRoute: ProjectsProjectIdSourcesRoute,
+  ProjectsProjectIdWordsRoute: ProjectsProjectIdWordsRoute,
+  ProjectsProjectIdIndexRoute: ProjectsProjectIdIndexRoute,
+}
+
+const ProjectsProjectIdRouteWithChildren =
+  ProjectsProjectIdRoute._addFileChildren(ProjectsProjectIdRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -151,7 +318,8 @@ const rootRouteChildren: RootRouteChildren = {
   QueueRoute: QueueRoute,
   SettingsRoute: SettingsRoute,
   WordsRoute: WordsRoute,
-  ProjectsProjectIdRoute: ProjectsProjectIdRoute,
+  ProjectsProjectIdRoute: ProjectsProjectIdRouteWithChildren,
+  ProjectsProjectIdSourcesSourceIdRoute: ProjectsProjectIdSourcesSourceIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
