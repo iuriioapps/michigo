@@ -9,8 +9,8 @@ export default defineConfig({
     resolve: {
         alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) }
     },
-    // Pre-bundled up front: found one at a time, each Base UI entry made Vite re-bundle in the
-    // middle of a test run, which failed the files that were loading.
+    // Pre-bundled up front: found one at a time, each entry made Vite re-bundle in the middle of
+    // a test run, which failed the files that were loading.
     optimizeDeps: {
         include: [
             'alert-dialog',
@@ -30,6 +30,22 @@ export default defineConfig({
             'switch',
             'toast',
             'tooltip'
-        ].map(part => `@base-ui/react/${part}`)
+        ]
+            .map(part => `@base-ui/react/${part}`)
+            .concat(
+                '@tanstack/react-table',
+                '@tanstack/react-virtual',
+                '@atlaskit/pragmatic-drag-and-drop/combine',
+                '@atlaskit/pragmatic-drag-and-drop/element/adapter',
+                '@atlaskit/pragmatic-drag-and-drop/element/pointer-outside-of-preview',
+                '@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview',
+                '@atlaskit/pragmatic-drag-and-drop/external/adapter',
+                '@atlaskit/pragmatic-drag-and-drop/external/file',
+                '@atlaskit/pragmatic-drag-and-drop-auto-scroll/element',
+                '@atlaskit/pragmatic-drag-and-drop-auto-scroll/external',
+                '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge',
+                '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge',
+                '@atlaskit/pragmatic-drag-and-drop-hitbox/util/get-reorder-destination-index'
+            )
     }
 });
