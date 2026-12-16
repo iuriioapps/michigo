@@ -480,6 +480,16 @@ export default interface Resources {
       "description": "Cards staged for export to Anki.",
       "title": "Card queue"
     },
+    "reader": {
+      "pattern": {
+        "counts_one": "{{count, number}} time in this Source, {{project, number}} in this Project",
+        "counts_other": "{{count, number}} times in this Source, {{project, number}} in this Project",
+        "kind": "Grammar Pattern",
+        "markKnown": "Mark Known",
+        "markUnknown": "Mark unknown",
+        "showInGrammar": "Show in the Grammar tab"
+      }
+    },
     "routes": {
       "backToProjects": "Back to projects",
       "errorTitle": "Something went wrong",
@@ -503,6 +513,25 @@ export default interface Resources {
       "refresh": "Refresh",
       "runtime": "Runtime",
       "title": "Settings"
+    },
+    "source": {
+      "exported": "Exported the words of this Source as CSV",
+      "menu": {
+        "delete": "Delete Source",
+        "export": "Export words as CSV",
+        "label": "Source menu",
+        "moveToGroup": "Move to group",
+        "moveToProject": "Move to another Project",
+        "rename": "Rename"
+      },
+      "moved": "Moved the Source",
+      "renamed": "Renamed the Source",
+      "tabs": {
+        "grammar": "Grammar",
+        "label": "Source",
+        "reader": "Reader",
+        "words": "Words"
+      }
     },
     "sources": {
       "cancel": "Cancel",

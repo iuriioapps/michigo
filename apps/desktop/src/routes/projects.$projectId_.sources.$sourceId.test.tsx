@@ -1,0 +1,114 @@
+import { screen, within } from '@testing-library/react';
+import { userEvent } from 'vitest/browser';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { readingDefaults, setReadingOptions } from '../lib/reading-options';
+import { renderRoute } from '../test/render';
+
+describe('source route', () => {
+    // The options are shared for the window, so each test starts from the defaults.
+    afterEach(() => {
+        setReadingOptions(readingDefaults);
+    });
+
+    it('opens in the Reader with the Source tabs', async () => {
+        renderRoute('/projects/hoshi/sources/notes-1');
+
+        const tabs = await screen.findByRole('navigation', { name: 'Source' });
+
+        await expect
+            .poll(() => within(tabs).getByRole('link', { name: 'Reader' }))
+            .toHaveAttribute('aria-current', 'page');
+        expect(screen.getByRole('button', { name: '魔法使い' })).toHaveAttribute(
+            'aria-description',
+            expect.stringContaining('Unknown')
+        );
+    });
+
+    it('opens a word in the Word detail, whose Known switch changes the mark in the text', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources/notes-1');
+
+        const word = await screen.findByRole('button', { name: '魔法使い' });
+        await user.click(word);
+
+        const panel = await screen.findByRole('dialog', { name: 'Word detail' });
+        const known = within(panel).getByRole('switch', { name: 'Known' });
+
+        expect(known).not.toBeChecked();
+
+        await user.click(known);
+
+        await expect
+            .poll(() => word.getAttribute('aria-description') ?? '')
+            .not.toContain('Unknown');
+    });
+
+    it('numbers the Lines of subtitles', async () => {
+        renderRoute('/projects/hoshi/sources/s1e01');
+
+        await screen.findByRole('button', { name: '魔法使い' });
+
+        // The fixture has seven Lines; nothing else on the page reads 7.
+        expect(screen.getByText('7')).toBeInTheDocument();
+    });
+
+    it('returns to the Sources tab after Delete Source in the Source menu', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources/notes-1');
+
+        await user.click(await screen.findByRole('button', { name: 'Source menu' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Delete Source' }));
+        await user.click(await screen.findByRole('button', { name: 'Delete Source' }));
+
+        expect(await screen.findByRole('heading', { name: 'Sources', level: 2 })).toBeVisible();
+    });
+
+    it('shows the words of the Source with the Scope fixed to it', async () => {
+        renderRoute('/projects/hoshi/sources/notes-1/words');
+
+        expect(await screen.findByText('This Source')).toBeInTheDocument();
+        expect(screen.getByRole('table', { name: 'Words' })).toBeInTheDocument();
+    });
+
+    it('returns focus to the word open now when the Word detail closes', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources/notes-1');
+
+        await user.click(await screen.findByRole('button', { name: '魔法使い' }));
+        // A word left of the panel, which floats over the right of the text.
+        const journey = screen.getAllByRole('button', { name: '旅' })[0];
+
+        if (journey === undefined) {
+            throw new Error('No 旅 in the text');
+        }
+        await user.click(journey);
+        const panel = await screen.findByRole('dialog', { name: 'Word detail' });
+        await user.click(within(panel).getByRole('button', { name: 'Play' }));
+        await user.keyboard('{Escape}');
+
+        await expect.poll(() => document.activeElement).toBe(journey);
+    });
+
+    it('gives the text the scheme of a dark color set and toggles marks with U', async () => {
+        const user = userEvent.setup();
+        renderRoute('/projects/hoshi/sources/notes-1');
+
+        const word = await screen.findByRole('button', { name: '魔法使い' });
+        await user.click(screen.getByRole('button', { name: 'Reading options' }));
+        await user.click(await screen.findByRole('radio', { name: 'Dark' }));
+        await user.keyboard('{Escape}');
+
+        // The text box itself, not the app, takes the set's scheme.
+        expect(word.closest('.overflow-y-auto')).toHaveClass('dark');
+
+        await user.keyboard('u');
+
+        // The popover closed with Escape; it shows the new value when it opens again.
+        await user.click(screen.getByRole('button', { name: 'Reading options' }));
+
+        expect(
+            await screen.findByRole('switch', { name: /Highlight unknown words/ })
+        ).not.toBeChecked();
+    });
+});

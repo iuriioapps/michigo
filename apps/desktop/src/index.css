@@ -3,7 +3,8 @@
 @import '@fontsource-variable/lora';
 @import '@fontsource-variable/jetbrains-mono';
 
-@custom-variant dark (&:is(.dark *));
+/* A `.light` scope inside the dark app, such as a light reader color set, keeps light styles. */
+@custom-variant dark (&:is(.dark *):not(.light, .light *));
 
 /*
  * The IO tokens of the canvas (kit.css). The values live as plain custom properties
@@ -115,7 +116,9 @@
     --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-:root {
+:root,
+.light {
+    color-scheme: light;
     --color-brand-100: oklch(0.93 0.03 240);
     --color-brand-200: oklch(0.88 0.06 240);
 
