@@ -4,6 +4,9 @@ import en from '../locales/en/translation.json';
 const open = '⟦';
 const close = '⟧';
 const fromCatalog = new RegExp(`${open}[^${close}]*${close}`, 'gu');
+// `<Trans>` splits a marked sentence around its element, as in "⟦Delete " <span>name</span> "?⟧".
+const splitStart = new RegExp(`${open}[^${close}]*$`, 'u');
+const splitEnd = new RegExp(`^[^${open}]*${close}`, 'u');
 const letter = /\p{L}/u;
 const textAttributes = ['aria-label', 'title', 'placeholder', 'alt'];
 
@@ -34,7 +37,7 @@ export function markCatalogText(): () => void {
 }
 
 function untranslated(text: string, allowed: ReadonlySet<string>): boolean {
-    const rest = text.replace(fromCatalog, '').trim();
+    const rest = text.replace(fromCatalog, '').replace(splitStart, '').replace(splitEnd, '').trim();
 
     return letter.test(rest) && !allowed.has(rest);
 }

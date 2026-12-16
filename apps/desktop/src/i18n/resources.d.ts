@@ -16,9 +16,11 @@ export default interface Resources {
       "description": "Word lists that count as already known across every project.",
       "title": "Lists"
     },
-    "newProject": {
+    "nameDialog": {
       "cancel": "Cancel",
-      "name": "Name",
+      "name": "Name"
+    },
+    "newProject": {
       "submit": "Create",
       "title": "New Project"
     },
@@ -476,6 +478,26 @@ export default interface Resources {
       "title": "Settings"
     },
     "sources": {
+      "cancel": "Cancel",
+      "createGroup": "Create group",
+      "deleteGroup": {
+        "body_one": "Its {{count, number}} Source moves to Ungrouped. No Source is deleted.",
+        "body_other": "Its {{count, number}} Sources move to Ungrouped. No Source is deleted.",
+        "confirm": "Delete group",
+        "empty": "The group is empty. No Source is deleted.",
+        "title": "Delete the group <name>{{name}}</name>?"
+      },
+      "deleteSource": {
+        "alsoWords_one": "Also delete {{count, number}} word that occurs in no other Source, is not Known and that you never touched",
+        "alsoWords_other": "Also delete {{count, number}} words that occur in no other Source, are not Known and that you never touched",
+        "body": "Your Word Bank does not change. Queued cards lose this Source as their priority Source.",
+        "confirm": "Delete Source",
+        "title": "Delete <name>{{name}}</name>?"
+      },
+      "empty": {
+        "description": "Import subtitles, lyrics or text files, or paste text.",
+        "heading": "No Sources yet"
+      },
       "format": {
         "ass": "Subtitles (ASS)",
         "lrc": "Lyrics (LRC)",
@@ -483,7 +505,12 @@ export default interface Resources {
         "srt": "Subtitles (SRT)",
         "txt": "Text (TXT)",
         "vtt": "Subtitles (WebVTT)"
-      }
+      },
+      "heading": "Sources",
+      "newGroup": "New group",
+      "renameGroup": "Rename group",
+      "renameSource": "Rename Source",
+      "save": "Save"
     },
     "ui": {
       "coverageBar": {
