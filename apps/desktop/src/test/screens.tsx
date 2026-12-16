@@ -193,6 +193,14 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'the Grammar Pattern popover',
+        async () => {
+            await show('/projects/hoshi/sources/s1e02', /第2話/);
+            await userEvent.click(await screen.findByRole('button', { name: /てしまって/ }));
+            await settled(await screen.findByRole('dialog', { name: /Grammar Pattern/ }));
+        }
+    ],
+    [
         'Reading options in the Reader',
         async () => {
             await show('/projects/hoshi/sources/notes-1', /旅のメモ/);
@@ -206,6 +214,20 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await show('/projects/hoshi/sources/notes-1', /旅のメモ/);
             await userEvent.click(screen.getByRole('button', { name: /Source menu/ }));
             await settled(await screen.findByRole('menu'));
+        }
+    ],
+    [
+        'the Grammar tab of a Project',
+        async () => {
+            await show('/projects/hoshi/grammar', /星降る森の旅人/);
+            await screen.findByRole('region', { name: /Unknown patterns/ });
+        }
+    ],
+    [
+        'the Grammar tab of a Source',
+        async () => {
+            await show('/projects/hoshi/sources/notes-1/grammar', /旅のメモ/);
+            await screen.findByRole('region', { name: /Known patterns/ });
         }
     ],
     [
