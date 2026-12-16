@@ -113,4 +113,12 @@ declare module '@tanstack/react-router' {
     interface Register {
         router: ReturnType<typeof createAppRouter>;
     }
+
+    // A preset that an entry point hands a word view, such as Show Gap words. History state keeps
+    // view state out of the URL.
+    interface HistoryState {
+        known?: 'unknown' | 'gap' | 'known' | 'all';
+        /** When the preset was asked for, so asking again from the same page is a new navigation. */
+        presetAt?: number;
+    }
 }

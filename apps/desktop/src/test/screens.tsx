@@ -9,25 +9,25 @@ import { projects } from '../fake/projects';
 // Every fixture module, so a new one is covered without a list to keep up to date.
 const fixtures = import.meta.glob<Record<string, unknown>>('../fake/*.ts', { eager: true });
 
-function strings(value: unknown): string[] {
+// Ids and codes such as 'hoshi' or 'connected' stay out, so a raw code on screen still fails.
+const codeKeys = /^(id|.*Id|format|layout|kind|status|scope|partOfSpeech|anki|targetSetOn)$/u;
+
+function strings(value: unknown, key = ''): string[] {
     if (typeof value === 'string') {
-        return [value];
+        return codeKeys.test(key) ? [] : [value];
     }
     if (typeof value === 'object' && value !== null) {
-        return Object.values(value).flatMap(strings);
+        return Object.entries(value).flatMap(([name, item]) =>
+            strings(item, Array.isArray(value) ? key : name)
+        );
     }
 
     return [];
 }
 
-// Ids and codes such as 'hoshi' or 'connected' stay out, so a raw code on screen still fails.
-const isCode = (text: string) => /^[a-z0-9-]+$/u.test(text);
-
 /** What the fixtures and the stub put on screen: fixture text, a name's initial on the rail, runtime info. */
 export const stubText = [
-    ...Object.values(fixtures)
-        .flatMap(strings)
-        .filter(text => !isCode(text)),
+    ...Object.values(fixtures).flatMap(module => strings(module)),
     ...projects.map(project => (Array.from(project.name)[0] ?? '').toUpperCase()),
     runtimeInfo.platform,
     ...runtimeInfo.modules.map(module => module.name)
@@ -138,6 +138,31 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await show('/projects/hoshi/settings', /星降る森の旅人/);
             await userEvent.click(screen.getByRole('button', { name: /Delete Project/ }));
             await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
+    [
+        'the Words tab of a Project',
+        async () => {
+            await show('/projects/hoshi/words', /星降る森の旅人/);
+            await screen.findByRole('button', { name: '魔法' });
+        }
+    ],
+    [
+        'a word in the side panel',
+        async () => {
+            await show('/projects/hoshi/words', /星降る森の旅人/);
+            await userEvent.click(await screen.findByRole('button', { name: '雪' }));
+            await screen.findByRole('dialog', { name: /Word detail/ });
+        }
+    ],
+    [
+        'a selection and an open filter pill',
+        async () => {
+            await show('/projects/hoshi/words', /星降る森の旅人/);
+            await userEvent.click(await screen.findByRole('checkbox', { name: /Select 魔法⟧?$/ }));
+            await userEvent.click(screen.getByRole('button', { name: /Filter/ }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /JLPT level/ }));
+            await settled(await screen.findByRole('menu'));
         }
     ],
     ['a Source', () => show('/projects/hoshi/sources/notes-1', /旅のメモ/)],
