@@ -6,6 +6,7 @@ import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { textLang } from '@/lib/lang';
+import { useOpening } from '@/lib/use-opening';
 
 export interface NameDialogProps {
     open: boolean;
@@ -22,16 +23,7 @@ export interface NameDialogProps {
 /** One Name field with Cancel and a submit button, for New Project, New group and Rename. */
 export function NameDialog({ open, onClose, title, ...props }: NameDialogProps) {
     // A new form on each opening starts from `initialName`; closing keeps the text while it fades.
-    const [opening, setOpening] = useState(0);
-    const [wasOpen, setWasOpen] = useState(open);
-
-    if (open !== wasOpen) {
-        setWasOpen(open);
-
-        if (open) {
-            setOpening(opening + 1);
-        }
-    }
+    const opening = useOpening(open);
 
     return (
         <Dialog open={open} onClose={onClose} title={title}>
