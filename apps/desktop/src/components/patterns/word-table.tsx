@@ -2,6 +2,7 @@ import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
 import { createColumnHelper, type ColumnVisibilityState } from '@tanstack/react-table';
 import { Play } from 'lucide-react';
 import { createContext, use, useId, useMemo } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -152,7 +153,7 @@ const reasons = {
 type Reason = keyof typeof reasons;
 
 interface CellContext extends Pick<WordTableProps, 'onOpenWord' | 'onPlay' | 'onKnownChange'> {
-    t: ReturnType<typeof useTranslation>['t'];
+    t: TFunction;
     listFormat: Intl.ListFormat;
     /** One Tooltip serves every disabled Play button. */
     playTooltip: BaseTooltip.Handle<Reason>;
