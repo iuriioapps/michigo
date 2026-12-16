@@ -29,6 +29,24 @@ type Row = [
     partOfSpeech: FakeWord['partOfSpeech']
 ];
 
+// The custom Word Lists each word is in; fake/lists.ts reads its members from here.
+const memberships: Partial<Record<string, string[]>> = {
+    taberu: ['Cooking'],
+    yuki: ['Cooking'],
+    ame: ['Cooking'],
+    mahou: ['Magic words'],
+    mahoutsukai: ['Magic words'],
+    tegami: ['Magic words', '旅の言葉'],
+    tabi: ['旅の言葉'],
+    mura: ['旅の言葉'],
+    mori: ['旅の言葉'],
+    bouken: ['旅の言葉'],
+    nakama: ['旅の言葉'],
+    iku: ['敬語'],
+    miru: ['敬語'],
+    tomodachi: ['敬語']
+};
+
 const rows: Row[] = [
     ['mahou', '魔法', 'まほう', 'magic', 512, 9, 3, 1204, false, 'noun'],
     ['mahoutsukai', '魔法使い', 'まほうつかい', 'magician', 266, 8, undefined, 5410, false, 'noun'],
@@ -118,7 +136,7 @@ export const words: FakeWord[] = [
             spread,
             jlpt,
             frequencyRank: rank,
-            wordLists: id === 'taberu' ? ['Cooking'] : id === 'mahou' ? ['Magic words'] : [],
+            wordLists: memberships[id] ?? [],
             known,
             canPlay: true,
             partOfSpeech: pos
