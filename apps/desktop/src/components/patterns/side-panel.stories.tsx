@@ -15,12 +15,12 @@ const meta = preview.meta({
     render: function Render(args: SidePanelProps) {
         return (
             <div className="relative flex h-75 overflow-hidden rounded-lg border border-base">
-                <p lang="ja" className="flex-1 px-8 py-6 font-read text-3xl/loose">
+                <p lang="ja" className="flex-1 px-8 py-6 font-read text-xl/loose">
                     旅の魔法使いは、小さな村に着いた。村の人たちは雪の中で彼女を待っていた。
                 </p>
                 <SidePanel {...args}>
                     <div className="flex flex-col gap-3">
-                        <span lang="ja" className="text-3xl font-semibold text-heading">
+                        <span lang="ja" className="text-xl font-semibold text-heading">
                             寿命
                         </span>
                         <Meta tone="jp">じゅみょう</Meta>

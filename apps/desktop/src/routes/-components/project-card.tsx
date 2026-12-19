@@ -24,14 +24,14 @@ export function ProjectCard({ project }: { project: FakeProject }) {
             <div className="flex items-start justify-between gap-3">
                 <h2
                     lang={textLang(project.name)}
-                    className="min-w-0 text-2xl/[1.3] font-semibold [overflow-wrap:anywhere]"
+                    className="min-w-0 text-lg/[1.3] font-semibold [overflow-wrap:anywhere]"
                 >
                     {project.name}
                 </h2>
                 <Meta>{t('projects.sources', { count: project.sourceCount })}</Meta>
             </div>
             <div className="flex flex-col gap-1">
-                <span className="text-7xl/none font-semibold tracking-[-0.02em] text-heading tabular-nums">
+                <span className="text-4xl/none font-semibold tracking-[-0.02em] text-heading tabular-nums">
                     {t('projects.card.percent', { value: project.coverage })}
                 </span>
                 <span className="text-sm text-muted">{t('projects.card.coverage')}</span>
