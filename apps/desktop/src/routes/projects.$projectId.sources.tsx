@@ -48,11 +48,18 @@ function SourcesTab() {
     );
     const [newGroupOpen, setNewGroupOpen] = useState(false);
     // The group is kept while the dialog fades out.
-    const [importTo, setImportTo] = useState<{ open: boolean; group?: string }>({ open: false });
-    const importInto = (groupId: string) => {
+    const [importTo, setImportTo] = useState<{
+        open: boolean;
+        group?: string;
+        files?: readonly File[];
+        folders?: number;
+    }>({ open: false });
+    const importInto = (groupId: string, files?: readonly File[], folders?: number) => {
         setImportTo({
             open: true,
-            group: tree.groups.find(group => group.id === groupId)?.name
+            group: tree.groups.find(group => group.id === groupId)?.name,
+            files,
+            folders
         });
     };
     const [dialog, setDialog] = useState<'rename' | 'delete'>();
@@ -157,9 +164,10 @@ function SourcesTab() {
                 onImportHere={groupId => {
                     importInto(groupId);
                 }}
-                // shortcut: the dropped files are not read; the dialog shows the fixture files.
-                onDropFiles={groupId => {
-                    importInto(groupId);
+                // shortcut: only the names and sizes of dropped files are read; the preview shows
+                // the fixture files.
+                onDropFiles={(groupId, files, folders) => {
+                    importInto(groupId, files, folders);
                 }}
                 onRename={(kind, id) => {
                     open('rename', kind, id);
@@ -176,6 +184,8 @@ function SourcesTab() {
                 }}
                 project={projectName}
                 group={importTo.group}
+                files={importTo.files}
+                folders={importTo.folders}
             />
             <NameDialog
                 open={newGroupOpen}
