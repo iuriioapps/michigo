@@ -66,11 +66,11 @@ function ProjectSettingsTab() {
                             setCounting(value === 'average' ? 'average' : 'pooled');
                         }}
                     >
-                        <label className="inline-flex items-center gap-2 text-[13px]">
+                        <label className="inline-flex items-center gap-2 text-sm">
                             <Radio value="pooled" />
                             {t('projectSettings.pooled')}
                         </label>
-                        <label className="inline-flex items-center gap-2 text-[13px]">
+                        <label className="inline-flex items-center gap-2 text-sm">
                             <Radio value="average" />
                             {t('projectSettings.average')}
                         </label>
@@ -110,7 +110,7 @@ function ProjectSettingsTab() {
                 />
             </SettingsGroup>
             <SettingsGroup heading={t('projectSettings.delete')}>
-                <div className="flex flex-col gap-1 text-[13px]">
+                <div className="flex flex-col gap-1 text-sm">
                     <p>{deleteBody}</p>
                     <p>{t('projectSettings.wordBankKept')}</p>
                 </div>
