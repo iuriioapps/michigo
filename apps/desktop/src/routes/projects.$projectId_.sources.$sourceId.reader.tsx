@@ -1,5 +1,5 @@
 import { createFileRoute, getRouteApi } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { readerColorPresets, textSizeRange } from '@/components/patterns/reading-options';
@@ -12,8 +12,13 @@ import { sourcesOf } from '@/fake/sources';
 import { fakeWordDetail, wordsIn, type FakeWordRow } from '@/fake/words';
 import { useReadingOptions } from '@/lib/reading-options';
 import { useShortcut } from '@/lib/use-shortcut';
+import { useWidth } from '@/lib/use-width';
 
 import { PatternPopover } from './-components/pattern-popover';
+import { UnknownWordsColumn } from './-components/unknown-words-column';
+
+// px, as the measure gives it: the content of a 2560 px window and wider.
+const ultrawideWidth = 2200;
 
 export const Route = createFileRoute('/projects/$projectId_/sources/$sourceId/reader')({
     component: ReaderTab
@@ -79,6 +84,18 @@ function ReaderTab() {
 
         return wordsIn(ids, ids);
     }, [project.id]);
+    const root = useRef<HTMLDivElement>(null);
+    const width = useWidth(root);
+    // An ultrawide window has room for the unknown words beside the text, with the detail docked.
+    const ultrawide = width !== undefined && width >= ultrawideWidth;
+    const unknownRows = useMemo(
+        () =>
+            wordsIn([source.id], [source.id])
+                .map(row => ({ ...row, known: knownOverrides.get(row.id) ?? row.known }))
+                .filter(row => !row.known)
+                .toSorted((a, b) => (b.occurrences ?? 0) - (a.occurrences ?? 0)),
+        [source.id, knownOverrides]
+    );
     const fixture = source.layout === 'prose' ? proseBlocks : lineBlocks;
     // Known switches in the Word detail change the marks in the text at once.
     const blocks: ReaderBlock[] = useMemo(
@@ -149,7 +166,7 @@ function ReaderTab() {
     });
 
     return (
-        <div className="relative flex min-h-0 flex-1">
+        <div ref={root} className="relative flex min-h-0 flex-1">
             <div
                 // The text keeps its own 40 px gutter for the play buttons and line numbers.
                 // A color set brings its own scheme, so the marks keep their contrast on it.
@@ -221,8 +238,21 @@ function ReaderTab() {
                     }}
                 />
             </div>
+            {ultrawide ? (
+                <UnknownWordsColumn
+                    rows={unknownRows}
+                    openId={openWord}
+                    onOpen={id => {
+                        setOpenPattern(undefined);
+                        setOpenWord(id);
+                    }}
+                    onKnownChange={(id, value) => {
+                        setKnownOverrides(current => new Map(current).set(id, value));
+                    }}
+                />
+            ) : null}
             <SidePanel
-                mode="over"
+                mode={ultrawide ? 'docked' : 'over'}
                 open={openRow !== undefined}
                 onClose={() => {
                     setOpenWord(undefined);
