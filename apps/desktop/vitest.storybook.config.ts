@@ -15,6 +15,9 @@ export default mergeConfig(
         ],
         test: {
             name: 'storybook',
+            // One story file at a time: parallel files share one page's main thread, so a long
+            // task in one (axe on a large table) stalled the others' timers past the timeout (#434).
+            maxWorkers: 1,
             browser: {
                 enabled: true,
                 headless: true,
