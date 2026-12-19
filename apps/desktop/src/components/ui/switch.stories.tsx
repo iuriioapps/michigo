@@ -1,3 +1,5 @@
+import { expect } from 'storybook/test';
+
 import preview from '../../../.storybook/preview';
 import { Switch } from './switch';
 
@@ -9,10 +11,15 @@ export const On = meta.story({ args: { defaultChecked: true } });
 
 export const Focused = meta.story({
     args: { defaultChecked: true },
-    play: async ({ userEvent }) => {
+    // One theme per story: a tab reaches only the first copy of the control.
+    parameters: { themes: 'light' },
+    play: async ({ canvas, userEvent }) => {
         await userEvent.tab();
+        await expect(canvas.getByRole('switch')).toHaveFocus();
     }
 });
+
+export const FocusedDark = meta.story({ ...Focused.input, parameters: { themes: 'dark' } });
 
 export const Disabled = meta.story({ args: { disabled: true } });
 

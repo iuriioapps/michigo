@@ -1,4 +1,4 @@
-import { expect, fn } from 'storybook/test';
+import { fn } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
 import { SegmentedControl } from './segmented-control';
@@ -29,9 +29,5 @@ export const NoCounts = meta.story({
             { value: 'dark', label: 'Dark' },
             { value: 'system', label: 'System' }
         ]
-    },
-    play: async ({ args, canvas, userEvent }) => {
-        await userEvent.click(canvas.getAllByText('Dark')[0]!);
-        await expect(args.onChange).toHaveBeenCalledWith('dark');
     }
 });

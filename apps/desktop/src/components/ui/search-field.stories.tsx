@@ -1,3 +1,5 @@
+import { expect } from 'storybook/test';
+
 import preview from '../../../.storybook/preview';
 import { SearchField } from './search-field';
 
@@ -10,7 +12,15 @@ export const WithHint = meta.story({ args: { hint: '⌘K' } });
 
 export const FocusedWithText = meta.story({
     args: { defaultValue: 'まほう', lang: 'ja' },
-    play: async ({ userEvent }) => {
+    // One theme per story: a tab reaches only the first copy of the control.
+    parameters: { themes: 'light' },
+    play: async ({ canvas, userEvent }) => {
         await userEvent.tab();
+        await expect(canvas.getByRole('textbox', { name: 'Search' })).toHaveFocus();
     }
+});
+
+export const FocusedWithTextDark = meta.story({
+    ...FocusedWithText.input,
+    parameters: { themes: 'dark' }
 });
