@@ -1,4 +1,4 @@
-import { Link, Outlet, createFileRoute, linkOptions } from '@tanstack/react-router';
+import { Link, Outlet, createFileRoute, linkOptions, useLocation } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/patterns/page-header';
@@ -19,12 +19,15 @@ const sections = linkOptions([
 /** Settings: the Section nav beside the section's groups. */
 function SettingsPage() {
     const { t } = useTranslation();
+    const pathname = useLocation({ select: location => location.pathname });
 
     return (
         <div className="flex h-full flex-col">
             <PageHeader title={t('settings.title')} />
             {/* The padding keeps focus rings inside the scroll box, which clips at its edges. */}
             <SettingsLayout
+                // Anki puts its card format beside the rest, so it takes the full width.
+                width={pathname === '/settings/anki' ? 'full' : 'narrow'}
                 className="min-h-0 flex-1 overflow-y-auto px-8 pb-8"
                 nav={
                     <SectionNav aria-label={t('settings.sectionsLabel')}>

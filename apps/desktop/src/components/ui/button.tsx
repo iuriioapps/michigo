@@ -11,13 +11,15 @@ const base =
 // The open state is Base UI's `data-popup-open` on the trigger of a Menu, Popover or Select.
 const variants = {
     'default':
-        'border-strong bg-card text-heading hover:bg-muted active:bg-border data-popup-open:bg-muted',
+        'border-strong bg-card text-heading not-aria-disabled:hover:bg-muted ' +
+        'not-aria-disabled:active:bg-border data-popup-open:bg-muted',
     'primary':
         'border-transparent bg-primary text-on-accent not-aria-disabled:hover:bg-primary-hover ' +
         'not-aria-disabled:active:bg-primary-active ' +
         'data-popup-open:bg-primary-active',
     'ghost':
-        'border-transparent bg-transparent text-muted hover:bg-muted hover:text-heading ' +
+        'border-transparent bg-transparent text-muted not-aria-disabled:hover:bg-muted ' +
+        'not-aria-disabled:hover:text-heading ' +
         'data-popup-open:bg-muted data-popup-open:text-heading',
     // An aria-disabled button stays still on hover, as a disabled one does.
     'danger':
