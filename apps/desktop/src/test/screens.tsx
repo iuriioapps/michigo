@@ -1,5 +1,5 @@
 import { ORPCError } from '@orpc/client';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 
 import { createApiStub, renderRoute, runtimeInfo } from './render';
@@ -44,6 +44,12 @@ function api() {
 
 /** Waits for the enter transition, so axe reads the colors at full opacity. */
 async function settled(element: Element) {
+    // A transition starts a frame after the element mounts; collect it only then.
+    for (let frame = 0; frame < 2; frame++) {
+        await new Promise(resolve => {
+            requestAnimationFrame(resolve);
+        });
+    }
     await Promise.all(
         element.getAnimations({ subtree: true }).map(async animation => animation.finished)
     );
@@ -182,7 +188,38 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await screen.findByRole('heading', { name: /Magic words/, level: 2 });
         }
     ],
-    ['the Card queue', () => show('/queue', /Card queue/)],
+    ['the Card Queue', () => show('/queue', /Card Queue/)],
+    [
+        'an empty Card Queue',
+        async () => {
+            await show('/queue', /Card Queue/);
+            await userEvent.click(screen.getByRole('button', { name: /Send all/ }));
+            await screen.findByRole('heading', { name: /No Queued cards/ });
+            // The row is the empty state: close the Send toast and wait until it is gone.
+            // Base UI hides the close button from assistive tech until the stack expands, so it
+            // has no name to find it by; it is the toast's only button.
+            const toast = await screen.findByText(/Sent 10 cards/);
+            const close = toast.closest(':has(> button)')?.querySelector(':scope > button');
+
+            if (close === null || close === undefined) {
+                throw new Error('The toast has no close button');
+            }
+            await userEvent.click(close);
+            await waitFor(() => {
+                if (screen.queryByText(/Sent 10 cards/) !== null) {
+                    throw new Error('The toast is still open');
+                }
+            });
+        }
+    ],
+    [
+        'the Card Queue format menu',
+        async () => {
+            await show('/queue', /Card Queue/);
+            await userEvent.click(screen.getByRole('button', { name: /Card format/ }));
+            await settled(await screen.findByRole('menu'));
+        }
+    ],
     [
         'a Project on its Sources tab',
         async () => {
