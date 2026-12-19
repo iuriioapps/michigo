@@ -1,4 +1,6 @@
-import { expect, screen, waitFor } from 'storybook/test';
+import { screen } from 'storybook/test';
+
+import { settled } from '@/test/settled';
 
 import preview from '../../../.storybook/preview';
 import { ScopePicker } from './scope-picker';
@@ -39,10 +41,8 @@ export const OpenGrammar = meta.story({
     args: { formatCount: patterns },
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(canvas.getByRole('button', { name: /Scope/ }));
-        // Wait for the enter transition, so the snapshot and axe see the menu at full opacity.
-        await waitFor(async () => {
-            await expect(await screen.findByRole('menu', { name: 'Scope' })).toBeVisible();
-        });
+        // Wait for the enter transition, so axe sees the menu at full opacity.
+        await settled(await screen.findByRole('menu', { name: 'Scope' }));
     }
 });
 

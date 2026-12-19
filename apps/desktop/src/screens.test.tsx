@@ -2,7 +2,8 @@ import { page } from 'vitest/browser';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { findAxeViolations } from './test/axe';
-import { screens, settled, stubText } from './test/screens';
+import { screens, stubText } from './test/screens';
+import { settled } from './test/settled';
 import { findUntranslatedText, markCatalogText } from './test/untranslated';
 
 // Each screen renders once for three checks: catalog text, then axe in light and in dark.

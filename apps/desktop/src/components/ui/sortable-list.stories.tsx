@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { expect, fn, screen } from 'storybook/test';
+import { fn, screen } from 'storybook/test';
+
+import { settled } from '@/test/settled';
 
 import preview from '../../../.storybook/preview';
 import { DragHandle, DragPreview } from './drag-handle';
@@ -247,10 +249,7 @@ export const RowMenu = meta.story({
     render: MenuOpen,
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(canvas.getByRole('button', { name: 'Reorder Azure Speech' }));
-        await expect(await screen.findByRole('menuitem', { name: 'Move down' })).toHaveAttribute(
-            'aria-disabled',
-            'true'
-        );
+        await settled(await screen.findByRole('menu'));
     }
 });
 

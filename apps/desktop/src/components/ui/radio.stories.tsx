@@ -1,3 +1,5 @@
+import { expect } from 'storybook/test';
+
 import preview from '../../../.storybook/preview';
 import { Radio, RadioGroup } from './radio';
 
@@ -17,10 +19,15 @@ export const Checked = meta.story({ args: { defaultValue: 'pooled' } });
 
 export const Focused = meta.story({
     args: { defaultValue: 'pooled' },
-    play: async ({ userEvent }) => {
+    // One theme per story: a tab reaches only the first copy of the control.
+    parameters: { themes: 'light' },
+    play: async ({ canvas, userEvent }) => {
         await userEvent.tab();
+        await expect(canvas.getByRole('radio')).toHaveFocus();
     }
 });
+
+export const FocusedDark = meta.story({ ...Focused.input, parameters: { themes: 'dark' } });
 
 export const Disabled = meta.story({ args: { disabled: true } });
 
