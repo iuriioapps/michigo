@@ -325,12 +325,14 @@
     }
 
     /* Every lucide icon: 16 px at stroke 1.5. A context sets 14 or 12 with a size utility.
-       CSS beats SVG attributes, so lucide's size and strokeWidth props have no effect. */
+       CSS beats SVG attributes, so lucide's size and strokeWidth props have no effect.
+       The width is 1.52 because 1.5 draws exactly 1 px at 16 px, and on a 1x display
+       Chromium's GPU renderer (Skia Graphite) leaves gaps in the curves of a 1 px stroke. */
     .lucide {
         width: 1rem;
         height: 1rem;
         flex: none;
-        stroke-width: 1.5;
+        stroke-width: 1.52;
     }
 
     @media (prefers-reduced-motion: reduce) {
