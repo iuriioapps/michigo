@@ -8,14 +8,16 @@ import {
     useNavigate,
     useParams
 } from '@tanstack/react-router';
-import { useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { NewProjectProvider, useNewProject } from '@/components/new-project-dialog';
 import { AppSidebar, type AppSection, type SidebarLink } from '@/components/patterns/app-sidebar';
 import { RouteError } from '@/components/route-fallbacks';
-import { Toaster } from '@/components/ui/toast';
+import { Toaster, useToastManager } from '@/components/ui/toast';
 import { appStatus, projects } from '@/fake/projects';
 import { isTokenizerInstalled } from '@/fake/setup';
+import { latestRelease, useUpdateStatus } from '@/fake/update';
 import { textLang } from '@/lib/lang';
 import { useMainError } from '@/lib/main-errors';
 import { useShortcut } from '@/lib/use-shortcut';
@@ -120,6 +122,39 @@ function Sidebar() {
     );
 }
 
+/** Tells about a new release once, when the check on start finds one. */
+function UpdateNotice() {
+    const { t } = useTranslation();
+    const toasts = useToastManager();
+    const status = useUpdateStatus();
+
+    // Shown once: it stays until the learner closes it, and StrictMode's second run skips it.
+    const shown = useRef(false);
+    // An effect event: the manager changes with every toast, which would run the effect again.
+    const notify = useEffectEvent(() => {
+        shown.current = true;
+        toasts.add({
+            title: t('update.available', { version: latestRelease.version }),
+            timeout: 0,
+            actionProps: {
+                children: t('update.download'),
+                onClick: () => {
+                    // Main opens the release page in the browser.
+                    window.open(latestRelease.url);
+                }
+            }
+        });
+    });
+
+    useEffect(() => {
+        if (status === 'available' && !shown.current) {
+            notify();
+        }
+    }, [status]);
+
+    return null;
+}
+
 /**
  * The shell every route renders inside: the sidebar beside a scrolling content pane, and the
  * toast corner. Each page's header carries the window drag band of the content pane.
@@ -137,6 +172,7 @@ function AppShell() {
 
     return (
         <Toaster>
+            <UpdateNotice />
             <NewProjectProvider>
                 {/* The first start comes before the app, so it has no sidebar. */}
                 {pathname === '/setup' ? (
