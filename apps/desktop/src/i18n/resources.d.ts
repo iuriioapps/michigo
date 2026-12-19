@@ -917,8 +917,8 @@ export default interface Resources {
           "recorded": "Recorded"
         },
         "limit": "Size limit",
-        "linux": "On Linux the System voice row stays off: the system has no voice.",
         "megabytes": "{{value, number}} MB",
+        "noVoice": "This system has no voice. Turn on a recorded, custom or cloud Audio Source.",
         "order": "Michigo tries the Audio Sources from the top. Drag to reorder. A custom URL takes {term} and {reading}, the same as in Yomitan.",
         "region": "Region",
         "remove": "Remove {{name}}",
@@ -961,6 +961,7 @@ export default interface Resources {
           }
         },
         "terms": "Terms",
+        "unavailable": "Not available",
         "urlTemplate": "URL template",
         "used": "{{value, number}} MB used",
         "voice": "Voice"
@@ -1203,6 +1204,44 @@ export default interface Resources {
       "renameGroup": "Rename group",
       "renameSource": "Rename Source",
       "save": "Save"
+    },
+    "system": {
+      "background": {
+        "grammar": "Michigo has new Grammar Patterns. This Source was checked again.",
+        "recount": "Recounting {{done, number}} of {{total, number}} Sources",
+        "recountLabel": "Recounting",
+        "referenceInstalled": "{{name}} is installed. Meanings now show in word tables.",
+        "referenceUpdate": "An update for {{name}} is available.",
+        "settings": "Settings",
+        "sourceReload": "Loading Source"
+      },
+      "inUse": {
+        "body": "Close the other Michigo window or wait, then try again.",
+        "retry": "Retry",
+        "title": "Another process is using the Michigo database"
+      },
+      "keyring": {
+        "body": "This system has no keyring. Michigo can store the key, but other programs of your user account can read it.",
+        "cancel": "Cancel",
+        "confirm": "Store the key",
+        "stored": "Stored the key",
+        "title": "Store this key without protection?"
+      },
+      "migrating": {
+        "body": "Michigo took a Snapshot first.",
+        "progress": "{{percent, number}}%",
+        "title": "Updating your data"
+      },
+      "newBuild": {
+        "body": "This version of Michigo needs a new build. Michigo deletes the old one when the new one is installed.",
+        "progress": "{{done, number}} of {{total, number}} MB",
+        "title": "Downloading a new Tokenizer dictionary"
+      },
+      "newer": {
+        "body": "Your data was saved by a newer version. This version changes nothing and cannot open it.",
+        "quit": "Quit",
+        "title": "Update Michigo"
+      }
     },
     "ui": {
       "coverageBar": {

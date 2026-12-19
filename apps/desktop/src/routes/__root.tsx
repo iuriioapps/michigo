@@ -14,9 +14,21 @@ import { useTranslation } from 'react-i18next';
 import { NewProjectProvider, useNewProject } from '@/components/new-project-dialog';
 import { AppSidebar, type AppSection, type SidebarLink } from '@/components/patterns/app-sidebar';
 import { RouteError } from '@/components/route-fallbacks';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { Toaster, useToastManager } from '@/components/ui/toast';
 import { appStatus, projects } from '@/fake/projects';
 import { isTokenizerInstalled } from '@/fake/setup';
+import {
+    backgroundDictionary,
+    migration,
+    newBuild,
+    recount,
+    setSystem,
+    useSystem,
+    type BackgroundEvent,
+    type StartupState
+} from '@/fake/system';
 import { latestRelease, useUpdateStatus } from '@/fake/update';
 import { textLang } from '@/lib/lang';
 import { useMainError } from '@/lib/main-errors';
@@ -155,6 +167,135 @@ function UpdateNotice() {
     return null;
 }
 
+/** What the start-up check found before the app can open, in the whole window. */
+function StartupScreen({ state }: { state: Exclude<StartupState, 'ready'> }) {
+    const { t } = useTranslation();
+    const progress =
+        state === 'migrating' ? (
+            <Progress
+                size={8}
+                aria-label={t('system.migrating.title')}
+                getAriaValueText={() =>
+                    t('system.migrating.progress', { percent: migration.percent })
+                }
+                value={migration.percent}
+            />
+        ) : state === 'newBuild' ? (
+            <Progress
+                size={8}
+                aria-label={t('system.newBuild.title')}
+                getAriaValueText={() =>
+                    t('system.newBuild.progress', {
+                        done: newBuild.doneMb,
+                        total: newBuild.totalMb
+                    })
+                }
+                value={newBuild.doneMb}
+                max={newBuild.totalMb}
+            />
+        ) : null;
+
+    return (
+        <div className="grid h-screen place-items-center px-8">
+            {/* The window drag band, which a page header carries elsewhere. */}
+            <div className="titlebar-drag fixed inset-x-0 top-0 h-(--titlebar-inset)" />
+            <section
+                className="flex w-full max-w-120 flex-col gap-4"
+                aria-labelledby="startup-title"
+            >
+                <h1 id="startup-title">{t(`system.${state}.title`)}</h1>
+                <p className="text-muted">{t(`system.${state}.body`)}</p>
+                {progress}
+                {state === 'inUse' ? (
+                    <Button
+                        variant="primary"
+                        className="self-start"
+                        // shortcut: Retry opens the app, until main checks the database again.
+                        onClick={() => {
+                            setSystem({ startup: 'ready' });
+                        }}
+                    >
+                        {t('system.inUse.retry')}
+                    </Button>
+                ) : null}
+                {state === 'newer' ? (
+                    <Button
+                        variant="primary"
+                        className="self-start"
+                        onClick={() => {
+                            window.close();
+                        }}
+                    >
+                        {t('system.newer.quit')}
+                    </Button>
+                ) : null}
+            </section>
+        </div>
+    );
+}
+
+/** Tells, once each, about work that finished in the background. */
+function BackgroundNotices() {
+    const { t } = useTranslation();
+    const toasts = useToastManager();
+    const navigate = useNavigate();
+    const { event } = useSystem();
+    const shown = useRef(0);
+    const notify = useEffectEvent((kind: BackgroundEvent) => {
+        switch (kind) {
+            case 'sourceReload': {
+                toasts.add({ title: t('system.background.sourceReload'), type: 'loading' });
+                break;
+            }
+            case 'recount': {
+                toasts.add({
+                    title: t('system.background.recount', recount),
+                    type: 'loading',
+                    data: {
+                        progress: (recount.done / recount.total) * 100,
+                        progressLabel: t('system.background.recountLabel')
+                    }
+                });
+                break;
+            }
+            case 'grammar': {
+                toasts.add({ title: t('system.background.grammar') });
+                break;
+            }
+            case 'referenceInstalled': {
+                toasts.add({
+                    title: t('system.background.referenceInstalled', {
+                        name: backgroundDictionary
+                    }),
+                    type: 'success'
+                });
+                break;
+            }
+            default: {
+                toasts.add({
+                    title: t('system.background.referenceUpdate', { name: backgroundDictionary }),
+                    actionProps: {
+                        children: t('system.background.settings'),
+                        onClick: () => {
+                            void navigate({ to: '/settings/reference' });
+                        }
+                    }
+                });
+            }
+        }
+    });
+
+    useEffect(() => {
+        // StrictMode's second run sees the event already shown.
+        if (event !== undefined && event.seq > shown.current) {
+            shown.current = event.seq;
+            notify(event.kind);
+        }
+    }, [event]);
+
+    return null;
+}
+
 /**
  * The shell every route renders inside: the sidebar beside a scrolling content pane, and the
  * toast corner. Each page's header carries the window drag band of the content pane.
@@ -163,6 +304,7 @@ function AppShell() {
     // An error the main process did not catch arrives as a code only.
     const [mainError, dismissMainError] = useMainError();
     const pathname = useLocation({ select: location => location.pathname });
+    const { startup } = useSystem();
     const outlet =
         mainError === undefined ? (
             <Outlet />
@@ -173,15 +315,22 @@ function AppShell() {
     return (
         <Toaster>
             <UpdateNotice />
+            <BackgroundNotices />
             <NewProjectProvider>
-                {/* The first start comes before the app, so it has no sidebar. */}
-                {pathname === '/setup' ? (
-                    <main>{outlet}</main>
+                {/* The first start and a start-up problem come before the app: no sidebar. */}
+                {startup === 'ready' ? (
+                    pathname === '/setup' ? (
+                        <main>{outlet}</main>
+                    ) : (
+                        <div className="flex h-screen overflow-hidden">
+                            <Sidebar />
+                            <main className="min-w-0 flex-1 overflow-y-auto">{outlet}</main>
+                        </div>
+                    )
                 ) : (
-                    <div className="flex h-screen overflow-hidden">
-                        <Sidebar />
-                        <main className="min-w-0 flex-1 overflow-y-auto">{outlet}</main>
-                    </div>
+                    <main>
+                        <StartupScreen state={startup} />
+                    </main>
                 )}
             </NewProjectProvider>
         </Toaster>
