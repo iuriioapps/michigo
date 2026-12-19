@@ -1,103 +1,39 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
-import { RefreshCw } from 'lucide-react';
+import { Link, Outlet, createFileRoute, linkOptions } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/patterns/page-header';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { errorCode } from '@/lib/error-code';
-import { orpc } from '@/lib/rpc';
+import { SettingsLayout } from '@/components/patterns/settings-layout';
+import { SectionNav, sectionNavItemClasses } from '@/components/ui/section-nav';
 
 export const Route = createFileRoute('/settings')({ component: SettingsPage });
 
-function DetailRow({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="flex items-baseline justify-between gap-4 text-sm">
-            <span className="text-muted">{label}</span>
-            <span className="font-mono">{value}</span>
-        </div>
-    );
-}
+const sections = linkOptions([
+    { to: '/settings/general', label: 'general' },
+    { to: '/settings/about', label: 'about' }
+]);
 
+/** Settings: the Section nav beside the section's groups. */
 function SettingsPage() {
     const { t } = useTranslation();
-    const queryClient = useQueryClient();
-    const info = useQuery(orpc.app.info.queryOptions());
 
     return (
-        <>
-            <PageHeader
-                title={t('settings.title')}
-                description={t('settings.description')}
-                actions={
-                    <Button
-                        disabled={info.isFetching}
-                        onClick={() => {
-                            void queryClient.invalidateQueries({
-                                queryKey: orpc.app.info.key()
-                            });
-                        }}
-                    >
-                        <RefreshCw className={info.isFetching ? 'animate-spin' : undefined} />
-                        {t('settings.refresh')}
-                    </Button>
-                }
-            />
-
-            <div className="flex max-w-2xl flex-col gap-4 px-8 pb-8">
-                <section className="surface flex flex-col gap-2 p-4">
-                    <h2>{t('settings.runtime')}</h2>
-                    {info.isPending ? (
-                        <p className="text-sm text-muted">{t('common.loading')}</p>
-                    ) : null}
-                    {info.isError ? (
-                        <p className="text-sm text-danger">
-                            {t('errors.inline', { code: errorCode(info.error) })}
-                        </p>
-                    ) : null}
-                    {info.data === undefined ? null : (
-                        <>
-                            <DetailRow
-                                label={t('settings.app')}
-                                value={t('settings.appVersion', {
-                                    app: info.data.app,
-                                    version: info.data.version
-                                })}
-                            />
-                            <DetailRow label={t('settings.node')} value={info.data.node} />
-                            <DetailRow label={t('settings.platform')} value={info.data.platform} />
-                            {info.data.electron === undefined ? null : (
-                                <DetailRow
-                                    label={t('settings.electron')}
-                                    value={info.data.electron}
-                                />
-                            )}
-                        </>
-                    )}
-                </section>
-
-                <section className="surface flex flex-col gap-2 p-4">
-                    <h2>{t('settings.modules')}</h2>
-                    <p className="text-sm text-muted">{t('settings.modulesDescription')}</p>
-                    <ul className="flex flex-col gap-2">
-                        {info.data?.modules.map(module => (
-                            <li
-                                key={module.name}
-                                className="flex items-center justify-between gap-4 text-sm"
-                            >
-                                <span className="font-mono">{module.name}</span>
-                                <span className="flex items-center gap-3">
-                                    <span className="font-mono text-muted">{module.version}</span>
-                                    <Badge tone="muted">
-                                        {t(`settings.moduleStatus.${module.status}`)}
-                                    </Badge>
-                                </span>
-                            </li>
+        <div className="flex h-full flex-col">
+            <PageHeader title={t('settings.title')} />
+            {/* The padding keeps focus rings inside the scroll box, which clips at its edges. */}
+            <SettingsLayout
+                className="min-h-0 flex-1 overflow-y-auto px-8 pb-8"
+                nav={
+                    <SectionNav aria-label={t('settings.sectionsLabel')}>
+                        {sections.map(({ label, ...section }) => (
+                            <Link key={section.to} {...section} className={sectionNavItemClasses}>
+                                <span>{t(`settings.sections.${label}`)}</span>
+                            </Link>
                         ))}
-                    </ul>
-                </section>
-            </div>
-        </>
+                    </SectionNav>
+                }
+            >
+                <Outlet />
+            </SettingsLayout>
+        </div>
     );
 }

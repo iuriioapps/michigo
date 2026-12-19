@@ -102,9 +102,9 @@ export interface SettingRowProps extends Omit<BaseField.Root.Props, 'className' 
     /** Content under the label, such as a RadioGroup of long options. */
     children?: ReactNode;
     /**
-     * Labels the row as a fieldset with a legend, for a RadioGroup in `children`. A Field label
-     * would name every Radio after the row; a fieldset names the group and leaves each option
-     * its own name.
+     * Labels the row as a fieldset with a legend, for a RadioGroup in `children` or a control
+     * that opens a popover of controls. A Field label would name every Radio or popover control
+     * after the row; a fieldset names the group and leaves each control its own name.
      */
     fieldset?: boolean;
     className?: string;
