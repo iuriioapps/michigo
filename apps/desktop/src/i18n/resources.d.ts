@@ -819,8 +819,99 @@ export default interface Resources {
         "upToDate": "Michigo is up to date",
         "version": "Version {{version}}. Free and open source."
       },
+      "anki": {
+        "actions": "Actions",
+        "addRule": "Add rule",
+        "address": "AnkiConnect address",
+        "allDecks": "All decks",
+        "connected": "Connected: Anki {{version}}",
+        "connection": "Connection",
+        "days_one": "day",
+        "days_other": "days",
+        "deck": "Deck",
+        "examples": "Examples",
+        "field": "Field",
+        "format": "Card format for",
+        "formatNote": "Marker names follow Yomitan, so a Yomitan setup copies over field by field. An empty template leaves the field empty. Michigo creates no note type. The format is chosen on the Send button in the Card Queue.",
+        "formats": {
+          "expression": "Expression",
+          "reading": "Reading"
+        },
+        "insertMarker": "Insert marker",
+        "inserted": "Inserted the marker",
+        "mature": "A card is mature after",
+        "noteType": "Note type",
+        "noteTypeInAnki": "Note type in Anki",
+        "removeRule": "Remove the rule for {{noteType}}, {{field}}, {{deck}}",
+        "retried": "Asked Anki again",
+        "retry": "Retry",
+        "tags": "Tags for new cards",
+        "template": "Template",
+        "templateOf": "Template of {{field}}",
+        "update": "Update from Anki",
+        "updateNote": "Words with a mature card become Known. Pickers need a running Anki.",
+        "use": "Use Anki",
+        "useDescription": "When off, nothing can be added to the Card Queue. Cards already queued are kept."
+      },
       "app": "app",
       "appVersion": "{{app}} {{version}}",
+      "audio": {
+        "addCustom": "Add custom URL",
+        "cache": "Sentence audio cache",
+        "cacheNote": "When the cache is full, the audio played longest ago is removed first. Saved word Clips are not affected.",
+        "clear": "Clear",
+        "cleared": "Cleared the sentence audio cache",
+        "customAdded": "Added a custom URL",
+        "heading": "Audio Sources",
+        "intro": "Michigo asks the Audio Sources from top to bottom and takes the first audio it gets. Every one is off after install. Michigo ships no audio. A Sentence skips recorded and custom Audio Sources and uses a generated voice.",
+        "kinds": {
+          "cloud": "Cloud",
+          "custom": "Custom URL",
+          "os": "OS voice",
+          "recorded": "Recorded"
+        },
+        "limit": "Size limit",
+        "linux": "On Linux the System voice row stays off: the system has no voice.",
+        "megabytes": "{{value, number}} MB",
+        "order": "Michigo tries the Audio Sources from the top. Drag to reorder. A custom URL takes {term} and {reading}, the same as in Yomitan.",
+        "setup": "Setup",
+        "source": "Audio Source",
+        "sources": {
+          "azure": {
+            "setup_one": "Key, region, voice ({{count, number}} Japanese voice)",
+            "setup_other": "Key, region, voice ({{count, number}} Japanese voices)",
+            "terms": "Your account and key. Disclose that the voice is synthetic."
+          },
+          "google": {
+            "setup_one": "Key, voice ({{count, number}} Japanese voice)",
+            "setup_other": "Key, voice ({{count, number}} Japanese voices)",
+            "terms": "Your account and key"
+          },
+          "local": {
+            "setup": "Your own server",
+            "terms": "Your own server"
+          },
+          "os": {
+            "setup": "{{voice}} (macOS)",
+            "terms": "Not for shared decks"
+          },
+          "polly": {
+            "setup": "{{region}}, {{voice}} (female)",
+            "terms": "Your account and key"
+          },
+          "recordedA": {
+            "setup": "No setup",
+            "terms": "Personal use only"
+          },
+          "recordedB": {
+            "setup": "No setup",
+            "terms_one": "CC BY-SA, {{count, number}} word",
+            "terms_other": "CC BY-SA, {{count, number}} words"
+          }
+        },
+        "terms": "Terms",
+        "used": "{{value, number}} MB used"
+      },
       "backup": {
         "actions": "Actions",
         "alsoTaken": "Michigo also takes one before a migration, an import and a restore.",
@@ -934,6 +1025,8 @@ export default interface Resources {
       "runtime": "Runtime",
       "sections": {
         "about": "About",
+        "anki": "Anki",
+        "audio": "Audio Sources",
         "backup": "Backup",
         "general": "General",
         "reference": "Reference data"
