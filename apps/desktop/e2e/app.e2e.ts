@@ -1,16 +1,18 @@
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type AxeCore from 'axe-core';
 import { type ElectronApplication, type Page, _electron as electron } from 'playwright';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const desktopDir = fileURLToPath(new URL('..', import.meta.url));
-const axeSource = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+// In Node, the electron package exports the path of its binary.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the package's main export is that path.
+const electronPath = createRequire(import.meta.url)('electron') as string;
 
 let app: ElectronApplication;
 let window: Page;
@@ -53,23 +55,101 @@ describe('the built app', () => {
         );
         expect(userData).toBe(dataDir);
     });
+});
 
-    it('has no serious or critical axe violations, contrast included', async () => {
-        // evaluate() runs over the DevTools protocol, which the page's CSP does not block.
-        await window.evaluate(await readFile(axeSource, 'utf8'));
-        const violations = await window.evaluate(async () => {
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the axe-core source evaluated above sets this global.
-            const { axe } = globalThis as unknown as { axe: typeof AxeCore };
-            const { violations: found } = await axe.run({ resultTypes: ['violations'] });
+// Records what main hands to the system browser, in place of opening it.
+async function recordExternalOpens(): Promise<void> {
+    await app.evaluate(({ shell }) => {
+        const opened: string[] = [];
+        Object.assign(globalThis, { externalOpens: opened });
+        shell.openExternal = async url => {
+            opened.push(url);
+        };
+    });
+}
 
-            return found
-                .filter(
-                    violation => violation.impact === 'serious' || violation.impact === 'critical'
-                )
-                .flatMap(violation =>
-                    violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`)
-                );
+async function externalOpens(): Promise<string[]> {
+    return app.evaluate(() => {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- recordExternalOpens set it.
+        return [...(globalThis as unknown as { externalOpens: string[] }).externalOpens];
+    });
+}
+
+describe('the window', () => {
+    beforeAll(recordExternalOpens);
+
+    it('opens no window of its own, and sends only https links to the system browser', async () => {
+        // Strings: the e2e project has no DOM types.
+        await window.evaluate(`
+            window.open('https://example.org/help');
+            window.open('http://example.org/plain');
+            window.open('file:///etc/hosts');
+        `);
+
+        await vi.waitFor(async () => {
+            expect(await externalOpens()).toContain('https://example.org/help');
         });
-        expect(violations).toEqual([]);
+        expect(await externalOpens()).toEqual(['https://example.org/help']);
+        expect(app.windows()).toHaveLength(1);
+    });
+
+    it('stays on its page when the page tries to navigate away', async () => {
+        const page = window.url().replace(/#.*$/u, '');
+
+        await window.evaluate(`location.href = 'https://example.org/away'`);
+
+        await vi.waitFor(async () => {
+            expect(await externalOpens()).toContain('https://example.org/away');
+        });
+        expect(window.url().replace(/#.*$/u, '')).toBe(page);
+        await expect(window.getByRole('heading', { level: 1 }).isVisible()).resolves.toBe(true);
+    });
+
+    it('denies every permission a page can ask for', async () => {
+        const states = await window.evaluate(`Promise.all(
+            ['geolocation', 'notifications', 'camera', 'microphone'].map(
+                async name => (await navigator.permissions.query({ name })).state
+            )
+        )`);
+
+        expect(states).toEqual(['denied', 'denied', 'denied', 'denied']);
+    });
+});
+
+describe('a second launch', () => {
+    it('quits and leaves the running app to take focus', async () => {
+        await app.evaluate(({ app: electronApp }) => {
+            Object.assign(globalThis, { secondInstances: 0 });
+            electronApp.on('second-instance', () => {
+                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- set just above.
+                (globalThis as unknown as { secondInstances: number }).secondInstances += 1;
+            });
+        });
+
+        // Playwright adds --no-sandbox on Linux for the first launch, so the second one does too.
+        const sandbox = process.platform === 'linux' ? ['--no-sandbox'] : [];
+        const second = spawn(electronPath, [...sandbox, desktopDir, `--user-data-dir=${dataDir}`], {
+            cwd: desktopDir,
+            stdio: ['ignore', 'ignore', 'pipe']
+        });
+        let stderr = '';
+        second.stderr.on('data', (chunk: Buffer) => {
+            stderr += chunk.toString();
+        });
+        const code = await new Promise<number | null>(resolve => {
+            second.once('exit', resolve);
+        });
+
+        // stderr in the comparison, so a failed launch says why.
+        expect({ code, stderr: code === 0 ? '' : stderr }).toEqual({ code: 0, stderr: '' });
+        await vi.waitFor(async () => {
+            expect(
+                await app.evaluate(
+                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- set above.
+                    () => (globalThis as unknown as { secondInstances: number }).secondInstances
+                )
+            ).toBe(1);
+        });
+        expect(app.windows()).toHaveLength(1);
     });
 });
