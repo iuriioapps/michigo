@@ -33,3 +33,13 @@ export const WithTextarea = meta.story({
         children: <Textarea rows={2} defaultValue="spicy" />
     }
 });
+
+/** The error replaces nothing: it shows under the description. */
+export const LabelDescriptionError = meta.story({
+    args: {
+        label: 'Coverage target',
+        description: 'Empty uses the global target.',
+        error: 'Enter 50% to 100%.',
+        children: <Input defaultValue="120%" />
+    }
+});
