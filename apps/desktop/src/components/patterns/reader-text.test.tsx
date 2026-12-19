@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { useState } from 'react';
+import { createRoot } from 'react-dom/client';
 import { userEvent } from 'vitest/browser';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import '../../i18n';
 import { type ReaderBlock, ReaderText, type ReaderTextProps, type TokenRange } from './reader-text';
@@ -177,7 +178,7 @@ describe('ReaderText', () => {
         expect(onOpenWord).not.toHaveBeenCalled();
     });
 
-    it('measures the first frame and one arrow key of an episode of 400 Lines', async () => {
+    it('paints the first screen of 400 Lines at once and keeps the keys working while the rest renders', async () => {
         const tokens = Array.from({ length: 20 }, (_, index) =>
             index % 5 === 4
                 ? { text: '、', wordId: null }
@@ -187,11 +188,33 @@ describe('ReaderText', () => {
             id: `line-${String(index)}`,
             sentences: [{ id: `s-${String(index)}`, tokens }]
         }));
+        // Outside act(), which would run the background render to the end before it returns.
+        const actEnvironment = Reflect.get(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
+        const container = document.body.appendChild(document.createElement('div'));
+        const root = createRoot(container);
+
+        Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', false);
+        onTestFinished(() => {
+            root.unmount();
+            container.remove();
+            Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', actEnvironment);
+        });
         const start = performance.now();
 
-        const { container } = render(<Reader blocks={episode} colorByJlpt />);
+        root.render(<Reader blocks={episode} colorByJlpt />);
         await frame();
         const first = performance.now() - start;
+        const words = () => container.querySelectorAll('[data-token]').length;
+
+        expect(words()).toBeGreaterThan(0);
+        expect(words()).toBeLessThan(6400);
+
+        await userEvent.keyboard('{Tab}{ArrowRight}');
+        expect(container.querySelector('[data-token="1"]')).toHaveFocus();
+
+        // The background render restarts after each key and runs slowly on a loaded machine.
+        await expect.poll(words, { timeout: 10_000 }).toBe(6400);
+        const all = performance.now() - start;
 
         let keyDown = 0;
         const onKeyDown = () => {
@@ -199,9 +222,6 @@ describe('ReaderText', () => {
         };
 
         window.addEventListener('keydown', onKeyDown, { capture: true });
-        // The first arrow warms up; the second one is measured.
-        await userEvent.keyboard('{Tab}{ArrowRight}');
-        await frame();
         await userEvent.keyboard('{ArrowRight}');
         await frame();
         const arrow = performance.now() - keyDown;
@@ -210,9 +230,8 @@ describe('ReaderText', () => {
 
         // The budgets of docs/quality-targets.md hold on the reference machine's production build; this prints the numbers.
         console.warn(
-            `Reader text, 400 Lines (dev build, not the budget): ${first.toFixed(0)} ms to the first frame, ${arrow.toFixed(0)} ms for one arrow key`
+            `Reader text, 400 Lines (dev build, not the budget): ${first.toFixed(0)} ms to the first frame, ${all.toFixed(0)} ms to every Line, ${arrow.toFixed(0)} ms for one arrow key`
         );
-        expect(container.querySelectorAll('[data-token]')).toHaveLength(6400);
         expect(container.querySelector('[data-token="2"]')).toHaveFocus();
     });
 });
