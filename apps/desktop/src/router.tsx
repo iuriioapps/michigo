@@ -120,5 +120,7 @@ declare module '@tanstack/react-router' {
         known?: 'unknown' | 'gap' | 'known' | 'all';
         /** When the preset was asked for, so asking again from the same page is a new navigation. */
         presetAt?: number;
+        /** The Project and Source a search started from, for This Project and This Source. */
+        searchFrom?: { projectId?: string; sourceId?: string };
     }
 }

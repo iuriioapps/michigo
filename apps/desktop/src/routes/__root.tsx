@@ -4,6 +4,7 @@ import {
     Outlet,
     createRootRouteWithContext,
     useLocation,
+    useNavigate,
     useParams
 } from '@tanstack/react-router';
 import { useRef, useState, type ComponentProps } from 'react';
@@ -55,7 +56,9 @@ function Sidebar() {
     const openNewProject = useNewProject();
     const [rail, toggleRail] = useSidebarCollapsed();
     const pathname = useLocation({ select: location => location.pathname });
-    const { projectId } = useParams({ strict: false });
+    const searchFrom = useLocation({ select: location => location.state.searchFrom });
+    const { projectId, sourceId } = useParams({ strict: false });
+    const navigate = useNavigate();
     const searchRef = useRef<HTMLInputElement>(null);
     const [searchOpen, setSearchOpen] = useState(false);
 
@@ -89,7 +92,16 @@ function Sidebar() {
             renderLink={renderLink}
             onToggleRail={toggleRail}
             onNewProject={openNewProject}
-            onSearch={() => undefined}
+            onSearch={query => {
+                void navigate({
+                    to: '/search',
+                    search: { q: query },
+                    // A new search from Search keeps the page the first one started from.
+                    state: {
+                        searchFrom: pathname === '/search' ? searchFrom : { projectId, sourceId }
+                    }
+                });
+            }}
             searchRef={searchRef}
             searchOpen={searchOpen}
             onSearchOpenChange={setSearchOpen}
