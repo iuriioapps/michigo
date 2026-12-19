@@ -31,6 +31,8 @@ export interface SidePanelProps {
     'aria-label': string;
     /** Where focus goes on close, such as the open word when another word opened the panel. The opener by default. */
     'finalFocus'?: BaseDialog.Popup.Props['finalFocus'];
+    /** Where focus goes on open, when the first control would trap keys, as a frame does. */
+    'initialFocus'?: BaseDialog.Popup.Props['initialFocus'];
     'className'?: string;
     'children': ReactNode;
 }
@@ -48,6 +50,7 @@ export function SidePanel({
     size = 'default',
     'aria-label': label,
     finalFocus,
+    initialFocus,
     className,
     children
 }: SidePanelProps) {
@@ -81,6 +84,7 @@ export function SidePanel({
                 <BaseDialog.Popup
                     aria-label={label}
                     finalFocus={finalFocus}
+                    initialFocus={initialFocus}
                     className="flex flex-col p-5 pr-14 outline-none"
                 >
                     <div>{children}</div>

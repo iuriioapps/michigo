@@ -77,7 +77,8 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
             info: () => Promise.resolve(runtimeInfo),
             // A stream that never yields: main reports no error unless a test publishes one.
             errors: () =>
-                Promise.resolve(new EventPublisher<{ error: string }>().subscribe('error'))
+                Promise.resolve(new EventPublisher<{ error: string }>().subscribe('error')),
+            quit: () => Promise.resolve()
         },
         folders: {
             data: () => Promise.resolve({ path: dataPath }),

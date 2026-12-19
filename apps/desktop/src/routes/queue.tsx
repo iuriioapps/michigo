@@ -1,9 +1,10 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/patterns/page-header';
+import { SidePanel } from '@/components/patterns/side-panel';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -70,6 +71,10 @@ function QueuePage() {
     };
     const anki = useAnkiStatus();
     const wide = useMediaQuery('(min-width: 68.75rem)');
+    // A narrow window has no room beside the table, so the preview opens over it on demand.
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const previewShown = wide || previewOpen;
+    const previewHeading = useRef<HTMLHeadingElement>(null);
     const list = useRef<HTMLDivElement>(null);
     const listWidth = useWidth(list);
     // Beside the preview the table is narrow: it leaves out Priority Source before it would clip Status.
@@ -172,7 +177,7 @@ function QueuePage() {
                     description={t('queue.empty.description')}
                 />
             ) : (
-                <div className="flex min-h-0 flex-1">
+                <div className="relative flex min-h-0 flex-1">
                     <div
                         ref={list}
                         className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-8 pb-8"
@@ -234,7 +239,7 @@ function QueuePage() {
                                 {cards.map(card => (
                                     <TableRow
                                         key={card.id}
-                                        aria-selected={wide && card.id === open.id}
+                                        aria-selected={previewShown && card.id === open.id}
                                         onClick={
                                             wide
                                                 ? () => {
@@ -259,27 +264,22 @@ function QueuePage() {
                                         </TableCell>
                                         <TableCell>
                                             {/* The row click is for the pointer; this button opens the preview for everyone. */}
-                                            {wide ? (
-                                                <button
-                                                    type="button"
-                                                    lang="ja"
-                                                    aria-current={card.id === open.id || undefined}
-                                                    className="text-left text-lg whitespace-nowrap text-heading"
-                                                    onClick={event => {
-                                                        event.stopPropagation();
-                                                        setOpenId(card.id);
-                                                    }}
-                                                >
-                                                    {card.spelling}
-                                                </button>
-                                            ) : (
-                                                <span
-                                                    lang="ja"
-                                                    className="text-lg whitespace-nowrap text-heading"
-                                                >
-                                                    {card.spelling}
-                                                </span>
-                                            )}
+                                            <button
+                                                type="button"
+                                                lang="ja"
+                                                aria-current={
+                                                    (previewShown && card.id === open.id) ||
+                                                    undefined
+                                                }
+                                                className="text-left text-lg whitespace-nowrap text-heading"
+                                                onClick={event => {
+                                                    event.stopPropagation();
+                                                    setOpenId(card.id);
+                                                    setPreviewOpen(true);
+                                                }}
+                                            >
+                                                {card.spelling}
+                                            </button>
                                         </TableCell>
                                         <TableCell lang="ja" className="whitespace-nowrap">
                                             {card.reading}
@@ -305,24 +305,35 @@ function QueuePage() {
                             </TableBody>
                         </Table>
                     </div>
-                    {/* A narrow window leaves the table the room; the preview needs a wide one. */}
+                    {/* Beside the table in a wide window; over it, on demand, in a narrow one. */}
                     {wide ? (
                         <aside
                             aria-label={t('queue.preview')}
                             className="flex w-90 flex-none flex-col gap-3 overflow-y-auto border-l border-base bg-surface px-6 pb-8"
                         >
-                            <div className="flex items-baseline justify-between gap-2">
-                                <h2 className="text-sm font-medium">{t('queue.preview')}</h2>
-                                <span className="text-sm text-muted">
-                                    {t(`queue.formats.${format}`)}
-                                </span>
-                            </div>
-                            <CardPreview card={open} format={format} />
-                            <Link to="/settings/anki" className={linkClasses()}>
-                                {t('queue.editFormats')}
-                            </Link>
+                            <PreviewBody card={open} format={format} />
                         </aside>
-                    ) : null}
+                    ) : (
+                        <SidePanel
+                            mode="over"
+                            size="narrow"
+                            open={previewOpen}
+                            onClose={() => {
+                                setPreviewOpen(false);
+                            }}
+                            aria-label={t('queue.preview')}
+                            // The frame would take focus first, and keys in it never reach Escape.
+                            initialFocus={previewHeading}
+                        >
+                            <div className="flex flex-col gap-3">
+                                <PreviewBody
+                                    card={open}
+                                    format={format}
+                                    headingRef={previewHeading}
+                                />
+                            </div>
+                        </SidePanel>
+                    )}
                 </div>
             )}
             <SendDialog
@@ -352,5 +363,38 @@ function Status({ status }: { status: QueuedCard['status'] }) {
         <Chip tone="error">{t('queue.statuses.failed')}</Chip>
     ) : (
         <span className="text-sm text-muted">{t(`queue.statuses.${status}`)}</span>
+    );
+}
+
+/** The preview's heading, the card and the link to its format, beside the table or over it. */
+function PreviewBody({
+    card,
+    format,
+    headingRef
+}: {
+    card: QueuedCard;
+    format: CardFormat;
+    /** Set where the heading takes focus when the panel opens. */
+    headingRef?: Ref<HTMLHeadingElement>;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <>
+            <div className="flex items-baseline justify-between gap-2">
+                <h2
+                    ref={headingRef}
+                    tabIndex={headingRef === undefined ? undefined : -1}
+                    className="text-sm font-medium outline-none"
+                >
+                    {t('queue.preview')}
+                </h2>
+                <span className="text-sm text-muted">{t(`queue.formats.${format}`)}</span>
+            </div>
+            <CardPreview card={card} format={format} />
+            <Link to="/settings/anki" className={linkClasses()}>
+                {t('queue.editFormats')}
+            </Link>
+        </>
     );
 }

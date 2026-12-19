@@ -220,8 +220,13 @@ function AddSource({
                             event.preventDefault();
                             setOver(true);
                         }}
-                        onDragLeave={() => {
-                            setOver(false);
+                        onDragLeave={event => {
+                            // Moving onto a child of the zone fires dragleave too; only leaving it ends the highlight.
+                            const into = event.relatedTarget;
+
+                            if (!(into instanceof Node && event.currentTarget.contains(into))) {
+                                setOver(false);
+                            }
                         }}
                         onDrop={event => {
                             event.preventDefault();
