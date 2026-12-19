@@ -8,7 +8,7 @@ import {
     useNavigate,
     useParams
 } from '@tanstack/react-router';
-import { useEffect, useEffectEvent, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { NewProjectProvider, useNewProject } from '@/components/new-project-dialog';
@@ -170,6 +170,7 @@ function UpdateNotice() {
 /** What the start-up check found before the app can open, in the whole window. */
 function StartupScreen({ state }: { state: Exclude<StartupState, 'ready'> }) {
     const { t } = useTranslation();
+    const titleId = useId();
     const progress =
         state === 'migrating' ? (
             <Progress
@@ -199,11 +200,8 @@ function StartupScreen({ state }: { state: Exclude<StartupState, 'ready'> }) {
         <div className="grid h-screen place-items-center px-8">
             {/* The window drag band, which a page header carries elsewhere. */}
             <div className="titlebar-drag fixed inset-x-0 top-0 h-(--titlebar-inset)" />
-            <section
-                className="flex w-full max-w-120 flex-col gap-4"
-                aria-labelledby="startup-title"
-            >
-                <h1 id="startup-title">{t(`system.${state}.title`)}</h1>
+            <section className="flex w-full max-w-120 flex-col gap-4" aria-labelledby={titleId}>
+                <h1 id={titleId}>{t(`system.${state}.title`)}</h1>
                 <p className="text-muted">{t(`system.${state}.body`)}</p>
                 {progress}
                 {state === 'inUse' ? (

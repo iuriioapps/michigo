@@ -12,7 +12,8 @@ const densities = {
 } as const;
 
 export interface PageHeaderProps extends Omit<ComponentProps<'header'>, 'title' | 'children'> {
-    title: string;
+    /** Text, or a catalog sentence whose Japanese part carries its own `lang`. */
+    title: ReactNode;
     /** `ja` for a Japanese title, such as `textLang()` of a Project name. */
     titleLang?: string | undefined;
     description?: ReactNode;

@@ -29,6 +29,10 @@ describe('Card Queue', () => {
 
         expect(frame).toHaveAttribute('sandbox', '');
         expect(frame.getAttribute('srcdoc')).toContain('冒険の終わりに雪が降った。');
+        expect(within(preview).getByRole('link', { name: 'Edit card formats' })).toHaveAttribute(
+            'href',
+            expect.stringMatching(/\/settings\/anki$/u)
+        );
 
         await user.click(screen.getByRole('button', { name: 'Card format' }));
         await user.click(await screen.findByRole('menuitemradio', { name: 'Reading note' }));

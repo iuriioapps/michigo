@@ -413,7 +413,7 @@ export function WordView({
                         }
                         wordListMenu={
                             actions.includes('addToWordList') ? (
-                                <Menu.Popup>
+                                <Menu.Popup aria-label={t('wordView.wordLists')}>
                                     {wordLists.map(list => (
                                         <Menu.Item
                                             key={list.id}
