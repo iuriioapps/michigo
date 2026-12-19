@@ -139,20 +139,20 @@ axe-core checks the rendered DOM against its rules and reports each violation wi
 
 | Environment | Runs | Good for | Not good for |
 | --- | --- | --- | --- |
-| happy-dom (today's `apps/desktop` Vitest project) | Every `*.test.tsx` | Logic, routing, queries and mutations, text from the catalog, ARIA structure | Layout, positioning, contrast, real focus and pointer events |
-| Chromium through Vitest browser mode | Stories | Contrast, popup positioning, focus, real events, the look | Fast feedback on logic |
+| happy-dom (first plan, since replaced) | Nothing now | Logic, routing, queries and mutations, text from the catalog, ARIA structure | Layout, positioning, contrast, real focus and pointer events |
+| Chromium through Vitest browser mode | Stories and every renderer `*.test.tsx` | Contrast, popup positioning, focus, real events, the look | Fast feedback on logic |
+
+The renderer tests moved to Chromium too (`vitest.renderer.config.ts`), so one engine, the one Electron ships, runs every renderer check. Tests of `electron/`, `shared/` and the packages run in Node.
 
 Vitest browser mode runs tests in a real browser through a provider, here `playwright()` from `@vitest/browser-playwright`, with at least one instance such as `{ browser: 'chromium' }` ([vitest.dev/guide/browser](https://vitest.dev/guide/browser/)). It is "more accurate than simulations like JSDom or HappyDom" ([storybook.js.org/docs/writing-tests/integrations/vitest-addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon)).
 
 ### axe under happy-dom
 
-axe-core says it has "limited support for JSDOM" and that `color-contrast` does not work there ([axe-core README](https://github.com/dequelabs/axe-core#supported-browsers)). Contrast needs layout and painted colors, which a simulated DOM does not have. Nothing official covers happy-dom, so the axe helper slice checks it and turns `color-contrast` off there. The browser stories run the full rule set, contrast included.
+axe-core says it has "limited support for JSDOM" and that `color-contrast` does not work there ([axe-core README](https://github.com/dequelabs/axe-core#supported-browsers)). Contrast needs layout and painted colors, which a simulated DOM does not have. That was the reason to keep axe out of happy-dom. Now that the renderer tests run in Chromium, `findAxeViolations` runs the full rule set there, contrast included, as the stories do.
 
 ### Queries and events
 
-Query by role and accessible name first, as Testing Library's priority list says ([testing-library.com/docs/queries/about#priority](https://testing-library.com/docs/queries/about#priority)). A role query fails when a control loses its name, so it doubles as an accessibility check. Use `@testing-library/user-event` instead of `fireEvent` in happy-dom tests. It fires the full sequence of events a person causes (pointer, focus, keyboard), so a test sees what Base UI reacts to ([testing-library.com/docs/user-event/intro](https://testing-library.com/docs/user-event/intro)). Call `userEvent.setup()` before the render.
-
-In browser mode the advice is the other way round: Vitest says to use `userEvent` from `vitest/browser`, which drives the browser through the Chrome DevTools Protocol, and not `@testing-library/user-event`, which only simulates events ([vitest.dev/guide/browser](https://vitest.dev/guide/browser/)). Storybook play functions are different again: their `userEvent` comes from `storybook/test` and is the simulated Testing Library one. A play function therefore cannot press Escape on a native `<dialog>`, because Chromium closes the dialog only on a real key. Such behavior belongs in a happy-dom test that checks the component's own handler, or in Base UI, which handles the key in JavaScript.
+Query by role and accessible name first, as Testing Library's priority list says ([testing-library.com/docs/queries/about#priority](https://testing-library.com/docs/queries/about#priority)). A role query fails when a control loses its name, so it doubles as an accessibility check. In a simulated DOM, `@testing-library/user-event` beats `fireEvent`, because it fires the full sequence of events a person causes ([testing-library.com/docs/user-event/intro](https://testing-library.com/docs/user-event/intro)). In browser mode, where the renderer tests run, the advice is the other way round: Vitest says to use `userEvent` from `vitest/browser`, which drives the browser through the Chrome DevTools Protocol, and not `@testing-library/user-event`, which only simulates events ([vitest.dev/guide/browser](https://vitest.dev/guide/browser/)). Storybook play functions are different again: their `userEvent` comes from `storybook/test` and is the simulated Testing Library one. A play function therefore cannot press Escape on a native `<dialog>`, because Chromium closes the dialog only on a real key. Such behavior belongs in a renderer test, whose `userEvent` is real, or in Base UI, which handles the key in JavaScript. Storybook 11.0.1 still bundles the simulated `user-event` 14.6 for plays.
 
 ### Stories as specs
 
@@ -168,7 +168,7 @@ Decision: Storybook 11 with CSF 4 and docgen turned off (`features.docgenServer:
 
 ### Screenshots
 
-Screenshot baselines of the packaged app are their own issue ([#163](https://github.com/iuriioapps/michigo/issues/163)). They catch what nothing else does: a wrong color, spacing or font. Stories do not take screenshots in v1, so one look is checked in one place.
+Screenshot baselines of the packaged app are their own issue ([#163](https://github.com/iuriioapps/michigo/issues/163)). They catch what nothing else does: a wrong color, spacing or font. Stories do not take screenshots in v1, so one look is checked in one place. Until #163 lands, the e2e screen walk writes each screen in light and dark to `e2e/captures/`, and CI uploads them as the `screen-captures` artifact for a reviewer to look at. Nothing compares them yet.
 
 ## Lint
 
