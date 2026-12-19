@@ -1,12 +1,13 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setSetupProblems, setTokenizerInstalled } from '../fake/setup';
 import { renderRoute } from '../test/render';
 
 describe('First start', () => {
     afterEach(() => {
+        vi.useRealTimers();
         setTokenizerInstalled(true);
         setSetupProblems('none');
     });
@@ -55,6 +56,8 @@ describe('First start', () => {
 
     it('opens Michigo only once the Tokenizer dictionary is installed', async () => {
         const user = userEvent.setup();
+        // The download steps on an interval; a fake one runs it to the end at once.
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
         const { router } = renderRoute('/setup');
 
         const open = await screen.findByRole('button', { name: 'Open Michigo' });
@@ -66,7 +69,10 @@ describe('First start', () => {
         expect(open).toHaveAccessibleDescription(
             'Open Michigo turns on when the Tokenizer dictionary is installed. Reference data can finish later.'
         );
-        await expect.poll(() => open.getAttribute('aria-disabled'), { timeout: 8000 }).toBeNull();
+        act(() => {
+            vi.advanceTimersByTime(60_000);
+        });
+        await expect.poll(() => open.getAttribute('aria-disabled')).toBeNull();
         expect(screen.getByRole('status')).toHaveTextContent(
             'The Tokenizer dictionary is installed. Michigo can open.'
         );
