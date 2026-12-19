@@ -28,11 +28,11 @@ export const Group = meta.story({
     args: { defaultValue: 'pooled' },
     render: args => (
         <RadioGroup {...args}>
-            <label className="inline-flex items-center gap-2 text-[13px]">
+            <label className="inline-flex items-center gap-2 text-sm">
                 <Radio value="pooled" />
                 Pooled: all words of all Sources
             </label>
-            <label className="inline-flex items-center gap-2 text-[13px]">
+            <label className="inline-flex items-center gap-2 text-sm">
                 <Radio value="average" />
                 Average of the Sources
             </label>

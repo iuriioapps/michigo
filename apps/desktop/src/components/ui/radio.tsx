@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 // The ::after grows the 16 px circle to a 24 px target; its inset counts from inside the 1 px border.
 const base =
     'relative grid size-4 shrink-0 cursor-pointer place-items-center rounded-full border border-input bg-card ' +
-    'transition-colors duration-fast ease-default after:absolute after:-inset-[5px] after:rounded-full ' +
+    'transition-colors duration-fast ease-default after:absolute after:-inset-1.25 after:rounded-full ' +
     'hover:border-body data-checked:border-primary data-checked:bg-primary ' +
     'hover:data-checked:border-primary-hover data-disabled:cursor-not-allowed data-disabled:opacity-55';
 
