@@ -34,7 +34,7 @@ export function Popup({ side = 'top', align, sideOffset = 8, className, ...props
                 <BaseTooltip.Popup
                     className={cn(
                         floatingClasses,
-                        'max-w-[280px] px-3 py-2 text-[13px]/[1.45] text-body [&_kbd]:ml-1.5',
+                        'max-w-70 px-3 py-2 text-sm/[1.45] text-body [&_kbd]:ml-1.5',
                         className
                     )}
                     {...props}

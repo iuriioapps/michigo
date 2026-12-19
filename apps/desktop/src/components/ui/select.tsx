@@ -10,14 +10,14 @@ import { menuItemClasses, menuPopupClasses, selectCheckClasses } from './menu';
 const trigger =
     'inline-flex cursor-pointer items-center justify-between gap-2 rounded-md border border-input bg-card ' +
     'whitespace-nowrap text-heading transition-colors duration-fast ease-default hover:border-body ' +
-    'focus-visible:outline-offset-[-1px] aria-invalid:border-error data-popup-open:bg-muted ' +
+    'focus-visible:-outline-offset-1 aria-invalid:border-error data-popup-open:bg-muted ' +
     'data-disabled:cursor-not-allowed data-disabled:bg-muted data-disabled:opacity-55';
 
 // The minimum widths are the canvas's; a narrower trigger needs an arbitrary `min-w-[…]`,
 // because a scale value such as `min-w-0` sorts before these and loses.
 const sizes = {
     md: 'h-8 min-w-40 pr-2 pl-3',
-    sm: 'h-7 min-w-30 pr-1.5 pl-2 text-[13px]'
+    sm: 'h-7 min-w-30 pr-1.5 pl-2 text-sm'
 } as const;
 
 export type SelectSize = keyof typeof sizes;
@@ -68,7 +68,7 @@ export function Select<Value extends string | null>({
                         // Grows to the longest label, as wide as the trigger at least.
                         className={cn(
                             menuPopupClasses,
-                            'w-max max-w-(--available-width) min-w-[max(180px,var(--anchor-width))]'
+                            'w-max max-w-(--available-width) min-w-[max(11.25rem,var(--anchor-width))]'
                         )}
                     >
                         {items.map(item => (
