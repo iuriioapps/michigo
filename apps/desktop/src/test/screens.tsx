@@ -46,6 +46,10 @@ function api() {
     return createApiStub();
 }
 
+// What the rows pick through a file picker, as a person picks in the system dialog.
+const csvPick = () => new File(['expression,kana\n食べる,たべる'], 'known-words.csv');
+const sourcePick = () => [new File(['1\n00:00:01,000 --> 00:00:02,000\n雪'], 'hoshi_s01e07.srt')];
+
 /** Waits for the enter transition, so axe reads the colors at full opacity. */
 async function settled(element: Element) {
     // A transition starts a frame after the element mounts; collect it only then.
@@ -131,7 +135,7 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         async () => {
             await show('/words', /Word Bank/);
             await userEvent.click(screen.getByRole('button', { name: /Import CSV/ }));
-            await userEvent.click(await screen.findByRole('button', { name: /Choose a file/ }));
+            await userEvent.upload(await screen.findByLabelText(/Choose a file/), csvPick());
             await settled(await screen.findByRole('dialog'));
         }
     ],
@@ -140,7 +144,7 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         async () => {
             await show('/projects/hoshi/sources', /星降る森の旅人/);
             await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
-            await userEvent.click(await screen.findByRole('button', { name: /Choose files/ }));
+            await userEvent.upload(await screen.findByLabelText(/Choose files/), sourcePick());
             await settled(await screen.findByRole('dialog'));
         }
     ],
@@ -158,7 +162,7 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         async () => {
             await show('/words', /Word Bank/);
             await userEvent.click(screen.getByRole('button', { name: /Import CSV/ }));
-            await userEvent.click(await screen.findByRole('button', { name: /Choose a file/ }));
+            await userEvent.upload(await screen.findByLabelText(/Choose a file/), csvPick());
             await userEvent.click(await screen.findByRole('button', { name: /Preview/ }));
             await settled(await screen.findByRole('dialog'));
         }

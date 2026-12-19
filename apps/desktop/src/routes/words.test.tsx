@@ -4,13 +4,16 @@ import { describe, expect, it } from 'vitest';
 
 import { renderRoute } from '../test/render';
 
+// A file a person picks in the system dialog.
+const csv = new File(['expression,kana\n食べる,たべる'], 'known-words.csv');
+
 describe('Word Bank', () => {
     it('walks a CSV import from the file to the result', async () => {
         const user = userEvent.setup();
         renderRoute('/words');
 
         await user.click(await screen.findByRole('button', { name: 'Import CSV' }));
-        await user.click(await screen.findByRole('button', { name: 'Choose a file' }));
+        await user.upload(await screen.findByLabelText('Choose a file'), csv);
 
         const dialog = await screen.findByRole('dialog', {
             name: 'Import words from known-words.csv'
@@ -28,7 +31,7 @@ describe('Word Bank', () => {
         renderRoute('/words');
 
         await user.click(await screen.findByRole('button', { name: 'Import CSV' }));
-        await user.click(await screen.findByRole('button', { name: 'Choose a file' }));
+        await user.upload(await screen.findByLabelText('Choose a file'), csv);
         await user.click(await screen.findByRole('button', { name: 'Cancel' }));
         await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
 
@@ -50,5 +53,20 @@ describe('Word Bank', () => {
         await user.click(screen.getByRole('button', { name: 'Mark 4 words Known' }));
 
         expect(await screen.findByText('4 words marked Known')).toBeInTheDocument();
+    });
+
+    it('keeps focus on a CSV option while it is ticked', async () => {
+        const user = userEvent.setup();
+        renderRoute('/words');
+
+        await user.click(await screen.findByRole('button', { name: 'Import CSV' }));
+        await user.upload(await screen.findByLabelText('Choose a file'), csv);
+
+        const overwrite = await screen.findByRole('checkbox', {
+            name: 'Overwrite my existing translations and notes'
+        });
+        await user.click(overwrite);
+
+        expect(overwrite).toHaveFocus();
     });
 });
