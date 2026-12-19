@@ -37,6 +37,8 @@ export interface DialogProps {
     dismissible?: boolean;
     /** Called once the closing fade ends, where a dialog with steps can start over unseen. */
     onClosed?: () => void;
+    /** Where focus goes on close, when the control that opened it may be gone. */
+    finalFocus?: BaseDialog.Popup.Props['finalFocus'];
     children: ReactNode;
 }
 
@@ -49,6 +51,7 @@ export function Dialog({
     closeLabel,
     dismissible = true,
     onClosed,
+    finalFocus,
     children
 }: DialogProps) {
     return (
@@ -69,7 +72,11 @@ export function Dialog({
             <BaseDialog.Portal>
                 <BaseDialog.Backdrop className={backdrop} />
                 {/* Base UI sets no aria-modal; page shortcuts read it to leave the dialog's keys alone. */}
-                <BaseDialog.Popup aria-modal="true" className={cn(popup, widths[width])}>
+                <BaseDialog.Popup
+                    aria-modal="true"
+                    finalFocus={finalFocus}
+                    className={cn(popup, widths[width])}
+                >
                     <div className="flex items-start gap-2">
                         <BaseDialog.Title className="flex-1">{title}</BaseDialog.Title>
                         {closeLabel === undefined ? null : (

@@ -700,6 +700,21 @@ export default interface Resources {
       "title": "Projects"
     },
     "queue": {
+      "anki": {
+        "closed": "Anki is not running. You can still add and remove Queued cards. Start Anki to send them.",
+        "noProfile": "Anki has no profile open. Open a profile in Anki.",
+        "notSetUp": {
+          "expression": "The Expression note has no deck and no note type yet.",
+          "reading": "The Reading note has no deck and no note type yet."
+        },
+        "off": "Turn on Anki in Settings to use the Card Queue. The stored Queued cards are kept.",
+        "offHeading": "Anki is off",
+        "old": "Michigo needs Anki 26.08 or later with the current AnkiConnect add-on.",
+        "openSettings": "Open Anki settings",
+        "retried": "Asked Anki again",
+        "retry": "Retry",
+        "setUp": "Set up"
+      },
       "count_one": "{{count, number}} Queued card",
       "count_other": "{{count, number}} Queued cards",
       "editFormats": "Edit card formats",
@@ -724,18 +739,32 @@ export default interface Resources {
       "removed_other": "Removed {{count, number}} Queued cards",
       "select": "Select {{word}}",
       "selectAll": "Select all Queued cards",
+      "send": {
+        "close": "Close",
+        "failed": "Failed: <word>{{word}}</word>. Anki: the front side of the card is empty. It stays in the Card Queue.",
+        "leaves": "A created card leaves the Card Queue.",
+        "noAudio": "No audio for: <words/>. Their audio fields are empty.",
+        "progress": "Send progress",
+        "progressValue": "{{done, number}} of {{count, number}} cards",
+        "resultTitle": "{{created, number}} created, {{inAnki, number}} already in Anki, {{failed, number}} failed",
+        "scan_one": "Step 1 was the duplicate scan: {{count, number}} card already in Anki.",
+        "scan_other": "Step 1 was the duplicate scan: {{count, number}} cards already in Anki.",
+        "step": {
+          "audio": "Card {{current, number}} of {{count, number}}: <word>{{word}}</word>. Getting audio.",
+          "note": "Card {{current, number}} of {{count, number}}: <word>{{word}}</word>. Adding the note."
+        },
+        "stop": "Stop",
+        "title": {
+          "expression_one": "Sending {{count, number}} card as an Expression note",
+          "expression_other": "Sending {{count, number}} cards as Expression notes",
+          "reading_one": "Sending {{count, number}} card as a Reading note",
+          "reading_other": "Sending {{count, number}} cards as Reading notes"
+        }
+      },
       "sendAll_one": "Send all ({{count, number}})",
       "sendAll_other": "Send all ({{count, number}})",
       "sendSelected_one": "Send selected ({{count, number}})",
       "sendSelected_other": "Send selected ({{count, number}})",
-      "sent": {
-        "expression_one": "Sent {{count, number}} card as an Expression note",
-        "expression_other": "Sent {{count, number}} cards as Expression notes",
-        "reading_one": "Sent {{count, number}} card as a Reading note",
-        "reading_other": "Sent {{count, number}} cards as Reading notes"
-      },
-      "skipped_one": "Skipped {{count, number}} card already in Anki and removed it from the Card Queue.",
-      "skipped_other": "Skipped {{count, number}} cards already in Anki and removed them from the Card Queue.",
       "source": "Priority Source",
       "status": "Status",
       "statuses": {
