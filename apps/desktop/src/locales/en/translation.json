@@ -1285,6 +1285,29 @@
             "frequency": "Frequency list",
             "pitch": "Pitch dictionary"
         },
-        "ready": "The Tokenizer dictionary is installed. Michigo can open."
+        "ready": "The Tokenizer dictionary is installed. Michigo can open.",
+        "failure": {
+            "offline": "No network connection. Michigo cannot download the Tokenizer dictionary.",
+            "interrupted": "The download stopped: the connection timed out.",
+            "kept": "{{done, number}} MB of {{total, number}} MB are kept. Retry continues from there.",
+            "disk": "Michigo needs about {{needed, number}} GB of free disk space. This disk has {{free, number}} GB.",
+            "mismatch": "The downloaded file is not the one this version of Michigo expects. Michigo deleted it.",
+            "mismatchNote": "A Manifest can move the file but cannot replace it.",
+            "retry": "Retry",
+            "checkAgain": "Check again",
+            "resetManifest": "Reset to Michigo’s Manifest",
+            "downloadAgain": "Download again"
+        },
+        "manifestUnreachable": "Michigo could not read the Manifest. It uses the copy that came with the app. The download continues with the built-in addresses.",
+        "manifestNewer": "This Manifest needs a newer Michigo. Update Michigo to use it. Until then Michigo uses its built-in copy.",
+        "notAvailable": "Not available",
+        "retryItem": "Retry {{name}}",
+        "retrying": "Trying {{name}} again",
+        "otherManifest": {
+            "title": "Use a Manifest from {{host}}?",
+            "body": "Michigo will download Reference data from addresses that this Manifest lists. Michigo does not control these files.",
+            "confirm": "Use this Manifest",
+            "cancel": "Cancel"
+        }
     }
 }
