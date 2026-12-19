@@ -8,8 +8,8 @@ const base =
 const tones = {
     default: 'inline-flex text-muted',
     // Inline, not flex, so okurigana stays attached to its reading.
-    jp: 'inline text-md text-body',
-    current: 'inline text-md font-semibold text-accent underline decoration-2 underline-offset-4'
+    jp: 'inline text-base text-body',
+    current: 'inline text-base font-semibold text-accent underline decoration-2 underline-offset-4'
 } as const;
 
 export type MetaTone = keyof typeof tones;

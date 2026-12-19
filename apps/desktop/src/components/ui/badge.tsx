@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 const base =
-    'inline-block min-w-4 rounded-full px-1.25 text-center text-2xs/4 font-semibold tabular-nums ' +
+    'inline-block min-w-4 rounded-full px-1.25 text-center text-xs/4 font-semibold tabular-nums ' +
     'in-disabled:bg-muted in-disabled:text-muted in-aria-disabled:bg-muted in-aria-disabled:text-muted';
 
 const tones = {

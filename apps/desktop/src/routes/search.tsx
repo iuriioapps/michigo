@@ -213,7 +213,7 @@ function SearchPage() {
                                     <TableBody>
                                         {shown.map(sentence => (
                                             <TableRow key={sentence.id}>
-                                                <TableCell lang="ja" className="text-xl">
+                                                <TableCell lang="ja" className="text-lg">
                                                     <Marked text={sentence.text} query={q} />
                                                 </TableCell>
                                                 <TableCell>
