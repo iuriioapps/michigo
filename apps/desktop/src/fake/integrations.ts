@@ -38,6 +38,17 @@ export const audioSources: AudioSource[] = [
     { id: 'google', name: 'Google', kind: 'cloud', setup: { voices: 41 }, on: false }
 ];
 
+/** The voices the system offers, the first one chosen. */
+export const osVoices = ['Kyoko', 'Otoya'];
+
+/** AWS Polly's regions and Japanese voices. */
+export const pollyRegions = ['ap-northeast-1', 'us-east-1', 'eu-central-1'];
+export const pollyVoices: { name: string; gender: 'female' | 'male' }[] = [
+    { name: 'Kazuha', gender: 'female' },
+    { name: 'Takumi', gender: 'male' },
+    { name: 'Tomoko', gender: 'female' }
+];
+
 export const audioCacheUsedMb = 212;
 
 export const ankiVersion = '26.09';

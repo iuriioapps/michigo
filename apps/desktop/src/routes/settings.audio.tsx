@@ -1,15 +1,22 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Plus } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SettingRow, SettingsGroup } from '@/components/patterns/settings-layout';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { SortableList } from '@/components/ui/sortable-list';
 import { useToastManager } from '@/components/ui/toast';
-import { audioCacheUsedMb, audioSources, type AudioSource } from '@/fake/integrations';
-import { cn } from '@/lib/utils';
+import {
+    audioCacheUsedMb,
+    audioSources,
+    osVoices,
+    pollyRegions,
+    pollyVoices,
+    type AudioSource
+} from '@/fake/integrations';
 
 export const Route = createFileRoute('/settings/audio')({ component: AudioSources });
 
@@ -28,18 +35,6 @@ function AudioSources() {
     // What each source needs set up, and its terms, in the catalog's words.
     const setupText = (source: AudioSource) => {
         switch (source.id) {
-            case 'local': {
-                return source.setup?.url ?? t('settings.audio.sources.local.setup');
-            }
-            case 'os': {
-                return t('settings.audio.sources.os.setup', { voice: source.setup?.voice ?? '' });
-            }
-            case 'polly': {
-                return t('settings.audio.sources.polly.setup', {
-                    region: source.setup?.region ?? '',
-                    voice: source.setup?.voice ?? ''
-                });
-            }
             case 'azure': {
                 return t('settings.audio.sources.azure.setup', {
                     count: source.setup?.voices ?? 0
@@ -98,16 +93,7 @@ function AudioSources() {
                                     {t(`settings.audio.kinds.${source.kind}`)}
                                 </span>
                             </span>,
-                            <span
-                                key="setup"
-                                // A URL breaks anywhere; words and voice names break only between words.
-                                className={cn(
-                                    'text-sm text-muted',
-                                    source.kind === 'custom' && 'break-all'
-                                )}
-                            >
-                                {setupText(source)}
-                            </span>,
+                            <SetupCell key="setup" source={source} text={setupText(source)} />,
                             <span key="terms" className="text-sm text-muted">
                                 {termsText(source)}
                             </span>
@@ -170,4 +156,98 @@ function AudioSources() {
             </SettingsGroup>
         </>
     );
+}
+
+/**
+ * What an Audio Source needs set up: a URL template, a voice, a key and region, or a line of text.
+ * shortcut: the values live in this row and Remove only confirms, until the Audio feature stores them.
+ */
+function SetupCell({ source, text }: { source: AudioSource; text: string }) {
+    const { t } = useTranslation();
+    const toasts = useToastManager();
+    const [osVoice, setOsVoice] = useState(source.setup?.voice ?? osVoices[0] ?? null);
+    const [region, setRegion] = useState(source.setup?.region ?? pollyRegions[0] ?? null);
+    const [pollyVoice, setPollyVoice] = useState(source.setup?.voice ?? null);
+
+    switch (source.id) {
+        case 'local': {
+            return (
+                <span className="flex items-center gap-1">
+                    <Input
+                        size="sm"
+                        className="min-w-0 flex-1 font-mono"
+                        aria-label={t('settings.audio.urlTemplate')}
+                        defaultValue={source.setup?.url}
+                    />
+                    <Button
+                        variant="ghost"
+                        icon={28}
+                        aria-label={t('settings.audio.remove', { name: source.name })}
+                        onClick={() => {
+                            toasts.add({
+                                title: t('settings.audio.removed', { name: source.name })
+                            });
+                        }}
+                    >
+                        <X />
+                    </Button>
+                </span>
+            );
+        }
+        case 'os': {
+            return (
+                <Select<string | null>
+                    size="sm"
+                    aria-label={source.name}
+                    items={osVoices.map(voice => ({
+                        value: voice,
+                        label: t('settings.audio.sources.os.setup', { voice })
+                    }))}
+                    value={osVoice}
+                    onValueChange={setOsVoice}
+                />
+            );
+        }
+        case 'polly': {
+            return (
+                <span className="flex flex-wrap items-center gap-1.5">
+                    <Input
+                        size="sm"
+                        className="w-30"
+                        aria-label={t('settings.audio.accessKey')}
+                        placeholder={t('settings.audio.accessKey')}
+                    />
+                    <Input
+                        size="sm"
+                        type="password"
+                        className="w-28"
+                        aria-label={t('settings.audio.secretKey')}
+                        placeholder={t('settings.audio.secretKey')}
+                    />
+                    <Select<string | null>
+                        size="sm"
+                        aria-label={t('settings.audio.region')}
+                        items={pollyRegions.map(item => ({ value: item, label: item }))}
+                        value={region}
+                        onValueChange={setRegion}
+                    />
+                    <Select<string | null>
+                        size="sm"
+                        aria-label={t('settings.audio.voice')}
+                        items={pollyVoices.map(voice => ({
+                            value: voice.name,
+                            label: t(`settings.audio.sources.polly.voice_${voice.gender}`, {
+                                voice: voice.name
+                            })
+                        }))}
+                        value={pollyVoice}
+                        onValueChange={setPollyVoice}
+                    />
+                </span>
+            );
+        }
+        default: {
+            return <span className="text-sm text-muted">{text}</span>;
+        }
+    }
 }
