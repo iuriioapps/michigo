@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 
 // 4 in tables, 6 on Project cards. The notch stands 5 px above the track at both sizes.
 const tracks = {
-    4: 'h-1 rounded-xs',
+    4: 'h-1 rounded-[2px]',
     6: 'h-1.5 rounded-[3px]'
 } as const;
 
