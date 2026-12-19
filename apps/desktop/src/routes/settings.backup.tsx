@@ -3,9 +3,9 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { InstantTime } from '@/components/instant-time';
+import { InstantTime } from '@/components/ui/instant-time';
 import { SettingRow, SettingsGroup } from '@/components/patterns/settings-layout';
-import { FilePicker } from '@/components/file-picker';
+import { FilePicker } from '@/components/ui/file-picker';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/dialog';

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 
-import '../i18n';
+import '@/i18n';
 
 import { AddWordDialog, splitText } from './add-word-dialog';
 

@@ -1,7 +1,7 @@
 import { fn } from 'storybook/test';
 
-import preview from '../../.storybook/preview';
-import { Toaster } from './ui/toast';
+import preview from '../../../.storybook/preview';
+import { Toaster } from '@/components/ui/toast';
 import { fakeList, type FakeList } from '@/fake/lists';
 import { projects } from '@/fake/projects';
 import { sourcesOf } from '@/fake/sources';

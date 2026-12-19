@@ -1,5 +1,5 @@
-import preview from '../../.storybook/preview';
-import { Toaster } from './ui/toast';
+import preview from '../../../.storybook/preview';
+import { Toaster } from '@/components/ui/toast';
 import { projects } from '@/fake/projects';
 import { sourcesOf } from '@/fake/sources';
 import { wordsIn } from '@/fake/words';
