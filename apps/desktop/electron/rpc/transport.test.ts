@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { MessageChannel } from 'node:worker_threads';
 
 import { createORPCClient } from '@orpc/client';

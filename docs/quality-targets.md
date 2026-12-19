@@ -93,7 +93,7 @@ The reasons are in `docs/adr/0009-i18next-with-text-only-in-the-app-catalog.md`.
 - Across IPC and in `michigo.db`, an instant is an integer of epoch milliseconds. The oRPC serializer has no Temporal type and would send a Temporal object as an ISO string, and `Temporal.Instant.toString()` varies its fraction digits, so ISO strings do not sort as text in SQLite.
 - Format dates with `Temporal` and `Intl` in the active language.
 - `lib` includes `esnext.temporal`, `esnext.intl` and `esnext.date`. Node 24 has no `Temporal`, so tests that run in Node load `temporal-polyfill/global` in their setup. Renderer tests run in Chromium, which has the native one, as Electron 45 does.
-- The root Vitest config does not pass `setupFiles` to the projects. A package that uses `Temporal` adds a `vitest.config.ts` with the polyfill in `setupFiles`, as `packages/log` does.
+- Every Node test project merges `vitest.node.ts`, which loads the polyfill and sets `TZ` to UTC. A new package gets the one-line `vitest.config.ts` of `packages/vocab`.
 
 ## Logging
 

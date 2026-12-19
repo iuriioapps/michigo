@@ -221,6 +221,9 @@ importers:
       oxlint-tsgolint:
         specifier: ^7.0.2009
         version: 7.0.2009
+      temporal-polyfill:
+        specifier: 'catalog:'
+        version: 1.0.9
       turbo:
         specifier: ^2.11.14
         version: 2.11.14
