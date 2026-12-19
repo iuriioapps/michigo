@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 const base =
-    'inline-flex h-5 items-center gap-1 rounded-full border px-2 text-xs font-medium whitespace-nowrap ' +
+    'inline-flex h-5 items-center gap-1 rounded-full border px-2 text-xs/4 font-medium whitespace-nowrap ' +
     'tabular-nums [&_svg]:size-3';
 
 const tones = {
