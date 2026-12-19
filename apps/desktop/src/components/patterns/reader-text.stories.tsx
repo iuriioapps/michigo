@@ -93,7 +93,7 @@ export const ProseNoHighlight = meta.story({ args: { highlightUnknown: false } }
 // A fixed color set takes the light marks; a color scheme per set comes with Reading options.
 export const ProseSepia = meta.story({
     parameters: { themes: 'light' },
-    args: { colors: { text: '#5b4636', background: '#f4ecd8' }, fontSize: 20 }
+    args: { colors: { text: '#5b4636', background: '#f4ecd8' }, fontSize: 1.25 }
 });
 
 export const Lines = meta.story({ args: { layout: 'lines', blocks: lines, font: 'gothic' } });
@@ -140,7 +140,7 @@ const pattern = {
                 </span>
                 <Meta>Grammar Pattern</Meta>
             </div>
-            <span className="text-[13px]">Must; has to.</span>
+            <span className="text-sm">Must; has to.</span>
             <div className="flex items-center gap-2">
                 <Button size="sm">Mark Known</Button>
                 <TextLink size="sm" href="#g" className="ml-auto">
@@ -156,7 +156,7 @@ const compound = {
     label: 'Make a Compound',
     content: (
         <>
-            <span className="text-[13px]">
+            <span className="text-sm">
                 Join <span lang="ja">小さな村</span> into one word.
             </span>
             <Button size="sm" variant="primary" className="self-start">
