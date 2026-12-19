@@ -1,0 +1,175 @@
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import type AxeCore from 'axe-core';
+import { type ElectronApplication, type Page, _electron as electron } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const desktopDir = fileURLToPath(new URL('..', import.meta.url));
+const capturesDir = path.join(desktopDir, 'e2e/captures');
+const axeSource = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+
+let app: ElectronApplication;
+let window: Page;
+let dataDir: string;
+let axeScript: string;
+
+interface Screen {
+    /** The capture's file name. */
+    name: string;
+    /** The hash path the router opens. */
+    path: string;
+    /** Text of the level 1 heading that shows the page is ready. */
+    heading: RegExp;
+    /** What to open after the page is ready: a dialog, a panel or a popup. */
+    open?: (page: Page) => Promise<void>;
+}
+
+// Every route on the fixture data, and the popups each screen is reviewed with.
+const screens: Screen[] = [
+    { name: 'projects', path: '/', heading: /^Projects$/u },
+    {
+        name: 'projects-new-project',
+        path: '/',
+        heading: /^Projects$/u,
+        open: async page => {
+            await page.getByRole('button', { name: 'New Project' }).first().click();
+            await page.getByRole('dialog').waitFor();
+        }
+    },
+    { name: 'project-sources', path: '/projects/hoshi/sources', heading: /星降る森の旅人/u },
+    {
+        name: 'project-sources-import',
+        path: '/projects/hoshi/sources',
+        heading: /星降る森の旅人/u,
+        open: async page => {
+            await page.getByRole('button', { name: 'Import' }).first().click();
+            await page.getByRole('dialog').waitFor();
+        }
+    },
+    { name: 'project-words', path: '/projects/hoshi/words', heading: /星降る森の旅人/u },
+    {
+        name: 'project-words-detail',
+        path: '/projects/hoshi/words',
+        heading: /星降る森の旅人/u,
+        open: async page => {
+            await page.getByRole('button', { name: '魔法', exact: true }).click();
+            await page.getByRole('dialog').waitFor();
+        }
+    },
+    { name: 'project-grammar', path: '/projects/hoshi/grammar', heading: /星降る森の旅人/u },
+    { name: 'project-lists', path: '/projects/hoshi/lists/magic', heading: /星降る森の旅人/u },
+    { name: 'project-settings', path: '/projects/hoshi/settings', heading: /星降る森の旅人/u },
+    { name: 'reader-prose', path: '/projects/hoshi/sources/notes-1', heading: /旅のメモ/u },
+    {
+        name: 'reader-prose-options',
+        path: '/projects/hoshi/sources/notes-1',
+        heading: /旅のメモ/u,
+        open: async page => {
+            await page.getByRole('button', { name: 'Reading options' }).first().click();
+            await page.getByRole('dialog').waitFor();
+        }
+    },
+    { name: 'reader-lines', path: '/projects/hoshi/sources/s1e01', heading: /第1話/u },
+    { name: 'source-words', path: '/projects/hoshi/sources/notes-1/words', heading: /旅のメモ/u },
+    {
+        name: 'source-grammar',
+        path: '/projects/hoshi/sources/notes-1/grammar',
+        heading: /旅のメモ/u
+    },
+    { name: 'word-bank', path: '/words', heading: /^Word Bank$/u },
+    {
+        name: 'word-bank-add-word',
+        path: '/words',
+        heading: /^Word Bank$/u,
+        open: async page => {
+            await page.getByRole('button', { name: 'Add word' }).first().click();
+            await page.getByRole('dialog').waitFor();
+        }
+    },
+    { name: 'word-lists', path: '/lists/cooking', heading: /^Word Lists$/u },
+    { name: 'card-queue', path: '/queue', heading: /^Card Queue$/u },
+    { name: 'search', path: '/search?q=魔法', heading: /^Search: 魔法$/u },
+    { name: 'search-empty', path: '/search?q=ぬるぽ', heading: /^Search: ぬるぽ$/u },
+    { name: 'settings-general', path: '/settings/general', heading: /^Settings$/u },
+    { name: 'settings-reference', path: '/settings/reference', heading: /^Settings$/u },
+    { name: 'settings-backup', path: '/settings/backup', heading: /^Settings$/u },
+    { name: 'settings-audio', path: '/settings/audio', heading: /^Settings$/u },
+    { name: 'settings-anki', path: '/settings/anki', heading: /^Settings$/u },
+    { name: 'settings-about', path: '/settings/about', heading: /^Settings$/u },
+    { name: 'setup', path: '/setup', heading: /Set up Michigo/u },
+    { name: 'not-found', path: '/no-such-page', heading: /Page not found/u }
+];
+
+beforeAll(async () => {
+    if (!existsSync(path.join(desktopDir, 'dist-electron/main.js'))) {
+        throw new Error('Run `pnpm build` before the end-to-end tests.');
+    }
+    dataDir = await realpath(await mkdtemp(path.join(tmpdir(), 'michigo-e2e-')));
+    app = await electron.launch({
+        args: [desktopDir, `--user-data-dir=${dataDir}`],
+        cwd: desktopDir
+    });
+    window = await app.firstWindow();
+    axeScript = await readFile(axeSource, 'utf8');
+    await rm(capturesDir, { recursive: true, force: true });
+    await mkdir(path.join(capturesDir, 'light'), { recursive: true });
+    await mkdir(path.join(capturesDir, 'dark'), { recursive: true });
+});
+
+afterAll(async () => {
+    await app?.close();
+    await rm(dataDir, { recursive: true, force: true });
+});
+
+async function show(screen: Screen) {
+    // A fresh load per screen, so one screen's view state and popups never leak into the next.
+    await window.goto(`${window.url().split('#')[0] ?? ''}#${screen.path}`);
+    // Playwright's reload, not location.reload(): after the page's own reload it waits for a navigation that never ends.
+    await window.reload();
+    await window.getByRole('heading', { level: 1, name: screen.heading }).waitFor();
+    await screen.open?.(window);
+    // Transitions are 100 to 200 ms; a capture mid-fade would differ on every run.
+    await window.waitForTimeout(300);
+}
+
+async function seriousViolations(): Promise<string[]> {
+    // evaluate() runs over the DevTools protocol, which the page's CSP does not block.
+    await window.evaluate(axeScript);
+
+    return window.evaluate(async () => {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the axe-core source evaluated above sets this global.
+        const { axe } = globalThis as unknown as { axe: typeof AxeCore };
+        const { violations } = await axe.run({ resultTypes: ['violations'] });
+
+        return violations
+            .filter(violation => violation.impact === 'serious' || violation.impact === 'critical')
+            .flatMap(violation =>
+                violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`)
+            );
+    });
+}
+
+// shortcut: dark is the `.dark` class on the root, until #161 sets the theme through nativeTheme; then use emulateMedia({ colorScheme }).
+async function setDark(dark: boolean) {
+    // A string: the e2e project has no DOM types.
+    await window.evaluate(`document.documentElement.classList.toggle('dark', ${String(dark)})`);
+}
+
+describe.each(['light', 'dark'] as const)('every screen in %s', theme => {
+    it.each(screens.map(screen => [screen.name, screen] as const))(
+        '%s has no serious axe violations and is captured',
+        async (_name, screen) => {
+            await show(screen);
+            await setDark(theme === 'dark');
+            // Colors fade over 100 ms; a capture mid-fade shows half-dark controls.
+            await window.waitForTimeout(300);
+            await window.screenshot({ path: path.join(capturesDir, theme, `${screen.name}.png`) });
+            expect(await seriousViolations()).toEqual([]);
+        }
+    );
+});
