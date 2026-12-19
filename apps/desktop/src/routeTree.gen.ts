@@ -20,7 +20,9 @@ import { Route as ListsListIdRouteImport } from './routes/lists.$listId'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projectId'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAboutRouteImport } from './routes/settings.about'
+import { Route as SettingsBackupRouteImport } from './routes/settings.backup'
 import { Route as SettingsGeneralRouteImport } from './routes/settings.general'
+import { Route as SettingsReferenceRouteImport } from './routes/settings.reference'
 import { Route as ProjectsProjectIdIndexRouteImport } from './routes/projects.$projectId.index'
 import { Route as ProjectsProjectIdGrammarRouteImport } from './routes/projects.$projectId.grammar'
 import { Route as ProjectsProjectIdListsRouteImport } from './routes/projects.$projectId.lists'
@@ -90,9 +92,19 @@ const SettingsAboutRoute = SettingsAboutRouteImport.update({
   path: '/about',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsBackupRoute = SettingsBackupRouteImport.update({
+  id: '/backup',
+  path: '/backup',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsGeneralRoute = SettingsGeneralRouteImport.update({
   id: '/general',
   path: '/general',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsReferenceRoute = SettingsReferenceRouteImport.update({
+  id: '/reference',
+  path: '/reference',
   getParentRoute: () => SettingsRoute,
 } as any)
 const ProjectsProjectIdIndexRoute = ProjectsProjectIdIndexRouteImport.update({
@@ -181,7 +193,9 @@ export interface FileRoutesByFullPath {
   '/lists/$listId': typeof ListsListIdRoute
   '/projects/$projectId': typeof ProjectsProjectIdRouteWithChildren
   '/settings/about': typeof SettingsAboutRoute
+  '/settings/backup': typeof SettingsBackupRoute
   '/settings/general': typeof SettingsGeneralRoute
+  '/settings/reference': typeof SettingsReferenceRoute
   '/lists/': typeof ListsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/projects/$projectId/grammar': typeof ProjectsProjectIdGrammarRoute
@@ -205,7 +219,9 @@ export interface FileRoutesByTo {
   '/words': typeof WordsRoute
   '/lists/$listId': typeof ListsListIdRoute
   '/settings/about': typeof SettingsAboutRoute
+  '/settings/backup': typeof SettingsBackupRoute
   '/settings/general': typeof SettingsGeneralRoute
+  '/settings/reference': typeof SettingsReferenceRoute
   '/lists': typeof ListsIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/projects/$projectId/grammar': typeof ProjectsProjectIdGrammarRoute
@@ -231,7 +247,9 @@ export interface FileRoutesById {
   '/lists/$listId': typeof ListsListIdRoute
   '/projects/$projectId': typeof ProjectsProjectIdRouteWithChildren
   '/settings/about': typeof SettingsAboutRoute
+  '/settings/backup': typeof SettingsBackupRoute
   '/settings/general': typeof SettingsGeneralRoute
+  '/settings/reference': typeof SettingsReferenceRoute
   '/lists/': typeof ListsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/projects/$projectId/grammar': typeof ProjectsProjectIdGrammarRoute
@@ -260,7 +278,9 @@ export interface FileRouteTypes {
     | '/lists/$listId'
     | '/projects/$projectId'
     | '/settings/about'
+    | '/settings/backup'
     | '/settings/general'
+    | '/settings/reference'
     | '/lists/'
     | '/settings/'
     | '/projects/$projectId/grammar'
@@ -284,7 +304,9 @@ export interface FileRouteTypes {
     | '/words'
     | '/lists/$listId'
     | '/settings/about'
+    | '/settings/backup'
     | '/settings/general'
+    | '/settings/reference'
     | '/lists'
     | '/settings'
     | '/projects/$projectId/grammar'
@@ -309,7 +331,9 @@ export interface FileRouteTypes {
     | '/lists/$listId'
     | '/projects/$projectId'
     | '/settings/about'
+    | '/settings/backup'
     | '/settings/general'
+    | '/settings/reference'
     | '/lists/'
     | '/settings/'
     | '/projects/$projectId/grammar'
@@ -417,11 +441,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsAboutRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/settings/backup': {
+      id: '/settings/backup'
+      path: '/backup'
+      fullPath: '/settings/backup'
+      preLoaderRoute: typeof SettingsBackupRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/general': {
       id: '/settings/general'
       path: '/general'
       fullPath: '/settings/general'
       preLoaderRoute: typeof SettingsGeneralRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/reference': {
+      id: '/settings/reference'
+      path: '/reference'
+      fullPath: '/settings/reference'
+      preLoaderRoute: typeof SettingsReferenceRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/projects/$projectId/': {
@@ -532,13 +570,17 @@ const ListsRouteWithChildren = ListsRoute._addFileChildren(ListsRouteChildren)
 
 interface SettingsRouteChildren {
   SettingsAboutRoute: typeof SettingsAboutRoute
+  SettingsBackupRoute: typeof SettingsBackupRoute
   SettingsGeneralRoute: typeof SettingsGeneralRoute
+  SettingsReferenceRoute: typeof SettingsReferenceRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
 }
 
 const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsAboutRoute: SettingsAboutRoute,
+  SettingsBackupRoute: SettingsBackupRoute,
   SettingsGeneralRoute: SettingsGeneralRoute,
+  SettingsReferenceRoute: SettingsReferenceRoute,
   SettingsIndexRoute: SettingsIndexRoute,
 }
 

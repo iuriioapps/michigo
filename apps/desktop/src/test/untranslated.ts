@@ -46,7 +46,7 @@ function untranslated(text: string, allowed: ReadonlySet<string>): boolean {
  * Visible text and text attributes with letters outside the catalog marks.
  * `allowed` lists the data the test put on screen, such as Project names.
  * Dates are skipped: `InstantTime` formats them through the catalog. So is the hidden "x"
- * that Base UI puts in a meter for VoiceOver.
+ * that Base UI puts in a meter or a progress bar for VoiceOver.
  */
 export function findUntranslatedText(root: Element, allowed: readonly string[]): string[] {
     const allow = new Set(allowed);
@@ -58,7 +58,10 @@ export function findUntranslatedText(root: Element, allowed: readonly string[]):
 
         if (
             node.parentElement?.closest('time') === null &&
-            !(text.trim() === 'x' && node.parentElement?.closest('[role="meter"]') !== null) &&
+            !(
+                text.trim() === 'x' &&
+                node.parentElement?.closest('[role="meter"], [role="progressbar"]') !== null
+            ) &&
             // Data split by a <mark>, such as a Sentence with a search match, is whole in its parent.
             !(
                 node.parentElement?.querySelector(':scope > mark') !== null &&
