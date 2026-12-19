@@ -5,7 +5,7 @@ import { cn, type AccessibleName } from '@/lib/utils';
 
 // Styled from the nav, so a router `<Link>` child needs no class of its own.
 const base =
-    'text-[13px] text-muted [&_a]:transition-colors [&_a:hover]:text-heading ' +
+    'text-sm text-muted [&_a]:transition-colors [&_a:hover]:text-heading ' +
     '[&_a:hover]:underline [&_a:hover]:underline-offset-3';
 
 /**
