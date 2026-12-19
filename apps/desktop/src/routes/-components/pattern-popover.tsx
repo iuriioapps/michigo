@@ -31,8 +31,8 @@ export function PatternPopover({
                 </span>
                 <Meta>{t('reader.pattern.kind')}</Meta>
             </div>
-            <span className="text-[13px]">{pattern.meaning}</span>
-            <span className="text-[13px] text-muted">
+            <span className="text-sm">{pattern.meaning}</span>
+            <span className="text-sm text-muted">
                 {t('reader.pattern.counts', { count: inSource, project: pattern.occurrences })}
             </span>
             <div className="flex items-center gap-2">
