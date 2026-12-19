@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToastManager } from '@/components/ui/toast';
 import { credits, tokenizerBuild } from '@/fake/about';
 import { errorCode } from '@/lib/error-code';
+import { folderErrorText } from '@/lib/folder-error';
 import { orpc } from '@/lib/rpc';
 
 export const Route = createFileRoute('/settings/about')({ component: About });
@@ -33,6 +34,17 @@ function About() {
     const { t } = useTranslation();
     const toasts = useToastManager();
     const info = useQuery(orpc.app.info.queryOptions());
+    const showLogs = useMutation(
+        orpc.folders.showLogs.mutationOptions({
+            meta: { refresh: false },
+            onError: error => {
+                toasts.add({
+                    title: folderErrorText(t, error),
+                    type: 'error'
+                });
+            }
+        })
+    );
     const [checkOnStart, setCheckOnStart] = useState(true);
 
     return (
@@ -79,8 +91,9 @@ function About() {
                         {t('settings.about.copyDiagnostics')}
                     </Button>
                     <Button
+                        disabled={showLogs.isPending}
                         onClick={() => {
-                            toasts.add({ title: t('settings.about.logsOpened') });
+                            showLogs.mutate(undefined);
                         }}
                     >
                         {t('settings.about.openLogs')}

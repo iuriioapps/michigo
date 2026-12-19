@@ -6,7 +6,7 @@ import type { RuntimeInfo } from '@michigo/core/schemas';
 import { ORPCError } from '@orpc/client';
 
 import { readingDefaults, setReadingOptions } from '../lib/reading-options';
-import { createApiStub, renderRoute, runtimeInfo } from '../test/render';
+import { createApiStub, dataPath, renderRoute, runtimeInfo } from '../test/render';
 
 describe('settings route', () => {
     afterEach(() => {
@@ -166,6 +166,82 @@ describe('settings route', () => {
 
         expect(
             await screen.findByRole('alertdialog', { name: 'Restore from a Backup?' })
+        ).toBeInTheDocument();
+    });
+
+    it('shows the data folder main reports and opens it', async () => {
+        const user = userEvent.setup();
+        const showData = vi.fn<() => Promise<void>>(() => Promise.resolve());
+        renderRoute(
+            '/settings/general',
+            createApiStub({ folders: { ...createApiStub().folders, showData } })
+        );
+
+        expect(await screen.findByText(dataPath)).toBeVisible();
+
+        await user.click(screen.getByRole('button', { name: 'Show in Finder' }));
+
+        expect(showData).toHaveBeenCalledOnce();
+    });
+
+    it('sets the Backup folder that was chosen and keeps it when the dialog is canceled', async () => {
+        const user = userEvent.setup();
+        const choose = vi
+            .fn<() => Promise<{ path: string | null }>>()
+            .mockResolvedValueOnce({ path: '/Backups/Picked' })
+            .mockResolvedValueOnce({ path: null });
+        const { queryClient } = renderRoute(
+            '/settings/backup',
+            createApiStub({ folders: { ...createApiStub().folders, choose } })
+        );
+
+        const button = await screen.findByRole('button', { name: 'Choose folder' });
+        await user.click(button);
+
+        expect(await screen.findByText('/Backups/Picked')).toBeVisible();
+
+        await user.click(button);
+        await expect.poll(() => choose.mock.calls.length).toBe(2);
+        // No mutation runs once the canceled dialog's result is applied.
+        await expect.poll(() => queryClient.isMutating()).toBe(0);
+
+        expect(screen.getByText('/Backups/Picked')).toBeVisible();
+    });
+
+    it('says when the log folder cannot be opened', async () => {
+        const user = userEvent.setup();
+        renderRoute(
+            '/settings/about',
+            createApiStub({
+                folders: {
+                    ...createApiStub().folders,
+                    showLogs: () => Promise.reject(new ORPCError('folders.open'))
+                }
+            })
+        );
+
+        await user.click(await screen.findByRole('button', { name: 'Open log folder' }));
+
+        expect(
+            await screen.findByText(
+                'Michigo could not open the folder. It may have been moved or deleted.'
+            )
+        ).toBeInTheDocument();
+    });
+
+    it('shows the code when main cannot report the data folder', async () => {
+        renderRoute(
+            '/settings/general',
+            createApiStub({
+                folders: {
+                    ...createApiStub().folders,
+                    data: () => Promise.reject(new ORPCError('INTERNAL_SERVER_ERROR'))
+                }
+            })
+        );
+
+        expect(
+            await screen.findByText('Something went wrong. Error code: INTERNAL_SERVER_ERROR')
         ).toBeInTheDocument();
     });
 });
