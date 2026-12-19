@@ -83,12 +83,16 @@ describe('watchMainThread', () => {
         while (performance.now() < until) {
             // busy
         }
-        await vi.waitFor(() => {
-            expect(lines).toContainEqual(expect.objectContaining({ event: 'main.stall' }));
-        });
+        // A loaded machine can log a shorter stall first, and a slow runner logs late.
+        await vi.waitFor(
+            () => {
+                const stalls = lines.filter(line => line['event'] === 'main.stall');
+                expect(
+                    Math.max(0, ...stalls.map(line => Number(line['durationMs'])))
+                ).toBeGreaterThanOrEqual(150);
+            },
+            { timeout: 5000 }
+        );
         stop();
-
-        const stall = lines.find(line => line['event'] === 'main.stall');
-        expect(stall?.['durationMs']).toBeGreaterThanOrEqual(150);
     });
 });
