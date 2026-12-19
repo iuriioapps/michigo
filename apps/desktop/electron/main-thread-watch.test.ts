@@ -99,5 +99,6 @@ describe('watchMainThread', () => {
             },
             { timeout: 5000 }
         );
-    });
+        // The wait above needs room inside the test's own limit, which is also 5 s by default.
+    }, 10_000);
 });

@@ -24,7 +24,7 @@ function ProjectSettingsTab() {
     const navigate = useNavigate();
     const current = project.useLoaderData();
     const [name, setName] = useState(current.name);
-    const [counting, setCounting] = useState<'pooled' | 'average'>('pooled');
+    const [counting, setCounting] = useState(current.counting);
     const [target, setTarget] = useState(
         current.targetSetOn === 'project' ? String(current.target) : ''
     );
