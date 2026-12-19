@@ -9,7 +9,9 @@ describe('route fallbacks', () => {
     it('shows the not-found page inside the app shell for an unknown path', async () => {
         renderRoute('/no-such-page');
 
-        expect(await screen.findByText('Page not found')).toBeInTheDocument();
+        expect(
+            await screen.findByRole('heading', { name: 'Page not found', level: 1 })
+        ).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Back to projects' })).toHaveAttribute('href', '/');
     });
 
@@ -35,7 +37,9 @@ describe('route fallbacks', () => {
             errors.publish('error', 'main.uncaught');
         });
 
-        expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
+        expect(
+            await screen.findByRole('heading', { name: 'Something went wrong', level: 1 })
+        ).toBeInTheDocument();
         expect(screen.getByText('Error code: main.uncaught')).toBeInTheDocument();
         expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
 
@@ -55,6 +59,9 @@ describe('route fallbacks', () => {
 
         await user.click(screen.getByRole('button', { name: 'Try again' }));
 
+        expect(
+            await screen.findByRole('heading', { name: 'Projects', level: 1 })
+        ).toBeInTheDocument();
         expect(screen.queryByText('Error code: main.uncaught')).not.toBeInTheDocument();
     });
 });

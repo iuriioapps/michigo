@@ -28,8 +28,8 @@ describe('project route', () => {
             await screen.findByRole('heading', { name: 'J-pop lyrics', level: 1 })
         ).toBeInTheDocument();
         expect(within(sidebar).getByRole('link', { name: /J-pop lyrics/ })).toHaveAttribute(
-            'data-status',
-            'active'
+            'aria-current',
+            'page'
         );
     });
 
