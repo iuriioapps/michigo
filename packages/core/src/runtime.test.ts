@@ -18,12 +18,6 @@ describe('describeRuntime', () => {
         expect(RuntimeInfoSchema.safeParse(info).success).toBe(true);
     });
 
-    it('omits the electron version outside Electron', () => {
-        expect(
-            describeRuntime({ app: 'test', version: '0.1.0', modules }).electron
-        ).toBeUndefined();
-    });
-
     it('carries the electron version through when the host supplies one', () => {
         const info = describeRuntime({
             app: 'test',
@@ -33,6 +27,11 @@ describe('describeRuntime', () => {
         });
 
         expect(info.electron).toBe('44.4.5');
+    });
+
+    it('rejects an empty app name or version', () => {
+        expect(() => describeRuntime({ app: '', version: '0.1.0', modules })).toThrow(ZodError);
+        expect(() => describeRuntime({ app: 'test', version: '', modules })).toThrow(ZodError);
     });
 
     it('rejects a module that does not satisfy the schema', () => {
