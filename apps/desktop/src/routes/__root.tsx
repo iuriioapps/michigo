@@ -116,20 +116,26 @@ function Sidebar() {
 function AppShell() {
     // An error the main process did not catch arrives as a code only.
     const [mainError, dismissMainError] = useMainError();
+    const pathname = useLocation({ select: location => location.pathname });
+    const outlet =
+        mainError === undefined ? (
+            <Outlet />
+        ) : (
+            <RouteError error={new ORPCError(mainError)} reset={dismissMainError} />
+        );
 
     return (
         <Toaster>
             <NewProjectProvider>
-                <div className="flex h-screen overflow-hidden">
-                    <Sidebar />
-                    <main className="min-w-0 flex-1 overflow-y-auto">
-                        {mainError === undefined ? (
-                            <Outlet />
-                        ) : (
-                            <RouteError error={new ORPCError(mainError)} reset={dismissMainError} />
-                        )}
-                    </main>
-                </div>
+                {/* The first start comes before the app, so it has no sidebar. */}
+                {pathname === '/setup' ? (
+                    <main>{outlet}</main>
+                ) : (
+                    <div className="flex h-screen overflow-hidden">
+                        <Sidebar />
+                        <main className="min-w-0 flex-1 overflow-y-auto">{outlet}</main>
+                    </div>
+                )}
             </NewProjectProvider>
         </Toaster>
     );

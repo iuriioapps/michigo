@@ -1190,5 +1190,42 @@
                 "everything": "<query>{{query}}</query> anywhere"
             }
         }
+    },
+    "setup": {
+        "title": "Set up Michigo",
+        "intro": "Michigo needs one download before it can read Japanese text. This start needs a network connection.",
+        "tokenizer": "Tokenizer dictionary",
+        "required": "Required",
+        "tokenizerCredit": "{{build}}, BSD license, credit NINJAL",
+        "megabytes": "{{value, number}} MB",
+        "of": "of {{value, number}} MB",
+        "minutesLeft_one": "about {{count, number}} minute left",
+        "minutesLeft_other": "about {{count, number}} minutes left",
+        "installed": "Installed",
+        "progress": "{{done, number}} of {{total, number}} MB",
+        "open": "Open Michigo",
+        "openNote": "Open Michigo turns on when the Tokenizer dictionary is installed. Reference data can finish later.",
+        "reference": "Reference data",
+        "optional": "Optional",
+        "referenceNote": "Downloads in the background after the Tokenizer dictionary.",
+        "manifest": "Manifest:",
+        "anotherManifest": "Use another Manifest",
+        "manifestChosen": "Michigo will read the other Manifest",
+        "download": "Download",
+        "downloadItem": "Download {{name}}",
+        "item": "Item",
+        "kind": "Kind",
+        "size": "Size",
+        "license": "License and credit",
+        "notListed": "not listed",
+        "kinds": {
+            "dictionary": "Dictionary",
+            "names": "Dictionary (names)",
+            "kanji": "Dictionary (kanji)",
+            "jlpt": "JLPT list (unofficial)",
+            "frequency": "Frequency list",
+            "pitch": "Pitch dictionary"
+        },
+        "ready": "The Tokenizer dictionary is installed. Michigo can open."
     }
 }
