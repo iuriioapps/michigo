@@ -3,8 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { cardFields, type CardFormat, type QueuedCard } from '@/fake/queue';
 import { textLang } from '@/lib/lang';
 
+// Quotes too, as a value can land in an attribute.
 const escape = (text: string) =>
-    text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+
+/** The `lang` attribute for a value, or nothing for a value that is not Japanese. */
+function langAttribute(value: string): string {
+    const lang = textLang(value);
+
+    return lang === undefined ? '' : ` lang="${lang}"`;
+}
 
 // What each field holds, by the name the fixture gives it.
 // shortcut: fields map by name, until the Card Queue feature fills them from the card format.
@@ -31,7 +44,7 @@ export function CardPreview({ card, format }: { card: QueuedCard; format: CardFo
         .map(
             (field, index) =>
                 `<div class="field${index === 0 ? ' first' : ''}"><div class="name">${escape(field)}</div>` +
-                `<div class="value" lang="${textLang(valueOf(card, field))}">${escape(valueOf(card, field))}</div></div>`
+                `<div class="value"${langAttribute(valueOf(card, field))}>${escape(valueOf(card, field))}</div></div>`
         )
         .join('');
     const document =

@@ -1,5 +1,5 @@
 import { Link, createFileRoute, useLocation } from '@tanstack/react-router';
-import { Fragment, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
@@ -60,6 +60,8 @@ function Marked({ text, query }: { text: string; query: string }) {
  */
 function SearchPage() {
     const { t } = useTranslation();
+    const wordsId = useId();
+    const sentencesId = useId();
     const toasts = useToastManager();
     const { q } = Route.useSearch();
     // The page the search started from, which This Source and This Project search.
@@ -99,8 +101,14 @@ function SearchPage() {
         <div className="flex h-full min-h-0">
             <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
                 <PageHeader
-                    title={t('search.title', { query: q })}
-                    titleLang={textLang(q)}
+                    // Only the query is Japanese, so a screen reader keeps its voice for "Search".
+                    title={
+                        <Trans
+                            i18nKey="search.title"
+                            values={{ query: q }}
+                            components={{ query: <span lang={textLang(q)} /> }}
+                        />
+                    }
                     description={t('search.summary', {
                         words: t('search.words', { count: found.words.length }),
                         sentences: t('search.sentences', { count: found.sentences.length })
@@ -174,9 +182,9 @@ function SearchPage() {
                 ) : (
                     <div className="flex flex-col gap-8 px-8 pb-8">
                         {found.words.length === 0 ? null : (
-                            <section aria-labelledby="search-words" className="flex flex-col gap-2">
+                            <section aria-labelledby={wordsId} className="flex flex-col gap-2">
                                 <div className="flex items-baseline justify-between gap-4">
-                                    <h2 id="search-words">{t('search.wordsHeading')}</h2>
+                                    <h2 id={wordsId}>{t('search.wordsHeading')}</h2>
                                     <span className="text-sm text-muted">
                                         {t('search.openHint')}
                                     </span>
@@ -196,11 +204,8 @@ function SearchPage() {
                             </section>
                         )}
                         {found.sentences.length === 0 ? null : (
-                            <section
-                                aria-labelledby="search-sentences"
-                                className="flex flex-col gap-2"
-                            >
-                                <h2 id="search-sentences">{t('search.sentencesHeading')}</h2>
+                            <section aria-labelledby={sentencesId} className="flex flex-col gap-2">
+                                <h2 id={sentencesId}>{t('search.sentencesHeading')}</h2>
                                 <Table>
                                     <TableHead>
                                         <TableRow>
