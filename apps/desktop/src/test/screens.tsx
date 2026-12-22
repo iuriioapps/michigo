@@ -3,7 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
 import { vi } from 'vitest';
 
-import { createApiStub, dataPath, renderRoute, runtimeInfo } from './render';
+import { createApiStub, dataPath, renderRoute, runtimeInfo, startupStates } from './render';
 import { settled } from './settled';
 
 import { readingOptionsKeys } from '../components/patterns/reading-options';
@@ -425,21 +425,44 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     ['Settings, Anki', () => show('/settings/anki', /Settings/)],
     ...(
         [
-            ['database in use', 'inUse', /Another process is using/],
-            ['database from a newer Michigo', 'newer', /Update Michigo/],
-            ['data update', 'migrating', /Updating your data/],
-            ['new Tokenizer dictionary build', 'newBuild', /new Tokenizer dictionary/]
+            [
+                'database in use',
+                { state: 'failed', code: 'storage.inUse' },
+                /Another process is using/
+            ],
+            [
+                'database from a newer Michigo',
+                { state: 'failed', code: 'storage.newer' },
+                /Update Michigo/
+            ],
+            [
+                'database that does not open',
+                { state: 'failed', code: 'storage.failed' },
+                /Something went wrong/
+            ],
+            ['data update', { state: 'migrating', percent: 40 }, /Updating your data/]
         ] as const
     ).map(([state, startup, heading]): [name: string, render: () => Promise<void>] => [
         `Start-up: ${state}`,
         async () => {
-            await show('/', /Projects/);
-            act(() => {
-                setSystem({ startup });
-            });
+            const stub = createApiStub();
+            renderRoute(
+                '/',
+                createApiStub({ app: { ...stub.app, startup: startupStates(startup) } })
+            );
             await screen.findByRole('heading', { name: heading, level: 1 });
         }
     ]),
+    [
+        'Start-up: new Tokenizer dictionary build',
+        async () => {
+            await show('/', /Projects/);
+            act(() => {
+                setSystem({ newBuild: true });
+            });
+            await screen.findByRole('heading', { name: /new Tokenizer dictionary/, level: 1 });
+        }
+    ],
     ...(
         [
             ['a Source loads again', 'sourceReload', /Loading Source/],

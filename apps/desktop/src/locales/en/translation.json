@@ -70,6 +70,7 @@
     "routes": {
         "errorTitle": "Something went wrong",
         "errorBody": "This screen could not load. Your data has not changed. Try again, or go to another screen from the sidebar.",
+        "startupErrorBody": "Michigo could not open your data. Try again.",
         "tryAgain": "Try again",
         "copyDiagnostics": "Copy diagnostics",
         "openLogs": "Open log folder",
@@ -129,7 +130,7 @@
         },
         "migrating": {
             "title": "Updating your data",
-            "body": "Michigo took a Snapshot first.",
+            "body": "Michigo takes a Snapshot first.",
             "progress": "{{percent, number}}%"
         },
         "newBuild": {

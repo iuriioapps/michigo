@@ -7,14 +7,23 @@ import {
     redirect,
     useLocation,
     useNavigate,
-    useParams
+    useParams,
+    useRouter
 } from '@tanstack/react-router';
-import { useEffect, useEffectEvent, useId, useRef, useState, type ComponentProps } from 'react';
+import {
+    useEffect,
+    useEffectEvent,
+    useId,
+    useRef,
+    useState,
+    type ComponentProps,
+    type ReactNode
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { NewProjectProvider, useNewProject } from '@/components/features/new-project-dialog';
 import { AppSidebar, type AppSection, type SidebarLink } from '@/components/patterns/app-sidebar';
-import { RouteError } from '@/components/features/route-fallbacks';
+import { RouteError, RoutePending } from '@/components/features/route-fallbacks';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Toaster, useToastManager } from '@/components/ui/toast';
@@ -22,18 +31,16 @@ import { appStatus, projects } from '@/fake/projects';
 import { isTokenizerInstalled } from '@/fake/setup';
 import {
     backgroundDictionary,
-    migration,
     newBuild,
     recount,
-    setSystem,
     useSystem,
-    type BackgroundEvent,
-    type StartupState
+    type BackgroundEvent
 } from '@/fake/system';
 import { latestRelease, useUpdateStatus } from '@/fake/update';
 import { textLang } from '@/lib/lang';
 import { useMainError } from '@/lib/main-errors';
 import { orpc } from '@/lib/rpc';
+import { retryStartup, useStartup } from '@/lib/startup';
 import { useShortcut } from '@/lib/use-shortcut';
 import { useSidebarCollapsed } from '@/lib/use-sidebar-collapsed';
 import type { RouterContext } from '@/router';
@@ -169,22 +176,50 @@ function UpdateNotice() {
     return null;
 }
 
-/** What the start-up check found before the app can open, in the whole window. */
-function StartupScreen({ state }: { state: Exclude<StartupState, 'ready'> }) {
+type StartupKind = 'inUse' | 'newer' | 'migrating' | 'newBuild';
+
+/** A start-up state that keeps the app closed, in the whole window. */
+function StartupScreen({ kind, children }: { kind: StartupKind; children: ReactNode }) {
     const { t } = useTranslation();
     const titleId = useId();
-    const quit = useMutation(orpc.app.quit.mutationOptions({ meta: { refresh: false } }));
-    const progress =
-        state === 'migrating' ? (
+
+    return (
+        <div
+            className="grid h-screen place-items-center px-8"
+            // Each screen replaces the whole window, so a screen reader has to hear of it.
+            role={kind === 'migrating' || kind === 'newBuild' ? 'status' : 'alert'}
+        >
+            {/* The window drag band, which a page header carries elsewhere. */}
+            <div className="titlebar-drag fixed inset-x-0 top-0 h-(--titlebar-inset)" />
+            <section className="flex w-full max-w-120 flex-col gap-4" aria-labelledby={titleId}>
+                <h1 id={titleId}>{t(`system.${kind}.title`)}</h1>
+                <p className="text-muted">{t(`system.${kind}.body`)}</p>
+                {children}
+            </section>
+        </div>
+    );
+}
+
+function Migrating({ percent }: { percent: number }) {
+    const { t } = useTranslation();
+
+    return (
+        <StartupScreen kind="migrating">
             <Progress
                 size={8}
                 aria-label={t('system.migrating.title')}
-                getAriaValueText={() =>
-                    t('system.migrating.progress', { percent: migration.percent })
-                }
-                value={migration.percent}
+                getAriaValueText={() => t('system.migrating.progress', { percent })}
+                value={percent}
             />
-        ) : state === 'newBuild' ? (
+        </StartupScreen>
+    );
+}
+
+function NewBuild() {
+    const { t } = useTranslation();
+
+    return (
+        <StartupScreen kind="newBuild">
             <Progress
                 size={8}
                 aria-label={t('system.newBuild.title')}
@@ -197,29 +232,50 @@ function StartupScreen({ state }: { state: Exclude<StartupState, 'ready'> }) {
                 value={newBuild.doneMb}
                 max={newBuild.totalMb}
             />
-        ) : null;
+        </StartupScreen>
+    );
+}
 
-    return (
-        <div className="grid h-screen place-items-center px-8">
-            {/* The window drag band, which a page header carries elsewhere. */}
-            <div className="titlebar-drag fixed inset-x-0 top-0 h-(--titlebar-inset)" />
-            <section className="flex w-full max-w-120 flex-col gap-4" aria-labelledby={titleId}>
-                <h1 id={titleId}>{t(`system.${state}.title`)}</h1>
-                <p className="text-muted">{t(`system.${state}.body`)}</p>
-                {progress}
-                {state === 'inUse' ? (
+/** The database did not open: what the learner can do about it depends on the code. */
+function StartupFailed({ code, retrying }: { code: string; retrying: boolean }) {
+    const { t } = useTranslation();
+    const router = useRouter();
+    const retry = useMutation({ mutationFn: retryStartup, meta: { refresh: false } });
+    const pending = retrying || retry.isPending;
+    const quit = useMutation(orpc.app.quit.mutationOptions({ meta: { refresh: false } }));
+
+    // The page behind this screen may have failed with the same code, so it loads again.
+    useEffect(
+        () => () => {
+            void router.invalidate();
+        },
+        [router]
+    );
+
+    switch (code) {
+        case 'storage.inUse': {
+            return (
+                <StartupScreen kind="inUse">
                     <Button
                         variant="primary"
                         className="self-start"
-                        // shortcut: Retry opens the app, until main checks the database again.
+                        // aria-disabled keeps the focus here when the database is still in use.
+                        aria-disabled={pending || undefined}
+                        aria-busy={pending || undefined}
                         onClick={() => {
-                            setSystem({ startup: 'ready' });
+                            if (!pending) {
+                                retry.mutate();
+                            }
                         }}
                     >
                         {t('system.inUse.retry')}
                     </Button>
-                ) : null}
-                {state === 'newer' ? (
+                </StartupScreen>
+            );
+        }
+        case 'storage.newer': {
+            return (
+                <StartupScreen kind="newer">
                     <Button
                         variant="primary"
                         className="self-start"
@@ -230,10 +286,41 @@ function StartupScreen({ state }: { state: Exclude<StartupState, 'ready'> }) {
                     >
                         {t('system.newer.quit')}
                     </Button>
-                ) : null}
-            </section>
-        </div>
-    );
+                </StartupScreen>
+            );
+        }
+        default: {
+            return (
+                <div role="alert">
+                    <RouteError
+                        error={new ORPCError(code)}
+                        reset={() => {
+                            retry.mutate();
+                        }}
+                        pending={pending}
+                        body={t('routes.startupErrorBody')}
+                    />
+                </div>
+            );
+        }
+    }
+}
+
+/** Nothing for the first moment, so a normal start does not flash; then that Michigo is loading. */
+function Opening() {
+    const [slow, setSlow] = useState(false);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setSlow(true);
+        }, 100);
+
+        return () => {
+            clearTimeout(timer);
+        };
+    }, []);
+
+    return slow ? <RoutePending /> : null;
 }
 
 /** Tells, once each, about work that finished in the background. */
@@ -306,7 +393,8 @@ function AppShell() {
     // An error the main process did not catch arrives as a code only.
     const [mainError, dismissMainError] = useMainError();
     const pathname = useLocation({ select: location => location.pathname });
-    const { startup } = useSystem();
+    const { newBuild: needsBuild } = useSystem();
+    const startup = useStartup();
     const outlet =
         mainError === undefined ? (
             <Outlet />
@@ -320,19 +408,29 @@ function AppShell() {
             <BackgroundNotices />
             <NewProjectProvider>
                 {/* The first start and a start-up problem come before the app: no sidebar. */}
-                {startup === 'ready' ? (
-                    pathname === '/setup' ? (
-                        <main>{outlet}</main>
-                    ) : (
-                        <div className="flex h-screen overflow-hidden">
-                            <Sidebar />
-                            <main className="min-w-0 flex-1 overflow-y-auto">{outlet}</main>
-                        </div>
-                    )
-                ) : (
+                {startup.state === 'failed' ? (
                     <main>
-                        <StartupScreen state={startup} />
+                        <StartupFailed code={startup.code} retrying={startup.retrying === true} />
                     </main>
+                ) : startup.state === 'migrating' ? (
+                    <main>
+                        <Migrating percent={startup.percent} />
+                    </main>
+                ) : startup.state === 'opening' ? (
+                    <main>
+                        <Opening />
+                    </main>
+                ) : needsBuild ? (
+                    <main>
+                        <NewBuild />
+                    </main>
+                ) : pathname === '/setup' ? (
+                    <main>{outlet}</main>
+                ) : (
+                    <div className="flex h-screen overflow-hidden">
+                        <Sidebar />
+                        <main className="min-w-0 flex-1 overflow-y-auto">{outlet}</main>
+                    </div>
                 )}
             </NewProjectProvider>
         </Toaster>
