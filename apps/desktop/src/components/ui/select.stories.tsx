@@ -1,3 +1,5 @@
+import { expect } from 'storybook/test';
+
 import preview from '../../../.storybook/preview';
 import { Field } from './field';
 import { Select } from './select';
@@ -23,10 +25,15 @@ export const Focused = meta.story({
         'items': [{ value: 'kyoko', label: 'Kyoko (ja-JP)' }],
         'defaultValue': 'kyoko'
     },
-    play: async ({ userEvent }) => {
+    // One theme per story: a tab reaches only the first copy of the control.
+    parameters: { themes: 'light' },
+    play: async ({ canvas, userEvent }) => {
         await userEvent.tab();
+        await expect(canvas.getByRole('combobox')).toHaveFocus();
     }
 });
+
+export const FocusedDark = meta.story({ ...Focused.input, parameters: { themes: 'dark' } });
 
 export const Disabled = meta.story({
     args: {
