@@ -270,7 +270,7 @@ function AddSource({
                                         components={named}
                                     />
                                 </h3>
-                                <p className="text-[13px] text-muted">
+                                <p className="text-sm text-muted">
                                     {group === undefined ? (
                                         t('addSource.selectedUngrouped', { selected, count: total })
                                     ) : (
@@ -321,14 +321,14 @@ function AddSource({
                                             </span>
                                             <span
                                                 aria-hidden
-                                                className="ml-auto pr-2 text-[13px] text-muted"
+                                                className="ml-auto pr-2 text-sm text-muted"
                                             >
                                                 {t('addSource.showReasons')}
                                             </span>
                                         </>
                                     }
                                 >
-                                    <ul className="flex flex-col gap-1 py-2 pl-9 text-[13px]">
+                                    <ul className="flex flex-col gap-1 py-2 pl-9 text-sm">
                                         {skippedFiles.map(file => (
                                             <li key={file.name}>
                                                 <FileSentence
@@ -408,7 +408,7 @@ function AddSource({
                         value={done}
                         max={Math.max(1, selected)}
                     />
-                    <p className="text-[13px]">
+                    <p className="text-sm">
                         {runningFile === undefined ? null : (
                             <FileSentence i18nKey="addSource.current" file={runningFile.name} />
                         )}
@@ -422,7 +422,7 @@ function AddSource({
             ) : null}
             {step === 'summary' ? (
                 <>
-                    <ul className="flex flex-col gap-3 text-[13px]">
+                    <ul className="flex flex-col gap-3 text-sm">
                         <li className="flex flex-wrap items-baseline gap-x-3">
                             <span className="text-muted">
                                 {t('addSource.imported', { count: done - failed })}

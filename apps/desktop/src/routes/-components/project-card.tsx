@@ -24,17 +24,17 @@ export function ProjectCard({ project }: { project: FakeProject }) {
             <div className="flex items-start justify-between gap-3">
                 <h2
                     lang={textLang(project.name)}
-                    className="min-w-0 text-[18px]/[1.3] font-semibold [overflow-wrap:anywhere]"
+                    className="min-w-0 text-2xl/[1.3] font-semibold [overflow-wrap:anywhere]"
                 >
                     {project.name}
                 </h2>
                 <Meta>{t('projects.sources', { count: project.sourceCount })}</Meta>
             </div>
             <div className="flex flex-col gap-1">
-                <span className="text-[40px]/none font-semibold tracking-[-0.02em] text-heading tabular-nums">
+                <span className="text-7xl/none font-semibold tracking-[-0.02em] text-heading tabular-nums">
                     {t('projects.card.percent', { value: project.coverage })}
                 </span>
-                <span className="text-[13px] text-muted">{t('projects.card.coverage')}</span>
+                <span className="text-sm text-muted">{t('projects.card.coverage')}</span>
             </div>
             <CoverageBar
                 size={6}
@@ -42,7 +42,7 @@ export function ProjectCard({ project }: { project: FakeProject }) {
                 target={project.target}
                 aria-label={t('projects.card.coverageOf', { name: project.name })}
             />
-            <div className="flex flex-col gap-0.5 text-[13px]">
+            <div className="flex flex-col gap-0.5 text-sm">
                 <span>
                     {t('projects.card.words', {
                         count: project.totalWords,
