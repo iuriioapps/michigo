@@ -67,7 +67,7 @@ export const SearchOpen = meta.story({ args: { searchOpen: true, search: 'まほ
 
 /** A narrow window: the row wraps. */
 export const Narrow = meta.story({
-    decorators: [Story => <div className="w-[600px]">{Story()}</div>]
+    decorators: [Story => <div className="w-150">{Story()}</div>]
 });
 
 // The menu portals out of the side-by-side panels, so the open story has a dark twin.

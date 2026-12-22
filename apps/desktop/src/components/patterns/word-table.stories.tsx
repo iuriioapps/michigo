@@ -103,7 +103,7 @@ function Words({
     return (
         <WordTable
             view="project"
-            className="h-[360px]"
+            className="h-90"
             rowCount={list.length}
             getRow={row}
             sort={sort}

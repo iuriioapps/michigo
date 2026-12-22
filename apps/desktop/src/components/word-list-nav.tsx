@@ -58,7 +58,7 @@ export function WordListNav({
                         <Link key={list.id} {...link(list)} className={sectionNavItemClasses}>
                             <span lang={textLang(name(list))}>{name(list)}</span>
                             {list.kind === 'custom' ? null : (
-                                <span className="text-[13px] font-normal text-muted">
+                                <span className="text-sm font-normal text-muted">
                                     {t('lists.builtInBadge')}
                                 </span>
                             )}
