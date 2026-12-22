@@ -73,7 +73,7 @@ The v1 UI is English only, with no language picker. The setup must let a later v
 
 - Use `i18next` with `react-i18next`. Each visible string is a typed key, for example `t("wordView.markKnown")`, in the English JSON catalog that the app bundles (`apps/desktop/src/locales/en/translation.json`).
 - `pnpm i18n` checks the catalog. `i18next-cli types --ci` fails when the generated key types are stale, and `i18next-cli lint` fails on hardcoded text in JSX and in text attributes.
-- `apps/desktop/src/i18n/untranslated.test.tsx` renders each screen with every catalog value marked and fails on visible text or a text attribute outside the marks. It catches what the linter cannot see, such as a label in an object literal.
+- `apps/desktop/src/screens.test.tsx` renders each screen with every catalog value marked and fails on visible text or a text attribute outside the marks. It catches what the linter cannot see, such as a label in an object literal.
 - Bundle every catalog statically. The renderer loads from `file://`, where dynamic `import()` fails.
 - Plurals use the `Intl.PluralRules` suffixes (`_one`, `_other`). Do not build a plural with string concatenation.
 - Format numbers with `Intl` in the active language.
