@@ -188,10 +188,10 @@
     "settings": {
         "title": "Settings",
         "runtime": "Runtime",
-        "app": "app",
-        "node": "node",
-        "platform": "platform",
-        "electron": "electron",
+        "app": "App",
+        "node": "Node.js",
+        "platform": "Platform",
+        "electron": "Electron",
         "appVersion": "{{app}} {{version}}",
         "modulesDescription": "Shared packages loaded by the main process.",
         "moduleStatus": {

@@ -23,7 +23,7 @@ function ProjectLists() {
 
     return (
         <div className="flex min-h-0 flex-1 gap-8">
-            <div className="flex w-60 flex-none flex-col gap-3">
+            <div className="flex w-48 flex-none flex-col gap-3">
                 <Button
                     size="sm"
                     variant="primary"
