@@ -27,6 +27,9 @@ export function createTestContext(overrides: Partial<RpcContext> = {}): RpcConte
                     projects.push(project);
 
                     return project;
+                },
+                delete: async id => {
+                    projects.splice(0, Infinity, ...projects.filter(project => project.id !== id));
                 }
             }
         }),

@@ -65,3 +65,5 @@ export const CreateProjectInputSchema = z.object({
     name: z.string().trim().min(1).max(PROJECT_NAME_MAX_LENGTH)
 });
 export type CreateProjectInput = z.infer<typeof CreateProjectInputSchema>;
+
+export const DeleteProjectInputSchema = ProjectSchema.pick({ id: true });

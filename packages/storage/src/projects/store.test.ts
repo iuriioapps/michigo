@@ -25,4 +25,21 @@ describe('createProjectStore', () => {
         expect(await store.list()).toEqual([first, second, third]);
         expect(first).toEqual({ id: first.id, name: 'Starfall', createdAt: 100 });
     });
+
+    it('deletes one Project and leaves the others, and accepts one that is gone', async ({
+        dataDir
+    }) => {
+        const db = await openDatabase({ dataDir, now: () => 100 });
+        onTestFinished(() => {
+            db.close();
+        });
+        const store = createProjectStore(db, () => 100);
+        const kept = await store.create({ name: 'Starfall' });
+        const gone = await store.create({ name: '風の図書館' });
+
+        await store.delete(gone.id);
+        await store.delete(gone.id);
+
+        expect(await store.list()).toEqual([kept]);
+    });
 });

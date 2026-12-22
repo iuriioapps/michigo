@@ -6,5 +6,8 @@ export const projects = {
     ),
     create: os.projects.create.handler(({ context, input }) =>
         context.stores(context.actionId).projects.create(input)
+    ),
+    delete: os.projects.delete.handler(({ context, input }) =>
+        context.stores(context.actionId).projects.delete(input.id)
     )
 };

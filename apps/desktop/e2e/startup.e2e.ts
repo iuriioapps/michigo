@@ -48,7 +48,7 @@ describe('the database at start-up', () => {
         expect(log).toContain('"process":"storage"');
     });
 
-    it('keeps a Project across a restart', async ({ root }) => {
+    it('keeps a Project across a restart, and one deleted stays gone', async ({ root }) => {
         const first = await launch(root, 'one');
         const main = first.page.getByRole('main');
         await main.getByRole('button', { name: 'New Project' }).first().click();
@@ -64,6 +64,14 @@ describe('the database at start-up', () => {
         const card = page.getByRole('main').getByRole('link', { name: '風の図書館' });
         await card.waitFor();
         await expect(card.isVisible()).resolves.toBe(true);
+
+        await card.click();
+        await page.getByRole('link', { name: 'Settings', exact: true }).last().click();
+        await page.getByRole('button', { name: 'Delete Project' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Delete Project' }).click();
+        await page.getByRole('heading', { level: 2, name: 'No Projects yet' }).waitFor();
+        await page.reload();
+        await page.getByRole('heading', { level: 2, name: 'No Projects yet' }).waitFor();
     });
 
     it('says so when another process has the database, and opens it on Retry', async ({ root }) => {

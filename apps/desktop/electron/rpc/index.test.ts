@@ -165,6 +165,19 @@ describe('the oRPC router', () => {
         expect(created.createdAt).toBeGreaterThan(0);
     });
 
+    it('deletes the Project the page names, and refuses an id that main never makes', async () => {
+        const page = connectPage(rpc, ports);
+        const gone = await page.projects.create({ name: 'Starfall' });
+        const kept = await page.projects.create({ name: 'Lyrics' });
+
+        await expect(page.projects.delete({ id: "' OR 1=1" })).rejects.toMatchObject({
+            code: 'BAD_REQUEST'
+        });
+        await page.projects.delete({ id: gone.id });
+
+        expect(await page.projects.list()).toEqual([kept]);
+    });
+
     it("serves the app's own page on the port it sends", async () => {
         const client = connectPage(rpc, ports);
 

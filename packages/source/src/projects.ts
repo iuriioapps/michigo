@@ -6,4 +6,6 @@ export interface ProjectStore {
     list(): Promise<Project[]>;
     /** Saves a new Project and returns it with the id and the creation time it got. */
     create(input: CreateProjectInput): Promise<Project>;
+    /** Deletes a Project for good. One that is already gone counts as deleted. */
+    delete(id: string): Promise<void>;
 }

@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -10,7 +11,9 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Radio, RadioGroup } from '@/components/ui/radio';
 import { globalTarget } from '@/fake/projects';
+import { errorCode } from '@/lib/error-code';
 import { textLang } from '@/lib/lang';
+import { orpc } from '@/lib/rpc';
 
 export const Route = createFileRoute('/projects/$projectId/settings')({
     component: ProjectSettingsTab
@@ -38,7 +41,21 @@ function ProjectSettingsTab() {
                   sources,
                   lists: t('projectSettings.lists', { count: current.lists })
               });
-    // shortcut: nothing reads this yet, until Delete deletes for real (#170).
+    const queryClient = useQueryClient();
+    const remove = useMutation(
+        orpc.projects.delete.mutationOptions({
+            onSuccess: async () => {
+                // Now, and not with the refresh that follows: that one can fail and leave it listed.
+                queryClient.setQueryData(orpc.projects.list.queryKey(), list =>
+                    list?.filter(item => item.id !== current.id)
+                );
+                await navigate({ to: '/', replace: true });
+                // The button that opened the dialog went with the page.
+                document.querySelector<HTMLElement>('main button')?.focus();
+            }
+        })
+    );
+    // shortcut: nothing reads this yet, until words are stored and a delete can take them along (#170).
     const [alsoWords, setAlsoWords] = useState(false);
 
     return (
@@ -131,6 +148,7 @@ function ProjectSettingsTab() {
                 onClose={() => {
                     setDeleteOpen(false);
                     setAlsoWords(false);
+                    remove.reset();
                 }}
                 tone="danger"
                 title={
@@ -142,10 +160,10 @@ function ProjectSettingsTab() {
                 }
                 confirmLabel={t('projectSettings.delete')}
                 cancelLabel={t('projectSettings.cancel')}
-                // shortcut: nothing is deleted; the Project feature deletes it in main.
+                pending={remove.isPending}
+                pendingLabel={t('projectSettings.deleting')}
                 onConfirm={() => {
-                    setDeleteOpen(false);
-                    void navigate({ to: '/' });
+                    remove.mutate({ id: current.id });
                 }}
             >
                 <p>{deleteBody}</p>
@@ -158,10 +176,17 @@ function ProjectSettingsTab() {
                     </p>
                 )}
                 <p>{t('projectSettings.wordBankKept')}</p>
-                <label className="flex items-start gap-2">
-                    <Checkbox checked={alsoWords} onCheckedChange={setAlsoWords} />
-                    {t('projectSettings.alsoWords', { count: current.orphanWords })}
-                </label>
+                {current.orphanWords === 0 ? null : (
+                    <label className="flex items-start gap-2">
+                        <Checkbox checked={alsoWords} onCheckedChange={setAlsoWords} />
+                        {t('projectSettings.alsoWords', { count: current.orphanWords })}
+                    </label>
+                )}
+                {remove.isError ? (
+                    <p role="alert" className="text-danger">
+                        {t('errors.inline', { code: errorCode(remove.error) })}
+                    </p>
+                ) : null}
             </ConfirmDialog>
         </SettingsLayout>
     );
