@@ -954,6 +954,7 @@ export default interface Resources {
         "alsoTaken": "Michigo also takes one before a migration, an import and a restore.",
         "backup": "Backup",
         "backupNote": "One zip with everything needed to restore Michigo.",
+        "cancel": "Cancel",
         "chooseFolder": "Choose folder",
         "create": "Create Backup now",
         "creating": "Creating a Backup",
@@ -975,7 +976,10 @@ export default interface Resources {
         },
         "reference": "Include Dictionaries and other Reference data",
         "restore": "Restore",
+        "restoreBackupTitle": "Restore from a Backup?",
+        "restoreBody": "Michigo takes a Snapshot of the data as it is now, restores the copy you chose and restarts.",
         "restoreFrom": "Restore from a Backup",
+        "restoreSnapshotTitle": "Restore the Snapshot of {{date, datetime(dateStyle: medium; timeStyle: short)}}?",
         "restoring": "Michigo restarts to restore",
         "schedule": "Schedule",
         "schedules": {
