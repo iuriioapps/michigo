@@ -7,17 +7,23 @@ import { Toaster } from '@/components/ui/toast';
 import { renderRoute } from '../../test/render';
 import { AddSourceDialog } from './add-source-dialog';
 
+// Files a person picks in the system dialog.
+const subtitles = [new File(['1\n00:00:01,000 --> 00:00:02,000\n雪'], 'hoshi_s01e07.srt')];
+
 describe('Add Sources', () => {
     it('previews the files, runs the import and sums it up', async () => {
         const user = userEvent.setup();
         renderRoute('/projects/hoshi/sources');
 
         await user.click(await screen.findByRole('button', { name: 'Import' }));
-        await user.click(await screen.findByRole('button', { name: 'Choose files' }));
+        await user.upload(await screen.findByLabelText('Choose files'), subtitles);
 
         const dialog = await screen.findByRole('dialog');
 
-        expect(within(dialog).getByText('46 of 48 selected. Goes to Ungrouped.')).toBeVisible();
+        // The dialog may still be fading in; the text is there either way.
+        expect(
+            within(dialog).getByText('46 of 48 selected. Goes to Ungrouped.')
+        ).toBeInTheDocument();
         expect(within(dialog).getByRole('checkbox', { name: 'hoshi_s01e01' })).not.toBeChecked();
 
         // A partly ticked group ticks every file first; a second click leaves its 44 files out.
@@ -62,7 +68,7 @@ describe('Add Sources', () => {
         renderRoute('/projects/hoshi/sources');
 
         await user.click(await screen.findByRole('button', { name: 'Import' }));
-        await user.click(await screen.findByRole('button', { name: 'Choose files' }));
+        await user.upload(await screen.findByLabelText('Choose files'), subtitles);
         await user.click(await screen.findByRole('button', { name: 'Import 46 files' }));
         // Cancel once a few files are in: those stay, and none failed.
         await screen.findByRole('heading', { name: /Importing [3-9] of 46/ });

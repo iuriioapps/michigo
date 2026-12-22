@@ -154,4 +154,18 @@ describe('settings route', () => {
             await screen.findByRole('alertdialog', { name: /Restore the Snapshot of/ })
         ).toBeInTheDocument();
     });
+
+    it('asks before restoring a picked Backup', async () => {
+        const user = userEvent.setup();
+        renderRoute('/settings/backup');
+
+        await user.upload(
+            await screen.findByLabelText('Restore from a Backup'),
+            new File(['zip'], 'backup.zip')
+        );
+
+        expect(
+            await screen.findByRole('alertdialog', { name: 'Restore from a Backup?' })
+        ).toBeInTheDocument();
+    });
 });

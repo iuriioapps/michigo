@@ -16,7 +16,7 @@ import {
     numericClasses
 } from '@/components/ui/table';
 import { useToastManager } from '@/components/ui/toast';
-import { manifestUrl, setupItems, tokenizer } from '@/fake/setup';
+import { manifestUrl, setTokenizerInstalled, setupItems, tokenizer } from '@/fake/setup';
 
 export const Route = createFileRoute('/setup')({ component: Setup });
 
@@ -27,8 +27,7 @@ const tick = 250;
 /**
  * The first start, without the sidebar: the required Tokenizer dictionary download, and the
  * optional Reference data that follows it.
- * shortcut: reachable by URL only, and the download runs on a timer, until the start-up check
- * sends the learner here and main downloads.
+ * shortcut: the download runs on a timer, until main downloads the Tokenizer dictionary.
  */
 function Setup() {
     const { t } = useTranslation();
@@ -103,7 +102,9 @@ function Setup() {
                         aria-describedby="setup-open-note"
                         onClick={() => {
                             if (installed) {
-                                void navigate({ to: '/' });
+                                setTokenizerInstalled(true);
+                                // Back must not return to a finished first start.
+                                void navigate({ to: '/', replace: true });
                             }
                         }}
                     >
