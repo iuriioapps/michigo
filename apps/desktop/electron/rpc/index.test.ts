@@ -1,7 +1,7 @@
 import { MessageChannel, type MessagePort } from 'node:worker_threads';
 
 import { MichigoError } from '@michigo/core';
-import { createLogger } from '@michigo/log';
+import { PROJECT_NAME_MAX_LENGTH } from '@michigo/core/schemas';
 import { createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/message-port';
 import type { ContractRouterClient } from '@orpc/contract';
@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { contract } from '../../shared/contract';
 import { RPC_CONNECT } from '../../shared/ports';
+import { captureLogs } from '../test/logs';
 import { type MainErrors, createMainErrors } from './app';
 import { createRpcContext, registerRpc, router } from './index';
 
@@ -31,21 +32,8 @@ const trustedFrame = { url: `${rendererUrl}#/projects` };
 const evilFrame = { url: 'https://evil.example/' };
 
 function setup(mainErrors: MainErrors = createMainErrors()) {
-    const lines: Record<string, unknown>[] = [];
-    const logger = (process: 'main' | 'renderer') =>
-        createLogger({
-            process,
-            write: line => {
-                const parsed: Record<string, unknown> = JSON.parse(line);
-                lines.push(parsed);
-            },
-            dataDir: '/data',
-            homeDir: '/home/learner'
-        });
-    const context = createRpcContext(
-        { main: logger('main'), renderer: logger('renderer') },
-        mainErrors
-    );
+    const { lines, ...log } = captureLogs();
+    const context = createRpcContext(log, mainErrors);
 
     listeners.clear();
     registerRpc(rendererUrl, context);
@@ -80,6 +68,7 @@ describe('the oRPC router', () => {
     const ports: MessagePort[] = [];
 
     beforeEach(() => {
+        getName.mockReset();
         rpc = setup();
     });
 
@@ -126,15 +115,34 @@ describe('the oRPC router', () => {
         });
     });
 
-    it("serves the app's own page on the port it sends", async () => {
-        const { port1, port2 } = new MessageChannel();
-        ports.push(port1, port2);
-        rpc.connect({ senderFrame: trustedFrame, ports: [port1] });
+    // The page is untrusted, so the router refuses what the schema does before the handler runs.
+    it.each([
+        ['a name of only spaces', { name: '   ' }],
+        ['a name over the limit', { name: 'a'.repeat(PROJECT_NAME_MAX_LENGTH + 1) }],
+        ['null', null],
+        ['a bare string', 'Starfall']
+    ])('refuses %s from the page and creates nothing', async (_case, input) => {
+        const page = connectPage(rpc, ports);
+        const before = (await page.projects.list()).length;
 
-        const client: ContractRouterClient<typeof contract> = createORPCClient(
-            new RPCLink({ port: port2 })
-        );
-        port2.start();
+        // @ts-expect-error: the page may send anything.
+        await expect(page.projects.create(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+        expect(await page.projects.list()).toHaveLength(before);
+    });
+
+    it('hands the handler the trimmed name, and ignores fields that main assigns', async () => {
+        const page = connectPage(rpc, ports);
+        const input = { name: '  Starfall  ', id: 'chosen-by-the-page', createdAt: 0 };
+
+        const created = await page.projects.create(input);
+
+        expect(created.name).toBe('Starfall');
+        expect(created.id).not.toBe(input.id);
+        expect(created.createdAt).toBeGreaterThan(0);
+    });
+
+    it("serves the app's own page on the port it sends", async () => {
+        const client = connectPage(rpc, ports);
 
         // The store lives as long as the module, so earlier tests may have added to it.
         await expect(client.projects.list()).resolves.toBeInstanceOf(Array);

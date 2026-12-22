@@ -1,21 +1,12 @@
-import { createLogger } from '@michigo/log';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { type DelayHistogram, watchMainThread } from './main-thread-watch';
+import { captureLogs } from './test/logs';
 
 function setup() {
-    const lines: Record<string, unknown>[] = [];
-    const log = createLogger({
-        process: 'main',
-        write: line => {
-            const parsed: Record<string, unknown> = JSON.parse(line);
-            lines.push(parsed);
-        },
-        dataDir: '/data',
-        homeDir: '/home/learner'
-    });
+    const { lines, main } = captureLogs();
 
-    return { lines, log };
+    return { lines, log: main };
 }
 
 // A histogram that reports whatever longest delay the test sets.
@@ -58,22 +49,38 @@ describe('watchMainThread', () => {
         ]);
     });
 
-    it('stays quiet when every block is within the threshold', () => {
+    it('stays quiet when every block is within the threshold, 50 ms included', () => {
         vi.useFakeTimers();
         const { lines, log } = setup();
         const histogram = fakeHistogram();
         const stop = watchMainThread(log, { histogram });
 
-        histogram.max = 50e6;
+        // 50.4 ms rounds to 50, which is not longer than the threshold.
+        histogram.max = 50.4e6;
         vi.advanceTimersByTime(1000);
         stop();
 
         expect(lines).toEqual([]);
     });
 
+    it('stops reading and frees the histogram once stopped', () => {
+        vi.useFakeTimers();
+        const { lines, log } = setup();
+        const histogram = fakeHistogram();
+        const disable = vi.spyOn(histogram, 'disable');
+        const stop = watchMainThread(log, { histogram, thresholdMs: 10, intervalMs: 100 });
+
+        stop();
+        histogram.max = 500e6;
+        vi.advanceTimersByTime(1000);
+
+        expect(lines).toEqual([]);
+        expect(disable).toHaveBeenCalledOnce();
+    });
+
     it('notices a real block of the main thread', async () => {
         const { lines, log } = setup();
-        const stop = watchMainThread(log, { intervalMs: 100 });
+        onTestFinished(watchMainThread(log, { intervalMs: 100 }));
         // The histogram records nothing before its first sample, so let it start.
         await new Promise(resolve => setTimeout(resolve, 50));
 
@@ -92,6 +99,5 @@ describe('watchMainThread', () => {
             },
             { timeout: 5000 }
         );
-        stop();
     });
 });
