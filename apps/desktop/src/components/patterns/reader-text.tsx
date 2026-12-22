@@ -7,6 +7,7 @@ import {
     type PointerEvent,
     type ReactNode,
     useCallback,
+    useDeferredValue,
     useLayoutEffect,
     useMemo,
     useRef,
@@ -127,6 +128,22 @@ const selected = `rounded-[3px] bg-mark box-decoration-clone ${focused}`;
 
 // Content-visibility skips layout of the blocks off screen (docs/research/reader-and-layout.md).
 const blockClasses = '[content-visibility:auto] [contain-intrinsic-size:auto_none_auto_3lh]';
+
+// About a tall window of text in either layout; the rest renders after the first paint.
+const FIRST_SCREEN_TOKENS = 1000;
+
+function firstScreen(blocks: readonly ReaderBlock[]) {
+    let tokens = 0;
+
+    for (const [index, { sentences }] of blocks.entries()) {
+        tokens += sentences.reduce((sum, sentence) => sum + sentence.tokens.length, 0);
+        if (tokens > FIRST_SCREEN_TOKENS) {
+            return blocks.slice(0, index + 1);
+        }
+    }
+
+    return blocks;
+}
 
 function tokenOf(target: EventTarget | null): number | null {
     const element =
@@ -498,12 +515,16 @@ export function ReaderText({
         [ref]
     );
 
+    // A long Source paints its first screen at once, then renders the rest as a transition
+    // that yields to input. shortcut: a word past the first screen cannot take the focus in
+    // the first frame, so opening at a given Sentence (#47) waits for the full render.
+    const shown = useDeferredValue(blocks, firstScreen(blocks));
     const { entries, spans, blockOf } = useMemo(() => {
         const all: { token: ReaderToken; sentenceId: string; blockId: string }[] = [];
         const ranges: { start: number; end: number }[] = [];
         const owner = new Map<string, string>();
 
-        for (const { id: blockId, sentences } of blocks) {
+        for (const { id: blockId, sentences } of shown) {
             const start = all.length;
 
             owner.set(blockId, blockId);
@@ -517,7 +538,7 @@ export function ReaderText({
         }
 
         return { entries: all, spans: ranges, blockOf: owner };
-    }, [blocks]);
+    }, [shown]);
     const words = useMemo(
         () => entries.flatMap((entry, position) => (entry.token.wordId === null ? [] : [position])),
         [entries]
@@ -732,7 +753,7 @@ export function ReaderText({
                     <span>{t('patterns.readerText.textColumn')}</span>
                 </div>
             ) : null}
-            {blocks.map((block, index) => {
+            {shown.map((block, index) => {
                 const { start, end } = spans[index] ?? { start: 0, end: 0 };
                 const inside = (position: number | null) =>
                     position !== null && position >= start && position < end ? position : null;
