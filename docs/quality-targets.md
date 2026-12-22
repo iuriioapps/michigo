@@ -6,7 +6,7 @@ Every implementation issue meets these targets, so that "done" can be checked. D
 
 ### Reference machine and library
 
-Budgets are measured on an Apple M1 with 8 GB of memory. The reference library has 3,000 Sources and a Word Bank of 50,000 words.
+Budgets are measured on an Intel Core i9-9880H Mac with 32 GB of memory, the development machine of the project. The reference library has 3,000 Sources and a Word Bank of 50,000 words.
 
 ### Budgets
 
