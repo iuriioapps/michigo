@@ -251,7 +251,7 @@ export function RowDrag({ table, place, name }: { table: string; place: Place; n
                     onGenerateDragPreview: ({ nativeSetDragImage }) => {
                         setCustomNativeDragPreview({
                             nativeSetDragImage,
-                            getOffset: pointerOutsideOfPreview({ x: '16px', y: '8px' }),
+                            getOffset: pointerOutsideOfPreview({ x: '1rem', y: '0.5rem' }),
                             render: ({ container }) => {
                                 setPreview(container);
 

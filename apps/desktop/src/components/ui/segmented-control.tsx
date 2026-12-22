@@ -23,7 +23,7 @@ export type SegmentedControlProps<T extends string> = Omit<
 const track = 'inline-flex gap-0.5 rounded-md bg-muted p-0.5 dark:bg-base';
 
 const item =
-    'group inline-flex h-6 cursor-pointer items-center rounded-sm px-3 text-[13px] font-medium ' +
+    'group inline-flex h-6 cursor-pointer items-center rounded-sm px-3 text-sm font-medium ' +
     'whitespace-nowrap text-muted transition-colors duration-fast ease-default hover:text-heading ' +
     'has-checked:bg-base has-checked:text-heading has-checked:shadow-sm has-checked:ring-1 has-checked:ring-base ' +
     'dark:has-checked:bg-muted ' +
