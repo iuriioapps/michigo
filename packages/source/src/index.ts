@@ -1,7 +1,9 @@
 import type { ModuleInfo } from '@michigo/core/schemas';
 
+export * from './projects';
+
 /**
- * Source formats and their cleanup into Lines.
+ * Projects, Source formats and their cleanup into Lines.
  *
  * Scaffold only: no domain logic yet. The package exists so the workspace
  * boundary, build, lint and test wiring are proven before any is written.

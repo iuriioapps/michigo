@@ -2,7 +2,7 @@
     "name": "@michigo/source",
     "version": "1.0.0",
     "private": true,
-    "description": "Source formats and their cleanup into Lines",
+    "description": "Projects, Source formats and their cleanup into Lines",
     "type": "module",
     "exports": {
         ".": "./src/index.ts"
