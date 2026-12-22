@@ -635,7 +635,7 @@ export default interface Resources {
     },
     "project": {
       "allProjects": "All Projects",
-      "notFoundDescription": "It may have been removed, or lost when the app last quit.",
+      "notFoundDescription": "It may have been removed.",
       "notFoundTitle": "Project not found",
       "tabs": {
         "grammar": "Grammar",
@@ -864,12 +864,12 @@ export default interface Resources {
         "checkFailed": "Failed to check for updates.",
         "checkOnStart": "Check for updates on start",
         "checkOnStartDescription": "Michigo asks GitHub for the latest release and installs nothing itself.",
+        "checkOnStartDownload": "Michigo asks GitHub for the latest release and installs nothing itself. Download opens the release page in your browser.",
         "copied": "Diagnostics copied. Paste them into your bug report.",
         "copyDiagnostics": "Copy diagnostics",
         "credits": "Credits for installed data",
         "diagnosticsNote": "Diagnostics hold the Michigo and Electron versions, the system, the Tokenizer dictionary build and the last 200 lines of the log. The log never holds text from your Sources, your words, your notes or your keys.",
         "download": "Download",
-        "downloadNote": "Download opens the release page in your browser.",
         "heading": "About Michigo",
         "howToInstall": "How to install",
         "latest": "Version {{version}} is the latest release.",
@@ -960,7 +960,7 @@ export default interface Resources {
             "terms": "Your own server"
           },
           "os": {
-            "setup": "{{voice}} (macOS)",
+            "setup": "{{voice}}",
             "terms": "Not for shared decks"
           },
           "polly": {
@@ -1040,7 +1040,11 @@ export default interface Resources {
         "readerText": "Reader text",
         "readerTextDescription": "Text size, font, line spacing, colors and marks. The reader changes the same options.",
         "readingOptions": "Reading options",
-        "showInFinder": "Show in Finder",
+        "showFolder": {
+          "darwin": "Show in Finder",
+          "other": "Open data folder",
+          "win32": "Show in File Explorer"
+        },
         "target": "Coverage target for all of Michigo",
         "targetDescription": "A Project can set its own target. Every Source uses the target of its Project.",
         "theme": "Theme",
@@ -1121,8 +1125,7 @@ export default interface Resources {
         "checkAgain": "Check again",
         "disk": "Michigo needs about {{needed, number}} GB of free disk space. This disk has {{free, number}} GB.",
         "downloadAgain": "Download again",
-        "interrupted": "The download stopped: the connection timed out.",
-        "kept": "{{done, number}} MB of {{total, number}} MB are kept. Retry continues from there.",
+        "interrupted": "The download stopped: the connection timed out. {{done, number}} MB of {{total, number}} MB are kept. Retry continues from there.",
         "mismatch": "The downloaded file is not the one this version of Michigo expects. Michigo deleted it.",
         "mismatchNote": "A Manifest can move the file but cannot replace it.",
         "offline": "No network connection. Michigo cannot download the Tokenizer dictionary.",
