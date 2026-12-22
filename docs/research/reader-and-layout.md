@@ -6,7 +6,7 @@ The spike scripts ran in a local scratch folder, written `<scratch>` below, and 
 
 ## Spike setup
 
-The measurements below come from scripts in `<scratch>/reader/spike/` that run in the Electron 45.5.0 binary installed in `apps/desktop`. Each script opens a hidden `BrowserWindow` (1100 by 750, the size `createWindow` uses), loads a local HTML page over `file://` and reads `performance.now()` around the work. The machine is macOS 26.7 on an Intel Core i9 (x86_64), not the M1 8 GB reference machine, so the numbers are relative and each issue measures again on the reference machine.
+The measurements below come from scripts in `<scratch>/reader/spike/` that run in the Electron 45.5.0 binary installed in `apps/desktop`. Each script opens a hidden `BrowserWindow` (1100 by 750, the size `createWindow` uses), loads a local HTML page over `file://` and reads `performance.now()` around the work. The machine is macOS 26.7 on an Intel Core i9 (x86_64), the reference machine. The numbers come from test pages, so each issue measures again in the app.
 
 The text is a public domain novel from Aozora Bunko, kept only in the scratch folder: 2,256 paragraphs, 9,218 Sentences, 318,393 characters and 3,043 distinct characters. A Python script splits it into Lines (paragraphs), Sentences (at 。！？) and approximate tokens (runs of kanji and katakana, hiragana in pairs, punctuation as plain text). This gives 19.7 word tokens and 34.5 characters per Sentence, close to UniDic short units, but it is not the real tokenizer. "Episode" means 400 Lines of one Sentence each (14,293 characters, 1,089 distinct). "Short episode" cuts each of those Lines to 6 tokens (3,896 characters, 603 distinct), which is closer to subtitle cues. Every word token is one element, every Sentence one `span`, every Line one `p`. Medians are of 3 to 5 runs.
 
@@ -213,7 +213,7 @@ A Sentence has about 20 word elements plus its own `span` (19.7 word tokens per 
 
 ### Threshold
 
-A Source with up to about 100,000 elements (about 60,000 word tokens, a long novel chapter or several thousand subtitle Lines) renders on this machine in about 270 ms with `content-visibility`. The M1 reference machine is slower, so #157 measures there and sets the line. Above it, render the Lines with TanStack Virtual, which ADR 0008 already brings for the word table and which measures rows of different heights. Opening at a given Sentence (#47) then scrolls to an index instead of to an element.
+A Source with up to about 100,000 elements (about 60,000 word tokens, a long novel chapter or several thousand subtitle Lines) renders on this machine in about 270 ms with `content-visibility`. #168, which opens a real Source, measures it with real tokenizer output and sets the line. Above it, render the Lines with TanStack Virtual, which ADR 0008 already brings for the word table and which measures rows of different heights. Opening at a given Sentence (#47) then scrolls to an index instead of to an element.
 
 Below the threshold, the reader renders the leading blocks up to about 1,000 tokens first, then the rest as a transition (`useDeferredValue` with an initial value). The transition yields to input, so a key or click during the render gets its answer. On the production Storybook build of the 400 Line story (4,300 words, one theme, median of 7 runs), the longest task dropped from 135 ms to 74 ms, and the first words painted 287 ms after navigation instead of 356 ms. In the development build of the renderer test, the first frame dropped from 526 ms to 72 ms. Virtualization still waits for the threshold, because it removes off-screen Lines from the DOM: screen readers, a long copied range and find in page would miss them.
 
@@ -325,7 +325,7 @@ Nothing here ran on Windows or Linux. #191 (window sizes) or the first issue tha
 
 ### Timings on the reference machine
 
-All timings come from an Intel Core i9 Mac, not the reference machine. #157 measures the Reader text story with the real tokenizer output on the M1 8 GB machine and sets the virtualization threshold. #161 measures the first reader open with font warming.
+All timings come from an Intel Core i9 Mac, the reference machine. #157 measured the Reader text story with fixture data. #168, which opens a real Source, measures with the real tokenizer output and sets the virtualization threshold. #161 measures the first reader open with font warming.
 
 ### Font weights and ADR 0008
 

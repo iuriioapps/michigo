@@ -6,7 +6,7 @@ The spike scripts ran in a local scratch folder, written `<scratch>` below, and 
 
 ## How this was checked
 
-Every result marked "measured" ran on one machine: an Intel Core i9-9880H MacBook (x86_64) with macOS 26.7 and the repo's Electron 45.5.0 (x64 build). This is not the Apple M1 reference machine of `docs/quality-targets.md`, so the times are upper bounds that #216 must measure again on the M1. The spikes live in `<scratch>/media/`: `spike/` (an Electron app that registers a scheme and plays audio from a `file://` page), `say/` (timing scripts and a Swift helper) and `sigv4/` (the signing check). Nothing was installed in the repo.
+Every result marked "measured" ran on one machine: an Intel Core i9-9880H MacBook (x86_64) with macOS 26.7 and the repo's Electron 45.5.0 (x64 build). This is the reference machine of `docs/quality-targets.md`. #216 measures the times again in the app. The spikes live in `<scratch>/media/`: `spike/` (an Electron app that registers a scheme and plays audio from a `file://` page), `say/` (timing scripts and a Swift helper) and `sigv4/` (the signing check). Nothing was installed in the repo.
 
 ## The renderer plays files through a privileged `michigo-media:` scheme
 
@@ -116,7 +116,7 @@ Each `say` call writes one file. Times are wall clock from `spawn` to `close`, r
 | Eddy (Japanese (Japan)), one word, 3 runs       | 1.43, 0.99, 0.98 s       |
 | Kyoko, empty text                               | 0.75 s                   |
 
-The sentence takes as long as a word, so the time is startup and voice loading, not synthesis. For comparison, a Swift helper that keeps one `AVSpeechSynthesizer` and calls `write(_:toBufferCallback:)` took 1,163 ms for the first word, then 38 to 45 ms per word and 101 ms for the sentence (measured, `<scratch>/media/say/avs.swift`). A helper is 40 times faster per word after the first, but it is a binary to build, sign and ship. Recommendation: start with `say`. A word is fetched once and then played from its Clip, so the cost is paid once per Spelling. Revisit the helper only if the M1 measurement in #216 or the card series in #220 is too slow. A play that waits on `say` shows the pending state (the 100 ms feedback budget) and, past about 1 s, counts as a long action under "Threads and I/O".
+The sentence takes as long as a word, so the time is startup and voice loading, not synthesis. For comparison, a Swift helper that keeps one `AVSpeechSynthesizer` and calls `write(_:toBufferCallback:)` took 1,163 ms for the first word, then 38 to 45 ms per word and 101 ms for the sentence (measured, `<scratch>/media/say/avs.swift`). A helper is 40 times faster per word after the first, but it is a binary to build, sign and ship. Recommendation: start with `say`. A word is fetched once and then played from its Clip, so the cost is paid once per Spelling. Revisit the helper only if the measurement in #216 or the card series in #220 is too slow. A play that waits on `say` shows the pending state (the 100 ms feedback budget) and, past about 1 s, counts as a long action under "Threads and I/O".
 
 ### Voice names and the list
 
@@ -269,7 +269,7 @@ The app implements it with `decryptStringAsync` and maps a rejection to `{ unrea
 
 | Point | Owner |
 | --- | --- |
-| `say` times on the M1 reference machine; whether a word under about 1 s is reached without a helper | #216 |
+| `say` times on the reference machine; whether a word under about 1 s is reached without a helper | #216 |
 | `powershell.exe` startup time, the WinRT script, Japanese voice names on stdout, and which voices `AllVoices` returns on Windows 10 and 11 with Japanese speech installed | #216 (Windows) |
 | Whether Narrator natural voices appear to WinRT on Windows 11 | #216 (Windows) |
 | Whether the macOS runner has Japanese voices (`say -v '?'`), so a smoke test can run in CI | #216 |

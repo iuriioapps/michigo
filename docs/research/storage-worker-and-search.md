@@ -4,7 +4,7 @@ This doc answers how the storage worker searches and sorts Japanese text without
 
 The spike scripts ran in a local scratch folder, written `<scratch>` below, and are not committed. Each result names its method, so it can be run again.
 
-All measurements ran on an Intel Core i9-9880H Mac (x86_64) inside the installed Electron 45.5.0 (x64): Node 24.22.3, SQLite 3.54.1, ICU 78.2. Scripts ran with `ELECTRON_RUN_AS_NODE=1` and did the database work in a `worker_threads` worker, unless a section says otherwise. Other research agents ran on the same machine at the same time, so each number is a median of 3 to 7 runs and can vary by about 2x between sessions. The reference machine of `docs/quality-targets.md` is an Apple M1, so the issues still measure their budgets there. The scripts are in `<scratch>/storage/`.
+All measurements ran on an Intel Core i9-9880H Mac (x86_64) inside the installed Electron 45.5.0 (x64): Node 24.22.3, SQLite 3.54.1, ICU 78.2. Scripts ran with `ELECTRON_RUN_AS_NODE=1` and did the database work in a `worker_threads` worker, unless a section says otherwise. Other research agents ran on the same machine at the same time, so each number is a median of 3 to 7 runs and can vary by about 2x between sessions. This is the reference machine of `docs/quality-targets.md`, but the issues still measure their budgets in the app. The scripts are in `<scratch>/storage/`.
 
 ## The synthetic library behind the numbers
 
@@ -98,7 +98,7 @@ Other variants, same data:
 - One row of text per Source (3,000 rows) found the matching Sources in 9 to 105 ms. Splitting them back into Sentences in JavaScript took 320 to 520 ms for common queries, so this is slower overall.
 - An FTS5 trigram table over the text answers a query of 3 or more characters in 0.1 ms. It added 100 MB to a 157 MB file, which every Snapshot would carry.
 
-The 30 ms of #47 came from #39, which scanned 3,000 rows of whole-Source text with 6 million characters. A scan over Sentence rows costs more per row. On real data (about 10 million characters) a full scan should take about 80 to 120 ms. That fits the 200 ms budget, but with little margin on the M1. #190 must measure it, and decide how the results page shows a count over 1,000.
+The 30 ms of #47 came from #39, which scanned 3,000 rows of whole-Source text with 6 million characters. A scan over Sentence rows costs more per row. On real data (about 10 million characters) a full scan should take about 80 to 120 ms. That fits the 200 ms budget, but with little margin. #190 must measure it, and decide how the results page shows a count over 1,000.
 
 If the owner later wants Sentence search to ignore the kana difference, a stored folded column doubles the text (here 54 MB more) and needs the offset map for highlights.
 
@@ -285,9 +285,9 @@ The packages use extensionless imports and `moduleResolution: "bundler"` (`tscon
 | Point | Who settles it |
 | --- | --- |
 | Storing the folded gloss on display in `michigo.db`, rebuilt when the Dictionaries change | Owner, in #180 |
-| How the Sentence results page shows a count over 1,000, and the full scan time on the M1 with real text | #190 |
+| How the Sentence results page shows a count over 1,000, and the full scan time with real text | #190 |
 | Whether the reading sort maps ー to the vowel before it | Owner, in #178 |
-| The word query timings on the reference M1, with the Occurrences aggregation of a Scope | #178 |
+| The word query timings on the reference machine, with the Occurrences aggregation of a Scope | #178 |
 | The worker entries and `utilityProcess` with the fuses of the packaged app on Windows and Linux | #141 |
-| The Snapshot time of the real library on the M1, and whether rate 100 keeps the word table under 100 ms of feedback | #221 |
+| The Snapshot time of the real library, and whether rate 100 keeps the word table under 100 ms of feedback | #221 |
 | Whether a dev build and a packaged build share `userData` and so the single-instance lock | #137 |

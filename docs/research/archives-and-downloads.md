@@ -6,7 +6,7 @@ The spike scripts ran in a local scratch folder, written `<scratch>` below, and 
 
 ## How the facts were checked
 
-Every "measured" number comes from a script in `<scratch>/archives/spike/`, run inside Electron 45.5.0 as Node (`ELECTRON_RUN_AS_NODE=1`, Node 24.22.3, zstd 1.6.0). Electron main and utility process checks ran in Electron itself. The machine is an Intel Core i9-9880H Mac (x86_64, 16 threads, 32 GB, internal SSD), with the x64 Electron. It is slower than the M1 reference machine of `docs/quality-targets.md`, so a time here is an upper bound for the M1.
+Every "measured" number comes from a script in `<scratch>/archives/spike/`, run inside Electron 45.5.0 as Node (`ELECTRON_RUN_AS_NODE=1`, Node 24.22.3, zstd 1.6.0). Electron main and utility process checks ran in Electron itself. The machine is an Intel Core i9-9880H Mac (x86_64, 16 threads, 32 GB, internal SSD), with the x64 Electron. It is the reference machine of `docs/quality-targets.md`.
 
 | Library | Version | Published | License | Runtime dependencies |
 | --- | --- | --- | --- | --- |
@@ -267,7 +267,7 @@ The proxy checks used `session.setProxy` and a PAC script, not the macOS or Wind
 
 ### The real Tokenizer archive
 
-The `tar.zst` numbers come from a synthetic build. #162 must time the real 384 MB archive on the M1 reference machine, and the build workflow (#139) must switch to `--format=ustar` with the reproducibility flags above.
+The `tar.zst` numbers come from a synthetic build. #162 must time the real 384 MB archive on the reference machine, and the build workflow (#139) must switch to `--format=ustar` with the reproducibility flags above.
 
 ### Place of the CSV reader
 

@@ -277,5 +277,5 @@ Also update: `.claude/rules/tokenizer.md` (the constant names UniDic version, Li
 - The packaged spike ran on macOS x64 only, unsigned. Windows asar integrity and the NSIS layout need the #141 job.
 - Whether lexeme keys stay the same between 7.x minor versions. Nothing promises it. Every bump reruns the key comparison (owner: #140, then each Dependabot bump of `lindera`).
 - Whether Michigo builds its own archive (compacted, smaller) or repacks Lindera's official `lindera-unidic-cwj` build. The owner decides in #139.
-- The memory budget in `docs/quality-targets.md` with 7.3.0 on the reference Apple M1 (#140).
+- The memory budget in `docs/quality-targets.md` with 7.3.0 on the reference machine (#140).
 - Where the real-tokenizer tests of `packages/grammar` live, given ADR 0007 (#202).

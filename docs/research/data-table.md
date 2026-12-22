@@ -57,7 +57,7 @@ A selection is either a set of ids, or "all matching this query, except these id
 ## What the slice 9 spike checks
 
 - The version 9 API with React 19.3 and TanStack Store.
-- 50,000 rows scrolling at 60 fps on the reference M1, with spacer rows and a sticky header in Chromium.
+- 50,000 rows scrolling at 60 fps on the reference machine, with spacer rows and a sticky header in Chromium.
 - The 45 px row with Japanese text at 200% zoom.
 - Placeholder rows while pages arrive over IPC.
 
