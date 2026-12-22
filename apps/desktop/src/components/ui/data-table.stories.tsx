@@ -71,7 +71,7 @@ const wordColumns = helper.columns([
                 <Button variant="ghost" icon={28} aria-label={`Play ${row.original.word}`}>
                     <Play aria-hidden />
                 </Button>
-                <span lang="ja" className="text-base text-heading">
+                <span lang="ja" className="text-lg/6 text-heading">
                     {row.original.word}
                 </span>
             </div>
@@ -81,14 +81,14 @@ const wordColumns = helper.columns([
         header: 'Reading',
         size: 100,
         cell: ({ getValue }) => (
-            <span lang="ja" className="text-[13px]">
+            <span lang="ja" className="text-sm">
                 {getValue()}
             </span>
         )
     }),
     helper.accessor('meaning', {
         header: 'Meaning',
-        cell: ({ getValue }) => <span className="text-[13px]">{getValue()}</span>
+        cell: ({ getValue }) => <span className="text-sm">{getValue()}</span>
     }),
     helper.accessor('occurrences', {
         header: 'Occurrences',

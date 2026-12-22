@@ -298,9 +298,9 @@ export function WordDetail({
                 <h2
                     lang="ja"
                     className={cn(
-                        'text-[20px] font-semibold whitespace-nowrap',
+                        'text-3xl font-semibold whitespace-nowrap',
                         unrecognized &&
-                            'underline decoration-(--color-fg-muted) decoration-dashed decoration-[1.5px] underline-offset-[7px]',
+                            'underline decoration-(--color-fg-muted) decoration-dashed decoration-[1.5px] underline-offset-7',
                         kind === 'stopword' && 'text-muted'
                     )}
                 >
@@ -340,7 +340,7 @@ export function WordDetail({
                 )}
             </div>
             {audio === 'off' ? (
-                <p className="flex flex-wrap items-center gap-x-2 text-[13px]">
+                <p className="flex flex-wrap items-center gap-x-2 text-sm">
                     {t('patterns.wordDetail.audioOff')}
                     <button
                         type="button"
@@ -362,7 +362,7 @@ export function WordDetail({
             ) : (
                 <div className="flex flex-wrap items-center gap-2 empty:hidden">
                     {lemma === undefined ? null : (
-                        <span lang="ja" className="text-base font-semibold text-heading">
+                        <span lang="ja" className="text-lg/6 font-semibold text-heading">
                             {lemma}
                         </span>
                     )}
@@ -414,11 +414,11 @@ export function WordDetail({
                 </Section>
             )}
             {hint === undefined ? null : (
-                <p className="text-[13px] text-muted">{t(`patterns.wordDetail.${hint}`)}</p>
+                <p className="text-sm text-muted">{t(`patterns.wordDetail.${hint}`)}</p>
             )}
             <div className="flex flex-wrap items-center gap-2 empty:hidden">
                 {known === undefined ? null : (
-                    <label className="inline-flex items-center gap-2 text-[13px]">
+                    <label className="inline-flex items-center gap-2 text-sm">
                         <Switch
                             ref={knownRef}
                             checked={known}
@@ -495,12 +495,12 @@ export function WordDetail({
                     <>
                         <Separator />
                         {noEntryIn === undefined ? null : (
-                            <p className="text-[13px]">
+                            <p className="text-sm">
                                 {t('patterns.wordDetail.noEntryIn', { dictionary: noEntryIn })}
                             </p>
                         )}
                         {examples === undefined ? null : (
-                            <p className="text-[13px]">
+                            <p className="text-sm">
                                 {t('patterns.wordDetail.exactExamples', { count: exampleCount })}
                             </p>
                         )}
@@ -518,7 +518,7 @@ export function WordDetail({
                                         onUseSense={text => onTranslationChange?.(text)}
                                     />
                                 ) : (
-                                    <p className="text-[13px] text-muted">
+                                    <p className="text-sm text-muted">
                                         {t(
                                             dictionaryInstalled
                                                 ? 'patterns.wordDetail.noEntry'

@@ -27,7 +27,7 @@ export interface PitchReading {
 /** The kana with an overline over the high morae and a drop marker after the drop mora. */
 export function PitchKana({ kana, pitch, className }: PitchReading & { className?: string }) {
     return (
-        <span lang="ja" className={cn('text-base text-heading', className)}>
+        <span lang="ja" className={cn('text-lg/6 text-heading', className)}>
             {pitch === undefined
                 ? kana
                 : pitch.morae.map((mora, index) => (
