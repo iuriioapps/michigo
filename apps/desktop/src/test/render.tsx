@@ -1,4 +1,4 @@
-import type { Project, RuntimeInfo } from '@michigo/core/schemas';
+import type { Project, RuntimeInfo, StartupState } from '@michigo/core/schemas';
 import {
     type Client,
     type ClientContext,
@@ -52,6 +52,14 @@ type Streamed<Output> =
 /** Every procedure of the contract as a plain function, so a missing one fails to compile. */
 export type ApiStub = Stub<RpcClient>;
 
+/** A stub of `app.startup` that sends these states. */
+export function startupStates(...states: readonly StartupState[]): ApiStub['app']['startup'] {
+    return async () =>
+        (async function* () {
+            yield* states;
+        })();
+}
+
 /**
  * A stand-in for the main process. The projects namespace keeps a real array, so
  * `create` affects the next `list`.
@@ -78,6 +86,8 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
             // A stream that never yields: main reports no error unless a test publishes one.
             errors: () =>
                 Promise.resolve(new EventPublisher<{ error: string }>().subscribe('error')),
+            startup: startupStates({ state: 'ready' }),
+            retryStartup: () => Promise.resolve(),
             quit: () => Promise.resolve()
         },
         folders: {

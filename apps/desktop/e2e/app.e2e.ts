@@ -27,10 +27,11 @@ beforeAll(async () => {
     // The folder, not dist-electron/main.js, so the app keeps its name from package.json.
     // --user-data-dir moves userData and the single-instance lock, so a running copy of
     // the app does not block the test.
-    // shortcut: the log folder does not move with it, so local runs append to the real log, until #137 adds MICHIGO_DATA_DIR.
+    // MICHIGO_DATA_DIR moves the log folder, which --user-data-dir does not.
     app = await electron.launch({
         args: [desktopDir, `--user-data-dir=${dataDir}`],
-        cwd: desktopDir
+        cwd: desktopDir,
+        env: { ...process.env, MICHIGO_DATA_DIR: dataDir }
     });
     window = await app.firstWindow();
 });

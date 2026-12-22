@@ -1,4 +1,4 @@
-import { RuntimeInfoSchema } from '@michigo/core/schemas';
+import { RuntimeInfoSchema, StartupStateSchema } from '@michigo/core/schemas';
 import { eventIterator } from '@orpc/contract';
 import { z } from 'zod';
 
@@ -12,6 +12,10 @@ export const app = {
      * catch. A code that came while no page listened arrives first.
      */
     errors: base.output(eventIterator(z.string())),
+    /** The start-up state now, and each one after it. */
+    startup: base.output(eventIterator(StartupStateSchema)),
+    /** Tries to open the database again after it failed. */
+    retryStartup: base.output(z.void()),
     /** Quits the app, for a start-up problem that leaves nothing to open. */
     quit: base.output(z.void())
 };

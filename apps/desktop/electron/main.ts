@@ -1,9 +1,11 @@
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { Worker } from 'node:worker_threads';
 
 import type { Logger } from '@michigo/core';
 import { createLogFile, createLogger } from '@michigo/log';
+import { createStorageClient } from '@michigo/storage';
 import {
     BrowserWindow,
     Menu,
@@ -13,9 +15,12 @@ import {
     shell
 } from 'electron';
 
+import { resolveDataDir } from './data-dir';
 import { watchMainThread } from './main-thread-watch';
 import { createRpcContext, registerRpc } from './rpc';
 import { createMainErrors } from './rpc/app';
+import { createStartup } from './startup';
+import type { StorageWorkerData } from './storage-worker';
 
 // import.meta.dirname is unavailable once bundled; derive it from the URL.
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -137,15 +142,30 @@ function createWindow(log: Logger): void {
     void window.loadURL(rendererUrl);
 }
 
-// A second launch would run with its own in-memory state, so it quits (the
-// else branch at the end) and the running instance takes focus.
+// A development build keeps its data and log apart: a newer schema on a branch would lock the installed
+// app out of the learner's database. An explicit folder, as the e2e tests pass, wins.
+if (!app.isPackaged && !app.commandLine.hasSwitch('user-data-dir')) {
+    app.setPath('userData', path.join(app.getPath('appData'), `${app.getName()} Dev`));
+    // On macOS the log folder does not follow, and only one process may own a log file.
+    app.setAppLogsPath(path.join(app.getPath('userData'), 'logs'));
+}
+
+// A second launch could not open the database, so it quits (the else branch at the
+// end) and the running instance takes focus.
 if (app.requestSingleInstanceLock()) {
+    const { dataDir, logsDir } = resolveDataDir(
+        process.env['MICHIGO_DATA_DIR'],
+        app.getPath('userData')
+    );
+    if (logsDir !== undefined) {
+        app.setAppLogsPath(logsDir);
+    }
     const logFile = createLogFile(app.getPath('logs'));
     const logOptions = {
         write: (line: string) => {
             logFile.write(line);
         },
-        dataDir: app.getPath('userData'),
+        dataDir,
         homeDir: app.getPath('home')
     };
     const log = {
@@ -169,6 +189,24 @@ if (app.requestSingleInstanceLock()) {
         platform: `${process.platform}-${process.arch}`
     });
 
+    const startup = createStartup(() => {
+        storage.retry();
+    });
+    const storage = createStorageClient({
+        start: () => {
+            const workerData: StorageWorkerData = { dataDir, homeDir: app.getPath('home') };
+
+            return new Worker(path.join(moduleDir, 'storage-worker.js'), { workerData });
+        },
+        onState: state => {
+            startup.set(state);
+        },
+        onLog: logOptions.write,
+        onError: error => {
+            log.main.error('storage', 'storage.worker.failed', {}, error);
+        }
+    });
+
     app.on('second-instance', () => {
         const [window] = BrowserWindow.getAllWindows();
 
@@ -190,7 +228,16 @@ if (app.requestSingleInstanceLock()) {
         );
         session.defaultSession.setPermissionCheckHandler(() => false);
         Menu.setApplicationMenu(buildMenu());
-        registerRpc(rendererUrl, createRpcContext(log, mainErrors));
+        registerRpc(
+            rendererUrl,
+            createRpcContext({
+                log,
+                mainErrors,
+                startup,
+                stores: actionId => storage.stores(actionId),
+                dataDir
+            })
+        );
         createWindow(log.main);
 
         app.on('activate', () => {
@@ -201,11 +248,11 @@ if (app.requestSingleInstanceLock()) {
         });
     });
 
-    // Holds the quit until the last lines (often the error that led to it) reach the disk,
-    // for at most 2 s so a stalled disk cannot block quitting. will-quit is the last
-    // stage and the windows are closed, so exit() ends the app; a second app.quit()
-    // after preventDefault() does not. exit() also skips the `quit` event, so cleanup
-    // belongs in will-quit.
+    // Holds the quit until the database is closed and the last lines (often the error that led to
+    // it) reach the disk, for at most 2 s so a stalled disk cannot block quitting. A SQLite
+    // statement that is running still ends first. will-quit is the last stage and the windows are
+    // closed, so exit() ends the app; a second app.quit() after preventDefault() does not. exit()
+    // also skips the `quit` event, so cleanup belongs in will-quit.
     app.on('before-quit', () => {
         quitting = true;
     });
@@ -215,7 +262,7 @@ if (app.requestSingleInstanceLock()) {
         const timeout = new Promise(resolve => {
             setTimeout(resolve, 2000);
         });
-        void Promise.race([logFile.flushed(), timeout]).then(() => {
+        void Promise.race([storage.close().then(() => logFile.flushed()), timeout]).then(() => {
             app.exit();
         });
     });

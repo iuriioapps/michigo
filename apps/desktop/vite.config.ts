@@ -37,7 +37,13 @@ export default defineConfig({
         tailwindcss(),
         devCsp,
         electron({
-            main: { entry: 'electron/main.ts' },
+            main: {
+                // Each worker is an entry of its own, which main starts by its path.
+                entry: {
+                    'main': 'electron/main.ts',
+                    'storage-worker': 'electron/storage-worker.ts'
+                }
+            },
             preload: {
                 input: 'electron/preload.ts',
                 vite: {

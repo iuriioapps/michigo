@@ -124,7 +124,8 @@ beforeAll(async () => {
     dataDir = await realpath(await mkdtemp(path.join(tmpdir(), 'michigo-e2e-')));
     app = await electron.launch({
         args: [desktopDir, `--user-data-dir=${dataDir}`],
-        cwd: desktopDir
+        cwd: desktopDir,
+        env: { ...process.env, MICHIGO_DATA_DIR: dataDir }
     });
     window = await app.firstWindow();
     axeScript = await readFile(axeSource, 'utf8');

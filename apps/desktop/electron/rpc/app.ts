@@ -77,6 +77,10 @@ export const app = {
         })
     ),
     errors: os.app.errors.handler(({ context, signal }) => context.mainErrors.subscribe(signal)),
+    startup: os.app.startup.handler(({ context, signal }) => context.startup.subscribe(signal)),
+    retryStartup: os.app.retryStartup.handler(({ context }) => {
+        context.startup.retry();
+    }),
     // Closing the window alone leaves a macOS app running with no window.
     quit: os.app.quit.handler(() => {
         electronApp.quit();
