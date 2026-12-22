@@ -7,7 +7,7 @@ paths:
 
 # Components
 
-Components live in `src/components/ui/`, patterns in `src/components/patterns/`. The inventory, the build order (U1 to U18) and the accepted artboards are in [#133](https://github.com/iuriioapps/michigo/issues/133). The reasons and sources behind this file are in `docs/research/react-components-and-ui-checks.md`.
+Components live in `src/components/ui/`, patterns in `src/components/patterns/`. A component that owns its state or data and that several routes share (a dialog, the Word view) goes in `src/components/features/`. A component that one route uses goes in that route's `-components/`. Storybook groups stories by these folders. The inventory, the build order (U1 to U18) and the accepted artboards are in [#133](https://github.com/iuriioapps/michigo/issues/133). The reasons and sources behind this file are in `docs/research/react-components-and-ui-checks.md`.
 
 ## Styling
 

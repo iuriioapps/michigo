@@ -2,8 +2,8 @@ import { screen } from 'storybook/test';
 
 import { settled } from '@/test/settled';
 
-import preview from '../../.storybook/preview';
-import { Button } from './ui/button';
+import preview from '../../../.storybook/preview';
+import { Button } from '@/components/ui/button';
 import { NewProjectProvider, useNewProject } from './new-project-dialog';
 
 function Trigger() {

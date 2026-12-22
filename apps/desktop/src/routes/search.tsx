@@ -3,7 +3,7 @@ import { Fragment, useId, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
-import { AddWordDialog } from '@/components/add-word-dialog';
+import { AddWordDialog } from '@/components/features/add-word-dialog';
 import { PageHeader } from '@/components/patterns/page-header';
 import { SidePanel } from '@/components/patterns/side-panel';
 import { WordDetail } from '@/components/patterns/word-detail';
@@ -25,7 +25,7 @@ import { searchFixtures, type SearchScope } from '@/fake/search';
 import { fakeWordDetail } from '@/fake/words';
 import { textLang } from '@/lib/lang';
 import type { DataTableSort } from '@/components/ui/data-table';
-import { sorted } from '@/components/word-view-rows';
+import { sorted } from '@/components/features/word-view-rows';
 
 export const Route = createFileRoute('/search')({
     validateSearch: z.object({ q: z.string().default('').catch('') }),

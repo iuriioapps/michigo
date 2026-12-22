@@ -12,9 +12,9 @@ import {
 import { useEffect, useEffectEvent, useId, useRef, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { NewProjectProvider, useNewProject } from '@/components/new-project-dialog';
+import { NewProjectProvider, useNewProject } from '@/components/features/new-project-dialog';
 import { AppSidebar, type AppSection, type SidebarLink } from '@/components/patterns/app-sidebar';
-import { RouteError } from '@/components/route-fallbacks';
+import { RouteError } from '@/components/features/route-fallbacks';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Toaster, useToastManager } from '@/components/ui/toast';

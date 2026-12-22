@@ -1,6 +1,6 @@
 import { createFileRoute, getRouteApi, useLocation } from '@tanstack/react-router';
 
-import { WordView } from '@/components/word-view';
+import { WordView } from '@/components/features/word-view';
 import { sourcesOf } from '@/fake/sources';
 import { wordsIn } from '@/fake/words';
 

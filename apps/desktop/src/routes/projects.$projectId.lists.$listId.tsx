@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, rootRouteId, useNavigate } from '@tanstack/react-router';
 
-import { WordListView } from '@/components/word-list-view';
+import { WordListView } from '@/components/features/word-list-view';
 import { fakeList } from '@/fake/lists';
 import { sourcesOf } from '@/fake/sources';
 import { wordsIn } from '@/fake/words';

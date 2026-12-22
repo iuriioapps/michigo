@@ -2,9 +2,9 @@ import { fn, screen } from 'storybook/test';
 
 import { settled } from '@/test/settled';
 
-import preview from '../../.storybook/preview';
+import preview from '../../../.storybook/preview';
 import { AnkiUpdateDialog } from './anki-update-dialog';
-import { Toaster } from './ui/toast';
+import { Toaster } from '@/components/ui/toast';
 
 const meta = preview.meta({
     component: AnkiUpdateDialog,

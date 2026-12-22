@@ -1,6 +1,6 @@
 import { fn } from 'storybook/test';
 
-import preview from '../../.storybook/preview';
+import preview from '../../../.storybook/preview';
 import { NameDialog } from './name-dialog';
 
 const meta = preview.meta({

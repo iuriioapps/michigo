@@ -2,12 +2,12 @@ import { Download, Plus } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { AddWordDialog } from '@/components/add-word-dialog';
-import { NameDialog } from '@/components/name-dialog';
+import { AddWordDialog } from '@/components/features/add-word-dialog';
+import { NameDialog } from '@/components/features/name-dialog';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { useToastManager } from '@/components/ui/toast';
-import { WordView } from '@/components/word-view';
+import { WordView } from '@/components/features/word-view';
 import type { FakeList } from '@/fake/lists';
 import type { FakeWordRow } from '@/fake/words';
 import { textLang } from '@/lib/lang';
