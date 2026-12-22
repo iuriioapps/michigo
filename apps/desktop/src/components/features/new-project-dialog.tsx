@@ -1,11 +1,30 @@
 import { PROJECT_NAME_MAX_LENGTH } from '@michigo/core/schemas';
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useRef,
+    useState,
+    type ReactNode,
+    type RefObject
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { NameDialog } from '@/components/features/name-dialog';
+import { orpc } from '@/lib/rpc';
 
-function NewProjectDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function NewProjectDialog({
+    open,
+    onClose,
+    opener
+}: {
+    open: boolean;
+    onClose: () => void;
+    opener: RefObject<Element | null>;
+}) {
     const { t } = useTranslation();
+    const create = useMutation(orpc.projects.create.mutationOptions());
 
     return (
         <NameDialog
@@ -14,8 +33,12 @@ function NewProjectDialog({ open, onClose }: { open: boolean; onClose: () => voi
             title={t('newProject.title')}
             submitLabel={t('newProject.submit')}
             maxLength={PROJECT_NAME_MAX_LENGTH}
-            // shortcut: the Projects are fixtures, so Create only closes, until the Project feature writes to main.
-            onSubmit={() => undefined}
+            onSubmit={name => create.mutateAsync({ name })}
+            // The first Project replaces the empty state and its button; the page header's stays.
+            finalFocus={() =>
+                opener.current?.isConnected === true ||
+                document.querySelector<HTMLElement>('main button')
+            }
         />
     );
 }
@@ -32,8 +55,10 @@ const NewProjectContext = createContext<(() => void) | null>(null);
  */
 export function NewProjectProvider({ children }: { children: ReactNode }) {
     const [open, setOpen] = useState(false);
+    const opener = useRef<Element>(null);
 
     const openDialog = useCallback(() => {
+        opener.current = document.activeElement;
         setOpen(true);
     }, []);
     const closeDialog = useCallback(() => {
@@ -43,7 +68,7 @@ export function NewProjectProvider({ children }: { children: ReactNode }) {
     return (
         <NewProjectContext.Provider value={openDialog}>
             {children}
-            <NewProjectDialog open={open} onClose={closeDialog} />
+            <NewProjectDialog open={open} onClose={closeDialog} opener={opener} />
         </NewProjectContext.Provider>
     );
 }

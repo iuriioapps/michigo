@@ -53,3 +53,17 @@ export const wordLists: FakeList[] = [
 export function fakeList(id: string): FakeList | undefined {
     return wordLists.find(list => list.id === id);
 }
+
+/** The lists that a Project owns. One that main made has its built-in lists, still empty. */
+export function listsOf(projectId: string): FakeList[] {
+    const own = wordLists.filter(list => list.projectId === projectId);
+
+    return own.length > 0
+        ? own
+        : (['names', 'stopwords'] as const).map(kind => ({
+              id: `${projectId}-${kind}`,
+              kind,
+              projectId,
+              wordIds: []
+          }));
+}

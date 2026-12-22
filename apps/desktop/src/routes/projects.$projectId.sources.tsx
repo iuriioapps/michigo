@@ -13,10 +13,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/dialog';
-import { EmptyState } from '@/components/ui/empty-state';
 import { projectSources, type FakeSource } from '@/fake/sources';
 import { textLang } from '@/lib/lang';
 
+import { NoSources } from './-components/no-sources';
 import {
     addGroup,
     moveGroup,
@@ -135,13 +135,7 @@ function SourcesTab() {
                     sources: group.sources.map(row)
                 }))}
                 ungrouped={tree.ungrouped.map(row)}
-                empty={
-                    <EmptyState
-                        heading={t('sources.empty.heading')}
-                        headingLevel={3}
-                        description={t('sources.empty.description')}
-                    />
-                }
+                empty={<NoSources />}
                 renderSourceLink={(sourceId, props) => (
                     <Link
                         to="/projects/$projectId/sources/$sourceId"

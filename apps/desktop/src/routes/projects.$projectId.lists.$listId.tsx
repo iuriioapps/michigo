@@ -1,16 +1,16 @@
 import { createFileRoute, notFound, rootRouteId, useNavigate } from '@tanstack/react-router';
 
 import { WordListView } from '@/components/features/word-list-view';
-import { fakeList } from '@/fake/lists';
+import { listsOf } from '@/fake/lists';
 import { sourcesOf } from '@/fake/sources';
 import { wordsIn } from '@/fake/words';
 
 export const Route = createFileRoute('/projects/$projectId/lists/$listId')({
     loader: ({ params: { projectId, listId } }) => {
-        const list = fakeList(listId);
+        const list = listsOf(projectId).find(item => item.id === listId);
 
         // The Project exists, so the root's Page not found answers, not the Project's own.
-        if (list?.projectId !== projectId) {
+        if (list === undefined) {
             throw notFound({ routeId: rootRouteId });
         }
 

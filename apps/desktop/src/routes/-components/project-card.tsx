@@ -9,11 +9,9 @@ import { Meta } from '@/components/ui/meta';
 import { textLang } from '@/lib/lang';
 import { cn } from '@/lib/utils';
 
-/** One Project on the Projects grid: its Coverage against the target. The whole card is the link. */
+/** One Project on the Projects grid: its Coverage against the target once it has words. The whole card is the link. */
 export function ProjectCard({ project }: { project: FakeProject }) {
     const { t } = useTranslation();
-    const unknown = project.totalWords - project.knownWords;
-    const reached = project.coverage >= project.target;
 
     return (
         <Link
@@ -30,6 +28,18 @@ export function ProjectCard({ project }: { project: FakeProject }) {
                 </h2>
                 <Meta>{t('projects.sources', { count: project.sourceCount })}</Meta>
             </div>
+            {project.totalWords === 0 ? null : <CardCoverage project={project} />}
+        </Link>
+    );
+}
+
+function CardCoverage({ project }: { project: FakeProject }) {
+    const { t } = useTranslation();
+    const unknown = project.totalWords - project.knownWords;
+    const reached = project.coverage >= project.target;
+
+    return (
+        <>
             <div className="flex flex-col gap-1">
                 <span className="text-4xl/none font-semibold tracking-[-0.02em] text-heading tabular-nums">
                     {t('projects.card.percent', { value: project.coverage })}
@@ -63,6 +73,6 @@ export function ProjectCard({ project }: { project: FakeProject }) {
                     </span>
                 )}
             </div>
-        </Link>
+        </>
     );
 }

@@ -7,6 +7,8 @@ import { projectSources, sourcesOf } from '@/fake/sources';
 import { wordsIn } from '@/fake/words';
 import { textLang } from '@/lib/lang';
 
+import { NoSources } from './-components/no-sources';
+
 export const Route = createFileRoute('/projects/$projectId/words')({ component: WordsTab });
 
 const project = getRouteApi('/projects/$projectId');
@@ -51,6 +53,14 @@ function WordsTab() {
             : (tree.groups.find(group => group.id === scope)?.sources.map(source => source.id) ?? [
                   scope
               ]);
+
+    if (sources.length === 0) {
+        return (
+            <div className="px-8 pt-4">
+                <NoSources />
+            </div>
+        );
+    }
 
     return (
         <WordView

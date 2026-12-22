@@ -1,5 +1,5 @@
 import { ORPCError } from '@orpc/client';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
     Link,
     Outlet,
@@ -27,7 +27,7 @@ import { RouteError, RoutePending } from '@/components/features/route-fallbacks'
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Toaster, useToastManager } from '@/components/ui/toast';
-import { appStatus, projects } from '@/fake/projects';
+import { appStatus } from '@/fake/projects';
 import { isTokenizerInstalled } from '@/fake/setup';
 import {
     backgroundDictionary,
@@ -93,6 +93,7 @@ function Sidebar() {
     const searchFrom = useLocation({ select: location => location.state.searchFrom });
     const { projectId, sourceId } = useParams({ strict: false });
     const navigate = useNavigate();
+    const projects = useQuery(orpc.projects.list.queryOptions());
     const searchRef = useRef<HTMLInputElement>(null);
     const [searchOpen, setSearchOpen] = useState(false);
 
@@ -112,7 +113,8 @@ function Sidebar() {
             rail={rail}
             current={sections.find(section => inSection(section, pathname))}
             currentProjectId={projectId}
-            projects={projects.map(project => ({
+            // Newest first. A failed list shows its code on the Projects page.
+            projects={(projects.data ?? []).toReversed().map(project => ({
                 id: project.id,
                 name: project.name,
                 // The first code point, so a name that starts outside the BMP keeps its whole character.

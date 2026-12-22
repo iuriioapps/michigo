@@ -40,6 +40,7 @@ const screens: Screen[] = [
             await page
                 .getByRole('main')
                 .getByRole('button', { name: 'New Project', exact: true })
+                .first()
                 .click();
             await page.getByRole('dialog').waitFor();
         }

@@ -7,7 +7,7 @@ import { NameDialog } from '@/components/features/name-dialog';
 import { Button } from '@/components/ui/button';
 import { useToastManager } from '@/components/ui/toast';
 import { WordListNav } from '@/components/features/word-list-nav';
-import { wordLists } from '@/fake/lists';
+import { listsOf } from '@/fake/lists';
 
 export const Route = createFileRoute('/projects/$projectId/lists')({ component: ProjectLists });
 
@@ -19,7 +19,7 @@ function ProjectLists() {
     const toasts = useToastManager();
     const { id: projectId } = project.useLoaderData();
     const [newOpen, setNewOpen] = useState(false);
-    const own = wordLists.filter(list => list.projectId === projectId);
+    const own = listsOf(projectId);
 
     return (
         <div className="flex min-h-0 flex-1 gap-8">

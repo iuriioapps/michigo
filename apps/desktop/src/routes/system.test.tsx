@@ -63,6 +63,27 @@ describe('system states', () => {
         expect(retryStartup).toHaveBeenCalledTimes(2);
     });
 
+    it('recovers a Project page whose read failed behind the start-up screen', async () => {
+        const user = userEvent.setup();
+        const { api, send } = controlledStart({ state: 'failed', code: 'storage.inUse' });
+        const { id } = await api.projects.create({ name: 'Lantern Street' }, {});
+        const loaded = await api.projects.list(undefined, {});
+        const list = vi
+            .fn<typeof api.projects.list>()
+            .mockRejectedValue(new ORPCError('storage.inUse'));
+        renderRoute(`/projects/${id}`, { ...api, projects: { ...api.projects, list } });
+        const retry = await screen.findByRole('button', { name: 'Retry' });
+        await expect.poll(() => list.mock.calls.length).toBeGreaterThan(0);
+
+        list.mockResolvedValue(loaded);
+        await user.click(retry);
+        send({ state: 'ready' });
+
+        expect(
+            await screen.findByRole('heading', { name: 'Lantern Street', level: 1 })
+        ).toBeVisible();
+    });
+
     it('says that Michigo is loading when the database takes a while to open', async () => {
         const { api } = controlledStart({ state: 'opening' });
         renderRoute('/', api);

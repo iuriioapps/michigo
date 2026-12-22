@@ -22,7 +22,7 @@ describe('project route', () => {
         renderRoute('/');
 
         const sidebar = await screen.findByRole('complementary');
-        await user.click(within(sidebar).getByRole('link', { name: /J-pop lyrics/ }));
+        await user.click(await within(sidebar).findByRole('link', { name: /J-pop lyrics/ }));
 
         expect(
             await screen.findByRole('heading', { name: 'J-pop lyrics', level: 1 })
@@ -263,7 +263,9 @@ describe('project tabs', () => {
 
         await screen.findByRole('link', { name: /第1話/ });
         await user.click(
-            within(screen.getByRole('complementary')).getByRole('link', { name: /J-pop lyrics/ })
+            await within(screen.getByRole('complementary')).findByRole('link', {
+                name: /J-pop lyrics/
+            })
         );
 
         expect(await screen.findByRole('link', { name: /夜明けの歌/ })).toBeVisible();
