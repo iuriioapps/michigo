@@ -841,13 +841,19 @@ export default interface Resources {
     },
     "settings": {
       "about": {
+        "available": "Michigo {{version}} is available",
+        "availableBody": "Download it from the release page.",
+        "checkFailed": "Failed to check for updates.",
         "checkOnStart": "Check for updates on start",
         "checkOnStartDescription": "Michigo asks GitHub for the latest release and installs nothing itself.",
         "copied": "Copied the diagnostics",
         "copyDiagnostics": "Copy diagnostics",
         "credits": "Credits for installed data",
         "diagnosticsNote": "Diagnostics hold the Michigo and Electron versions, the system, the Tokenizer dictionary build and the last 200 lines of the log. The log never holds text from your Sources, your words, your notes or your keys.",
+        "download": "Download",
+        "downloadNote": "Download opens the release page in your browser.",
         "heading": "About Michigo",
+        "howToInstall": "How to install",
         "latest": "Version {{version}} is the latest release.",
         "noRuntime": "The runtime details are not available.",
         "openLogs": "Open log folder",
@@ -1206,6 +1212,10 @@ export default interface Resources {
         "close": "Close",
         "region": "Notifications"
       }
+    },
+    "update": {
+      "available": "Michigo {{version}} is available.",
+      "download": "Download"
     },
     "wordBank": {
       "addWord": "Add word",
