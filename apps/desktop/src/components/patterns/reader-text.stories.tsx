@@ -105,8 +105,9 @@ export const LinesNoNumbers = meta.story({
 // A long episode: the play buttons and the re-render on an arrow key stay per Line.
 // axe over 6,400 words takes about 30 s on a loaded machine and timed out; the Lines story
 // checks the same markup, so this one is for scrolling and render time only.
+// For scrolling by hand; `reader-text.test.tsx` measures the same 400 Lines.
 export const LongSource = meta.story({
-    parameters: { a11y: { test: 'off' } },
+    tags: ['!test'],
     args: {
         layout: 'lines',
         blocks: Array.from({ length: 400 }, (_, index) => {

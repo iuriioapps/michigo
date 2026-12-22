@@ -31,3 +31,25 @@ export const Unrecognized = meta.story({
         await settled(screen.getByRole('dialog'));
     }
 });
+
+/** One word: its reading and part of speech, with no parts to tick. */
+export const OneWord = meta.story({
+    parameters: { themes: 'light' },
+    play: async ({ userEvent }) => {
+        await userEvent.type(screen.getByRole('textbox', { name: 'Word or text' }), '魔法使い');
+        // One word draws its reading and part of speech in a list of terms.
+        await screen.findAllByRole('definition');
+        await settled(screen.getByRole('dialog'));
+    }
+});
+
+/** Text typed into a list's dialog: the words go into the list too. */
+export const IntoAListTyped = meta.story({
+    parameters: { themes: 'dark' },
+    args: { list: 'Cooking' },
+    play: async ({ userEvent }) => {
+        await userEvent.type(screen.getByRole('textbox', { name: 'Word or text' }), '冒険の旅');
+        await screen.findByText('The words also go into the Word List Cooking.');
+        await settled(screen.getByRole('dialog'));
+    }
+});
