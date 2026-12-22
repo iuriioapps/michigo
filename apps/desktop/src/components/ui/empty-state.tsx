@@ -19,14 +19,14 @@ const paddings = {
 // In the drop zone the text takes the zone's color, so it turns accent with the border.
 const headings = {
     view: 'font-semibold text-heading',
-    compact: 'text-[13px] font-semibold text-heading',
-    drop: 'text-[13px] font-semibold'
+    compact: 'text-sm font-semibold text-heading',
+    drop: 'text-sm font-semibold'
 } as const;
 
 const descriptions = {
-    view: 'text-[13px] text-muted',
-    compact: 'text-[13px] text-muted',
-    drop: 'text-[13px]'
+    view: 'text-sm text-muted',
+    compact: 'text-sm text-muted',
+    drop: 'text-sm'
 } as const;
 
 export type EmptyStateSize = 'view' | 'compact';
