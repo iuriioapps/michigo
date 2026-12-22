@@ -1,9 +1,9 @@
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { emitBackground, setSystem } from '../fake/system';
-import { renderRoute } from '../test/render';
+import { createApiStub, renderRoute } from '../test/render';
 
 describe('system states', () => {
     afterEach(() => {
@@ -18,6 +18,20 @@ describe('system states', () => {
         await user.click(await screen.findByRole('button', { name: 'Retry' }));
 
         expect(await screen.findByRole('heading', { name: 'Projects', level: 1 })).toBeVisible();
+    });
+
+    it('asks main to quit when the data is from a newer Michigo', async () => {
+        const user = userEvent.setup();
+        const quit = vi.fn<() => Promise<void>>(() => Promise.resolve());
+        const stub = createApiStub();
+        setSystem({ startup: 'newer' });
+        renderRoute('/', createApiStub({ app: { ...stub.app, quit } }));
+
+        await user.click(await screen.findByRole('button', { name: 'Quit' }));
+
+        await vi.waitFor(() => {
+            expect(quit).toHaveBeenCalledOnce();
+        });
     });
 
     it('goes to Reference data from the toast about an update', async () => {

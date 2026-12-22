@@ -11,5 +11,7 @@ export const app = {
      * The code, such as `main.uncaught`, of each error the main process did not
      * catch. A code that came while no page listened arrives first.
      */
-    errors: base.output(eventIterator(z.string()))
+    errors: base.output(eventIterator(z.string())),
+    /** Quits the app, for a start-up problem that leaves nothing to open. */
+    quit: base.output(z.void())
 };

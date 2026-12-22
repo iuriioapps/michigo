@@ -627,6 +627,16 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'the Card preview over the table in a narrow window',
+        async () => {
+            // The screens test puts the window size back.
+            await page.viewport(900, 750);
+            await show('/queue', /Card Queue/);
+            await userEvent.click(await screen.findByRole('button', { name: '冒険' }));
+            await settled(await screen.findByRole('dialog', { name: /Card preview/ }));
+        }
+    ],
+    [
         'the Card Queue with a format that has no deck',
         async () => {
             await show('/queue', /Card Queue/);
