@@ -76,7 +76,7 @@ function Backup() {
     return (
         <>
             <SettingsGroup heading={t('settings.backup.snapshots')}>
-                <p className="text-[13px] text-muted">{t('settings.backup.snapshotsNote')}</p>
+                <p className="text-sm text-muted">{t('settings.backup.snapshotsNote')}</p>
                 <SettingRow
                     label={t('settings.backup.snapshotEvery')}
                     control={
@@ -143,15 +143,15 @@ function Backup() {
                         ))}
                     </TableBody>
                 </Table>
-                <p className="text-[13px] text-muted">{t('settings.backup.alsoTaken')}</p>
+                <p className="text-sm text-muted">{t('settings.backup.alsoTaken')}</p>
             </SettingsGroup>
             <SettingsGroup heading={t('settings.backup.backup')}>
-                <p className="text-[13px] text-muted">{t('settings.backup.backupNote')}</p>
-                <label className="flex items-center gap-2 text-[13px]">
+                <p className="text-sm text-muted">{t('settings.backup.backupNote')}</p>
+                <label className="flex items-center gap-2 text-sm">
                     <Checkbox checked={media} onCheckedChange={setMedia} />
                     {t('settings.backup.media')}
                 </label>
-                <label className="flex items-center gap-2 text-[13px]">
+                <label className="flex items-center gap-2 text-sm">
                     <Checkbox checked={reference} onCheckedChange={setReference} />
                     {t('settings.backup.reference')}
                 </label>
@@ -187,7 +187,7 @@ function Backup() {
                     }
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <code className="font-mono text-[13px]">{folder}</code>
+                    <code className="font-mono text-sm">{folder}</code>
                     <Button
                         disabled={chooseFolder.isPending}
                         onClick={() => {
@@ -216,7 +216,7 @@ function Backup() {
                         {t('settings.backup.restoreFrom')}
                     </FilePicker>
                 </div>
-                <p className="text-[13px] text-muted">
+                <p className="text-sm text-muted">
                     {t('settings.backup.last', {
                         date: Temporal.Instant.fromEpochMilliseconds(lastBackup)
                     })}

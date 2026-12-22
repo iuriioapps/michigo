@@ -101,7 +101,7 @@ function SourcesTab() {
     return (
         <section aria-labelledby="sources-heading" className="flex min-h-0 flex-1 flex-col gap-3">
             <div className="flex items-center gap-2">
-                <h2 id="sources-heading" className="flex-1 text-[13px] font-medium">
+                <h2 id="sources-heading" className="flex-1 text-sm font-medium">
                     {t('sources.heading')}
                 </h2>
                 <Button

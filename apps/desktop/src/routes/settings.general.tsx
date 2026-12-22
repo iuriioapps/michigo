@@ -122,7 +122,7 @@ function General() {
             </SettingsGroup>
             <SettingsGroup heading={t('settings.general.dataFolder')}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <code className="font-mono text-[13px]">
+                    <code className="font-mono text-sm">
                         {folder.isError
                             ? t('errors.inline', { code: errorCode(folder.error) })
                             : (folder.data?.path ?? t('common.loading'))}
@@ -137,7 +137,7 @@ function General() {
                         {t('settings.general.showInFinder')}
                     </Button>
                 </div>
-                <p className="text-[13px] text-muted">{t('settings.general.dataFolderNote')}</p>
+                <p className="text-sm text-muted">{t('settings.general.dataFolderNote')}</p>
             </SettingsGroup>
         </>
     );
