@@ -2,7 +2,7 @@ import { ORPCError } from '@orpc/client';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 
-import { createApiStub, renderRoute, runtimeInfo } from './render';
+import { createApiStub, dataPath, renderRoute, runtimeInfo } from './render';
 
 import { readingOptionsKeys } from '../components/patterns/reading-options';
 import { setAnkiStatus } from '../fake/anki-status';
@@ -42,6 +42,7 @@ export const stubText = [
     'ぬるぽ',
     ...Object.values(readingOptionsKeys),
     runtimeInfo.platform,
+    dataPath,
     ...runtimeInfo.modules.map(module => module.name)
 ];
 
@@ -415,7 +416,14 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     ],
     ['a missing project', () => show('/projects/missing', /Project not found/)],
     ['a missing page', () => show('/no-such-page', /Page not found/)],
-    ['Settings, General', () => show('/settings/general', /Settings/)],
+    [
+        'Settings, General',
+        async () => {
+            await show('/settings/general', /Settings/);
+            // The data folder comes from main a moment after the page.
+            await screen.findByText(dataPath);
+        }
+    ],
     ['Settings, Reference data', () => show('/settings/reference', /Settings/)],
     ['Settings, Backup', () => show('/settings/backup', /Settings/)],
     [

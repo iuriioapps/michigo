@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -17,10 +17,13 @@ describe('Card Queue', () => {
         await user.click(await screen.findByRole('button', { name: '冒険' }));
 
         const preview = screen.getByRole('complementary', { name: 'Card preview' });
-        // Beside the preview, the table leaves out Priority Source so Status stays whole.
-        expect(
-            screen.queryByRole('columnheader', { name: 'Priority Source' })
-        ).not.toBeInTheDocument();
+        // Beside the preview, the table leaves out Priority Source so Status stays whole. The
+        // column drops once the table's width is measured, a frame after the preview opens.
+        await waitFor(() => {
+            expect(
+                screen.queryByRole('columnheader', { name: 'Priority Source' })
+            ).not.toBeInTheDocument();
+        });
         const frame = within(preview).getByTitle('Card preview of 冒険');
 
         expect(frame).toHaveAttribute('sandbox', '');
@@ -30,9 +33,8 @@ describe('Card Queue', () => {
         await user.click(await screen.findByRole('menuitemradio', { name: 'Reading note' }));
 
         expect(within(preview).getByText('Reading note')).toBeVisible();
-        expect(frame.getAttribute('srcdoc')?.indexOf('Reading')).toBeLessThan(
-            frame.getAttribute('srcdoc')?.indexOf('Expression') ?? 0
-        );
+        // Reading note puts the Reading field first.
+        expect(frame.getAttribute('srcdoc')).toMatch(/>Reading<[\s\S]*>Expression</u);
     });
 
     it('keeps Priority Source beside the preview in a 1280 px window', async () => {
