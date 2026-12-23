@@ -88,6 +88,29 @@ describe('settings route', () => {
         expect(radio('Light')).toBeChecked();
     });
 
+    it('copies the diagnostics once per click, and says when that fails', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const first = Promise.withResolvers<undefined>();
+        const copyDiagnostics = vi
+            .fn<typeof stub.app.copyDiagnostics>()
+            .mockReturnValueOnce(first.promise)
+            .mockRejectedValueOnce(new ORPCError('INTERNAL_SERVER_ERROR'));
+        renderRoute('/settings/about', createApiStub({ app: { ...stub.app, copyDiagnostics } }));
+        const button = await screen.findByRole('button', { name: 'Copy diagnostics' });
+
+        await user.click(button);
+        await expect.poll(() => button.getAttribute('aria-busy')).toBe('true');
+        await user.keyboard('{Enter}');
+        expect(copyDiagnostics).toHaveBeenCalledOnce();
+        expect(screen.queryByText(/Diagnostics copied/)).not.toBeInTheDocument();
+
+        first.resolve(undefined);
+        expect(await screen.findByText(/Diagnostics copied/)).toBeInTheDocument();
+        await user.keyboard('{Enter}');
+        expect(await screen.findByText(/INTERNAL_SERVER_ERROR/)).toBeInTheDocument();
+    });
+
     it('renders runtime details fetched from the main process', async () => {
         renderRoute('/settings/about');
 

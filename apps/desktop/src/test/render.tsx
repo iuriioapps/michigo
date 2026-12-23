@@ -97,6 +97,7 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 Promise.resolve(new EventPublisher<{ error: string }>().subscribe('error')),
             startup: startupStates({ state: 'ready' }),
             retryStartup: () => Promise.resolve(),
+            copyDiagnostics: () => Promise.resolve(),
             quit: () => Promise.resolve()
         },
         folders: {

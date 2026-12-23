@@ -16,6 +16,8 @@ import type { RendererLineLimit } from './log';
 /** What handlers share. `registerRpc` makes one for the life of the process. */
 export interface RpcContext {
     readonly log: { readonly main: Logger; readonly renderer: Logger };
+    /** The last lines of the log file, at most `count`. */
+    readonly logTail: (count: number) => Promise<string[]>;
     readonly mainErrors: MainErrors;
     readonly rendererLines: RendererLineLimit;
     readonly startup: Startup;

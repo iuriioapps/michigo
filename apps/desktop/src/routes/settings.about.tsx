@@ -16,6 +16,7 @@ import { latestRelease, useUpdateStatus, type UpdateStatus } from '@/fake/update
 import { errorCode } from '@/lib/error-code';
 import { folderErrorText } from '@/lib/folder-error';
 import { orpc } from '@/lib/rpc';
+import { useCopyDiagnostics } from '@/lib/use-copy-diagnostics';
 
 export const Route = createFileRoute('/settings/about')({ component: About });
 
@@ -48,6 +49,7 @@ function About() {
             }
         })
     );
+    const copyDiagnostics = useCopyDiagnostics();
     const [checkOnStart, setCheckOnStart] = useState(true);
     const update = useUpdateStatus();
 
@@ -84,13 +86,7 @@ function About() {
             <SettingsGroup heading={t('settings.about.troubleshooting')}>
                 <p className="text-sm">{t('settings.about.report')}</p>
                 <div className="flex gap-2">
-                    <Button
-                        onClick={() => {
-                            toasts.add({ title: t('settings.about.copied'), type: 'success' });
-                        }}
-                    >
-                        {t('settings.about.copyDiagnostics')}
-                    </Button>
+                    <Button {...copyDiagnostics}>{t('settings.about.copyDiagnostics')}</Button>
                     <Button
                         disabled={showLogs.isPending}
                         onClick={() => {
@@ -101,7 +97,7 @@ function About() {
                     </Button>
                     {/* Main stops the navigation and opens the page in the browser. */}
                     <TextLink
-                        href="https://github.com/iuriioapps/michigo/issues"
+                        href="https://github.com/iuriioapps/michigo/issues/new"
                         className="self-center"
                     >
                         {t('settings.about.reportLink')}

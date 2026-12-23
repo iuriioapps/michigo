@@ -16,6 +16,59 @@ const it = base.extend('dir', async ({}, { onCleanup }) => {
 });
 
 describe('createLogFile', () => {
+    it('gives the last lines, also those before a rotation and those not yet on disk', async ({
+        dir
+    }) => {
+        const file = createLogFile(dir, { maxBytes: 30, files: 3 });
+        expect(await file.tail(5)).toEqual([]);
+
+        for (const word of ['one', 'two', 'three', 'four', 'five', '六']) {
+            file.write(`${word.padEnd(9, '.')}\n`);
+        }
+
+        expect((await file.tail(5)).map(line => line.replaceAll('.', ''))).toEqual([
+            'two',
+            'three',
+            'four',
+            'five',
+            '六'
+        ]);
+        expect(await file.tail(1)).toHaveLength(1);
+        expect(await file.tail(50)).toHaveLength(6);
+    });
+
+    it('leaves no hole when the newest file is too long to read whole', async ({ dir }) => {
+        const file = createLogFile(dir, { maxBytes: 1024 * 1024 });
+        for (let index = 0; index < 400; index += 1) {
+            file.write(`${String(index).padEnd(4000, 'x')}\n`);
+        }
+
+        const numbers = (await file.tail(200)).map(line => Number.parseInt(line, 10));
+
+        expect(numbers.at(-1)).toBe(399);
+        expect(numbers).toEqual(numbers.map((_, index) => 400 - numbers.length + index));
+    });
+
+    it('fails when the log exists and cannot be read', async ({ dir }) => {
+        // No system opens a path with a NUL. A folder in place of the log reads as empty on Windows.
+        const file = createLogFile(path.join(dir, '\0'));
+
+        await expect(file.tail(1)).rejects.toMatchObject({ code: 'ERR_INVALID_ARG_VALUE' });
+    });
+
+    it('reads only the end of a large file, and starts at a whole line', async ({ dir }) => {
+        const file = createLogFile(dir);
+        for (let index = 0; index < 3000; index += 1) {
+            file.write(`${String(index).padEnd(400, 'x')}\n`);
+        }
+
+        const lines = await file.tail(2000);
+
+        expect(lines.length).toBeLessThan(2000);
+        expect(lines.at(-1)).toMatch(/^2999x/u);
+        expect(new Set(lines.map(line => line.length))).toEqual(new Set([400]));
+    });
+
     it('appends lines in the order they were written, creating the folder', async ({
         dir: parent
     }) => {
