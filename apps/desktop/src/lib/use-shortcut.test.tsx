@@ -30,6 +30,26 @@ describe('useShortcut', () => {
         expect(onRun).not.toHaveBeenCalled();
     });
 
+    it.each(['radio', 'checkbox'] as const)(
+        'runs a Mod shortcut from a %s, which keeps its plain keys',
+        async type => {
+            const onRun = vi.fn<(...args: unknown[]) => void>();
+            function Theme() {
+                useShortcut({ 'Mod+\\': onRun, 'Space': onRun });
+
+                return <input type={type} aria-label="Dark" />;
+            }
+            render(<Theme />);
+            await userEvent.click(screen.getByRole(type));
+
+            await userEvent.keyboard(' ');
+            expect(onRun).not.toHaveBeenCalled();
+
+            await userEvent.keyboard('{Meta>}\\{/Meta}');
+            expect(onRun).toHaveBeenCalledOnce();
+        }
+    );
+
     it('runs a shortcut, but not while a text field has the focus', async () => {
         const onFocusSearch = vi.fn<(...args: unknown[]) => void>();
 

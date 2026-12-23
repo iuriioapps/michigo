@@ -105,7 +105,8 @@ function Sidebar() {
             } else {
                 searchRef.current?.focus();
             }
-        }
+        },
+        'Mod+\\': toggleRail
     });
 
     return (

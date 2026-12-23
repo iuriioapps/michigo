@@ -19,6 +19,13 @@ function shortcutOf(event: KeyboardEvent): string {
     return [...mods, key].filter(Boolean).join('+');
 }
 
+// A focused radio or checkbox keeps its own keys, such as Space and the arrows, but types no text.
+function onToggle(target: EventTarget | null): boolean {
+    return (
+        target instanceof Element && target.matches('input[type="radio"], input[type="checkbox"]')
+    );
+}
+
 function inTextField(target: EventTarget | null): boolean {
     return (
         target instanceof Element &&
@@ -47,7 +54,8 @@ export function useShortcut(shortcuts: Shortcuts, target?: RefObject<HTMLElement
 
         if (
             event.isComposing ||
-            inTextField(event.target) ||
+            (inTextField(event.target) &&
+                !(onToggle(event.target) && (event.metaKey || event.ctrlKey))) ||
             (global && (event.defaultPrevented || inOwnKeys(event.target)))
         ) {
             return;

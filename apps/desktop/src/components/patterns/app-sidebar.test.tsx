@@ -110,6 +110,22 @@ describe('AppSidebar in the shell', () => {
         await expect.poll(() => document.activeElement).toBe(field);
     });
 
+    it('collapses and expands on Mod+\\', async () => {
+        renderRoute('/');
+        const sidebar = await screen.findByRole('complementary');
+        await within(sidebar).findByRole('button', { name: 'Collapse sidebar' });
+
+        await userEvent.keyboard('{Control>}\\{/Control}');
+        expect(
+            await within(sidebar).findByRole('button', { name: 'Expand sidebar' })
+        ).toBeVisible();
+
+        await userEvent.keyboard('{Control>}\\{/Control}');
+        expect(
+            await within(sidebar).findByRole('button', { name: 'Collapse sidebar' })
+        ).toBeVisible();
+    });
+
     it('navigates to another route when a nav item is clicked', async () => {
         const user = userEvent.setup();
         renderRoute('/');
