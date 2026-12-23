@@ -47,6 +47,47 @@ describe('settings route', () => {
         ).not.toBeChecked();
     });
 
+    it('marks no theme until the saved one is known, and a new choice at once', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const saved = Promise.withResolvers<{ theme: 'dark' }>();
+        const settings = {
+            get: () => saved.promise,
+            set: () => new Promise<never>(() => undefined)
+        };
+        renderRoute('/settings/general', createApiStub({ ...stub, settings }));
+
+        await screen.findByRole('button', { name: 'Reading options' });
+        expect(screen.queryByRole('radio', { name: 'System' })).not.toBeInTheDocument();
+
+        saved.resolve({ theme: 'dark' });
+        expect(await screen.findByRole('radio', { name: 'Dark' })).toBeChecked();
+
+        await user.click(screen.getByText('Light'));
+        await expect.element(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
+    });
+
+    it('shows the saved theme, saves another, and goes back when a save fails', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        await stub.settings.set({ theme: 'dark' }, {});
+        const set = vi.fn<typeof stub.settings.set>().mockImplementation(stub.settings.set);
+        renderRoute('/settings/general', createApiStub({ settings: { ...stub.settings, set } }));
+        const themes = await screen.findByRole('radiogroup', { name: 'Theme' });
+        const radio = (name: string) => within(themes).getByRole('radio', { name });
+
+        await expect.poll(() => radio('Dark').matches(':checked')).toBe(true);
+        await user.click(within(themes).getByText('Light'));
+        await expect.poll(() => set.mock.lastCall?.[0]).toEqual({ theme: 'light' });
+        expect(radio('Light')).toBeChecked();
+
+        set.mockRejectedValueOnce(new ORPCError('storage.failed'));
+        await user.click(within(themes).getByText('System'));
+
+        expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
+        expect(radio('Light')).toBeChecked();
+    });
+
     it('renders runtime details fetched from the main process', async () => {
         renderRoute('/settings/about');
 

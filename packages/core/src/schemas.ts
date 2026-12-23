@@ -30,6 +30,13 @@ export const StartupStateSchema = z.discriminatedUnion('state', [
 ]);
 export type StartupState = z.infer<typeof StartupStateSchema>;
 
+export const ThemeSchema = z.enum(['light', 'dark', 'system']);
+export type Theme = z.infer<typeof ThemeSchema>;
+
+/** The settings that hold for the whole app. */
+export const SettingsSchema = z.object({ theme: ThemeSchema });
+export type Settings = z.infer<typeof SettingsSchema>;
+
 /** What the desktop UI renders. */
 export const RuntimeInfoSchema = z.object({
     app: z.string().min(1),

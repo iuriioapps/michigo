@@ -254,7 +254,7 @@ The Electron docs say that setting `themeSource` to `dark` makes "the `prefers-c
 
 ### Startup order
 
-`themeSource` must be set before the first paint, so main needs the saved Theme early. When the storage worker exists, main asks it for the setting and creates the window after the answer, or creates the window hidden and shows it only after both `ready-to-show` and the answer. The second way does not delay loading, but if the theme changes after `ready-to-show`, Chromium repaints once before `show()`. The time to read one setting from a fresh storage worker is not measured, and it counts against the 2 s start budget (#161).
+`themeSource` must be set before the first paint, so main needs the saved Theme early. When the storage worker exists, main asks it for the setting and creates the window after the answer, or creates the window hidden and shows it only after both `ready-to-show` and the answer. The second way does not delay loading, but if the theme changes after `ready-to-show`, Chromium repaints once before `show()`. The app takes the first way and waits at most 300 ms. On the reference machine the answer comes about 80 ms after the app starts, and the start stays at 1.0 s of the 2 s budget.
 
 ### Sources for the theme
 
@@ -345,4 +345,4 @@ A `span` with `role="button"` per word makes a screen reader announce "button" f
 
 ### Theme read at startup
 
-The time to read the Theme from the storage worker before the first window is unknown until the worker exists. #161 measures it against the 2 s start budget, and if it is too slow, uses the hidden window that shows after both events.
+Measured in #161: about 80 ms from the start of the app, and no slower start.

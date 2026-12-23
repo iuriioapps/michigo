@@ -2,6 +2,7 @@ import { app } from './app';
 import { folders } from './folders';
 import { log } from './log';
 import { projects } from './projects';
+import { settings } from './settings';
 
 /**
  * The IPC contract: every procedure the renderer can call, with its input and
@@ -12,6 +13,6 @@ import { projects } from './projects';
  * The renderer imports this file, so it and its domain files import schemas only
  * from the pure entry points `@michigo/core/schemas` and `@michigo/log/renderer`.
  */
-export const contract = { app, projects, log, folders };
+export const contract = { app, projects, settings, log, folders };
 
 export type { RpcMeta } from './base';

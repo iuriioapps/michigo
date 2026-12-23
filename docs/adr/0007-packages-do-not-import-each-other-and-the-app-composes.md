@@ -53,4 +53,6 @@ The desktop app holds real code: each learner action that spans packages is comp
 
 `storage` depends on the five packages that declare a store, so a new field in a store is a change in two packages.
 
+The store of the app-wide settings is the one store that `core` declares. No single package owns those settings, and a package for one interface would hold nothing else.
+
 The Vite build of the Electron main process fails when it meets the native binding. The main build must list `lindera` as external. Checked with `lindera` 6.2.0 in a workspace package: the binding loads in an Electron 44.4.5 main process.

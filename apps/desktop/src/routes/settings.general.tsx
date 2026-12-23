@@ -1,3 +1,4 @@
+import type { Theme } from '@michigo/core/schemas';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -18,23 +19,33 @@ import { orpc } from '@/lib/rpc';
 
 export const Route = createFileRoute('/settings/general')({ component: General });
 
-type Theme = 'light' | 'dark' | 'system';
-
 const themes: Theme[] = ['light', 'dark', 'system'];
 
 /**
  * General settings: theme, the shared Reading options, the global Coverage target, two word detail
  * switches and the data folder.
- * shortcut: the values live in this page, until the Settings feature stores them in main.
+ * shortcut: every value but the theme lives in this page, until the Settings feature stores them in main.
  */
 function General() {
     const { t } = useTranslation();
     const toasts = useToastManager();
-    const [theme, setTheme] = useState<Theme>('system');
     const [target, setTarget] = useState(globalTarget);
     const [jlpt, setJlpt] = useState(true);
     const [pitch, setPitch] = useState(true);
     const [options, setOptions] = useReadingOptions();
+    const settings = useQuery(orpc.settings.get.queryOptions());
+    const save = useMutation(
+        orpc.settings.set.mutationOptions({
+            onError: error => {
+                toasts.add({
+                    title: t('errors.inline', { code: errorCode(error) }),
+                    type: 'error'
+                });
+            }
+        })
+    );
+    // The choice shows at once, and goes back when it could not be saved.
+    const theme = (save.isPending ? save.variables.theme : undefined) ?? settings.data?.theme;
     const folder = useQuery(orpc.folders.data.queryOptions());
     const info = useQuery(orpc.app.info.queryOptions());
     // The file manager's own name where it has one; `platform` is such as `darwin-arm64`.
@@ -59,17 +70,27 @@ function General() {
                     label={t('settings.general.theme')}
                     description={t('settings.general.themeDescription')}
                     // oxlint-disable-next-line react/no-unstable-nested-components -- a render prop SettingRow calls with its label and description ids
-                    control={aria => (
-                        <SegmentedControl<Theme>
-                            {...aria}
-                            value={theme}
-                            onChange={setTheme}
-                            options={themes.map(item => ({
-                                value: item,
-                                label: t(`settings.general.themes.${item}`)
-                            }))}
-                        />
-                    )}
+                    control={aria =>
+                        theme === undefined ? (
+                            settings.isError ? (
+                                <p className="text-sm text-danger">
+                                    {t('errors.inline', { code: errorCode(settings.error) })}
+                                </p>
+                            ) : null
+                        ) : (
+                            <SegmentedControl<Theme>
+                                {...aria}
+                                value={theme}
+                                onChange={value => {
+                                    save.mutate({ theme: value });
+                                }}
+                                options={themes.map(item => ({
+                                    value: item,
+                                    label: t(`settings.general.themes.${item}`)
+                                }))}
+                            />
+                        )
+                    }
                 />
                 <SettingRow
                     label={t('settings.general.readerText')}

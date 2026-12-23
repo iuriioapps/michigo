@@ -1,4 +1,4 @@
-import type { Project, RuntimeInfo, StartupState } from '@michigo/core/schemas';
+import type { Project, RuntimeInfo, Settings, StartupState } from '@michigo/core/schemas';
 import {
     type Client,
     type ClientContext,
@@ -70,6 +70,7 @@ export function startupStates(...states: readonly StartupState[]): ApiStub['app'
  * keeps a real array, so `create` affects the next `list`.
  */
 export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
+    let settings: Settings = { theme: 'system' };
     const projects: Project[] = fixtureProjects.map(({ uuid, name }) => ({
         id: uuid,
         name,
@@ -103,6 +104,14 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
             showData: () => Promise.resolve(),
             showLogs: () => Promise.resolve(),
             choose: () => Promise.resolve({ path: '/Backups/Michigo' })
+        },
+        settings: {
+            get: () => Promise.resolve(settings),
+            set: changes => {
+                settings = { ...settings, ...changes };
+
+                return Promise.resolve();
+            }
         },
         projects: {
             list: () => Promise.resolve([...projects]),

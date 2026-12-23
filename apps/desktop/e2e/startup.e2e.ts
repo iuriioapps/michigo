@@ -26,6 +26,8 @@ async function launch(
     const app = await electron.launch({
         args: [desktopDir, `--user-data-dir=${path.join(root, instance)}`],
         cwd: desktopDir,
+        // Playwright reports a light system to the page otherwise, whatever theme the app sets.
+        colorScheme: null,
         env: { ...process.env, MICHIGO_DATA_DIR: path.join(root, 'data') }
     });
     onTestFinished(() => app.close());
@@ -33,7 +35,13 @@ async function launch(
     return { app, page: await app.firstWindow() };
 }
 
-describe('the database at start-up', () => {
+const windowColors = (app: ElectronApplication) =>
+    app.evaluate(({ BrowserWindow, nativeTheme }) => [
+        nativeTheme.themeSource,
+        BrowserWindow.getAllWindows()[0]?.getBackgroundColor().toLowerCase()
+    ]);
+
+describe('the start of the app', () => {
     it('keeps the data and the logs in MICHIGO_DATA_DIR', async ({ root }) => {
         const { app, page } = await launch(root, 'one');
         await page.getByRole('heading', { level: 1, name: 'Projects' }).waitFor();
@@ -74,9 +82,44 @@ describe('the database at start-up', () => {
         await page.getByRole('heading', { level: 2, name: 'No Projects yet' }).waitFor();
     });
 
+    it('applies a theme at once and keeps it across a restart', async ({ root }) => {
+        const first = await launch(root, 'one');
+        await first.page.getByRole('link', { name: 'Settings' }).click();
+        const isDark = "matchMedia('(prefers-color-scheme: dark)').matches";
+        for (const [name, dark] of [
+            ['Light', false],
+            ['Dark', true]
+        ] as const) {
+            await first.page.getByText(name, { exact: true }).click();
+            await expect.poll(() => first.page.evaluate(isDark)).toBe(dark);
+        }
+        await expect(windowColors(first.app)).resolves.toEqual(['dark', '#04070f']);
+        await first.app.close();
+
+        const { app, page } = await launch(root, 'one');
+
+        await expect(page.evaluate(isDark)).resolves.toBe(true);
+        await expect(windowColors(app)).resolves.toEqual(['dark', '#04070f']);
+        await expect(
+            page.evaluate('getComputedStyle(document.body).backgroundColor')
+        ).resolves.toBe('oklch(0.13 0.02 265)');
+        // A light reader color set stays light inside the dark app.
+        await expect(
+            page.evaluate(`(() => {
+                const box = document.createElement('div');
+                box.className = 'light bg-base';
+                document.body.append(box);
+                return getComputedStyle(box).backgroundColor;
+            })()`)
+        ).resolves.toBe('oklch(0.995 0.003 265)');
+    });
+
     it('says so when another process has the database, and opens it on Retry', async ({ root }) => {
         const first = await launch(root, 'one');
-        await first.page.getByRole('heading', { level: 1, name: 'Projects' }).waitFor();
+        await first.page.getByRole('link', { name: 'Settings' }).click();
+        await first.page.getByText('Dark', { exact: true }).click();
+        const isDark = "matchMedia('(prefers-color-scheme: dark)').matches";
+        await expect.poll(() => first.page.evaluate(isDark)).toBe(true);
         const { page } = await launch(root, 'two');
 
         await page.getByRole('heading', { name: 'Another process is using' }).waitFor();
@@ -86,6 +129,8 @@ describe('the database at start-up', () => {
         const heading = page.getByRole('heading', { level: 1, name: 'Projects' });
         await heading.waitFor();
         await expect(heading.isVisible()).resolves.toBe(true);
+        // The theme came with the database.
+        await expect.poll(() => page.evaluate(isDark)).toBe(true);
     });
 
     it('opens nothing when a newer Michigo saved the data', async ({ root }) => {

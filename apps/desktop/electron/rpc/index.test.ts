@@ -102,6 +102,39 @@ describe('the oRPC router', () => {
         expect(JSON.stringify(rpc.lines)).not.toContain('Starfall');
     });
 
+    it('applies a theme once it is saved, and refuses one it does not know', async () => {
+        const applyTheme = vi.fn<(theme: string) => void>();
+        const client = createRouterClient(router, { context: createTestContext({ applyTheme }) });
+
+        await client.settings.set({ theme: 'dark' });
+        await client.settings.set({});
+
+        expect(applyTheme.mock.calls).toEqual([['dark']]);
+        expect(await client.settings.get()).toEqual({ theme: 'dark' });
+        await expect(
+            // @ts-expect-error -- the page can send anything.
+            client.settings.set({ theme: 'sepia' })
+        ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    });
+
+    it('leaves the theme as it is when it cannot be saved', async () => {
+        const applyTheme = vi.fn<(theme: string) => void>();
+        const context = createTestContext({ applyTheme });
+        const { settings, ...others } = context.stores();
+        const client = createRouterClient(router, {
+            context: {
+                ...context,
+                stores: () => ({
+                    ...others,
+                    settings: { ...settings, set: () => Promise.reject(new Error('disk')) }
+                })
+            }
+        });
+
+        await expect(client.settings.set({ theme: 'dark' })).rejects.toThrow('disk');
+        expect(applyTheme).not.toHaveBeenCalled();
+    });
+
     it('hands the stores the actionId of the call, so their log lines join its own', async () => {
         const { lines, ...log } = captureLogs();
         const used: (string | undefined)[] = [];

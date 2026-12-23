@@ -1,4 +1,4 @@
-import type { Project } from '@michigo/core/schemas';
+import type { Project, Settings } from '@michigo/core/schemas';
 
 import { createRpcContext } from '../rpc';
 import { createMainErrors } from '../rpc/app';
@@ -9,11 +9,13 @@ import { captureLogs } from './logs';
 /** A context for the router, with stores that keep their data in memory. */
 export function createTestContext(overrides: Partial<RpcContext> = {}): RpcContext {
     const projects: Project[] = [];
+    let settings: Settings = { theme: 'system' };
 
     return createRpcContext({
         log: captureLogs(),
         mainErrors: createMainErrors(),
         startup: createStartup(() => undefined),
+        applyTheme: () => undefined,
         dataDir: '/data',
         stores: () => ({
             projects: {
@@ -30,6 +32,12 @@ export function createTestContext(overrides: Partial<RpcContext> = {}): RpcConte
                 },
                 delete: async id => {
                     projects.splice(0, Infinity, ...projects.filter(project => project.id !== id));
+                }
+            },
+            settings: {
+                get: async () => settings,
+                set: async changes => {
+                    settings = { ...settings, ...changes };
                 }
             }
         }),
