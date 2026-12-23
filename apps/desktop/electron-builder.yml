@@ -8,8 +8,10 @@ files:
 # The license of the fonts asks for its text in every copy of the app.
 extraResources:
   - licenses/**
-# Everything is bundled by Vite, so there are no runtime deps to rebuild.
+# Vite bundles everything but `lindera`, which ships prebuilt, so there is nothing to rebuild.
 npmRebuild: false
+# The system loads a native module from a real file only.
+asarUnpack: '**/*.node'
 # Turn off Node-style entry points into the packaged binary and make it load
 # only the integrity-checked app.asar.
 electronFuses:
