@@ -18,7 +18,7 @@ const devCsp: Plugin = {
 };
 
 // @fontsource names a .woff beside every .woff2. Chromium never reads it, and with the Japanese
-// fonts the copies would add more than 10 MB to the app.
+// fonts the copies would add about 8 MB to the app.
 const woff2Only: Plugin = {
     name: 'michigo:woff2-only',
     apply: 'build',
