@@ -40,8 +40,12 @@ const TokenizerProgressSchema = z.object({
 /** The Tokenizer dictionary, without which Michigo cannot read text. */
 export const TokenizerStateSchema = z.discriminatedUnion('state', [
     z.object({ state: z.literal('checking') }),
-    TokenizerProgressSchema.extend({ state: z.literal('downloading') }),
-    /** The whole file is here and unpacks. */
+    TokenizerProgressSchema.extend({
+        state: z.literal('downloading'),
+        /** Missing until the speed is known. */
+        secondsLeft: z.int().nonnegative().optional()
+    }),
+    /** The whole file is here and unpacks, and the bytes are those of its content. */
     TokenizerProgressSchema.extend({ state: z.literal('installing') }),
     z.object({ state: z.literal('ready') }),
     /** `code` is a Michigo error code, such as `download.noConnection`. */

@@ -1,9 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// shortcut: fixture data, until the first start reads the Manifest and the download from main.
-
-// A pace near a home connection, for the time left.
-export const tokenizer = { build: 'UniDic 2025.12', totalMb: 384, doneMb: 161, mbPerMinute: 74 };
+// shortcut: fixture data, until the first start reads the Manifest from main.
 
 export const manifestUrl =
     'https://raw.githubusercontent.com/iuriioapps/michigo/main/manifest.json';
@@ -54,33 +51,12 @@ export const setupItems: {
     }
 ];
 
-let tokenizerInstalled = true;
-
-/**
- * Whether the Tokenizer dictionary is installed, which the start-up check reads. The fixture app
- * starts with it installed, so it opens on its screens; tests set it to see a new install.
- * shortcut: a fixture flag, until main reports the Tokenizer dictionary on start.
- */
-export function isTokenizerInstalled(): boolean {
-    return tokenizerInstalled;
-}
-
-export function setTokenizerInstalled(installed: boolean) {
-    tokenizerInstalled = installed;
-}
-
-export type DownloadFailure = 'offline' | 'interrupted' | 'disk' | 'mismatch';
-
-/** What went wrong on the first start: the download, the Manifest, Reference data items. */
+/** What went wrong with the Reference data on the first start: the Manifest or single items. */
 export interface SetupProblems {
-    download?: DownloadFailure;
     manifest: 'ok' | 'unreachable' | 'newer';
     /** Reference data items that could not be downloaded; they never block the start. */
     failedItems: readonly string[];
 }
-
-/** The space the Tokenizer dictionary needs while it unpacks, and what the disk has. */
-export const diskSpace = { neededGb: 1.5, freeGb: 0.9 };
 
 /** The host of another Manifest the learner chose, for its warning. */
 export const otherManifestHost = 'manifests.example.org';
@@ -98,8 +74,8 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * Sets what goes wrong on the first start; tests set each state with it, and Retry clears it.
- * shortcut: a fixture store, until main reports the download and the Manifest.
+ * Sets what goes wrong on the first start; tests set each state with it.
+ * shortcut: a fixture store, until main reports the Manifest.
  */
 export function setSetupProblems(next: Partial<SetupProblems> | 'none') {
     problems = next === 'none' ? noProblems : { ...problems, ...next };

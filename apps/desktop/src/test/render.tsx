@@ -1,4 +1,10 @@
-import type { Project, RuntimeInfo, Settings, StartupState } from '@michigo/core/schemas';
+import type {
+    Project,
+    RuntimeInfo,
+    Settings,
+    StartupState,
+    TokenizerState
+} from '@michigo/core/schemas';
 import {
     type Client,
     type ClientContext,
@@ -59,6 +65,16 @@ export type ApiStub = Stub<RpcClient>;
 
 /** A stub of `app.startup` that sends these states. */
 export function startupStates(...states: readonly StartupState[]): ApiStub['app']['startup'] {
+    return async () =>
+        (async function* () {
+            yield* states;
+        })();
+}
+
+/** A stub of `tokenizer.state` that sends these states. */
+export function tokenizerStates(
+    ...states: readonly TokenizerState[]
+): ApiStub['tokenizer']['state'] {
     return async () =>
         (async function* () {
             yield* states;
@@ -134,10 +150,7 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
         },
         log: { write: () => Promise.resolve() },
         tokenizer: {
-            state: async () =>
-                (async function* () {
-                    yield { state: 'ready' } as const;
-                })(),
+            state: tokenizerStates({ state: 'ready' }),
             retry: () => Promise.resolve()
         },
         ...overrides

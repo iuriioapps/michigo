@@ -1,43 +1,113 @@
+import type { TokenizerState } from '@michigo/core/schemas';
+import { EventPublisher } from '@orpc/client';
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { setSetupProblems, setTokenizerInstalled } from '../fake/setup';
-import { renderRoute } from '../test/render';
+import { setSetupProblems } from '../fake/setup';
+import { createApiStub, renderRoute } from '../test/render';
+
+const progress = { update: false, doneBytes: 161_000_000, totalBytes: 384_000_000 };
+
+/** A dictionary whose states the test sends, as main does. */
+function controlled(first: TokenizerState) {
+    const states = new EventPublisher<{ state: TokenizerState }>();
+    const stub = createApiStub();
+    const retry = vi.fn<typeof stub.tokenizer.retry>().mockResolvedValue();
+    const state = async () => {
+        const stream = states.subscribe('state');
+        states.publish('state', first);
+
+        return stream;
+    };
+
+    return {
+        api: createApiStub({ tokenizer: { state, retry } }),
+        retry,
+        send: (next: TokenizerState) => {
+            act(() => {
+                states.publish('state', next);
+            });
+        }
+    };
+}
+
+const bar = () => screen.getByRole('progressbar', { name: 'Tokenizer dictionary' });
 
 describe('First start', () => {
     afterEach(() => {
-        vi.useRealTimers();
-        setTokenizerInstalled(true);
         setSetupProblems('none');
     });
 
-    it('stops a failed download until Retry, and asks before another Manifest', async () => {
-        const user = userEvent.setup();
-        setSetupProblems({ download: 'interrupted' });
-        renderRoute('/setup');
+    it('opens a new install on the first start, whatever page it asks for', async () => {
+        const { api } = controlled({ state: 'downloading', ...progress });
+        const { router } = renderRoute('/words', api);
 
-        expect(
-            await screen.findByText(/161 MB of 384 MB are kept\. Retry continues from there\./)
-        ).toBeVisible();
-        expect(screen.getByRole('progressbar', { name: 'Tokenizer dictionary' })).toHaveAttribute(
-            'aria-valuenow',
-            '161'
+        expect(await screen.findByRole('heading', { name: 'Set up Michigo' })).toBeVisible();
+        expect(router.state.location.pathname).toBe('/setup');
+        // The first start comes before the app: no sidebar.
+        expect(screen.queryByRole('link', { name: /Word Bank/ })).not.toBeInTheDocument();
+    });
+
+    it('shows the progress, and the time once main knows it', async () => {
+        const { api, send } = controlled({ state: 'downloading', ...progress });
+        renderRoute('/setup', api);
+
+        await expect.poll(() => bar().getAttribute('aria-valuetext')).toBe('161 of 384 MB');
+        expect(screen.queryByText(/left/)).not.toBeInTheDocument();
+
+        send({ state: 'downloading', ...progress, secondsLeft: 181 });
+        expect(await screen.findByText('about 3 minutes left')).toBeVisible();
+
+        send({ state: 'installing', update: false, doneBytes: 500, totalBytes: 1000 });
+        await expect.poll(() => bar().getAttribute('aria-valuetext')).toBe('50%');
+    });
+
+    it('tells why the download stopped, and asks main to go on', async () => {
+        const user = userEvent.setup();
+        const { api, retry, send } = controlled({
+            state: 'failed',
+            code: 'download.failed',
+            ...progress
+        });
+        renderRoute('/setup', api);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            '161 MB of 384 MB are kept. Retry continues from there.'
+        );
+        await user.click(screen.getByRole('button', { name: 'Retry' }));
+        expect(retry).toHaveBeenCalledOnce();
+
+        send({ state: 'downloading', ...progress });
+        await expect.poll(() => screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('opens Michigo only once the Tokenizer dictionary is installed', async () => {
+        const user = userEvent.setup();
+        const { api, send } = controlled({ state: 'installing', ...progress });
+        const { router } = renderRoute('/setup', api);
+
+        const open = await screen.findByRole('button', { name: 'Open Michigo' });
+        expect(open).toHaveAttribute('aria-disabled', 'true');
+        expect(open).toHaveAccessibleDescription(
+            'Open Michigo turns on when the Tokenizer dictionary is installed. Reference data can finish later.'
         );
 
-        await user.click(screen.getByRole('button', { name: 'Retry' }));
-        expect(screen.queryByText(/connection timed out/)).not.toBeInTheDocument();
-        await expect
-            .poll(() =>
-                Number(
-                    screen
-                        .getByRole('progressbar', { name: 'Tokenizer dictionary' })
-                        .getAttribute('aria-valuenow')
-                )
-            )
-            .toBeGreaterThan(161);
+        send({ state: 'ready' });
+        await expect.poll(() => open.getAttribute('aria-disabled')).toBeNull();
+        expect(screen.getByRole('status')).toHaveTextContent(
+            'The Tokenizer dictionary is installed. Michigo can open.'
+        );
+        await user.click(open);
 
-        await user.click(screen.getByRole('button', { name: 'Use another Manifest' }));
+        await expect.poll(() => router.state.location.pathname).toBe('/');
+    });
+
+    it('asks before another Manifest', async () => {
+        const user = userEvent.setup();
+        renderRoute('/setup');
+
+        await user.click(await screen.findByRole('button', { name: 'Use another Manifest' }));
         const warning = await screen.findByRole('alertdialog', {
             name: 'Use a Manifest from manifests.example.org?'
         });
@@ -45,40 +115,30 @@ describe('First start', () => {
         // The toast is still fading in, so the check is that it is there.
         expect(await screen.findByText('Michigo will read the other Manifest')).toBeInTheDocument();
     });
+});
 
-    it('opens a new install on the first start, whatever page it asks for', async () => {
-        setTokenizerInstalled(false);
-        const { router } = renderRoute('/words');
+describe('a new Tokenizer dictionary build', () => {
+    it('downloads before the app opens, and then shows the page that was asked for', async () => {
+        const { api, send } = controlled({ state: 'downloading', ...progress, update: true });
+        renderRoute('/words', api);
 
-        expect(await screen.findByRole('heading', { name: 'Set up Michigo' })).toBeVisible();
-        expect(router.state.location.pathname).toBe('/setup');
+        expect(
+            await screen.findByRole('heading', { name: 'Downloading a new Tokenizer dictionary' })
+        ).toBeVisible();
+        expect(screen.getByText('161 of 384 MB')).toBeVisible();
+
+        send({ state: 'ready' });
+        expect(await screen.findByRole('heading', { name: 'Word Bank', level: 1 })).toBeVisible();
     });
 
-    it('opens Michigo only once the Tokenizer dictionary is installed', async () => {
+    it('offers a retry after a failure', async () => {
         const user = userEvent.setup();
-        // The download steps on an interval; a fake one runs it to the end at once.
-        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-        const { router } = renderRoute('/setup');
+        const failed = { state: 'failed', code: 'download.noConnection', ...progress } as const;
+        const { api, retry } = controlled({ ...failed, update: true });
+        renderRoute('/', api);
 
-        const open = await screen.findByRole('button', { name: 'Open Michigo' });
+        await user.click(await screen.findByRole('button', { name: 'Retry' }));
 
-        // The first start comes before the app: no sidebar.
-        expect(screen.queryByRole('link', { name: /Word Bank/ })).not.toBeInTheDocument();
-
-        expect(open).toHaveAttribute('aria-disabled', 'true');
-        expect(open).toHaveAccessibleDescription(
-            'Open Michigo turns on when the Tokenizer dictionary is installed. Reference data can finish later.'
-        );
-        act(() => {
-            vi.advanceTimersByTime(60_000);
-        });
-        await expect.poll(() => open.getAttribute('aria-disabled')).toBeNull();
-        expect(screen.getByRole('status')).toHaveTextContent(
-            'The Tokenizer dictionary is installed. Michigo can open.'
-        );
-
-        await user.click(open);
-
-        await expect.poll(() => router.state.location.pathname).toBe('/');
+        expect(retry).toHaveBeenCalledOnce();
     });
 });
