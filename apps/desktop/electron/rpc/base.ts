@@ -9,6 +9,7 @@ import { ZodRealError } from 'zod';
 import type { $ZodIssue } from 'zod/v4/core';
 
 import { contract } from '../../shared/contract';
+import type { ManifestSource } from '../manifest-source';
 import type { Startup } from '../startup';
 import type { TokenizerSetup } from '../tokenizer-setup';
 import type { MainErrors } from './app';
@@ -23,6 +24,7 @@ export interface RpcContext {
     readonly rendererLines: RendererLineLimit;
     readonly startup: Startup;
     readonly tokenizerSetup: TokenizerSetup;
+    readonly manifest: ManifestSource;
     /** The stores, whose log lines carry the `actionId` of the call that uses them. */
     readonly stores: (actionId?: string) => Stores;
     readonly applyTheme: (theme: Theme) => void;

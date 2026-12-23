@@ -1,7 +1,7 @@
 import { MessageChannel, type MessagePort } from 'node:worker_threads';
 
 import { MichigoError } from '@michigo/core';
-import { PROJECT_NAME_MAX_LENGTH } from '@michigo/core/schemas';
+import { DEFAULT_SETTINGS, PROJECT_NAME_MAX_LENGTH } from '@michigo/core/schemas';
 import { createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/message-port';
 import type { ContractRouterClient } from '@orpc/contract';
@@ -110,7 +110,7 @@ describe('the oRPC router', () => {
         await client.settings.set({});
 
         expect(applyTheme.mock.calls).toEqual([['dark']]);
-        expect(await client.settings.get()).toEqual({ theme: 'dark' });
+        expect(await client.settings.get()).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' });
         await expect(
             // @ts-expect-error -- the page can send anything.
             client.settings.set({ theme: 'sepia' })

@@ -7,13 +7,14 @@ import { app } from './app';
 import { type RpcContext, logCalls, os } from './base';
 import { folders } from './folders';
 import { createRendererLineLimit, log as logRouter } from './log';
+import { manifest } from './manifest';
 import { projects } from './projects';
 import { settings } from './settings';
 import { tokenizer } from './tokenizer';
 
 export const router = os
     .use(logCalls)
-    .router({ app, projects, settings, log: logRouter, folders, tokenizer });
+    .router({ app, projects, settings, log: logRouter, folders, tokenizer, manifest });
 
 export function createRpcContext(
     services: Omit<RpcContext, 'rendererLines' | 'actionId'>

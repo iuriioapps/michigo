@@ -1,11 +1,16 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 import type { SettingsStore } from '@michigo/core';
-import { type Settings, ThemeSchema } from '@michigo/core/schemas';
+import { DEFAULT_SETTINGS, type Settings, SettingsSchema } from '@michigo/core/schemas';
 import { z } from 'zod';
 
 // A setting that was never changed, or that cannot be read, gets its default and leaves the others.
-const SavedSchema: z.ZodType<Settings> = z.object({ theme: ThemeSchema.catch('system') });
+const { theme, manifestUrl, skippedReferenceData } = SettingsSchema.shape;
+const SavedSchema: z.ZodType<Settings> = z.object({
+    theme: theme.catch(DEFAULT_SETTINGS.theme),
+    manifestUrl: manifestUrl.catch(DEFAULT_SETTINGS.manifestUrl),
+    skippedReferenceData: skippedReferenceData.catch(DEFAULT_SETTINGS.skippedReferenceData)
+});
 
 export function createSettingsStore(db: DatabaseSync): SettingsStore {
     const read = db.prepare('SELECT value FROM settings');
