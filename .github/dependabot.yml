@@ -72,6 +72,8 @@ updates:
       # as a deliberate decision.
       - dependency-name: electron
         update-types: ['version-update:semver-major']
+      # A new Lindera needs a new Tokenizer dictionary (see .claude/rules/tokenizer.md).
+      - dependency-name: lindera
       # Node types stay on the Node line that Electron bundles (24), the same
       # ceiling as `engines` in package.json.
       - dependency-name: '@types/node'

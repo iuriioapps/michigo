@@ -8,7 +8,7 @@ The tokenizer decides what a word is, so its errors reach every coverage number.
 
 **v1 never changes the UniDic version. A new UniDic version is a new major version of Michigo.** Lexeme keys differ for 3.94% of tokens between 2.1.2 and 2025.12, so a change is a migration of the Word Bank. Starting on 2025.12 means that v1 needs none.
 
-A dictionary build is identified by the UniDic version plus the Lindera version that built it. The desktop app refuses to tokenize with any other build. The Lindera version is pinned exactly, at 7.3.0 for the start of v1. A new Lindera version means a rebuild of the same UniDic version and a new download. It can change lexeme keys (Lindera 6 to 7 changed them for about 1% of content tokens), so a bump within v1 needs a measured key comparison and, where keys move, a migration. The move from 6.2.0 to 7.3.0 is measured in `docs/research/lindera-7.md`.
+A dictionary build is identified by the UniDic version plus the Lindera version that built it. The desktop app refuses to tokenize with any other build. The Lindera version is pinned exactly, at 7.4.2 for the start of v1. A new Lindera version means a rebuild of the same UniDic version and a new download. It can change lexeme keys (Lindera 6 to 7 changed them for about 1% of content tokens), so a bump within v1 needs a measured key comparison and, where keys move, a migration. The moves from 6.2.0 to 7.3.0 and to 7.4.2 are measured in `docs/research/lindera-7.md`.
 
 ## Delivery
 
@@ -27,7 +27,7 @@ A dictionary build is identified by the UniDic version plus the Lindera version 
 
 ## Consequences
 
-The first start needs a network connection and about 1.5 GB of free disk space. Michigo supports only the platforms for which Lindera publishes a native binding: with Lindera 6.2.0 the tokens were identical on macOS x64, macOS arm64, Linux x64 and Windows x64. #141 checks the same for 7.3.0.
+The first start needs a network connection and about 1.5 GB of free disk space. Michigo supports only the platforms for which Lindera publishes a native binding: with Lindera 6.2.0 the tokens were identical on macOS x64, macOS arm64, Linux x64 and Windows x64. #141 checks the same for 7.4.2.
 
 Michigo owns the build. It peaks at about 2.7 GB of RAM (the compaction step; the Lindera 7 build itself takes 2.4 GB), which fits any standard GitHub runner. The build is reproducible: the files are identical on the runner and on a local machine.
 

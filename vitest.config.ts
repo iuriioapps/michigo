@@ -6,6 +6,7 @@ export default defineConfig({
         // renderer runs in Chromium); the rest run with Vitest defaults.
         projects: [
             'packages/*',
+            'scripts',
             'apps/*',
             'apps/desktop/vitest.renderer.config.ts',
             'apps/desktop/vitest.storybook.config.ts'
