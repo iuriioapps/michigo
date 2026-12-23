@@ -23,7 +23,10 @@ export interface TokenizerClientOptions {
 export interface TokenizerClient {
     /** The tokens of each text. The first call starts the process. */
     tokenize(texts: readonly string[], actionId?: string): Promise<readonly Token[][]>;
-    /** Ends the process. It holds no data that a stop could lose. */
+    /**
+     * Ends the process for good. It holds no data that a stop could lose. Replacing the dictionary
+     * needs this first, and a new client after: Windows deletes no file that the process maps.
+     */
     close(): void;
 }
 

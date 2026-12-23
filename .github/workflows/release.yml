@@ -47,7 +47,21 @@ jobs:
       contents: write
     steps:
       - name: Create the draft release
-        run: gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "${GITHUB_REF_NAME#v}"
+        run: |
+          if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>error.txt); then
+            # electron-builder would skip the uploads to it, and the run would still pass.
+            if [ "$draft" != true ]; then
+              echo "::error::$GITHUB_REF_NAME is published already"
+              exit 1
+            fi
+          elif grep -q 'release not found' error.txt; then
+            # A test release must never become the latest one.
+            case "$GITHUB_REF_NAME" in *-*) kind=(--prerelease) ;; *) kind=() ;; esac
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "${GITHUB_REF_NAME#v}" "${kind[@]}"
+          else
+            cat error.txt
+            exit 1
+          fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}

@@ -1,6 +1,6 @@
 // oxlint-disable unicorn/require-post-message-target-origin -- the port of a utility process, not a window.
 import { createLogger } from '@michigo/log';
-import { serveTokenizer } from '@michigo/tokenizer';
+import { serveTokenizer } from '@michigo/tokenizer/serve';
 
 // main.ts passes these when it starts this utility process.
 const [dictionaryDir = '', dataDir = '', homeDir = ''] = process.argv.slice(2);

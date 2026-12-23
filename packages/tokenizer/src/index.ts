@@ -3,11 +3,11 @@ import type { ModuleInfo } from '@michigo/core/schemas';
 export { TOKENIZER_BUILD } from './build';
 export * from './client';
 export type { Token } from './dictionary';
-export * from './serve';
 
 /**
  * Japanese tokenization with the native Lindera binding.
- * `createTokenizerClient` runs in main, `serveTokenizer` in a utility process.
+ * This entry is for main and loads no native code. The utility process imports `serveTokenizer`
+ * from `@michigo/tokenizer/serve`, which loads the binding.
  */
 export const tokenizerModule: ModuleInfo = {
     name: '@michigo/tokenizer',
