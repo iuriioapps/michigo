@@ -13,10 +13,11 @@ const MANIFEST_URL = 'https://raw.githubusercontent.com/iuriioapps/michigo/main/
 export async function archiveUrls(
     archive: TokenizerArchive,
     fetch: Fetch,
-    log: Logger
+    log: Logger,
+    signal?: AbortSignal
 ): Promise<readonly string[]> {
     const builtIn = ManifestSchema.parse(builtInManifest);
-    const { manifest } = await loadManifest({ url: MANIFEST_URL, builtIn, fetch, log });
+    const { manifest } = await loadManifest({ url: MANIFEST_URL, builtIn, fetch, log, signal });
     const entries = [...manifest.entries, ...builtIn.entries];
 
     return [

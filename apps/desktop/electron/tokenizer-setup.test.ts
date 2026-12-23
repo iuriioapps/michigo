@@ -62,6 +62,12 @@ function setup(dataDir: string, overrides: Partial<TokenizerSetupOptions> = {}) 
     return { ...tokenizer, states, lines };
 }
 
+async function keepArchive(dataDir: string, data: Buffer | string, { sha256 } = archive) {
+    const dir = path.join(dataDir, 'downloads/tokenizer');
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, `${sha256}.tar.zst`), data);
+}
+
 const folders = async (dataDir: string) => readdir(path.join(dataDir, 'tokenizer'));
 
 describe('createTokenizerSetup', () => {
@@ -78,8 +84,8 @@ describe('createTokenizerSetup', () => {
         expect(states).toContainEqual({
             state: 'installing',
             update: false,
-            doneBytes: archive.size,
-            totalBytes: archive.size
+            doneBytes: 0,
+            totalBytes: archive.unpackedSize
         });
         expect(installed()).toBe('new');
         await expect(folders(dataDir)).resolves.toEqual(['new']);
@@ -140,12 +146,13 @@ describe('createTokenizerSetup', () => {
         const first = setup(dataDir, { urls: async () => [url] });
         const started = first.start();
         await expect
-            .poll(async () => readdir(path.join(dataDir, 'downloads')).catch(() => []))
+            .poll(async () => readdir(path.join(dataDir, 'downloads/tokenizer')).catch(() => []))
             .toHaveLength(1);
         await expect.poll(() => first.states.length).toBeGreaterThan(2);
         await first.stop();
         await started;
         expect(first.states.map(({ state }) => state)).not.toContain('failed');
+        expect(first.lines.at(-1)).toMatchObject({ event: 'tokenizer.install.stopped' });
 
         const second = setup(dataDir);
         await second.start();
@@ -156,8 +163,7 @@ describe('createTokenizerSetup', () => {
     });
 
     it('unpacks a whole archive that a killed app left, without a host', async ({ dataDir }) => {
-        await mkdir(path.join(dataDir, 'downloads'));
-        await writeFile(path.join(dataDir, 'downloads/new.tar.zst'), content);
+        await keepArchive(dataDir, content);
 
         const { start, installed } = setup(dataDir);
         await start();
@@ -166,8 +172,7 @@ describe('createTokenizerSetup', () => {
     });
 
     it('drops an archive that does not unpack', async ({ dataDir }) => {
-        await mkdir(path.join(dataDir, 'downloads'));
-        await writeFile(path.join(dataDir, 'downloads/new.tar.zst'), 'broken');
+        await keepArchive(dataDir, 'broken');
 
         const { start, states } = setup(dataDir);
         await start();
@@ -191,5 +196,79 @@ describe('createTokenizerSetup', () => {
                 code: 'download.noSpace',
                 disk: { neededBytes: archive.size + unpackedSize, freeBytes: expect.any(Number) }
             });
+    });
+
+    it('does not unpack a kept archive onto a disk without the space', async ({ dataDir }) => {
+        await keepArchive(dataDir, content);
+        const unpackedSize = 10 ** 15;
+        const { start, states } = setup(dataDir, {
+            build: { name: 'new', archive: { ...archive, unpackedSize } }
+        });
+        await start();
+
+        await expect
+            .poll(() => states.at(-1))
+            .toMatchObject({
+                code: 'download.noSpace',
+                doneBytes: archive.size,
+                disk: { neededBytes: unpackedSize }
+            });
+        expect(states.map(({ state }) => state)).not.toContain('installing');
+    });
+
+    it('takes no archive with another hash, and deletes it', async ({ dataDir }) => {
+        await keepArchive(dataDir, content, { ...archive, sha256: 'b'.repeat(64) });
+        const { start, states } = setup(dataDir);
+        await start();
+
+        await expect
+            .poll(() => states.at(-1))
+            .toMatchObject({ code: 'download.noConnection', doneBytes: 0 });
+        await expect(readdir(path.join(dataDir, 'downloads/tokenizer'))).resolves.toEqual([]);
+    });
+
+    it('deletes what an interrupted cleanup left beside the installed build', async ({
+        dataDir
+    }) => {
+        await Promise.all(
+            ['new', 'old', 'tmp-1'].map(async name =>
+                mkdir(path.join(dataDir, 'tokenizer', name), { recursive: true })
+            )
+        );
+        await keepArchive(dataDir, content);
+
+        await setup(dataDir).start();
+
+        await expect(folders(dataDir)).resolves.toEqual(['new']);
+        await expect(readdir(path.join(dataDir, 'downloads'))).resolves.toEqual([]);
+    });
+
+    it('stops while it waits for the addresses', async ({ dataDir }) => {
+        const asked = Promise.withResolvers<void>();
+        const { start, stop } = setup(dataDir, {
+            urls: async (_archive, _log, signal) =>
+                new Promise((_resolve, reject) => {
+                    asked.resolve();
+                    signal.addEventListener('abort', () => {
+                        reject(new Error('stopped'));
+                    });
+                })
+        });
+        const started = start();
+        await asked.promise;
+
+        await stop();
+
+        await expect(started).resolves.toBeUndefined();
+    });
+
+    it('says so when it cannot read its folder, before any download', async ({ dataDir }) => {
+        await writeFile(path.join(dataDir, 'tokenizer'), 'a file');
+        const { start, states } = setup(dataDir);
+        await start();
+
+        await expect
+            .poll(() => states.at(-1))
+            .toMatchObject({ state: 'failed', code: 'download.notSaved' });
     });
 });

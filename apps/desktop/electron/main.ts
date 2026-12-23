@@ -271,7 +271,8 @@ if (app.commandLine.hasSwitch('smoke-tokenize')) {
         dataDir,
         ...((app.isPackaged ? undefined : developmentBuild(process.env)) ?? {
             build: TOKENIZER_BUILD,
-            urls: async (archive, manifestLog) => archiveUrls(archive, fetch, manifestLog)
+            urls: async (archive, manifestLog, signal) =>
+                archiveUrls(archive, fetch, manifestLog, signal)
         }),
         fetch,
         log: log.main
