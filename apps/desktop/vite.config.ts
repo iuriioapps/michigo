@@ -17,6 +17,25 @@ const devCsp: Plugin = {
             .replace("connect-src 'self'", "connect-src 'self' ws:")
 };
 
+// @fontsource names a .woff beside every .woff2. Chromium never reads it, and with the Japanese
+// fonts the copies would add more than 10 MB to the app.
+const woff2Only: Plugin = {
+    name: 'michigo:woff2-only',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+        for (const [name, file] of Object.entries(bundle)) {
+            if (name.endsWith('.woff')) {
+                delete bundle[name];
+            } else if (file.type === 'asset' && name.endsWith('.css')) {
+                file.source = String(file.source).replaceAll(
+                    /,\s*url\([^)]+\.woff\)\s*format\(["']?woff["']?\)/g,
+                    ''
+                );
+            }
+        }
+    }
+};
+
 export default defineConfig({
     // Production loads from file://, so asset paths must be relative.
     base: './',
@@ -36,6 +55,7 @@ export default defineConfig({
         react(),
         tailwindcss(),
         devCsp,
+        woff2Only,
         electron({
             main: {
                 // Each worker is an entry of its own, which main starts by its path.
