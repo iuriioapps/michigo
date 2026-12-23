@@ -43,6 +43,10 @@ function strings(value: unknown, key = ''): string[] {
 
 /** What the fixtures and the stub put on screen: fixture text, a name's initial on the rail, runtime info. */
 export const stubText = [
+    // The long texts of a foreign Manifest.
+    'x'.repeat(200),
+    'y'.repeat(500),
+    'z'.repeat(500),
     ...Object.values(fixtures).flatMap(module => strings(module)),
     ...projects.map(project => (Array.from(project.name)[0] ?? '').toUpperCase()),
     // The Reading options sample and the reader keys it names.
@@ -73,6 +77,15 @@ async function show(path: string, heading: RegExp) {
     await screen.findByRole('heading', { name: heading, level: 1 });
 }
 
+const longItems: ManifestInfo['items'] = [
+    {
+        id: 'long',
+        kind: 'dictionary',
+        title: 'x'.repeat(200),
+        license: 'y'.repeat(500),
+        credit: 'z'.repeat(500)
+    }
+];
 const half = { doneBytes: 161_000_000, totalBytes: 384_000_000 };
 
 function renderTokenizer(path: string, tokenizer: TokenizerState) {
@@ -617,7 +630,7 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             ['an unreachable Manifest', { problem: 'manifest.unreachable' }, /could not read/],
             ['a newer Manifest', { problem: 'manifest.newer' }, /needs a newer Michigo/],
             ['an empty Manifest', { items: [] }, /lists no Reference data/],
-            ['another Manifest', { own: false }, /Reset to Michigo/]
+            ['a Manifest with very long texts', { items: longItems }, /^x+$/]
         ] satisfies [string, Partial<ManifestInfo>, RegExp][]
     ).map(([state, changes, text]): [name: string, render: () => Promise<void>] => [
         `First start with ${state}`,
