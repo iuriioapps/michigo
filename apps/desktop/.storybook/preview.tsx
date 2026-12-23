@@ -5,15 +5,15 @@ import { useLayoutEffect, type ReactNode } from 'react';
 import '../src/i18n';
 import '../src/index.css';
 
-// A popup portals to <body>, outside the themed panel, so a dark story themes the root too.
-function DarkRoot({ children }: { children: ReactNode }) {
+// A popup portals to <body>, outside the themed panel, so a story in one theme themes the root too.
+function ThemedRoot({ theme, children }: { theme: string; children: ReactNode }) {
     useLayoutEffect(() => {
-        document.documentElement.classList.add('dark');
+        document.documentElement.classList.add(theme);
 
         return () => {
-            document.documentElement.classList.remove('dark');
+            document.documentElement.classList.remove(theme);
         };
-    }, []);
+    }, [theme]);
 
     return children;
 }
@@ -42,7 +42,11 @@ export default definePreview({
                 </div>
             );
 
-            return parameters.themes === 'dark' ? <DarkRoot>{panels}</DarkRoot> : panels;
+            return parameters.themes === undefined ? (
+                panels
+            ) : (
+                <ThemedRoot theme={parameters.themes}>{panels}</ThemedRoot>
+            );
         }
     ]
 });

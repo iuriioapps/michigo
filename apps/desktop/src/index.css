@@ -3,13 +3,10 @@
 @import '@fontsource-variable/lora';
 @import '@fontsource-variable/jetbrains-mono';
 
-/* A `.light` scope inside the dark app, such as a light reader color set, keeps light styles. */
-@custom-variant dark (&:is(.dark *):not(.light, .light *));
-
 /*
  * The IO tokens of the canvas (kit.css). The values live as plain custom properties
- * below, under the canvas's own names, and switch with `.dark`. The theme maps them
- * onto per-utility namespaces, so a class reads as the canvas caption without a
+ * below, under the canvas's own names. `light-dark()` picks by the color scheme of
+ * the element, so there is no `dark:` variant to write. The theme maps them onto per-utility namespaces, so a class reads as the canvas caption without a
  * doubled prefix: `bg-muted` is bg-muted, `text-heading` is fg-heading,
  * `border-input` is border-input. Body text (fg-base) is `text-body`, because
  * `text-base` is a font size.
@@ -33,6 +30,8 @@
     --background-color-side: var(--side-bg);
     --background-color-page: var(--page-bg);
     --background-color-card-stock: var(--color-card-stock);
+    --background-color-track: var(--track-bg);
+    --background-color-segment: var(--segment-bg);
     --background-color-knob: var(--color-knob);
     --background-color-brand: var(--color-brand-200);
     --background-color-heading: var(--color-fg-heading);
@@ -116,68 +115,73 @@
     --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-:root,
-.light {
-    color-scheme: light;
-    --color-brand-100: oklch(0.93 0.03 240);
-    --color-brand-200: oklch(0.88 0.06 240);
+:root {
+    /* `nativeTheme.themeSource` in main picks the scheme. */
+    color-scheme: light dark;
 
-    --color-bg-base: oklch(0.995 0.003 265);
-    --color-bg-surface: oklch(0.98 0.005 265);
-    --color-bg-muted: oklch(0.97 0.005 265);
-    --color-bg-accent: oklch(0.97 0.01 240);
-    --color-bg-inverse: oklch(0.21 0.02 265);
-    --color-fg-base: oklch(0.37 0.02 260);
-    --color-fg-heading: oklch(0.21 0.02 265);
-    --color-fg-muted: oklch(0.52 0.02 255);
-    --color-fg-accent: oklch(0.49 0.19 258);
-    --color-fg-inverse: oklch(0.98 0.005 265);
-    --color-fg-on-accent: oklch(0.995 0.003 265);
-    --color-border-base: oklch(0.93 0.005 255);
-    --color-border-strong: oklch(0.87 0.01 255);
-    --color-border-focus: oklch(0.62 0.19 250);
+    --color-brand-100: light-dark(oklch(0.93 0.03 240), oklch(0.28 0.1 260));
+    --color-brand-200: light-dark(oklch(0.88 0.06 240), oklch(0.38 0.13 260));
+
+    --color-bg-base: light-dark(oklch(0.995 0.003 265), oklch(0.13 0.02 265));
+    --color-bg-surface: light-dark(oklch(0.98 0.005 265), oklch(0.21 0.02 260));
+    --color-bg-muted: light-dark(oklch(0.97 0.005 265), oklch(0.28 0.02 265));
+    --color-bg-accent: light-dark(oklch(0.97 0.01 240), oklch(0.28 0.1 260));
+    --color-bg-inverse: light-dark(oklch(0.21 0.02 265), oklch(0.97 0.005 265));
+    --color-fg-base: light-dark(oklch(0.37 0.02 260), oklch(0.93 0.005 265));
+    --color-fg-heading: light-dark(oklch(0.21 0.02 265), oklch(0.98 0.005 265));
+    --color-fg-muted: light-dark(oklch(0.52 0.02 255), oklch(0.7 0.01 260));
+    --color-fg-accent: light-dark(oklch(0.49 0.19 258), oklch(0.71 0.14 240));
+    --color-fg-inverse: light-dark(oklch(0.98 0.005 265), oklch(0.21 0.02 265));
+    --color-fg-on-accent: light-dark(oklch(0.995 0.003 265), oklch(0.13 0.02 265));
+    --color-border-base: light-dark(oklch(0.93 0.005 255), oklch(0.28 0.02 265));
+    --color-border-strong: light-dark(oklch(0.87 0.01 255), oklch(0.37 0.02 260));
+    --color-border-focus: light-dark(oklch(0.62 0.19 250), oklch(0.71 0.14 240));
     /* A field's edge: 3:1 or more on every light surface. */
-    --color-border-input: oklch(0.62 0.02 255);
-    --color-primary: oklch(0.55 0.2 255);
-    --color-primary-hover: oklch(0.49 0.19 258);
-    --color-primary-active: oklch(0.42 0.16 260);
-    --color-success: oklch(0.55 0.15 145);
-    --color-fg-success: oklch(0.4 0.12 145);
-    --color-bg-success: oklch(0.97 0.03 145);
-    --color-fg-warning: oklch(0.4 0.12 85);
-    --color-bg-warning: oklch(0.98 0.03 85);
-    --color-warning-line: oklch(0.47 0.142 85);
-    --color-error: oklch(0.55 0.2 25);
-    --color-fg-error: oklch(0.47 0.19 25);
-    --color-bg-error: oklch(0.97 0.03 25);
-    --color-fg-danger: oklch(0.47 0.19 25);
-    --color-card-stock: oklch(0.99 0.012 85);
-    --color-bg-highlight: oklch(0.879 0.169 91.6);
-    --color-fg-highlight: oklch(0.21 0.02 265);
+    --color-border-input: light-dark(oklch(0.62 0.02 255), oklch(0.55 0.02 260));
+    --color-primary: light-dark(oklch(0.55 0.2 255), oklch(0.71 0.14 240));
+    --color-primary-hover: light-dark(oklch(0.49 0.19 258), oklch(0.81 0.11 240));
+    --color-primary-active: light-dark(oklch(0.42 0.16 260), oklch(0.88 0.06 240));
+    --color-success: light-dark(oklch(0.55 0.15 145), oklch(0.72 0.142 145));
+    --color-fg-success: light-dark(oklch(0.4 0.12 145), oklch(0.95 0.05 145));
+    --color-bg-success: light-dark(oklch(0.97 0.03 145), oklch(0.25 0.04 145));
+    --color-fg-warning: light-dark(oklch(0.4 0.12 85), oklch(0.97 0.05 85));
+    --color-bg-warning: light-dark(oklch(0.98 0.03 85), oklch(0.25 0.04 85));
+    --color-warning-line: light-dark(oklch(0.47 0.142 85), oklch(0.81 0.142 85));
+    --color-error: light-dark(oklch(0.55 0.2 25), oklch(0.72 0.19 25));
+    --color-fg-error: light-dark(oklch(0.47 0.19 25), oklch(0.95 0.05 25));
+    --color-bg-error: light-dark(oklch(0.97 0.03 25), oklch(0.25 0.04 25));
+    --color-fg-danger: light-dark(oklch(0.47 0.19 25), oklch(0.72 0.19 25));
+    --color-card-stock: light-dark(oklch(0.99 0.012 85), oklch(0.21 0.02 260));
+    --color-bg-highlight: light-dark(oklch(0.879 0.169 91.6), oklch(0.62 0.16 85));
+    --color-fg-highlight: light-dark(oklch(0.21 0.02 265), oklch(0.13 0.02 265));
     --color-scrim: oklch(0.21 0.02 265 / 0.35);
-    --color-knob: oklch(0.995 0.003 265);
+    --color-knob: light-dark(oklch(0.995 0.003 265), oklch(0.98 0.005 265));
 
-    --color-meter-cov: oklch(0.55 0.2 255);
-    --color-meter-known: oklch(0.62 0.11 185);
-    --color-meter-goal: oklch(0.74 0.15 70);
-    --ul-neutral: oklch(0.58 0.015 255);
-    --jl5: oklch(0.6 0.15 150);
-    --jl4: oklch(0.62 0.11 195);
-    --jl3: oklch(0.55 0.18 255);
-    --jl2: oklch(0.54 0.19 305);
-    --jl1: oklch(0.6 0.17 40);
+    --color-meter-cov: light-dark(oklch(0.55 0.2 255), oklch(0.68 0.16 255));
+    --color-meter-known: light-dark(oklch(0.62 0.11 185), oklch(0.74 0.1 185));
+    --color-meter-goal: light-dark(oklch(0.74 0.15 70), oklch(0.82 0.13 75));
+    --ul-neutral: light-dark(oklch(0.58 0.015 255), oklch(0.62 0.02 255));
+    --jl5: light-dark(oklch(0.6 0.15 150), oklch(0.74 0.15 150));
+    --jl4: light-dark(oklch(0.62 0.11 195), oklch(0.76 0.11 195));
+    --jl3: light-dark(oklch(0.55 0.18 255), oklch(0.72 0.14 250));
+    --jl2: light-dark(oklch(0.54 0.19 305), oklch(0.74 0.15 305));
+    --jl1: light-dark(oklch(0.6 0.17 40), oklch(0.76 0.14 45));
 
-    --elevation-sm: 0 1px 2px 0 oklch(0.21 0.02 265 / 5%);
+    --elevation-sm: 0 1px 2px 0 light-dark(oklch(0.21 0.02 265 / 5%), oklch(0.13 0.02 265 / 30%));
     --elevation-lg:
-        0 10px 15px -3px oklch(0.21 0.02 265 / 10%), 0 4px 6px -4px oklch(0.21 0.02 265 / 10%);
+        0 10px 15px -3px light-dark(oklch(0.21 0.02 265 / 10%), oklch(0.13 0.02 265 / 40%)),
+        0 4px 6px -4px light-dark(oklch(0.21 0.02 265 / 10%), oklch(0.13 0.02 265 / 30%));
     --elevation-xl:
-        0 20px 25px -5px oklch(0.21 0.02 265 / 10%), 0 8px 10px -6px oklch(0.21 0.02 265 / 10%);
+        0 20px 25px -5px light-dark(oklch(0.21 0.02 265 / 10%), oklch(0.13 0.02 265 / 40%)),
+        0 8px 10px -6px light-dark(oklch(0.21 0.02 265 / 10%), oklch(0.13 0.02 265 / 30%));
 
     /* Which surface each region takes: content on the base, chrome on the surface. */
-    --card-bg: var(--color-bg-base);
-    --side-bg: var(--color-bg-muted);
+    --card-bg: light-dark(var(--color-bg-base), var(--color-bg-surface));
+    --side-bg: light-dark(var(--color-bg-muted), var(--color-bg-surface));
     --mark-bg: var(--color-brand-100);
-    --page-bg: var(--color-bg-base);
+    --track-bg: light-dark(var(--color-bg-muted), var(--color-bg-base));
+    --segment-bg: light-dark(var(--color-bg-base), var(--color-bg-muted));
+    --page-bg: light-dark(var(--color-bg-base), var(--color-bg-surface));
 
     /* Clears the window controls of macOS, where the title bar is hidden; 1rem elsewhere.
        main.tsx sets data-platform on the root. */
@@ -189,65 +193,12 @@
     --titlebar-inset: 44px;
 }
 
+/* A scope that keeps one theme inside the other, such as a reader color set. */
+.light {
+    color-scheme: light;
+}
+
 .dark {
-    --color-brand-100: oklch(0.28 0.1 260);
-    /* Declared again, or it keeps the brand-100 that :root resolved. */
-    --mark-bg: var(--color-brand-100);
-    --color-brand-200: oklch(0.38 0.13 260);
-
-    --color-bg-base: oklch(0.13 0.02 265);
-    --color-bg-surface: oklch(0.21 0.02 260);
-    --color-bg-muted: oklch(0.28 0.02 265);
-    --color-bg-accent: oklch(0.28 0.1 260);
-    --color-bg-inverse: oklch(0.97 0.005 265);
-    --color-fg-base: oklch(0.93 0.005 265);
-    --color-fg-heading: oklch(0.98 0.005 265);
-    --color-fg-muted: oklch(0.7 0.01 260);
-    --color-fg-accent: oklch(0.71 0.14 240);
-    --color-fg-inverse: oklch(0.21 0.02 265);
-    --color-fg-on-accent: oklch(0.13 0.02 265);
-    --color-border-base: oklch(0.28 0.02 265);
-    --color-border-strong: oklch(0.37 0.02 260);
-    --color-border-focus: oklch(0.71 0.14 240);
-    --color-border-input: oklch(0.55 0.02 260);
-    --color-primary: oklch(0.71 0.14 240);
-    --color-primary-hover: oklch(0.81 0.11 240);
-    --color-primary-active: oklch(0.88 0.06 240);
-    --color-success: oklch(0.72 0.142 145);
-    --color-fg-success: oklch(0.95 0.05 145);
-    --color-bg-success: oklch(0.25 0.04 145);
-    --color-fg-warning: oklch(0.97 0.05 85);
-    --color-bg-warning: oklch(0.25 0.04 85);
-    --color-warning-line: oklch(0.81 0.142 85);
-    --color-error: oklch(0.72 0.19 25);
-    --color-fg-error: oklch(0.95 0.05 25);
-    --color-bg-error: oklch(0.25 0.04 25);
-    --color-fg-danger: oklch(0.72 0.19 25);
-    --color-card-stock: oklch(0.21 0.02 260);
-    --color-bg-highlight: oklch(0.62 0.16 85);
-    --color-fg-highlight: oklch(0.13 0.02 265);
-    --color-knob: oklch(0.98 0.005 265);
-
-    --color-meter-cov: oklch(0.68 0.16 255);
-    --color-meter-known: oklch(0.74 0.1 185);
-    --color-meter-goal: oklch(0.82 0.13 75);
-    --ul-neutral: oklch(0.62 0.02 255);
-    --jl5: oklch(0.74 0.15 150);
-    --jl4: oklch(0.76 0.11 195);
-    --jl3: oklch(0.72 0.14 250);
-    --jl2: oklch(0.74 0.15 305);
-    --jl1: oklch(0.76 0.14 45);
-
-    --elevation-sm: 0 1px 2px 0 oklch(0.13 0.02 265 / 30%);
-    --elevation-lg:
-        0 10px 15px -3px oklch(0.13 0.02 265 / 40%), 0 4px 6px -4px oklch(0.13 0.02 265 / 30%);
-    --elevation-xl:
-        0 20px 25px -5px oklch(0.13 0.02 265 / 40%), 0 8px 10px -6px oklch(0.13 0.02 265 / 30%);
-
-    --card-bg: var(--color-bg-surface);
-    --side-bg: var(--color-bg-surface);
-    --page-bg: var(--color-bg-surface);
-
     color-scheme: dark;
 }
 
