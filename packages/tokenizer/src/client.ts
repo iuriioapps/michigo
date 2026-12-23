@@ -21,7 +21,10 @@ export interface TokenizerClientOptions {
 }
 
 export interface TokenizerClient {
-    /** The pieces of each text. The first call starts the process. */
+    /**
+     * The pieces of each text. The first call starts the process. Pass Sentences: main reads the
+     * answer to one text in one step.
+     */
     tokenize(texts: readonly string[], actionId?: string): Promise<readonly Piece[][]>;
     /** Replaces the Compounds and promoted words, for every call after this one. */
     setUserWords(words: readonly string[]): void;
@@ -116,8 +119,9 @@ export function createTokenizerClient(options: TokenizerClientOptions): Tokenize
             return answers.flat();
         },
         setUserWords(words) {
-            userWords = words;
-            post({ kind: 'userWords', words });
+            // A copy, because a restart sends them again.
+            userWords = [...words];
+            post({ kind: 'userWords', words: userWords });
         },
         close() {
             closed = true;

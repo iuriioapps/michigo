@@ -1,5 +1,7 @@
 import type { Token } from 'lindera';
 
+import { type UserWords, findUserWords } from './user-words';
+
 interface Span {
     /** Where it starts in the text, in UTF-16 units as `slice` counts them. */
     readonly start: number;
@@ -38,20 +40,50 @@ export interface UnrecognizedPiece extends Span {
 /** A part of a text that counts in Coverage. The text between two pieces is ignored. */
 export type Piece = LexemePiece | UserWordPiece | UnrecognizedPiece;
 
-/** The part of speech that marks a token from the user dictionary. UniDic has none like it. */
-export const USER_WORD = 'user';
-
 const PHRASE = /[^ \u3000]+/gu;
 const KATAKANA = /^[ァ-ヺー]+$/u;
-const JAPANESE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+/** Unicode counts 〆 as a symbol, and Japanese uses it as a kanji. */
+export const JAPANESE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}〆]/u;
+
+type Tokenize = (text: string) => readonly Token[];
 
 /** Reads each part between spaces alone: a space often ends a sentence in subtitles. */
-export function readPieces(text: string, tokenize: (phrase: string) => readonly Token[]): Piece[] {
-    return [...text.matchAll(PHRASE)].flatMap(({ 0: phrase, index }) =>
-        joinKatakana(locate(phrase, index, tokenize(phrase)))
-            .filter(part => JAPANESE.test(part.surface))
-            .map(toPiece)
+export function readPieces(text: string, userWords: UserWords, tokenize: Tokenize): Piece[] {
+    // Half of a surrogate pair would come back from Lindera as another character.
+    return [...text.toWellFormed().matchAll(PHRASE)].flatMap(({ 0: phrase, index }) =>
+        readPhrase(phrase, index, userWords, tokenize)
     );
+}
+
+/** The words of the learner come first, and Lindera reads what is left between them. */
+function readPhrase(
+    phrase: string,
+    offset: number,
+    userWords: UserWords,
+    tokenize: Tokenize
+): Piece[] {
+    const pieces: Piece[] = [];
+    let done = 0;
+    const readUntil = (end: number) => {
+        if (end > done) {
+            const rest = phrase.slice(done, end);
+
+            pieces.push(
+                ...joinKatakana(locate(rest, offset + done, tokenize(rest)))
+                    .filter(part => JAPANESE.test(part.surface))
+                    .map(toPiece)
+            );
+        }
+    };
+
+    for (const { start, end } of findUserWords(phrase, userWords)) {
+        readUntil(start);
+        pieces.push({ kind: 'userWord', start: offset + start, length: end - start });
+        done = end;
+    }
+    readUntil(phrase.length);
+
+    return pieces;
 }
 
 interface Part extends Span {
@@ -101,12 +133,11 @@ function joinKatakana(parts: readonly Part[]): Part[] {
 }
 
 function belongTogether(left: Part, right: Part): boolean {
-    const isPlain = ({ surface, token }: Part) =>
-        KATAKANA.test(surface) && token.details[0] !== USER_WORD;
-
     return (
-        isPlain(left) &&
-        isPlain(right) &&
+        // Lindera skips a tab, which then stands between the two.
+        left.start + left.length === right.start &&
+        KATAKANA.test(left.surface) &&
+        KATAKANA.test(right.surface) &&
         (isJoined(left) || isPart(left.last) || isPart(right.token))
     );
 }
@@ -115,7 +146,7 @@ const isPart = ({ surface, isUnknown }: Token) => isUnknown || surface.length <=
 
 const isJoined = ({ token, last }: Part) => token !== last;
 
-function toPiece(part: Part): Piece {
+function toPiece(part: Part): LexemePiece | UnrecognizedPiece {
     const { start, length, token } = part;
     const { details } = token;
     // The places of the fields in scripts/tokenizer/metadata.json, after the four that Lindera reads.
@@ -127,9 +158,6 @@ function toPiece(part: Part): Piece {
 
     if (token.isUnknown || isJoined(part)) {
         return { kind: 'unrecognized', start, length, joined: isJoined(part) };
-    }
-    if (details[0] === USER_WORD) {
-        return { kind: 'userWord', start, length };
     }
 
     return {
