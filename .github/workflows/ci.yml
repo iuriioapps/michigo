@@ -95,12 +95,13 @@ jobs:
   # Compares every screen of the packaged app with its baseline. Only this runner makes the baselines:
   # run "Update screenshots" on the branch of a change that alters the look.
   visual:
-    runs-on: macos-latest
+    # Not `latest`: a new macOS draws fonts in another way. Move it with update-screenshots.yml.
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/package-for-screenshots
-      # Until the first baselines are committed, this only takes the pictures.
+      # Until the first baselines are committed, this only takes the pictures. Remove this step then.
       - name: Look for baselines
         run: test -d apps/desktop/e2e/baselines || echo "UPDATE_SCREENSHOTS=1" >> "$GITHUB_ENV"
       - name: Compare the screens
