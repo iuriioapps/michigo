@@ -23,11 +23,20 @@ mac:
   category: public.app-category.education
 win:
   target: nsis
+nsis:
+  # Without the arch, both Windows installers have one name and the second replaces the first.
+  artifactName: ${productName}-Setup-${version}-${arch}.${ext}
 linux:
   target: [AppImage, deb]
   # Without this the binary takes the package name and is called `@michigodesktop`.
   executableName: michigo
+  # A deb must name a maintainer with an address. This one receives no mail.
+  maintainer: Michigo <iuriioapps@users.noreply.github.com>
+  # The default for a deb starts with the package name, and its slash would make a folder.
+  artifactName: ${productName}-${version}-${arch}.${ext}
   category: Education
+deb:
+  packageName: michigo
 publish:
   provider: github
   owner: iuriioapps
