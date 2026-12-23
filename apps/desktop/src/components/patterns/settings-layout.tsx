@@ -26,7 +26,7 @@ export interface SettingsLayoutProps extends ComponentProps<'div'> {
     gap?: SettingsLayoutGap;
 }
 
-/** The Section nav on the left and the groups of the current section on the right. */
+/** The Section nav on the left and the groups of the current section on the right, or below it where they have no room. */
 export function SettingsLayout({
     nav,
     width = 'narrow',
@@ -36,9 +36,15 @@ export function SettingsLayout({
     ...props
 }: SettingsLayoutProps) {
     return (
-        <div className={cn('flex gap-8', className)} {...props}>
+        <div className={cn('flex flex-wrap content-start gap-8', className)} {...props}>
             {nav === undefined ? null : <div className="w-50 flex-none">{nav}</div>}
-            <div className={cn('flex min-w-0 flex-1 flex-col', widths[width], gaps[gap])}>
+            <div
+                className={cn(
+                    'flex min-w-[min(100%,20rem)] flex-1 flex-col',
+                    widths[width],
+                    gaps[gap]
+                )}
+            >
                 {children}
             </div>
         </div>

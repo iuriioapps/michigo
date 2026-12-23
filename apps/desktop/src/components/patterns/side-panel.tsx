@@ -74,7 +74,7 @@ export function SidePanel({
                 ref={container}
                 hidden={!open}
                 className={cn(
-                    'min-h-0 overflow-x-hidden overflow-y-auto border-l border-base bg-card',
+                    'min-h-0 max-w-full overflow-x-hidden overflow-y-auto border-l border-base bg-card',
                     modes[mode],
                     sizes[size],
                     className

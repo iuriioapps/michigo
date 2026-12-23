@@ -37,6 +37,14 @@ jobs:
           path: apps/desktop/e2e/baselines/
           retention-days: 7
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: screenshot-differences
+          path: apps/desktop/e2e/visual-output/
+          retention-days: 7
+          if-no-files-found: ignore
+
   # Its own job, so that only these few lines can write to the repository.
   commit:
     needs: capture
