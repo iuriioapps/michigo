@@ -2,10 +2,9 @@ import type { TokenizerState } from '@michigo/core/schemas';
 import { EventPublisher, ORPCError } from '@orpc/client';
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { setSetupProblems } from '../fake/setup';
-import { createApiStub, renderRoute } from '../test/render';
+import { createApiStub, manifestInfo, renderRoute } from '../test/render';
 
 const progress = { update: false, doneBytes: 161_000_000, totalBytes: 384_000_000 };
 
@@ -48,10 +47,6 @@ const lost = (...states: TokenizerState[]) => {
 };
 
 describe('First start', () => {
-    afterEach(() => {
-        setSetupProblems('none');
-    });
-
     it('opens a new install on the first start, whatever page it asks for', async () => {
         const { api } = controlled({ state: 'downloading', ...progress });
         const { router } = renderRoute('/words', api);
@@ -117,19 +112,6 @@ describe('First start', () => {
 
         await expect.poll(() => router.state.location.pathname).toBe('/');
     });
-
-    it('asks before another Manifest', async () => {
-        const user = userEvent.setup();
-        renderRoute('/setup');
-
-        await user.click(await screen.findByRole('button', { name: 'Use another Manifest' }));
-        const warning = await screen.findByRole('alertdialog', {
-            name: 'Use a Manifest from manifests.example.org?'
-        });
-        await user.click(within(warning).getByRole('button', { name: 'Use this Manifest' }));
-        // The toast is still fading in, so the check is that it is there.
-        expect(await screen.findByText('Michigo will read the other Manifest')).toBeInTheDocument();
-    });
 });
 
 describe('the stream of the Tokenizer dictionary', () => {
@@ -159,6 +141,89 @@ describe('the stream of the Tokenizer dictionary', () => {
         state.mockImplementation(createApiStub().tokenizer.state);
         await user.click(screen.getByRole('button', { name: 'Try again' }));
         expect(await screen.findByRole('heading', { name: 'Word Bank', level: 1 })).toBeVisible();
+    });
+});
+
+describe('the Reference data of the first start', () => {
+    const address = 'https://manifests.example.org/m.json';
+
+    it('stores what the learner turns off, and shows it again', async () => {
+        const user = userEvent.setup();
+        const api = createApiStub();
+        const { unmount } = renderRoute('/setup', api);
+
+        const jmdict = await screen.findByRole('checkbox', { name: 'Download JMdict (English)' });
+        const jiten = screen.getByRole('checkbox', { name: 'Download Jiten global list' });
+        expect(jmdict).toBeChecked();
+        await user.click(jmdict);
+        await user.click(jiten);
+        await user.click(jiten);
+        await expect
+            .poll(async () => api.settings.get(undefined, {}))
+            .toMatchObject({ skippedReferenceData: ['jmdict'] });
+
+        unmount();
+        renderRoute('/setup', api);
+        expect(
+            await screen.findByRole('checkbox', { name: 'Download JMdict (English)' })
+        ).not.toBeChecked();
+    });
+
+    it('puts a choice back that could not be saved', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        renderRoute(
+            '/setup',
+            createApiStub({
+                settings: {
+                    ...stub.settings,
+                    set: () => Promise.reject(new ORPCError('storage.failed'))
+                }
+            })
+        );
+
+        const jmdict = await screen.findByRole('checkbox', { name: 'Download JMdict (English)' });
+        await user.click(jmdict);
+
+        expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
+        await expect.poll(() => jmdict.getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('takes another Manifest only by https and after a warning, and goes back', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const api = createApiStub({
+            settings: stub.settings,
+            manifest: {
+                get: async () => {
+                    const { manifestUrl } = await stub.settings.get(undefined, {});
+
+                    return {
+                        ...manifestInfo,
+                        url: manifestUrl ?? manifestInfo.url,
+                        own: manifestUrl === null
+                    };
+                }
+            }
+        });
+        renderRoute('/setup', api);
+
+        await user.click(await screen.findByRole('button', { name: 'Use another Manifest' }));
+        const input = await screen.findByRole('textbox', { name: 'Address' });
+        await user.type(input, 'file:///etc/m.json{Enter}');
+        expect(await screen.findByText(/Enter an address that starts/)).toBeVisible();
+
+        await user.clear(input);
+        await user.type(input, `${address}{Enter}`);
+        const warning = await screen.findByRole('alertdialog', {
+            name: 'Use a Manifest from manifests.example.org?'
+        });
+        await expect(api.settings.get(undefined, {})).resolves.toMatchObject({ manifestUrl: null });
+        await user.click(within(warning).getByRole('button', { name: 'Use this Manifest' }));
+        expect(await screen.findByText(address)).toBeVisible();
+
+        await user.click(await screen.findByRole('button', { name: /Reset to Michigo/ }));
+        expect(await screen.findByText(manifestInfo.url)).toBeVisible();
     });
 });
 
