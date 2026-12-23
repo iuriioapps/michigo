@@ -167,9 +167,12 @@ describe('createTokenizerSetup', () => {
         const second = setup(dataDir);
         await second.start();
 
-        await expect
-            .poll(() => second.states.at(-1))
-            .toMatchObject({ state: 'failed', doneBytes: 20 });
+        await expect.poll(() => second.states.at(-1)).toMatchObject({ state: 'failed' });
+        // From the first state on, so the page never falls back to 0.
+        const bytes = second.states.flatMap(state =>
+            'doneBytes' in state ? [state.doneBytes] : []
+        );
+        expect(new Set(bytes)).toEqual(new Set([20]));
     });
 
     it('unpacks a whole archive that a killed app left, without a host', async ({ dataDir }) => {

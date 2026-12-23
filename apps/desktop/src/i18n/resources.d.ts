@@ -823,6 +823,7 @@ export default interface Resources {
       "notFoundTitle": "Page not found",
       "openLogs": "Open log folder",
       "startupErrorBody": "Michigo could not open your data. Try again.",
+      "tokenizerErrorBody": "Michigo could not check the Tokenizer dictionary.",
       "tryAgain": "Try again"
     },
     "search": {
@@ -1125,14 +1126,17 @@ export default interface Resources {
       "download": "Download",
       "downloadItem": "Download {{name}}",
       "failure": {
+        "badArchive": "The saved file is damaged. Michigo deleted it. Retry downloads it again.",
         "checkAgain": "Check again",
         "disk": "Michigo needs about {{needed, number}} GB of free disk space. This disk has {{free, number}} GB.",
         "downloadAgain": "Download again",
         "interrupted": "The download stopped before it was complete. {{done, number}} MB of {{total, number}} MB are kept. Retry continues from there.",
         "mismatch": "The downloaded file is not the one this version of Michigo expects. Michigo deleted it.",
         "mismatchNote": "A Manifest can move the file but cannot replace it.",
-        "offline": "No network connection. Michigo cannot download the Tokenizer dictionary.",
-        "other": "Michigo could not install the Tokenizer dictionary. Check that Michigo can write to its data folder.",
+        "notSaved": "Michigo could not save the Tokenizer dictionary. Check that Michigo can write to its data folder.",
+        "offline": "Michigo could not reach the download. Check the network connection.",
+        "other": "Michigo could not install the Tokenizer dictionary.",
+        "refused": "The host did not send the Tokenizer dictionary. Try again later.",
         "resetManifest": "Reset to Michigo’s Manifest",
         "retry": "Retry"
       },
