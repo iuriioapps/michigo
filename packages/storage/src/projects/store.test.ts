@@ -1,4 +1,4 @@
-import { describe, expect, it as base, onTestFinished } from 'vitest';
+import { describe, expect, it as base } from 'vitest';
 
 import { openDatabase } from '../open';
 import { dataDir as dataDirFixture } from '../test/fixtures';
@@ -12,10 +12,7 @@ describe('createProjectStore', () => {
     }) => {
         const times = [200, 100, 200];
         const now = () => times.shift() ?? 0;
-        const db = await openDatabase({ dataDir, now });
-        onTestFinished(() => {
-            db.close();
-        });
+        using db = await openDatabase({ dataDir, now });
         const store = createProjectStore(db, now);
 
         const second = await store.create({ name: '風の図書館' });
@@ -27,10 +24,7 @@ describe('createProjectStore', () => {
     });
 
     it('renames one Project and keeps its place in the list', async ({ dataDir }) => {
-        const db = await openDatabase({ dataDir, now: () => 100 });
-        onTestFinished(() => {
-            db.close();
-        });
+        using db = await openDatabase({ dataDir, now: () => 100 });
         const store = createProjectStore(db, () => 100);
         const renamed = await store.create({ name: 'Starfall' });
         const other = await store.create({ name: '風の図書館' });
@@ -43,10 +37,7 @@ describe('createProjectStore', () => {
     it('deletes one Project and leaves the others, and accepts one that is gone', async ({
         dataDir
     }) => {
-        const db = await openDatabase({ dataDir, now: () => 100 });
-        onTestFinished(() => {
-            db.close();
-        });
+        using db = await openDatabase({ dataDir, now: () => 100 });
         const store = createProjectStore(db, () => 100);
         const kept = await store.create({ name: 'Starfall' });
         const gone = await store.create({ name: '風の図書館' });

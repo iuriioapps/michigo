@@ -53,12 +53,9 @@ describe('openDatabase', () => {
 
         const backups = path.join(dataDir, 'backups');
         expect(await readdir(backups)).toEqual(['michigo-2026-12-22T09-30-00.000Z.db']);
-        const snapshot = new DatabaseSync(
+        using snapshot = new DatabaseSync(
             path.join(backups, 'michigo-2026-12-22T09-30-00.000Z.db')
         );
-        onTestFinished(() => {
-            snapshot.close();
-        });
         expect(versionOf(snapshot)).toBe(1);
         expect(snapshot.prepare('SELECT * FROM notes').all()).toEqual([{ body: 'kept' }]);
     });

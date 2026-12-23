@@ -1,4 +1,4 @@
-import { describe, expect, it as base, onTestFinished } from 'vitest';
+import { describe, expect, it as base } from 'vitest';
 
 import { DEFAULT_SETTINGS } from '@michigo/core/schemas';
 
@@ -12,7 +12,7 @@ describe('createSettingsStore', () => {
     it('starts from the defaults and keeps a change after the database opens again', async ({
         dataDir
     }) => {
-        const first = await openDatabase({ dataDir, now: () => 0 });
+        using first = await openDatabase({ dataDir, now: () => 0 });
         const store = createSettingsStore(first);
         expect(await store.get()).toEqual(DEFAULT_SETTINGS);
 
@@ -25,10 +25,7 @@ describe('createSettingsStore', () => {
         await store.set({});
         first.close();
 
-        const second = await openDatabase({ dataDir, now: () => 0 });
-        onTestFinished(() => {
-            second.close();
-        });
+        using second = await openDatabase({ dataDir, now: () => 0 });
         expect(await createSettingsStore(second).get()).toEqual(chosen);
 
         await createSettingsStore(second).set({ manifestUrl: null, skippedReferenceData: [] });
