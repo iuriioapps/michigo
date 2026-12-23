@@ -20,7 +20,7 @@ export interface LoadManifestOptions {
     readonly builtIn: Manifest;
     readonly fetch: Fetch;
     readonly log: Logger;
-    readonly timeoutMs?: number;
+    readonly timeoutMs?: number | undefined;
     /** An abort gives the built-in copy at once. */
     readonly signal?: AbortSignal;
 }

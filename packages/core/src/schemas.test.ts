@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { CreateProjectInputSchema, PROJECT_NAME_MAX_LENGTH, ProjectSchema } from './schemas';
+import {
+    CreateProjectInputSchema,
+    ManifestEntrySchema,
+    PROJECT_NAME_MAX_LENGTH,
+    ProjectSchema,
+    SettingsSchema
+} from './schemas';
 
 /**
  * These schemas are the IPC validation boundary. They are pure, so the cheapest
@@ -54,5 +60,33 @@ describe('ProjectSchema', () => {
 
     it.each(['2026-09-25T00:00:00Z', 1.5, -1])('rejects a createdAt of %j', createdAt => {
         expect(ProjectSchema.safeParse({ ...project, createdAt }).success).toBe(false);
+    });
+});
+
+describe('SettingsSchema', () => {
+    const { manifestUrl } = SettingsSchema.shape;
+
+    it('takes an https address, or null for the own Manifest', () => {
+        expect(manifestUrl.parse('https://example.org/m.json')).toBe('https://example.org/m.json');
+        expect(manifestUrl.parse(null)).toBeNull();
+    });
+
+    it.each([
+        '',
+        'garbage',
+        'example.org/m.json',
+        'https://',
+        'http://example.org/m.json',
+        'https://me@example.org/m.json',
+        'https://me:secret@example.org/m.json'
+    ])('refuses the Manifest address %j without throwing', url => {
+        expect(manifestUrl.safeParse(url).success).toBe(false);
+    });
+});
+
+describe('ManifestEntrySchema', () => {
+    it('leaves out characters that turn the text direction', () => {
+        expect(ManifestEntrySchema.shape.title.parse('\u202Etcid\u200E')).toBe('tcid');
+        expect(ManifestEntrySchema.shape.title.safeParse('\u202E').success).toBe(false);
     });
 });

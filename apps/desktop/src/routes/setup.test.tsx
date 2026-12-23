@@ -105,7 +105,7 @@ describe('First start', () => {
 
         send({ state: 'ready' });
         await expect.poll(() => open.getAttribute('aria-disabled')).toBeNull();
-        expect(screen.getByRole('status')).toHaveTextContent(
+        expect(screen.getAllByRole('status').map(status => status.textContent)).toContain(
             'The Tokenizer dictionary is installed. Michigo can open.'
         );
         await user.click(open);
@@ -191,6 +191,25 @@ describe('the Reference data of the first start', () => {
             .toMatchObject({ skippedReferenceData: ['jiten'] });
     });
 
+    it('shows what is stored after two writes of one item failed', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const first = Promise.withResolvers<void>();
+        const set = vi
+            .fn<typeof stub.settings.set>(() => Promise.reject(new ORPCError('storage.failed')))
+            .mockImplementationOnce(() => first.promise);
+        renderRoute('/setup', createApiStub({ settings: { ...stub.settings, set } }));
+
+        const jmdict = await screen.findByRole('checkbox', { name: 'Download JMdict (English)' });
+        await user.click(jmdict);
+        await user.click(jmdict);
+        first.reject(new ORPCError('storage.failed'));
+
+        await expect.poll(() => set.mock.calls.length).toBe(2);
+        await expect.poll(() => screen.queryAllByText(/storage\.failed/).length).toBeGreaterThan(1);
+        expect(jmdict).toBeChecked();
+    });
+
     it('says that it reads the Manifest, and why it uses its own copy', async () => {
         const answer = Promise.withResolvers<ManifestInfo>();
         renderRoute('/setup', createApiStub({ manifest: { get: () => answer.promise } }));
@@ -243,7 +262,7 @@ describe('the Reference data of the first start', () => {
 
         await user.click(await screen.findByRole('button', { name: 'Use another Manifest' }));
         const input = await screen.findByRole('textbox', { name: 'Address' });
-        await user.type(input, 'https://me:secret@example.org/m.json{Enter}');
+        await user.type(input, 'example.org/m.json{Enter}');
         expect(await screen.findByText(/Enter an address that starts/)).toBeVisible();
 
         await user.clear(input);
