@@ -75,6 +75,9 @@ describe('the start of the app', () => {
 
         await card.click();
         await page.getByRole('link', { name: 'Settings', exact: true }).last().click();
+        await page.getByLabel('Name', { exact: true }).fill('風の町');
+        await page.keyboard.press('Enter');
+        await page.getByRole('heading', { level: 1, name: '風の町' }).waitFor();
         await page.getByRole('button', { name: 'Delete Project' }).click();
         await page.getByRole('alertdialog').getByRole('button', { name: 'Delete Project' }).click();
         await page.getByRole('heading', { level: 2, name: 'No Projects yet' }).waitFor();

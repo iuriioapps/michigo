@@ -654,6 +654,7 @@ export default interface Resources {
       "counting": "Coverage of this Project",
       "countingDescription": "A group view follows this choice.",
       "coverage": "Coverage",
+      "coverageLater": "You cannot change these options yet.",
       "delete": "Delete Project",
       "deleteBody": "This deletes {{sources}} and {{lists}} of this Project.",
       "deleteHeld_one": "It holds {{words}}.",

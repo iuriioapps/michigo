@@ -1,7 +1,8 @@
 import {
     CreateProjectInputSchema,
     DeleteProjectInputSchema,
-    ProjectSchema
+    ProjectSchema,
+    RenameProjectInputSchema
 } from '@michigo/core/schemas';
 import { z } from 'zod';
 
@@ -12,6 +13,7 @@ export const projects = {
     list: base.output(z.array(ProjectSchema)),
     /** Saves a project and returns it, with the id and timestamp main assigned. */
     create: base.input(CreateProjectInputSchema).output(ProjectSchema),
+    rename: base.input(RenameProjectInputSchema).output(z.void()),
     /** Deletes a project for good. */
     delete: base.input(DeleteProjectInputSchema).output(z.void())
 };

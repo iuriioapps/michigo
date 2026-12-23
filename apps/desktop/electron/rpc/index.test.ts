@@ -187,6 +187,22 @@ describe('the oRPC router', () => {
         expect(await page.projects.list()).toHaveLength(before);
     });
 
+    it.each([
+        ['a name of only spaces', { name: '   ' }],
+        ['a name over the limit', { name: 'a'.repeat(PROJECT_NAME_MAX_LENGTH + 1) }],
+        ['an id that is no UUID', { id: 'starfall', name: 'Lantern' }]
+    ])('refuses a rename with %s and changes nothing', async (_case, input) => {
+        const page = connectPage(rpc, ports);
+        const { id } = await page.projects.create({ name: 'Starfall' });
+
+        await expect(page.projects.rename({ id, ...input })).rejects.toMatchObject({
+            code: 'BAD_REQUEST'
+        });
+        expect(await page.projects.list()).toContainEqual(
+            expect.objectContaining({ id, name: 'Starfall' })
+        );
+    });
+
     it('hands the handler the trimmed name, and ignores fields that main assigns', async () => {
         const page = connectPage(rpc, ports);
         const input = { name: '  Starfall  ', id: 'chosen-by-the-page', createdAt: 0 };

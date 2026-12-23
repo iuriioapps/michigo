@@ -1,5 +1,6 @@
+import { PROJECT_NAME_MAX_LENGTH } from '@michigo/core/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, getRouteApi, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, getRouteApi, useNavigate, useRouter } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -10,7 +11,8 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Radio, RadioGroup } from '@/components/ui/radio';
-import { globalTarget } from '@/fake/projects';
+import { useToastManager } from '@/components/ui/toast';
+import { fakeProject, globalTarget } from '@/fake/projects';
 import { errorCode } from '@/lib/error-code';
 import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
@@ -21,12 +23,15 @@ export const Route = createFileRoute('/projects/$projectId/settings')({
 
 const project = getRouteApi('/projects/$projectId');
 
-// shortcut: every value lives in component state, until the Project feature stores it in main.
+// shortcut: the Coverage options live in component state, and a stored Project cannot change them,
+// until Coverage stores them in main (#169).
 function ProjectSettingsTab() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const current = project.useLoaderData();
-    const [name, setName] = useState(current.name);
+    // Only what the learner typed. A name that arrives later, from a save this page did not start, then shows.
+    const [draft, setDraft] = useState<string>();
+    const name = draft ?? current.name;
     const [counting, setCounting] = useState(current.counting);
     const [target, setTarget] = useState(
         current.targetSetOn === 'project' ? String(current.target) : ''
@@ -42,6 +47,45 @@ function ProjectSettingsTab() {
                   lists: t('projectSettings.lists', { count: current.lists })
               });
     const queryClient = useQueryClient();
+    const router = useRouter();
+    const toasts = useToastManager();
+    const rename = useMutation(
+        orpc.projects.rename.mutationOptions({
+            // Two quick edits save in the order they were made.
+            scope: { id: 'projects.rename' },
+            onSuccess: async (_data, { id, name: saved }) => {
+                queryClient.setQueryData(orpc.projects.list.queryKey(), list =>
+                    list?.map(item => (item.id === id ? { ...item, name: saved } : item))
+                );
+                // The page header shows what the loader returned.
+                await router.invalidate();
+                setDraft(typed => (typed === saved ? undefined : typed));
+            },
+            // A toast, because leaving the tab also saves, and a line here would move Delete Project
+            // away from the click that left the field.
+            onError: error => {
+                toasts.add({
+                    title: t('errors.inline', { code: errorCode(error) }),
+                    type: 'error'
+                });
+            }
+        })
+    );
+    // shortcut: a name typed just before the app quits is lost, until a page can save while it closes.
+    const saveName = () => {
+        if (draft === undefined) {
+            return;
+        }
+        const next = draft.trim();
+        const last = rename.isPending ? rename.variables.name : current.name;
+
+        // A Project always has a name, so an emptied field goes back to the last one.
+        setDraft(next === '' ? last : next);
+        if (next !== '' && next !== last) {
+            rename.mutate({ id: current.id, name: next });
+        }
+    };
+    const coverageFixed = fakeProject(current.id) === undefined;
     const remove = useMutation(
         orpc.projects.delete.mutationOptions({
             onSuccess: async () => {
@@ -64,21 +108,34 @@ function ProjectSettingsTab() {
             <SettingsGroup heading={t('projectSettings.project')}>
                 <Field label={t('projectSettings.name')} className="max-w-90">
                     <Input
+                        aria-busy={rename.isPending || undefined}
                         lang={textLang(name)}
+                        maxLength={PROJECT_NAME_MAX_LENGTH}
                         value={name}
                         onChange={event => {
-                            setName(event.target.value);
+                            setDraft(event.target.value);
+                        }}
+                        onBlur={saveName}
+                        onKeyDown={event => {
+                            // Enter in an IME composition picks a candidate.
+                            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                                saveName();
+                            }
                         }}
                     />
                 </Field>
             </SettingsGroup>
             <SettingsGroup heading={t('projectSettings.coverage')}>
+                {coverageFixed ? (
+                    <p className="text-sm text-muted">{t('projectSettings.coverageLater')}</p>
+                ) : null}
                 <SettingRow
                     label={t('projectSettings.counting')}
                     description={t('projectSettings.countingDescription')}
                     fieldset
                 >
                     <RadioGroup
+                        disabled={coverageFixed}
                         value={counting}
                         onValueChange={value => {
                             setCounting(value === 'average' ? 'average' : 'pooled');
@@ -102,6 +159,7 @@ function ProjectSettingsTab() {
                             {/* shortcut: any text is accepted, until the Project feature validates 1 to 100. */}
                             <Input
                                 ref={targetRef}
+                                disabled={coverageFixed}
                                 size="sm"
                                 inputMode="numeric"
                                 className="w-17.5 text-right"

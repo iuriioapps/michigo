@@ -117,6 +117,15 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
         projects: {
             list: () => Promise.resolve([...projects]),
             create: input => Promise.resolve(add(input.name)),
+            rename: ({ id, name }) => {
+                projects.splice(
+                    0,
+                    Infinity,
+                    ...projects.map(project => (project.id === id ? { ...project, name } : project))
+                );
+
+                return Promise.resolve();
+            },
             delete: ({ id }) => {
                 projects.splice(0, Infinity, ...projects.filter(project => project.id !== id));
 
