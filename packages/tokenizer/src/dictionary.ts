@@ -7,8 +7,6 @@ import { type Dictionary, Mode, type Token, Tokenizer, loadDictionary } from 'li
 
 import { SAMPLE_TEXT, type TokenizerBuild } from './build';
 
-export type { Token } from 'lindera';
-
 /**
  * Opens the Tokenizer dictionary in `dir`, and refuses any build but `build`.
  * It reads files synchronously, so it belongs in the tokenizer process.

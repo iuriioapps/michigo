@@ -2,7 +2,7 @@ import type { ModuleInfo } from '@michigo/core/schemas';
 
 export { TOKENIZER_BUILD } from './build';
 export * from './client';
-export type { Token } from './dictionary';
+export type { LexemePiece, Piece, UnrecognizedPiece, UserWordPiece } from './pieces';
 
 /**
  * Japanese tokenization with the native Lindera binding.

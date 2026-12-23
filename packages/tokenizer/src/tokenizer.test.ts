@@ -59,14 +59,14 @@ function setup(dictionaryDir: string, build: TokenizerBuild) {
 }
 
 describe('the tokenizer process', () => {
-    it('returns the tokens of each text, and logs the call without its text', async ({ tiny }) => {
+    it('returns the pieces of each text, and logs the call without its text', async ({ tiny }) => {
         const { client, lines, children } = setup(tiny.dir, tiny.build);
 
         expect(children).toHaveLength(0);
         const [first, second] = await client.tokenize(['古い本を', '灯'], 'action-1');
 
-        expect(first?.map(token => token.surface)).toEqual(['古い', '本', 'を']);
-        expect(second).toMatchObject([{ surface: '灯', isUnknown: true }]);
+        expect(first).toMatchObject([{ lexeme: '古い' }, { lexeme: '本' }, { lexeme: 'を' }]);
+        expect(second).toEqual([{ kind: 'unrecognized', start: 0, length: 1, joined: false }]);
         await client.tokenize(['本']);
         expect(children).toHaveLength(1);
         expect(lines.map(line => line.event)).toEqual([
@@ -76,6 +76,30 @@ describe('the tokenizer process', () => {
         ]);
         expect(lines[1]?.fields).toMatchObject({ actionId: 'action-1', texts: 2 });
         expect(JSON.stringify(lines)).not.toContain('古い');
+    });
+
+    it('answers a long Source in several messages, in its order', async ({ tiny }) => {
+        const { client, lines } = setup(tiny.dir, tiny.build);
+        const texts = ['本'.repeat(4000), '古い', '本'.repeat(4000), '', 'を'];
+
+        const pieces = await client.tokenize(texts);
+
+        expect(pieces.map(({ length }) => length)).toEqual([4000, 1, 4000, 0, 1]);
+        expect(lines.filter(({ event }) => event === 'tokenizer.call.done')).toHaveLength(2);
+        await expect(client.tokenize([])).resolves.toEqual([]);
+    });
+
+    it('uses the words of the learner at once, and again after a restart', async ({ tiny }) => {
+        const { client, children } = setup(tiny.dir, tiny.build);
+        client.setUserWords(['古い本']);
+
+        await expect(client.tokenize(['古い本'])).resolves.toMatchObject([[{ kind: 'userWord' }]]);
+        children[0]?.emit('exit', 1);
+        await expect(client.tokenize(['古い本'])).resolves.toMatchObject([[{ kind: 'userWord' }]]);
+        client.setUserWords([]);
+        await expect(client.tokenize(['古い本'])).resolves.toMatchObject([
+            [{ kind: 'lexeme' }, { kind: 'lexeme' }]
+        ]);
     });
 
     it('fails until the dictionary is installed, and then opens it', async ({ tiny }) => {
@@ -119,7 +143,7 @@ describe('the tokenizer process', () => {
     it('answers a call that throws with a code, and goes on', async ({ tiny }) => {
         const { client } = setup(tiny.dir, tiny.build);
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- stands in for a fault of the binding.
-        const broken = [undefined] as unknown as string[];
+        const broken = [['本']] as unknown as string[];
 
         await expect(client.tokenize(broken)).rejects.toThrow('tokenizer.failed');
         await expect(client.tokenize(['本'])).resolves.toHaveLength(1);
@@ -159,8 +183,7 @@ describe('the pinned build', () => {
 
     it.skipIf(realDictionary === '')('is the real dictionary', async () => {
         const { client } = setup(realDictionary, TOKENIZER_BUILD);
-        const [tokens] = await client.tokenize(['すげぇ']);
 
-        expect(tokens?.[0]?.details.slice(6, 8)).toEqual(['スゴイ', '凄い']);
+        await expect(client.tokenize(['すげぇ'])).resolves.toMatchObject([[{ lexeme: '凄い' }]]);
     });
 });
