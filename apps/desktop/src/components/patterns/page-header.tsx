@@ -69,8 +69,8 @@ export function PageHeader({
                     </Breadcrumb>
                 )}
                 <div className="flex items-center gap-2">
-                    {/* The padding keeps truncate from cutting the tail of a "j". */}
-                    <h1 lang={titleLang} className="-mb-1 min-w-0 truncate pb-1">
+                    {/* The padding keeps truncate from cutting the tail of a "j", below and at the start. */}
+                    <h1 lang={titleLang} className="-mb-1 -ml-1 min-w-0 truncate pb-1 pl-1">
                         {title}
                     </h1>
                     {meta === undefined ? null : <Meta>{meta}</Meta>}

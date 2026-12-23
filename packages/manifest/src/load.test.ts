@@ -56,6 +56,15 @@ describe('loadManifest', () => {
     });
 
     it.each([
+        ['manifest.newer', [{ ...entry, schema: 'later-zip' }]],
+        ['manifest.invalid', []]
+    ])('keeps the built-in copy when no entry is left: %s', async (problem, entries) => {
+        const { loaded } = await load(JSON.stringify({ schemaVersion: 1, entries }));
+
+        expect(loaded).toEqual({ manifest: builtIn, problem });
+    });
+
+    it.each([
         ['no entries', {}],
         ['entries in another form', { entries: { jmdict: entry } }]
     ])('keeps the built-in copy for a newer schemaVersion with %s', async (_case, rest) => {
