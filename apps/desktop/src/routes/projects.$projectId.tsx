@@ -136,8 +136,9 @@ function ProjectLayout() {
                     </Link>
                 ))}
             </Tabs>
-            {/* Keyed by the Project, so a tab's state starts over when another Project opens. */}
-            <div key={project.id} className="flex min-h-0 flex-1 flex-col px-8 pt-4 pb-8">
+            {/* Keyed by the Project, so a tab's state starts over when another Project opens. The least height
+                keeps a tab usable in a small or zoomed window, where the page then scrolls too. */}
+            <div key={project.id} className="flex min-h-90 flex-1 flex-col px-8 pt-4 pb-8">
                 <Outlet />
             </div>
         </div>

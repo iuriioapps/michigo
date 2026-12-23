@@ -45,6 +45,23 @@ describe('a narrow window', () => {
             .toBeInViewport();
     });
 
+    it.each([
+        ['/projects/hoshi/sources', 'Menu for Season 1'],
+        ['/projects/hoshi/settings', 'Delete Project']
+    ])('keeps the controls of %s in reach at double zoom', async (path, name) => {
+        await page.viewport(450, 300);
+        renderRoute(path);
+
+        const control = await screen.findByRole('button', { name });
+        control.scrollIntoView({ block: 'center', inline: 'center' });
+
+        // On top at its own place, so a click reaches it.
+        const { x, y, width, height } = control.getBoundingClientRect();
+        expect(control.contains(document.elementFromPoint(x + width / 2, y + height / 2))).toBe(
+            true
+        );
+    });
+
     it('keeps the Sources Title column from being squeezed out', async () => {
         renderRoute('/projects/hoshi/sources');
 

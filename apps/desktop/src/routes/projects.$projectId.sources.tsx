@@ -102,8 +102,8 @@ function SourcesTab() {
 
     return (
         <section aria-labelledby={headingId} className="flex min-h-0 flex-1 flex-col gap-3">
-            <div className="flex items-center gap-2">
-                <h2 id={headingId} className="flex-1 text-sm font-medium">
+            <div className="flex flex-wrap items-center gap-2">
+                <h2 id={headingId} className="flex-1 text-sm font-medium whitespace-nowrap">
                     {t('sources.heading')}
                 </h2>
                 <Button
@@ -128,7 +128,7 @@ function SourcesTab() {
             </div>
 
             <SourcesTable
-                className="min-h-0 flex-1"
+                className="min-h-60 flex-1"
                 groups={tree.groups.map(group => ({
                     ...group,
                     target,
