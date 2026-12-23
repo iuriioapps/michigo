@@ -100,8 +100,7 @@ export const app = {
                 version: electronApp.getVersion(),
                 system: `${process.platform}-${process.arch} ${release()}`,
                 electron: process.versions.electron,
-                // shortcut: no dictionary can be installed yet, until #140 and #162 report the build.
-                tokenizerBuild: undefined,
+                tokenizerBuild: context.tokenizerSetup.installed(),
                 log
             })
         );

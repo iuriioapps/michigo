@@ -7,13 +7,16 @@ import { Worker } from 'node:worker_threads';
 import type { Logger } from '@michigo/core';
 import type { Theme } from '@michigo/core/schemas';
 import { createLogFile, createLogger } from '@michigo/log';
+import type { Fetch } from '@michigo/manifest';
 import { createStorageClient } from '@michigo/storage';
+import { TOKENIZER_BUILD } from '@michigo/tokenizer';
 import {
     BrowserWindow,
     Menu,
     type MenuItemConstructorOptions,
     app,
     nativeTheme,
+    net,
     session,
     shell
 } from 'electron';
@@ -26,6 +29,8 @@ import { runSmoke } from './smoke';
 import { createStartup } from './startup';
 import type { StorageWorkerData } from './storage-worker';
 import { createTokenizer } from './tokenizer';
+import { createTokenizerSetup } from './tokenizer-setup';
+import { archiveUrls, developmentBuild } from './tokenizer-source';
 
 // import.meta.dirname is unavailable once bundled; derive it from the URL.
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -73,6 +78,9 @@ function buildMenu(): Menu {
         { role: 'windowMenu' }
     ]);
 }
+
+// `net.fetch` follows the system proxy.
+const fetch: Fetch = async (url, init) => net.fetch(url, init);
 
 const MAIN_ERROR = 'main.uncaught';
 
@@ -259,6 +267,16 @@ if (app.commandLine.hasSwitch('smoke-tokenize')) {
         }
     });
 
+    const tokenizerSetup = createTokenizerSetup({
+        dataDir,
+        ...((app.isPackaged ? undefined : developmentBuild(process.env)) ?? {
+            build: TOKENIZER_BUILD,
+            urls: async (archive, manifestLog) => archiveUrls(archive, fetch, manifestLog)
+        }),
+        fetch,
+        log: log.main
+    });
+
     nativeTheme.on('updated', () => {
         for (const window of BrowserWindow.getAllWindows()) {
             window.setBackgroundColor(pageColor());
@@ -292,11 +310,13 @@ if (app.commandLine.hasSwitch('smoke-tokenize')) {
                 logTail: count => logFile.tail(count),
                 mainErrors,
                 startup,
+                tokenizerSetup,
                 stores: actionId => storage.stores(actionId),
                 applyTheme,
                 dataDir
             })
         );
+        void tokenizerSetup.start();
         // The first frame has the saved theme. A database that is slow to open, as during a
         // migration, does not hold the window back.
         await Promise.race([themed.promise, setTimeoutAsync(300)]);
@@ -327,7 +347,10 @@ if (app.commandLine.hasSwitch('smoke-tokenize')) {
         const timeout = new Promise(resolve => {
             setTimeout(resolve, 2000);
         });
-        void Promise.race([storage.close().then(() => logFile.flushed()), timeout]).then(() => {
+        void Promise.race([
+            Promise.all([storage.close(), tokenizerSetup.stop()]).then(() => logFile.flushed()),
+            timeout
+        ]).then(() => {
             app.exit();
         });
     });

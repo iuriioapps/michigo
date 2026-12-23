@@ -133,6 +133,13 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
             }
         },
         log: { write: () => Promise.resolve() },
+        tokenizer: {
+            state: async () =>
+                (async function* () {
+                    yield { state: 'ready' } as const;
+                })(),
+            retry: () => Promise.resolve()
+        },
         ...overrides
     };
 }
