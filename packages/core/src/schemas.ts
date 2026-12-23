@@ -30,6 +30,32 @@ export const StartupStateSchema = z.discriminatedUnion('state', [
 ]);
 export type StartupState = z.infer<typeof StartupStateSchema>;
 
+const TokenizerProgressSchema = z.object({
+    /** An older build is installed: a new version of Michigo needs another one. */
+    update: z.boolean(),
+    doneBytes: z.int().nonnegative(),
+    totalBytes: z.int().positive()
+});
+
+/** The Tokenizer dictionary, without which Michigo cannot read text. */
+export const TokenizerStateSchema = z.discriminatedUnion('state', [
+    z.object({ state: z.literal('checking') }),
+    TokenizerProgressSchema.extend({ state: z.literal('downloading') }),
+    /** The whole file is here and unpacks. */
+    TokenizerProgressSchema.extend({ state: z.literal('installing') }),
+    z.object({ state: z.literal('ready') }),
+    /** `code` is a Michigo error code, such as `download.noConnection`. */
+    TokenizerProgressSchema.extend({
+        state: z.literal('failed'),
+        code: z.string(),
+        /** With `download.noSpace` only. */
+        disk: z
+            .object({ neededBytes: z.int().nonnegative(), freeBytes: z.int().nonnegative() })
+            .optional()
+    })
+]);
+export type TokenizerState = z.infer<typeof TokenizerStateSchema>;
+
 export const ThemeSchema = z.enum(['light', 'dark', 'system']);
 export type Theme = z.infer<typeof ThemeSchema>;
 
