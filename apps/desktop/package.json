@@ -16,6 +16,7 @@
         "i18n": "i18next-cli types --ci && i18next-cli lint",
         "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.node.json",
         "test:e2e": "vitest run --config vitest.e2e.config.ts",
+        "test:visual": "vitest run --config vitest.visual.config.ts",
         "setup:browsers": "playwright install chromium"
     },
     "dependencies": {
@@ -59,6 +60,7 @@
         "@testing-library/jest-dom": "^8.0.0",
         "@testing-library/react": "^16.3.3",
         "@types/node": "catalog:",
+        "@types/pngjs": "^6.0.5",
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react": "^6.3.1",
@@ -70,7 +72,9 @@
         "i18next": "^27.2.15",
         "i18next-cli": "^1.98.0",
         "lucide-react": "^1.92.0",
+        "pixelmatch": "^8.0.0",
         "playwright": "^1.66.0",
+        "pngjs": "^7.0.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "react-i18next": "^18.0.4",

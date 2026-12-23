@@ -30,6 +30,21 @@ describe('a narrow window', () => {
         expect(table?.getBoundingClientRect().width).toBeGreaterThanOrEqual(560);
     });
 
+    it('keeps words in reach at 200% zoom', async () => {
+        // The CSS pixels of the window that the app opens with.
+        await page.viewport(550, 375);
+        renderRoute('/projects/hoshi/words');
+
+        const word = await screen.findByRole('button', { name: '魔法' });
+        const box = word.closest('table')?.parentElement;
+
+        expect(box?.clientHeight).toBeGreaterThan(200);
+        word.scrollIntoView();
+        await expect
+            .element(page.getByRole('button', { name: '魔法', exact: true }))
+            .toBeInViewport();
+    });
+
     it('keeps the Sources Title column from being squeezed out', async () => {
         renderRoute('/projects/hoshi/sources');
 

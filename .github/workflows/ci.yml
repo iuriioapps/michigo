@@ -54,8 +54,8 @@ jobs:
       # xvfb-run gives Electron a virtual one.
       - name: End-to-end
         run: xvfb-run -a pnpm test:e2e
-      # Every screen in light and dark, for a reviewer to look at. No baseline compares them
-      # yet (#163). Kept on a failed run too, where they show what the window looked like.
+      # Every screen in light and dark, for a reviewer to look at. The visual job compares the
+      # packaged app with its baselines. Kept on a failed run too, where they show what the window looked like.
       - name: Upload screen captures
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -91,3 +91,26 @@ jobs:
       - name: Test
         run: pnpm exec vitest run --project '@michigo/*'
         shell: bash
+
+  # Compares every screen of the packaged app with its baseline. Only this runner makes the baselines:
+  # run "Update screenshots" on the branch of a change that alters the look.
+  visual:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/package-for-screenshots
+      # Until the first baselines are committed, this only takes the pictures.
+      - name: Look for baselines
+        run: test -d apps/desktop/e2e/baselines || echo "UPDATE_SCREENSHOTS=1" >> "$GITHUB_ENV"
+      - name: Compare the screens
+        run: pnpm --filter @michigo/desktop test:visual
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() || env.UPDATE_SCREENSHOTS }}
+        with:
+          name: visual-test
+          path: |
+            apps/desktop/e2e/visual-output/
+            apps/desktop/e2e/baselines/
+          retention-days: 14
+          if-no-files-found: ignore
