@@ -30,7 +30,11 @@ const settledScript = `(async () => {
     );
 })()`;
 
-/** Waits until the transitions end, so the capture and axe see the colors at rest. */
+/** Waits until each frame has its content and the transitions end, so the capture and axe see the colors at rest. */
 export async function settled(window: Page): Promise<void> {
+    // A frame, such as the card preview, loads by itself, and later than the page on a slow machine.
+    for (const frame of await window.locator('iframe').all()) {
+        await frame.contentFrame().locator('body > *').first().waitFor();
+    }
     await window.evaluate(settledScript);
 }
