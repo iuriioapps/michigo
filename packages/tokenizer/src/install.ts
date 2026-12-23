@@ -18,22 +18,45 @@ export interface InstallOptions {
     readonly signal?: AbortSignal;
 }
 
+const LEFTOVER = 'tmp-';
+
+/**
+ * Deletes what a killed install left in `root`, which can be 1 GB. Call it before a download checks
+ * the free space.
+ */
+export async function removeLeftovers(root: string): Promise<void> {
+    const entries = await readdir(root).catch(() => []);
+
+    await removeAll(
+        root,
+        entries.filter(entry => entry.startsWith(LEFTOVER))
+    );
+}
+
+/** Never fails: what stays now is deleted the next time. */
+async function removeAll(root: string, entries: readonly string[]): Promise<void> {
+    await Promise.allSettled(
+        entries.map(async entry => rm(path.join(root, entry), { recursive: true, force: true }))
+    );
+}
+
 /**
  * Unpacks a Tokenizer dictionary into `root/name`, which only ever holds a complete one, and then
- * deletes everything else in `root`. No process may have an older build open: Windows deletes no
- * file that is in use.
+ * deletes everything else in `root`. A crash can leave no folder, and never half of one. One install
+ * runs at a time, and no process may have an older build open: Windows deletes no file that is
+ * in use.
  */
 export async function installDictionary(options: InstallOptions): Promise<void> {
     const { archive, root, name, signal } = options;
-    const temporary = path.join(root, `tmp-${randomUUID()}`);
+    const target = path.join(root, name);
+    const temporary = path.join(root, `${LEFTOVER}${randomUUID()}`);
 
+    await removeLeftovers(root);
     try {
         await mkdir(temporary, { recursive: true });
         await unpack(archive, temporary, signal);
         signal?.throwIfAborted();
-        // A folder without its files, say, which the learner tries to repair.
-        await rm(path.join(root, name), { recursive: true, force: true });
-        await renameWhenFree(temporary, path.join(root, name));
+        await replace(target, temporary, path.join(root, `${LEFTOVER}${randomUUID()}`), signal);
     } catch (error) {
         await rm(temporary, { recursive: true, force: true }).catch(() => undefined);
         signal?.throwIfAborted();
@@ -49,15 +72,47 @@ export async function installDictionary(options: InstallOptions): Promise<void> 
             cause: error
         });
     }
-    // The new build works without this, and the next install tries again.
-    const others = (await readdir(root)).filter(entry => entry !== name);
-    await Promise.allSettled(
-        others.map(async entry => rm(path.join(root, entry), { recursive: true, force: true }))
+    const entries = await readdir(root).catch(() => []);
+    await removeAll(
+        root,
+        entries.filter(entry => entry !== name)
     );
 }
 
+/** Puts `next` at `target`. The folder that is there, a broken one say, waits at `aside` and comes back after a failure. */
+async function replace(
+    target: string,
+    next: string,
+    aside: string,
+    signal?: AbortSignal
+): Promise<void> {
+    const moved = await renameWhenFree(target, aside, signal).then(
+        () => true,
+        (error: unknown) => {
+            if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+                return false;
+            }
+            throw error;
+        }
+    );
+
+    try {
+        await renameWhenFree(next, target, signal);
+    } catch (error) {
+        if (moved) {
+            await rename(aside, target).catch(() => undefined);
+        }
+        throw error;
+    }
+}
+
 /** On Windows a virus scanner can hold a new file open for a moment. */
-async function renameWhenFree(from: string, to: string, tries = 10): Promise<void> {
+async function renameWhenFree(
+    from: string,
+    to: string,
+    signal?: AbortSignal,
+    tries = 10
+): Promise<void> {
     try {
         await rename(from, to);
     } catch (error) {
@@ -65,8 +120,8 @@ async function renameWhenFree(from: string, to: string, tries = 10): Promise<voi
         if (tries <= 1 || (code !== 'EPERM' && code !== 'EACCES' && code !== 'EBUSY')) {
             throw error;
         }
-        await setTimeoutAsync(500);
-        await renameWhenFree(from, to, tries - 1);
+        await setTimeoutAsync(500, undefined, { signal });
+        await renameWhenFree(from, to, signal, tries - 1);
     }
 }
 

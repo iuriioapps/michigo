@@ -2,7 +2,7 @@ import type { ModuleInfo } from '@michigo/core/schemas';
 
 export { TOKENIZER_BUILD } from './build';
 export * from './client';
-export { type InstallOptions, installDictionary } from './install';
+export { type InstallOptions, installDictionary, removeLeftovers } from './install';
 export type { LexemePiece, Piece, UnrecognizedPiece, UserWordPiece } from './pieces';
 
 /**

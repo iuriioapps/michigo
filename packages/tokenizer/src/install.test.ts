@@ -6,7 +6,7 @@ import { zstdCompressSync } from 'node:zlib';
 
 import { describe, expect, it as base, vi } from 'vitest';
 
-import { installDictionary } from './install';
+import { installDictionary, removeLeftovers } from './install';
 import { type TarEntry, tar } from './test/tar';
 
 // The real one, until a test makes it fail as a full disk or Windows does.
@@ -99,7 +99,7 @@ describe('installDictionary', () => {
         const outside = await readdir(dir);
         await rm(dir, { recursive: true, force: true });
 
-        expect(result).toMatchObject({ code: 'tokenizer.badArchive', folders: ['old', 'tmp-1'] });
+        expect(result).toMatchObject({ code: 'tokenizer.badArchive', folders: ['old'] });
         expect(outside.toSorted()).toEqual(['a.tar.zst', 'tokenizer']);
     });
 
@@ -113,7 +113,32 @@ describe('installDictionary', () => {
         const result = await install(dir, archive);
         await rm(dir, { recursive: true, force: true });
 
-        expect(result).toMatchObject({ code: 'tokenizer.badArchive', folders: ['old', 'tmp-1'] });
+        expect(result).toMatchObject({ code: 'tokenizer.badArchive', folders: ['old'] });
+    });
+
+    it('puts the folder of the same build back when the new one cannot take its place', async ({
+        dir
+    }) => {
+        const target = path.join(dir, 'tokenizer/new');
+        await mkdir(target, { recursive: true });
+        await writeFile(path.join(target, 'dict.words'), 'works');
+        const { rename: real } = await vi.importActual<typeof fs>('node:fs/promises');
+        vi.mocked(rename).mockImplementationOnce(real).mockRejectedValueOnce(systemError('EROFS'));
+
+        const result = await install(dir, zstdCompressSync(tar(good)));
+
+        expect(result).toMatchObject({ code: 'download.notSaved', folders: ['new', 'old'] });
+        await expect(readFile(path.join(target, 'dict.words'), 'utf8')).resolves.toBe('works');
+    });
+
+    it('removes only leftovers, also where nothing was installed', async ({ dir }) => {
+        await mkdir(path.join(dir, 'tmp-1/deep'), { recursive: true });
+        await mkdir(path.join(dir, 'build'));
+
+        await removeLeftovers(dir);
+        await removeLeftovers(path.join(dir, 'missing'));
+
+        await expect(readdir(dir)).resolves.toEqual(['build']);
     });
 
     it('waits for a file that Windows holds open', async ({ dir }) => {
@@ -133,7 +158,7 @@ describe('installDictionary', () => {
         const result = await install(dir, zstdCompressSync(tar(good)));
         await rm(dir, { recursive: true, force: true });
 
-        expect(result).toMatchObject({ code: expected, folders: ['old', 'tmp-1'] });
+        expect(result).toMatchObject({ code: expected, folders: ['old'] });
     });
 
     it('stops with the reason of an abort', async ({ dir }) => {
@@ -141,6 +166,6 @@ describe('installDictionary', () => {
 
         const result = await install(dir, zstdCompressSync(tar(good)), AbortSignal.abort(reason));
 
-        expect(result).toMatchObject({ code: 'quit', folders: ['old', 'tmp-1'] });
+        expect(result).toMatchObject({ code: 'quit', folders: ['old'] });
     });
 });
