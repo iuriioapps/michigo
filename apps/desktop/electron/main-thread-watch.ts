@@ -36,19 +36,27 @@ export function watchMainThread(
 ): () => void {
     histogram.enable();
 
-    const timer = setInterval(() => {
+    const read = () => {
         const maxMs = Math.round(histogram.max / 1e6);
 
         histogram.reset();
         if (maxMs > thresholdMs) {
             log.warn('main', 'main.stall', { durationMs: maxMs });
         }
+    };
+    let pending: NodeJS.Immediate | undefined;
+    // After a block, this timer can run before the histogram takes its sample, and a reset would then
+    // lose the block. An immediate runs when every timer that is due has run.
+    // shortcut: a block that starts within 10 ms after a reset is lost, use two histograms if it matters.
+    const timer = setInterval(() => {
+        pending = setImmediate(read);
     }, intervalMs);
     // The watch must never be the reason the process stays alive.
     timer.unref();
 
     return () => {
         clearInterval(timer);
+        clearImmediate(pending);
         histogram.disable();
     };
 }
