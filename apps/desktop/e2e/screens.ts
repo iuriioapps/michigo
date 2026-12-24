@@ -30,6 +30,21 @@ function opens(role: PopupRole, ...names: (string | RegExp)[]) {
     };
 }
 
+/** Opens a menu, and then the submenu of an item by key, because it closes when the pointer leaves. */
+function opensSubmenu(menu: string, item: string) {
+    return async (page: Page) => {
+        await opens('menu', menu)(page);
+        await page.mouse.move(0, 0);
+        await page.getByRole('menuitem', { name: item, exact: true }).press('ArrowRight');
+        await page.getByRole('menu').nth(1).waitFor();
+    };
+}
+
+/** Shows the end of a page that is longer than the window. */
+async function scrollsToEnd(page: Page) {
+    await page.evaluate("document.querySelector('main .overflow-y-auto').scrollTo(0, 100000)");
+}
+
 const hoshi = /星降る森の旅人/u;
 const notes = /旅のメモ/u;
 const settings = /^Settings$/u;
@@ -376,5 +391,56 @@ export const screens: Screen[] = [
             await page.getByRole('dialog').waitFor();
         }
     },
+    {
+        name: 'project-sources-move',
+        path: '/projects/hoshi/sources',
+        heading: hoshi,
+        open: opensSubmenu('Menu for 第1話 長い旅のあと', 'Move to')
+    },
+    {
+        name: 'project-sources-group-rename',
+        path: '/projects/hoshi/sources',
+        heading: hoshi,
+        open: opens('dialog', 'Menu for Season 1', 'Rename')
+    },
+    {
+        name: 'source-move-to-group',
+        path: '/projects/hoshi/sources/notes-1',
+        heading: notes,
+        open: opensSubmenu('Source menu', 'Move to group')
+    },
+    {
+        name: 'source-move-to-project',
+        path: '/projects/hoshi/sources/notes-1',
+        heading: notes,
+        open: opensSubmenu('Source menu', 'Move to another Project')
+    },
+    {
+        name: 'settings-reference-reorder',
+        path: '/settings/reference',
+        heading: settings,
+        open: opens('menu', 'Reorder JMdict (English)')
+    },
+    {
+        name: 'settings-general-end',
+        path: '/settings/general',
+        heading: settings,
+        open: scrollsToEnd
+    },
+    {
+        name: 'settings-reference-end',
+        path: '/settings/reference',
+        heading: settings,
+        open: scrollsToEnd
+    },
+    { name: 'settings-audio-end', path: '/settings/audio', heading: settings, open: scrollsToEnd },
+    { name: 'settings-anki-end', path: '/settings/anki', heading: settings, open: scrollsToEnd },
+    {
+        name: 'settings-backup-end',
+        path: '/settings/backup',
+        heading: settings,
+        open: scrollsToEnd
+    },
+    { name: 'settings-about-end', path: '/settings/about', heading: settings, open: scrollsToEnd },
     { name: 'not-found', path: '/no-such-page', heading: /Page not found/u }
 ];

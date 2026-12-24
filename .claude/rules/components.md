@@ -81,7 +81,7 @@ Each check lives in the one place that can see it:
 - A screen or screen state adds a row to `screens` in `src/test/screens.tsx`. `src/screens.test.tsx` renders each row once and runs the catalog check, then `findAxeViolations` from `src/test/axe.ts` in light and in dark, contrast included.
 - An assertion must be able to fail. Check a closing panel through its callback, not its presence, because it stays in the DOM while it fades out. Wait for a change a frame away (a measured width) with `expect.poll` or `waitFor`. Prefer an accessible attribute (`aria-current`, `aria-sort`) or a computed style over a class name or a router attribute.
 - A progress run on an interval runs on `vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })` and `vi.advanceTimersByTime` inside `act`, not on real ticks. Reset with `vi.useRealTimers()` in `afterEach`.
-- A check that needs the real main process or window (a second instance, a restart, the packaged menu) goes in `apps/desktop/e2e/`. `pnpm test:e2e` builds the app and drives it with Playwright. It runs axe with contrast on the real window, and writes each screen in light and dark to `e2e/captures/`, which CI uploads as the `screen-captures` artifact. No baseline compares them yet (#163).
+- A check that needs the real main process or window (a second instance, a restart, the packaged menu) goes in `apps/desktop/e2e/`. `pnpm test:e2e` builds the app and drives it with Playwright. It runs axe with contrast on the real window, and writes each screen in light and dark to `e2e/captures/`, which CI uploads as the `screen-captures` artifact. `pnpm test:visual` compares the packaged app with its baselines. Both take their screens from `e2e/screens.ts`.
 
 ## Lint
 

@@ -49,11 +49,18 @@ beforeAll(async () => {
     await rm(outputDir, { recursive: true, force: true });
 });
 
-/** The address of the running app's debugger. The app writes the port to its folder. */
+/**
+ * The address of the running app's debugger. The app writes it to its folder, with an id of its own, so
+ * an old file never leads to another program that has the port now.
+ */
 async function debugAddress(): Promise<string> {
-    const [port] = (await readFile(`${dataDir}/user/DevToolsActivePort`, 'utf8')).split('\n');
+    const file = await readFile(`${dataDir}/user/DevToolsActivePort`, 'utf8');
+    const [port, id] = file.trim().split('\n');
+    if (id === undefined) {
+        throw new Error('The file is not complete yet.');
+    }
 
-    return `http://127.0.0.1:${String(port)}`;
+    return `ws://127.0.0.1:${String(port)}${id}`;
 }
 
 /** Closes the app that a stopped run left behind. */

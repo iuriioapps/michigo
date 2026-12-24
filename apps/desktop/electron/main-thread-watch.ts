@@ -47,7 +47,8 @@ export function watchMainThread(
     let pending: NodeJS.Immediate | undefined;
     // After a block, this timer can run before the histogram takes its sample, and a reset would then
     // lose the block. An immediate runs when every timer that is due has run.
-    // shortcut: a block that starts within 10 ms after a reset is lost, use two histograms if it matters.
+    // shortcut: a block that starts just before a reset or within 10 ms after it is lost, use two histograms
+    // if it matters.
     const timer = setInterval(() => {
         pending = setImmediate(read);
     }, intervalMs);

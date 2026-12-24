@@ -62,6 +62,17 @@ describe('a narrow window', () => {
         );
     });
 
+    it('keeps a few lines of the Reader visible at double zoom', async () => {
+        await page.viewport(450, 300);
+        renderRoute('/projects/hoshi/sources/notes-1');
+
+        const word = (await screen.findAllByRole('button', { name: '魔法使い' }))[0];
+
+        await expect
+            .poll(() => word?.closest('.overflow-y-auto')?.clientHeight)
+            .toBeGreaterThan(250);
+    });
+
     it('keeps the Sources Title column from being squeezed out', async () => {
         renderRoute('/projects/hoshi/sources');
 
