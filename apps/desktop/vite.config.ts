@@ -61,8 +61,11 @@ export default defineConfig({
                 // Each worker is an entry of its own, which main starts by its path.
                 entry: {
                     'main': 'electron/main.ts',
-                    'storage-worker': 'electron/storage-worker.ts'
-                }
+                    'storage-worker': 'electron/storage-worker.ts',
+                    'tokenizer-process': 'electron/tokenizer-process.ts'
+                },
+                // Vite cannot bundle a native module. electron-builder copies it from `dependencies`.
+                vite: { build: { rolldownOptions: { external: ['lindera'] } } }
             },
             preload: {
                 input: 'electron/preload.ts',

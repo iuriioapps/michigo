@@ -15,8 +15,12 @@
     },
     "devDependencies": {
         "@types/node": "catalog:",
+        "lindera": "catalog:",
         "typescript": "catalog:",
         "vitest": "catalog:",
         "zod": "catalog:"
+    },
+    "peerDependencies": {
+        "lindera": "catalog:"
     }
 }

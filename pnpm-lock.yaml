@@ -189,6 +189,9 @@ catalogs:
     '@vitest/coverage-v8':
       specifier: 5.1.2
       version: 5.1.2
+    lindera:
+      specifier: 7.4.2
+      version: 7.4.2
     temporal-polyfill:
       specifier: ^1.0.9
       version: 1.0.9
@@ -213,7 +216,7 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
       lindera:
-        specifier: 7.4.2
+        specifier: 'catalog:'
         version: 7.4.2
       oxfmt:
         specifier: ^0.83.0
@@ -238,6 +241,10 @@ importers:
         version: 5.1.2(@types/node@24.19.5)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   apps/desktop:
+    dependencies:
+      lindera:
+        specifier: 'catalog:'
+        version: 7.4.2
     devDependencies:
       '@atlaskit/pragmatic-drag-and-drop':
         specifier: ^4.0.1
@@ -625,6 +632,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5
+      lindera:
+        specifier: 'catalog:'
+        version: 7.4.2
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

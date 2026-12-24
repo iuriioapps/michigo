@@ -11,11 +11,11 @@ paths:
 
 ## The app puts everything in `devDependencies`
 
-Vite bundles `devDependencies`, and electron-builder copies only `dependencies` into the packaged app. An empty `dependencies` keeps the app small and avoids pnpm symlink problems.
+Vite bundles `devDependencies`, and electron-builder copies only `dependencies` into the packaged app. A short `dependencies` keeps the app small and avoids pnpm symlink problems.
 
-The root `package.json` lists `lindera` for `scripts/tokenizer`, which builds the Tokenizer dictionary with it.
+The pnpm catalog pins `lindera`. The root `package.json` lists it for `scripts/tokenizer`, which builds the Tokenizer dictionary with it.
 
-`dependencies` is for what cannot be bundled: native modules, or `electron-updater` when it lands. The native Lindera binding is the first such entry. The Vite build of the Electron main process does not leave `dependencies` external by itself, so list each entry in `rolldownOptions.external` of the main build in `apps/desktop/vite.config.ts`. Without it, the build fails on the native `.node` file.
+`dependencies` is for what cannot be bundled: native modules, or `electron-updater` when it lands. The native Lindera binding is the only entry. The Vite build of the Electron main process does not leave `dependencies` external by itself, so list each entry in `rolldownOptions.external` of the main build in `apps/desktop/vite.config.ts`. Without it, the build fails on the native `.node` file.
 
 ## Packages that move together
 

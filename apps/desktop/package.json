@@ -18,6 +18,9 @@
         "test:e2e": "vitest run --config vitest.e2e.config.ts",
         "setup:browsers": "playwright install chromium"
     },
+    "dependencies": {
+        "lindera": "catalog:"
+    },
     "devDependencies": {
         "@atlaskit/pragmatic-drag-and-drop": "^4.0.1",
         "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "^3.2.2",
