@@ -12,12 +12,16 @@
     },
     "dependencies": {
         "@michigo/core": "workspace:*",
-        "ass-compiler": "^0.1.16"
+        "ass-compiler": "^0.1.16",
+        "yauzl": "^3.4.0"
     },
     "devDependencies": {
         "@types/node": "catalog:",
+        "@types/yauzl": "^3.4.0",
+        "@types/yazl": "^3.3.1",
         "typescript": "catalog:",
         "vitest": "catalog:",
+        "yazl": "^3.3.1",
         "zod": "catalog:"
     }
 }
