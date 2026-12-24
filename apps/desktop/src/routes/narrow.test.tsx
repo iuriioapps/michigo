@@ -73,6 +73,20 @@ describe('a narrow window', () => {
             .toBeGreaterThan(250);
     });
 
+    it('puts a Settings section below its nav at double zoom', async () => {
+        // The width that the open sidebar leaves.
+        await page.viewport(450, 300);
+        renderRoute('/settings/general');
+
+        const heading = (await screen.findAllByRole('heading', { level: 2 }))[0];
+        const nav = screen.getByRole('navigation', { name: /section/i });
+
+        expect(heading?.getBoundingClientRect().top).toBeGreaterThan(
+            nav.getBoundingClientRect().bottom
+        );
+        expect(heading?.closest('section')?.clientWidth).toBeGreaterThan(120);
+    });
+
     it('keeps the Sources Title column from being squeezed out', async () => {
         renderRoute('/projects/hoshi/sources');
 

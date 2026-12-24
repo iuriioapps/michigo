@@ -168,7 +168,7 @@ Decision: Storybook 11 with CSF 4 and docgen turned off (`features.docgenServer:
 
 ### Screenshots
 
-Screenshot baselines of the packaged app are their own issue ([#163](https://github.com/iuriioapps/michigo/issues/163)). They catch what nothing else does: a wrong color, spacing or font. Stories do not take screenshots in v1, so one look is checked in one place. Until #163 lands, the e2e screen walk writes each screen in light and dark to `e2e/captures/`, and CI uploads them as the `screen-captures` artifact for a reviewer to look at. Nothing compares them yet.
+Screenshot baselines of the packaged app are their own issue ([#163](https://github.com/iuriioapps/michigo/issues/163)). They catch what nothing else does: a wrong color, spacing or font. Stories do not take screenshots in v1, so one look is checked in one place. `pnpm test:visual` compares them. The e2e screen walk also writes each screen in light and dark to `e2e/captures/`, and CI uploads them as the `screen-captures` artifact for a reviewer to look at.
 
 ## Lint
 
