@@ -21,6 +21,7 @@ import { textLang } from '@/lib/lang';
 import { readingDefaults, useReadingOptions } from '@/lib/reading-options';
 import { orpc } from '@/lib/rpc';
 
+import { SourceMenu } from './-components/source-menu';
 import { formatKey } from './-components/source-format';
 
 // Outside the Project layout: a Source has its own header and tabs.
@@ -42,20 +43,25 @@ export const Route = createFileRoute('/projects/$projectId_/sources/$sourceId')(
     component: SourceLayout
 });
 
-// `BAD_REQUEST` is an address whose id no Source can have.
+// `BAD_REQUEST` is an address whose id no Project or Source can have.
 const gone = new Set(['source.notFound', 'BAD_REQUEST']);
 
+const orNotFound = (error: unknown) => {
+    throw gone.has(errorCode(error)) ? notFound() : error;
+};
+
 async function readStored(queryClient: QueryClient, projectId: string, sourceId: string) {
-    const [stored, text] = await Promise.all([
+    const [stored, sources, text] = await Promise.all([
         queryClient.query({ ...orpc.projects.list.queryOptions(), staleTime: 'static' }),
+        queryClient
+            .query(orpc.sources.list.queryOptions({ input: { projectId } }))
+            .catch(orNotFound),
         queryClient
             .query({
                 ...orpc.sources.read.queryOptions({ input: { id: sourceId } }),
                 staleTime: 'static'
             })
-            .catch((error: unknown) => {
-                throw gone.has(errorCode(error)) ? notFound() : error;
-            }),
+            .catch(orNotFound),
         // Read with the text, so the page shows in one step. It names a failure of these two itself.
         queryClient
             .query(orpc.words.knownIn.queryOptions({ input: { sourceId } }))
@@ -66,7 +72,7 @@ async function readStored(queryClient: QueryClient, projectId: string, sourceId:
     ]);
     const project = stored.find(({ id }) => id === projectId);
 
-    if (project === undefined || text.source.projectId !== projectId) {
+    if (project === undefined || !sources.some(({ id }) => id === sourceId)) {
         throw notFound();
     }
 
@@ -82,13 +88,19 @@ function SourceLayout() {
 
 /**
  * The header of a stored Source over the Reader.
- * shortcut: no menu and no other tabs, until those read main.
+ * shortcut: no other tabs, until those read main.
  */
-function StoredSource({ project, text: { source } }: Awaited<ReturnType<typeof readStored>>) {
+function StoredSource({ project, text }: Awaited<ReturnType<typeof readStored>>) {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [options, setOptions] = useReadingOptions();
     const [coverageOpen, setCoverageOpen] = useState(false);
+    const input = { projectId: project.id };
+    const list = useQuery(orpc.sources.list.queryOptions({ input }));
+    const groups = useQuery(orpc.groups.list.queryOptions({ input }));
+    // The text is read once, so its title and group can be old.
+    const source = list.data?.find(({ id }) => id === text.source.id) ?? text.source;
+    const group = groups.data?.find(({ id }) => id === source.groupId);
     const query = useQuery(orpc.coverage.ofSource.queryOptions({ input: { id: source.id } }));
     const coverage = query.data;
 
@@ -133,8 +145,16 @@ function StoredSource({ project, text: { source } }: Awaited<ReturnType<typeof r
                         lang={textLang(project.name)}
                     >
                         {project.name}
-                    </Link>
+                    </Link>,
+                    ...(group === undefined
+                        ? []
+                        : [
+                              <span key="group" lang={textLang(group.name)}>
+                                  {group.name}
+                              </span>
+                          ])
                 ]}
+                sourceMenu={<SourceMenu source={source} />}
                 readingOptions={
                     <ReadingOptions
                         values={options}
