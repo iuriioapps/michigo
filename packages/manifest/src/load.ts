@@ -85,6 +85,10 @@ export async function loadManifest({
         }
         const { entries } = z.object({ entries: z.array(z.unknown()) }).parse(json);
         const known = entries.filter(entry => !isUnknownFormat(entry));
+        if (known.length === 0) {
+            // An empty Manifest would leave the learner with no download and no reason.
+            return fallback(entries.length > 0 ? 'manifest.newer' : 'manifest.invalid', undefined);
+        }
         const manifest = ManifestSchema.parse({ schemaVersion, entries: known });
         log.info('manifest', 'manifest.load.end', {
             entries: manifest.entries.length,

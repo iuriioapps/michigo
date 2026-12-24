@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -28,6 +29,14 @@ describe('the font licenses', () => {
         expect(files).toEqual(['Lora']);
         expect(packages.length).toBeGreaterThan(0);
         expect(missing).toEqual([]);
+    });
+
+    it('cover the unmodified Lora, whose license reserves the name for it', async () => {
+        const lora = await readFile(path.join(app, 'src', 'assets', 'fonts', 'lora.woff2'));
+
+        expect(createHash('sha256').update(lora).digest('hex')).toBe(
+            'e4359fb64060d178a1a2d14e56e6dcba97a79361328e0492b67891e7a454e1e3'
+        );
     });
 
     it('hold the whole license and ship with the app', async () => {
