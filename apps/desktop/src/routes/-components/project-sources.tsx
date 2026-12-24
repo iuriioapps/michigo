@@ -211,13 +211,8 @@ export function ProjectSources() {
                 open={addOpen}
                 onClose={closeAdd}
                 project={name}
-                group={groups.find(({ id }) => id === addTo.groupId)?.name}
-                fileImport={{
-                    ...fileImport,
-                    receive: (files, folders) => {
-                        fileImport.receive(files, folders, addTo.groupId);
-                    }
-                }}
+                group={groups.find(({ id }) => id === addTo.groupId)}
+                fileImport={fileImport}
                 onPaste={source => create.mutateAsync({ projectId, ...source })}
             />
             <NameDialog

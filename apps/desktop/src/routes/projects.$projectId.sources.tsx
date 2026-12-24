@@ -18,6 +18,7 @@ import { textLang } from '@/lib/lang';
 
 import { NoSources } from './-components/no-sources';
 import { ProjectSources } from './-components/project-sources';
+import { useFileImport } from './-components/use-file-import';
 import {
     addGroup,
     moveGroup,
@@ -60,19 +61,14 @@ function SampleSources() {
     );
     const [newGroupOpen, setNewGroupOpen] = useState(false);
     // The group is kept while the dialog fades out.
-    const [importTo, setImportTo] = useState<{
-        open: boolean;
-        group?: string;
-        files?: readonly File[];
-        folders?: number;
-    }>({ open: false });
-    const importInto = (groupId: string, files?: readonly File[], folders?: number) => {
-        setImportTo({
-            open: true,
-            group: tree.groups.find(group => group.id === groupId)?.name,
-            files,
-            folders
-        });
+    const [importTo, setImportTo] = useState<{ open: boolean; groupId?: string }>({ open: false });
+    const closeImport = () => {
+        setImportTo(current => ({ ...current, open: false }));
+    };
+    const fileImport = useFileImport(projectId, closeImport);
+    const openImport = (groupId?: string) => {
+        fileImport.clearRefusal();
+        setImportTo({ open: true, groupId });
     };
     const [dialog, setDialog] = useState<'rename' | 'delete'>();
     const [pending, setPending] = useState<Pending>();
@@ -131,7 +127,7 @@ function SampleSources() {
                     size="sm"
                     variant="primary"
                     onClick={() => {
-                        setImportTo({ open: true });
+                        openImport();
                     }}
                 >
                     {t('sources.import')}
@@ -168,13 +164,10 @@ function SampleSources() {
                 onMoveGroup={(groupId, index) => {
                     setTree(current => moveGroup(current, groupId, index));
                 }}
-                onImportHere={groupId => {
-                    importInto(groupId);
-                }}
-                // shortcut: only the names and sizes of dropped files are read; the preview shows
-                // the fixture files.
+                onImportHere={openImport}
                 onDropFiles={(groupId, files, folders) => {
-                    importInto(groupId, files, folders);
+                    openImport(groupId);
+                    fileImport.receive(files, folders, groupId);
                 }}
                 onRename={(kind, id) => {
                     open('rename', kind, id);
@@ -186,13 +179,10 @@ function SampleSources() {
 
             <AddSourceDialog
                 open={importTo.open}
-                onClose={() => {
-                    setImportTo(current => ({ ...current, open: false }));
-                }}
+                onClose={closeImport}
                 project={projectName}
-                group={importTo.group}
-                files={importTo.files}
-                folders={importTo.folders}
+                group={tree.groups.find(({ id }) => id === importTo.groupId)}
+                fileImport={fileImport}
                 onPaste={async () => undefined}
             />
             <NameDialog
