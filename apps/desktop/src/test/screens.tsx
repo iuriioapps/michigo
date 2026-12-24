@@ -78,15 +78,19 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     [
         'the Projects page on a first open',
         async () => {
-            const kept = projects.splice(0);
-
-            // The page read the empty list on render, and nothing re-reads it before the checks.
-            try {
-                await show('/', /Projects/);
-                await screen.findByRole('region', { name: /Get started/ });
-            } finally {
-                projects.push(...kept);
-            }
+            const stub = createApiStub();
+            const list = vi.fn<typeof stub.projects.list>().mockResolvedValue([]);
+            renderRoute('/', createApiStub({ projects: { ...stub.projects, list } }));
+            await screen.findByRole('region', { name: /Get started/ });
+        }
+    ],
+    [
+        'a Project that was just made',
+        async () => {
+            const stub = createApiStub();
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            renderRoute(`/projects/${id}/sources`, stub);
+            await screen.findByRole('heading', { name: /星降る森の旅人/, level: 1 });
         }
     ],
     [

@@ -1,9 +1,13 @@
-// shortcut: fixture data, until the Project and Coverage features read it from main.
+// shortcut: fixture data for everything but the name, until the Coverage features read it from main.
+
+import type { Project } from '@michigo/core/schemas';
 
 import { sourcesOf } from './sources';
 
 interface ProjectFixture {
     id: string;
+    /** The id that main's stub lists it by, because main makes only UUIDs. */
+    uuid: string;
     name: string;
     /** Percent of the counted Occurrences whose word is Known. */
     coverage: number;
@@ -23,13 +27,14 @@ interface ProjectFixture {
     orphanWords: number;
 }
 
-export interface FakeProject extends ProjectFixture {
+export interface FakeProject extends Omit<ProjectFixture, 'uuid'> {
     sourceCount: number;
 }
 
 const fixtures: ProjectFixture[] = [
     {
         id: 'hoshi',
+        uuid: '00000000-0000-4000-8000-000000000001',
         name: '星降る森の旅人',
         coverage: 87.4,
         totalWords: 4812,
@@ -44,6 +49,7 @@ const fixtures: ProjectFixture[] = [
     },
     {
         id: 'kaze',
+        uuid: '00000000-0000-4000-8000-000000000002',
         name: '風の図書館',
         coverage: 96.1,
         totalWords: 2140,
@@ -58,6 +64,7 @@ const fixtures: ProjectFixture[] = [
     },
     {
         id: 'jpop',
+        uuid: '00000000-0000-4000-8000-000000000003',
         name: 'J-pop lyrics',
         coverage: 71,
         totalWords: 388,
@@ -72,14 +79,33 @@ const fixtures: ProjectFixture[] = [
     }
 ];
 
-/** Mutable only so a test can empty it for the first-open state. */
-export const projects: FakeProject[] = fixtures.map(project => ({
+export const projects: readonly (FakeProject & { uuid: string })[] = fixtures.map(project => ({
     ...project,
     sourceCount: sourcesOf(project.id).length
 }));
 
 export function fakeProject(id: string): FakeProject | undefined {
-    return projects.find(project => project.id === id);
+    return projects.find(project => project.id === id || project.uuid === id);
+}
+
+/** A Project from main, which holds nothing yet: no Source can be added to it so far. */
+export function emptyProject({ id, name }: Project): FakeProject {
+    return {
+        id,
+        name,
+        coverage: 0,
+        totalWords: 0,
+        knownWords: 0,
+        target: globalTarget,
+        targetSetOn: 'global',
+        counting: 'pooled',
+        wordsLeft: 0,
+        // Names and Stopwords, which every Project has.
+        lists: 2,
+        listWords: 0,
+        orphanWords: 0,
+        sourceCount: 0
+    };
 }
 
 /** The Coverage target in Settings, General, which a Project uses until it sets its own. */

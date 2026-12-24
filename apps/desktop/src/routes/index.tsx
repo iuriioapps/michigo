@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { Plus, X } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -8,7 +9,9 @@ import { PageHeader } from '@/components/patterns/page-header';
 import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { projects } from '@/fake/projects';
+import { emptyProject, fakeProject } from '@/fake/projects';
+import { errorCode } from '@/lib/error-code';
+import { orpc } from '@/lib/rpc';
 import { cn } from '@/lib/utils';
 
 import { ProjectCard } from './-components/project-card';
@@ -62,7 +65,9 @@ function ProjectsPage() {
     const openNewProject = useNewProject();
     // shortcut: dismissed for this window only, until settings persist it.
     const [showGetStarted, setShowGetStarted] = useState(true);
-    const sources = projects.reduce((sum, project) => sum + project.sourceCount, 0);
+    const list = useQuery(orpc.projects.list.queryOptions());
+    const projects = list.data?.map(project => fakeProject(project.id) ?? emptyProject(project));
+    const sources = (projects ?? []).reduce((sum, project) => sum + project.sourceCount, 0);
     const newProject = (
         <Button variant="primary" onClick={openNewProject}>
             <Plus />
@@ -75,18 +80,42 @@ function ProjectsPage() {
             <PageHeader
                 title={t('projects.title')}
                 description={
-                    projects.length === 0
-                        ? t('projects.none')
-                        : t('projects.summary', {
-                              projects: t('projects.count', { count: projects.length }),
-                              sources: t('projects.sources', { count: sources })
-                          })
+                    projects === undefined
+                        ? undefined
+                        : projects.length === 0
+                          ? t('projects.none')
+                          : t('projects.summary', {
+                                projects: t('projects.count', { count: projects.length }),
+                                sources: t('projects.sources', { count: sources })
+                            })
                 }
                 actions={newProject}
             />
 
             <div className="flex flex-col gap-6 px-8 pb-8">
-                {projects.length === 0 ? (
+                {list.isError ? (
+                    <div role="alert" className="flex items-center gap-4">
+                        <p className="text-sm text-danger">
+                            {t('errors.inline', { code: errorCode(list.error) })}
+                        </p>
+                        <Button
+                            aria-disabled={list.isFetching || undefined}
+                            aria-busy={list.isFetching || undefined}
+                            onClick={() => {
+                                if (!list.isFetching) {
+                                    void list.refetch();
+                                }
+                            }}
+                        >
+                            {t('routes.tryAgain')}
+                        </Button>
+                    </div>
+                ) : null}
+                {projects === undefined ? (
+                    list.isError ? null : (
+                        <p className="text-sm text-muted">{t('common.loading')}</p>
+                    )
+                ) : projects.length === 0 ? (
                     <>
                         {showGetStarted ? (
                             <GetStarted

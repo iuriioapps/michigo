@@ -14,19 +14,29 @@ import { CoverageMeter } from '@/components/patterns/coverage-meter';
 import { PageHeader } from '@/components/patterns/page-header';
 import { buttonClasses } from '@/components/ui/button';
 import { Tabs, tabClasses } from '@/components/ui/tabs';
-import { fakeProject } from '@/fake/projects';
+import { emptyProject, fakeProject } from '@/fake/projects';
 import { textLang } from '@/lib/lang';
+import { orpc } from '@/lib/rpc';
 
 export const Route = createFileRoute('/projects/$projectId')({
     // The loader decides whether the page exists, so the component never sees a missing Project.
-    loader: ({ params: { projectId } }) => {
-        const project = fakeProject(projectId);
+    loader: async ({ context: { queryClient }, params: { projectId } }) => {
+        const fixture = fakeProject(projectId);
+
+        if (fixture !== undefined) {
+            return fixture;
+        }
+        const projects = await queryClient.query({
+            ...orpc.projects.list.queryOptions(),
+            staleTime: 'static'
+        });
+        const project = projects.find(candidate => candidate.id === projectId);
 
         if (project === undefined) {
             throw notFound();
         }
 
-        return project;
+        return emptyProject(project);
     },
     notFoundComponent: ProjectNotFound,
     component: ProjectLayout
@@ -76,39 +86,42 @@ function ProjectLayout() {
                         {t('projects.title')}
                     </Link>
                 ]}
+                // A Project with no words has no Coverage to show.
                 meter={
-                    <CoverageMeter
-                        open={coverageOpen}
-                        onOpenChange={setCoverageOpen}
-                        scope={{
-                            kind: 'project',
-                            sources: project.sourceCount,
-                            average: project.counting === 'average'
-                        }}
-                        coverage={project.coverage}
-                        knownWords={project.knownWords}
-                        totalWords={project.totalWords}
-                        target={project.target}
-                        targetSetOn={project.targetSetOn}
-                        wordsLeft={project.wordsLeft}
-                        onShowGapWords={() => {
-                            setCoverageOpen(false);
-                            void navigate({
-                                to: '/projects/$projectId/words',
-                                params: { projectId: project.id },
-                                state: { known: 'gap', presetAt: Date.now() },
-                                // From the Words tab itself, so Back does not apply the preset again.
-                                replace: onWords
-                            });
-                        }}
-                        onChangeTarget={() => {
-                            setCoverageOpen(false);
-                            void navigate({
-                                to: '/projects/$projectId/settings',
-                                params: { projectId: project.id }
-                            });
-                        }}
-                    />
+                    project.totalWords === 0 ? undefined : (
+                        <CoverageMeter
+                            open={coverageOpen}
+                            onOpenChange={setCoverageOpen}
+                            scope={{
+                                kind: 'project',
+                                sources: project.sourceCount,
+                                average: project.counting === 'average'
+                            }}
+                            coverage={project.coverage}
+                            knownWords={project.knownWords}
+                            totalWords={project.totalWords}
+                            target={project.target}
+                            targetSetOn={project.targetSetOn}
+                            wordsLeft={project.wordsLeft}
+                            onShowGapWords={() => {
+                                setCoverageOpen(false);
+                                void navigate({
+                                    to: '/projects/$projectId/words',
+                                    params: { projectId: project.id },
+                                    state: { known: 'gap', presetAt: Date.now() },
+                                    // From the Words tab itself, so Back does not apply the preset again.
+                                    replace: onWords
+                                });
+                            }}
+                            onChangeTarget={() => {
+                                setCoverageOpen(false);
+                                void navigate({
+                                    to: '/projects/$projectId/settings',
+                                    params: { projectId: project.id }
+                                });
+                            }}
+                        />
+                    )
                 }
             />
             <Tabs aria-label={t('project.tabs.label')} className="shrink-0 px-7">

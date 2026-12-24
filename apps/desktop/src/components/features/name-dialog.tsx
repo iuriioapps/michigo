@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog, DialogActions, type DialogProps } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { errorCode } from '@/lib/error-code';
 import { textLang } from '@/lib/lang';
 import { useOpening } from '@/lib/use-opening';
 
@@ -16,18 +17,33 @@ export interface NameDialogProps {
     initialName?: string;
     submitLabel: string;
     maxLength?: number;
-    /** Gets the trimmed name; the dialog closes after it. */
-    onSubmit: (name: string) => void;
+    /** Gets the trimmed name. The dialog closes once it is done, and stays open with the code when it fails. */
+    onSubmit: (name: string) => void | Promise<unknown>;
+    /** Where focus goes on close, when the control that opened it may be gone. */
+    finalFocus?: DialogProps['finalFocus'];
 }
 
 /** One Name field with Cancel and a submit button, for New Project, New group and Rename. */
-export function NameDialog({ open, onClose, title, ...props }: NameDialogProps) {
+export function NameDialog({ open, onClose, title, finalFocus, ...props }: NameDialogProps) {
     // A new form on each opening starts from `initialName`; closing keeps the text while it fades.
     const opening = useOpening(open);
+    const [pending, setPending] = useState(false);
+    // Closing would hide a failure, and the end of this write would close the next dialog.
+    const close = () => {
+        if (!pending) {
+            onClose();
+        }
+    };
 
     return (
-        <Dialog open={open} onClose={onClose} title={title}>
-            <NameForm key={opening} onClose={onClose} {...props} />
+        <Dialog open={open} onClose={close} title={title} finalFocus={finalFocus}>
+            <NameForm
+                key={opening}
+                onClose={onClose}
+                pending={pending}
+                setPending={setPending}
+                {...props}
+            />
         </Dialog>
     );
 }
@@ -37,19 +53,40 @@ function NameForm({
     initialName = '',
     submitLabel,
     maxLength,
-    onSubmit
-}: Omit<NameDialogProps, 'open' | 'title'>) {
+    onSubmit,
+    pending,
+    setPending
+}: Omit<NameDialogProps, 'open' | 'title' | 'finalFocus'> & {
+    pending: boolean;
+    setPending: (pending: boolean) => void;
+}) {
     const { t } = useTranslation();
     const [name, setName] = useState(initialName);
+    const [failure, setFailure] = useState<string>();
     const trimmed = name.trim();
+
+    async function submit() {
+        if (pending) {
+            return;
+        }
+        setPending(true);
+        setFailure(undefined);
+        try {
+            await onSubmit(trimmed);
+            onClose();
+        } catch (error) {
+            setFailure(errorCode(error));
+        } finally {
+            setPending(false);
+        }
+    }
 
     return (
         <form
             className="flex flex-col gap-4"
             onSubmit={event => {
                 event.preventDefault();
-                onSubmit(trimmed);
-                onClose();
+                void submit();
             }}
         >
             <Field label={t('nameDialog.name')}>
@@ -62,9 +99,23 @@ function NameForm({
                     }}
                 />
             </Field>
+            {failure === undefined ? null : (
+                <p role="alert" className="text-sm text-danger">
+                    {t('errors.inline', { code: failure })}
+                </p>
+            )}
             <DialogActions>
-                <Button onClick={onClose}>{t('nameDialog.cancel')}</Button>
-                <Button variant="primary" type="submit" disabled={trimmed === ''}>
+                <Button onClick={onClose} disabled={pending}>
+                    {t('nameDialog.cancel')}
+                </Button>
+                {/* aria-disabled keeps the focus on the button while the write runs. */}
+                <Button
+                    variant="primary"
+                    type="submit"
+                    disabled={trimmed === ''}
+                    aria-disabled={pending || undefined}
+                    aria-busy={pending || undefined}
+                >
                     {submitLabel}
                 </Button>
             </DialogActions>

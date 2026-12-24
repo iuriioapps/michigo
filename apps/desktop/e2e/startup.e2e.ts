@@ -48,6 +48,24 @@ describe('the database at start-up', () => {
         expect(log).toContain('"process":"storage"');
     });
 
+    it('keeps a Project across a restart', async ({ root }) => {
+        const first = await launch(root, 'one');
+        const main = first.page.getByRole('main');
+        await main.getByRole('button', { name: 'New Project' }).first().click();
+        await first.page.getByLabel('Name').fill('風の図書館');
+        await first.page.getByRole('button', { name: 'Create' }).click();
+        await main.getByRole('link', { name: '風の図書館' }).waitFor();
+        await main.getByRole('link', { name: '風の図書館' }).click();
+        await first.page.getByText('No Sources yet').waitFor();
+        await first.app.close();
+
+        const { page } = await launch(root, 'one');
+
+        const card = page.getByRole('main').getByRole('link', { name: '風の図書館' });
+        await card.waitFor();
+        await expect(card.isVisible()).resolves.toBe(true);
+    });
+
     it('says so when another process has the database, and opens it on Retry', async ({ root }) => {
         const first = await launch(root, 'one');
         await first.page.getByRole('heading', { level: 1, name: 'Projects' }).waitFor();

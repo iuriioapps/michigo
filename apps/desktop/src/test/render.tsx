@@ -13,10 +13,14 @@ import { render } from '@testing-library/react';
 import { contract } from '../../shared/contract';
 // Loaded here, as main.tsx does.
 import '../i18n';
+import { projects as fixtureProjects } from '../fake/projects';
 import { followMainErrors } from '../lib/main-errors';
 import { followStartup } from '../lib/startup';
 import { type RpcClient, setRpcLink } from '../lib/rpc';
 import { createAppRouter, createQueryClient } from '../router';
+
+// 2026-09-25T00:00:00Z
+const createdAt = 1_790_294_400_000;
 
 /** The data folder the stub reports. */
 export const dataPath = '/Users/learner/Library/Application Support/Michigo';
@@ -62,18 +66,21 @@ export function startupStates(...states: readonly StartupState[]): ApiStub['app'
 }
 
 /**
- * A stand-in for the main process. The projects namespace keeps a real array, so
- * `create` affects the next `list`.
+ * A stand-in for the main process. The projects namespace starts with the fixture Projects and
+ * keeps a real array, so `create` affects the next `list`.
  */
 export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
-    const projects: Project[] = [];
+    const projects: Project[] = fixtureProjects.map(({ uuid, name }) => ({
+        id: uuid,
+        name,
+        createdAt
+    }));
 
     const add = (name: string): Project => {
         const project: Project = {
-            id: `project-${String(projects.length)}`,
+            id: crypto.randomUUID(),
             name,
-            // 2026-09-25T00:00:00Z
-            createdAt: 1_790_294_400_000
+            createdAt
         };
 
         projects.push(project);

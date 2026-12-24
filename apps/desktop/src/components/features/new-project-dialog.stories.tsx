@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { screen } from 'storybook/test';
 
 import { settled } from '@/test/settled';
@@ -12,11 +13,16 @@ function Trigger() {
     return <Button onClick={open}>New Project</Button>;
 }
 
+// Create is a mutation.
+const queryClient = new QueryClient();
+
 const meta = preview.meta({
     render: () => (
-        <NewProjectProvider>
-            <Trigger />
-        </NewProjectProvider>
+        <QueryClientProvider client={queryClient}>
+            <NewProjectProvider>
+                <Trigger />
+            </NewProjectProvider>
+        </QueryClientProvider>
     )
 });
 
