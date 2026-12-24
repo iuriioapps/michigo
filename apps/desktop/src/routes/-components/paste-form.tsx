@@ -4,6 +4,7 @@ import {
     SOURCE_TITLE_MAX_LENGTH
 } from '@michigo/core/schemas';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,9 @@ const titleOf = (text: string) =>
         .trim()
         .slice(0, SOURCE_TITLE_MAX_LENGTH)
         .replace(/[\uD800-\uDBFF]$/, '');
+
+// In characters. Under it, a paste stays Chromium's own, which Undo can take back.
+const LONG_PASTE = 5000;
 
 /** A text and its title, with Cancel and Add Source. */
 export function PasteForm({
@@ -100,6 +104,35 @@ export function PasteForm({
                         setFailure(undefined);
                     }}
                     readOnly={pending}
+                    // Chromium inserts a text line by line, and 5,000 lines block the window for 30 s.
+                    // Setting the value takes a few milliseconds.
+                    onPaste={event => {
+                        // A field holds each line break as one character.
+                        const pasted = event.clipboardData
+                            .getData('text/plain')
+                            .replaceAll(/\r\n?/g, '\n');
+                        const field = event.target;
+
+                        if (
+                            pasted.length < LONG_PASTE ||
+                            pending ||
+                            !(field instanceof HTMLTextAreaElement)
+                        ) {
+                            return;
+                        }
+                        event.preventDefault();
+                        const { selectionStart, selectionEnd, value } = field;
+                        const caret = selectionStart + pasted.length;
+
+                        // React has to write the value: it misses the next edit after a change it did not make.
+                        flushSync(() => {
+                            setText(
+                                value.slice(0, selectionStart) + pasted + value.slice(selectionEnd)
+                            );
+                            setFailure(undefined);
+                        });
+                        field.setSelectionRange(caret, caret);
+                    }}
                 />
             </Field>
             <Field label={t('addSource.titleLabel')}>

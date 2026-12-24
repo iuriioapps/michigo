@@ -1,9 +1,25 @@
 import { ORPCError } from '@orpc/client';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 
 import { type ApiStub, createApiStub, renderRoute } from '../test/render';
+
+/** Pastes as a key press does: the event comes first, and the page can take it over. */
+const paste = (field: HTMLElement, text: string) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', text);
+    const event = new ClipboardEvent('paste', {
+        clipboardData,
+        bubbles: true,
+        cancelable: true
+    });
+    act(() => {
+        field.dispatchEvent(event);
+    });
+
+    return event;
+};
 
 describe('project route', () => {
     it('opens when a Project card is clicked', async () => {
@@ -114,6 +130,33 @@ describe('the Sources of a stored Project', () => {
         expect(submit).toHaveFocus();
         await user.type(screen.getByRole('textbox', { name: 'Text' }), '朝');
         expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('puts a long paste in place of the selection at once', async () => {
+        await openPaste(createApiStub(), '雪の村');
+        const field = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Text' });
+        field.setSelectionRange(0, 2);
+
+        const event = paste(field, '朝の市場\r\n'.repeat(2000));
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(field).toHaveValue(`${'朝の市場\n'.repeat(2000)}村`);
+        expect([field.selectionStart, field.selectionEnd]).toEqual([10_000, 10_000]);
+        expect(screen.getByRole('textbox', { name: /Title/ })).toHaveValue('朝の市場');
+        // Chromium handles a short one, which Undo can take back.
+        expect(paste(field, '夜').defaultPrevented).toBe(false);
+    });
+
+    it('forgets a long paste that the learner deletes', async () => {
+        const user = await openPaste(createApiStub(), '雪');
+        const field = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Text' });
+        await user.clear(field);
+        paste(field, '朝の市場\n'.repeat(2000));
+
+        await user.clear(field);
+
+        expect(field).toHaveValue('');
+        expect(screen.getByRole('textbox', { name: /Title/ })).toHaveValue('');
     });
 
     it('names any other failure by its code', async () => {
