@@ -1,4 +1,13 @@
-import type { Source, SourceGroup, SourceText } from '@michigo/core/schemas';
+import type {
+    CreateGroupInput,
+    DeleteSourceInput,
+    MoveGroupInput,
+    MoveSourceInput,
+    RenameSourceInput,
+    Source,
+    SourceGroup,
+    SourceText
+} from '@michigo/core/schemas';
 
 import type { ReadSource, SourceInput } from './text/read';
 
@@ -33,6 +42,8 @@ export interface SourceWords {
 /** A Source that has been read and is not saved yet. */
 export interface NewSource extends ReadSource, SourceWords {
     readonly projectId: string;
+    /** Missing for an Ungrouped one. */
+    readonly groupId?: string | undefined;
     readonly title: string;
     readonly input: SourceInput;
 }
@@ -45,17 +56,13 @@ export interface SourceStore {
     list(projectId: string): Promise<Source[]>;
     /** A Source with its text. Fails with `source.notFound`. */
     read(id: string): Promise<SourceText>;
-    rename(input: { readonly id: string; readonly title: string }): Promise<void>;
+    rename(input: RenameSourceInput): Promise<void>;
     /** Puts a Source at `index` among the others of a group, or of Ungrouped for `null`. */
-    move(input: {
-        readonly id: string;
-        readonly groupId: string | null;
-        readonly index: number;
-    }): Promise<void>;
+    move(input: MoveSourceInput): Promise<void>;
     /** To the end of its Ungrouped Sources. */
     moveToProject(input: { readonly id: string; readonly projectId: string }): Promise<void>;
     /** Deletes a Source for good. One that is already gone counts as deleted. */
-    delete(input: { readonly id: string; readonly untouchedWords?: boolean }): Promise<void>;
+    delete(input: DeleteSourceInput): Promise<void>;
     /** How many words occur in no other Source, are not Known and were never touched. */
     untouchedWords(id: string): Promise<number>;
 }
@@ -68,11 +75,11 @@ export interface GroupStore {
     /** In the order of the learner. */
     list(projectId: string): Promise<SourceGroup[]>;
     /** A new one comes last. */
-    create(input: { readonly projectId: string; readonly name: string }): Promise<SourceGroup>;
+    create(input: CreateGroupInput): Promise<SourceGroup>;
     rename(input: { readonly id: string; readonly name: string }): Promise<void>;
     setCollapsed(input: { readonly id: string; readonly collapsed: boolean }): Promise<void>;
     /** Puts a group at `index` among the others. */
-    move(input: { readonly id: string; readonly index: number }): Promise<void>;
+    move(input: MoveGroupInput): Promise<void>;
     /** Its Sources go to the end of Ungrouped. */
     delete(id: string): Promise<void>;
 }

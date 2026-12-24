@@ -7,6 +7,7 @@ import {
     type RuntimeInfo,
     type Settings,
     type Source,
+    type SourceGroup,
     type SourceLine,
     type StartupState,
     type TokenizerState,
@@ -31,6 +32,7 @@ import { followMainErrors } from '../lib/main-errors';
 import { followStartup } from '../lib/startup';
 import { type RpcClient, setRpcLink } from '../lib/rpc';
 import { createAppRouter, createQueryClient } from '../router';
+import { placeGroup, placeSource } from '../routes/-components/arrange';
 
 // 2026-09-25T00:00:00Z
 const createdAt = 1_790_294_400_000;
@@ -135,7 +137,8 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
         createdAt
     }));
 
-    const sources: Source[] = [];
+    let sources: Source[] = [];
+    let groups: (SourceGroup & { projectId: string })[] = [];
     // Every stored Source reads as this text of two words, whatever was pasted.
     const lines: SourceLine[] = [
         [['魔法使いの旅。', [0, 4, 1, 1, 4, 1, 0, 0, 5, 1, 2, 2]]],
@@ -164,7 +167,9 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
         };
     };
 
-    const addSource = (named: Pick<Source, 'projectId' | 'title' | 'fileName'>): Source => {
+    const addSource = (
+        named: Pick<Source, 'projectId' | 'groupId' | 'title' | 'fileName'>
+    ): Source => {
         const source: Source = {
             id: crypto.randomUUID(),
             format: named.fileName?.endsWith('.srt') ? 'srt' : 'text',
@@ -216,13 +221,71 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                     ? Promise.reject(new ORPCError('source.notFound'))
                     : Promise.resolve({ source, lines: JSON.stringify(lines) });
             },
-            create: ({ projectId, title }) => Promise.resolve(addSource({ projectId, title })),
-            addFile: ({ projectId, path }) => {
+            create: ({ text: _, ...source }) => Promise.resolve(addSource(source)),
+            addFile: ({ path, ...place }) => {
                 const fileName = path.split('/').at(-1) ?? path;
 
                 return Promise.resolve(
-                    addSource({ projectId, title: fileName.replace(/\.\w+$/, ''), fileName })
+                    addSource({ ...place, title: fileName.replace(/\.\w+$/, ''), fileName })
                 );
+            },
+            rename: ({ id, title }) => {
+                sources = sources.map(source => (source.id === id ? { ...source, title } : source));
+
+                return Promise.resolve();
+            },
+            move: input => {
+                sources = placeSource(sources, input);
+
+                return Promise.resolve();
+            },
+            moveToProject: ({ id, projectId }) => {
+                const moved = sources.filter(source => source.id === id);
+                sources = [
+                    ...sources.filter(source => source.id !== id),
+                    ...moved.map(source => ({ ...source, projectId, groupId: undefined }))
+                ];
+
+                return Promise.resolve();
+            },
+            delete: ({ id }) => {
+                sources = sources.filter(source => source.id !== id);
+
+                return Promise.resolve();
+            },
+            untouchedWords: () => Promise.resolve(words.filter(({ known }) => !known).length)
+        },
+        groups: {
+            list: ({ projectId }) =>
+                Promise.resolve(groups.filter(group => group.projectId === projectId)),
+            create: input => {
+                const group = { ...input, id: crypto.randomUUID(), collapsed: false };
+                groups = [...groups, group];
+
+                return Promise.resolve(group);
+            },
+            rename: ({ id, name }) => {
+                groups = groups.map(group => (group.id === id ? { ...group, name } : group));
+
+                return Promise.resolve();
+            },
+            setCollapsed: ({ id, collapsed }) => {
+                groups = groups.map(group => (group.id === id ? { ...group, collapsed } : group));
+
+                return Promise.resolve();
+            },
+            move: input => {
+                groups = placeGroup(groups, input);
+
+                return Promise.resolve();
+            },
+            delete: ({ id }) => {
+                groups = groups.filter(group => group.id !== id);
+                sources = sources.map(source =>
+                    source.groupId === id ? { ...source, groupId: undefined } : source
+                );
+
+                return Promise.resolve();
             }
         },
         coverage: {
@@ -248,8 +311,8 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 Promise.resolve(coverageOf(sources.find(source => source.id === id)?.projectId)),
             inProject: ({ projectId }) =>
                 Promise.resolve(
-                    sources
-                        .filter(source => source.projectId === projectId)
+                    [...sources, ...groups]
+                        .filter(counted => counted.projectId === projectId)
                         .map(({ id }) => ({ id, ...coverageOf(projectId) }))
                 ),
             setOptions: ({ projectId, ...changes }) => {

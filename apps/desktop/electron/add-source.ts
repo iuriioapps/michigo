@@ -10,7 +10,7 @@ import type { RpcContext } from './rpc/base';
  */
 export async function addSource(
     { stores, tokenizer, actionId }: Pick<RpcContext, 'stores' | 'tokenizer' | 'actionId'>,
-    source: Pick<NewSource, 'projectId' | 'title' | 'input'>
+    source: Pick<NewSource, 'projectId' | 'groupId' | 'title' | 'input'>
 ): Promise<Source> {
     const { words, sources } = stores(actionId);
 

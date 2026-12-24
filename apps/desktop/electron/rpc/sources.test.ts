@@ -155,3 +155,63 @@ describe('sources.create', () => {
         await expect(setup().rpc.sources.create(input)).rejects.toThrow('Input validation failed');
     });
 });
+
+describe('groups', () => {
+    it('hold Sources, which can move, be renamed and be deleted', async () => {
+        const { rpc } = setup();
+        const project = await rpc.projects.create({ name: 'Starfall' });
+        const other = await rpc.projects.create({ name: 'Moonrise' });
+        const place = { projectId: project.id };
+        const spring = await rpc.groups.create({ ...place, name: ' 春 ' });
+        const summer = await rpc.groups.create({ ...place, name: '夏' });
+        const morning = await rpc.sources.create({ ...place, title: '朝', text: '朝' });
+        const night = await rpc.sources.create({ ...place, title: '夜', text: '夜' });
+
+        await rpc.groups.move({ id: summer.id, index: 0 });
+        await rpc.groups.rename({ id: summer.id, name: '秋' });
+        await rpc.groups.setCollapsed({ id: summer.id, collapsed: true });
+        await rpc.sources.move({ id: morning.id, groupId: spring.id, index: 0 });
+        await rpc.sources.move({ id: night.id, groupId: spring.id, index: 0 });
+        await rpc.sources.rename({ id: night.id, title: '夜中' });
+        await expect(rpc.groups.list(place)).resolves.toEqual([
+            { id: summer.id, name: '秋', collapsed: true },
+            { id: spring.id, name: '春', collapsed: false }
+        ]);
+        await expect(rpc.sources.list(place)).resolves.toMatchObject([
+            { title: '夜中', groupId: spring.id },
+            { title: '朝', groupId: spring.id }
+        ]);
+
+        await expect(rpc.sources.untouchedWords({ id: morning.id })).resolves.toBe(0);
+        await rpc.sources.moveToProject({ id: morning.id, projectId: other.id });
+        await rpc.sources.delete({ id: night.id });
+        await rpc.groups.delete({ id: spring.id });
+        await expect(rpc.sources.list(place)).resolves.toEqual([]);
+        await expect(rpc.groups.list(place)).resolves.toHaveLength(1);
+        await expect(rpc.sources.list({ projectId: other.id })).resolves.toMatchObject([
+            { id: morning.id }
+        ]);
+    });
+
+    it.each([
+        ['a name without anything to see', (id: string) => ({ projectId: id, name: '\u200b ' })],
+        ['a Project id that is none', () => ({ projectId: '1', name: '春' })]
+    ])('refuse %s', async (_, input) => {
+        const { rpc } = setup();
+        const { id } = await rpc.projects.create({ name: 'Starfall' });
+
+        await expect(rpc.groups.create(input(id))).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    });
+
+    it.each([-1, 0.5, Number.NaN])('refuse a place of %d', async index => {
+        const { rpc } = setup();
+        const { id } = await rpc.projects.create({ name: 'Starfall' });
+
+        await expect(rpc.groups.move({ id, index })).rejects.toMatchObject({
+            code: 'BAD_REQUEST'
+        });
+        await expect(rpc.sources.move({ id, groupId: null, index })).rejects.toMatchObject({
+            code: 'BAD_REQUEST'
+        });
+    });
+});

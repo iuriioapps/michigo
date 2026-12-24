@@ -180,6 +180,26 @@ describe('the place of a Source', () => {
         await expect(titles()).resolves.toEqual(['朝']);
     });
 
+    it('can be a group from the start', async ({ dataDir }) => {
+        const { db, id, spring, groups, sources, titles } = await open(dataDir);
+        using _ = db;
+
+        const morning = await sources.create({ ...source(id, '朝'), groupId: spring });
+        await sources.create({ ...source(id, '昼'), groupId: spring });
+
+        expect(morning.groupId).toBe(spring);
+        await expect(titles(spring)).resolves.toEqual(['朝', '昼']);
+        await expect(sources.read(morning.id)).resolves.toMatchObject({ source: morning });
+        const { kept, counted } = countsOf(db, 'group');
+        expect(kept).toHaveLength(2);
+        expect(kept).toEqual(counted);
+        await groups.delete(spring);
+        await expect(sources.create({ ...source(id, '夜'), groupId: spring })).rejects.toThrow(
+            'source.groupGone'
+        );
+        await expect(titles()).resolves.toEqual(['朝', '昼']);
+    });
+
     it('can be in another Project', async ({ dataDir }) => {
         const { db, id, ids, spring, projects, sources, titles } = await open(dataDir, '朝 夜');
         using _ = db;
