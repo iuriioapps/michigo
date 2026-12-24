@@ -1268,8 +1268,7 @@
             "tooLong": "<file>{{file}}</file>: the text is too long for one Source.",
             "encrypted": "<file>{{file}}</file>: it is protected by a password. Unpack it first.",
             "link": "<file>{{file}}</file>: it is a link. Michigo does not follow links.",
-            "changed": "<file>{{file}}</file>: it changed after the preview. Import it again.",
-            "empty": "<file>{{file}}</file>: the file has no text."
+            "changed": "<file>{{file}}</file>: it changed after the preview. Import it again."
         },
         "cancel": "Cancel",
         "canceling": "Stopping after this file",
@@ -1314,20 +1313,9 @@
             "fileTooLarge": "“<file>{{file}}</file>” is over 20 MB. Nothing was imported.",
             "unreadable": "Michigo could not read any text from “<file>{{file}}</file>”. No Source was made.",
             "nothing": "This selection has no files. Choose other files.",
-            "unsafe": "“<file>{{file}}</file>” is not a safe zip archive. Unpack it and import the folder.",
-            "several": "Michigo cannot import several files, folders or zip archives yet. Choose one text file."
+            "unsafe": "“<file>{{file}}</file>” is not a safe zip archive. Unpack it and import the folder."
         },
         "chooseAnother": "Choose another file",
-        "selectedUngrouped_one": "{{selected, number}} of {{count, number}} selected. Goes to Ungrouped.",
-        "selectedUngrouped_other": "{{selected, number}} of {{count, number}} selected. Goes to Ungrouped.",
-        "formatName": {
-            "srt": "SRT",
-            "ass": "ASS",
-            "vtt": "WebVTT",
-            "lrc": "LRC",
-            "txt": "TXT"
-        },
-        "unreadable": "<file>{{file}}</file>: Michigo could not read any text from it.",
         "noneUsable": "Michigo cannot import any of these files. See the reasons below.",
         "ready_one": "{{count, number}} file found. Choose whether to import it.",
         "ready_other": "{{count, number}} files found. Choose the ones to import.",

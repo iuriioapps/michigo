@@ -14,13 +14,12 @@ describe('droppedFiles', () => {
         const { files, folders } = droppedFiles(transfer.items);
 
         expect(files.map(file => file.name)).toEqual(['hoshi_s01e07.srt', 'empty.srt']);
-        expect(folders).toBe(0);
+        expect(folders).toEqual([]);
     });
 
-    it('counts a dropped folder instead of reading it as a file', () => {
+    it('keeps a dropped folder apart from the files', () => {
         const file = new File(['雪'], 'notes.txt');
         const { files, folders } = droppedFiles([
-            // Chromium hands a folder over as an empty File too.
             {
                 kind: 'file',
                 getAsFile: () => new File([], 'Season 1'),
@@ -35,6 +34,6 @@ describe('droppedFiles', () => {
         ]);
 
         expect(files).toEqual([file]);
-        expect(folders).toBe(1);
+        expect(folders.map(({ name }) => name)).toEqual(['Season 1']);
     });
 });

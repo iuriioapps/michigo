@@ -17,7 +17,7 @@ import { NoSources } from './no-sources';
 import { DeleteGroupDialog, DeleteSourceDialog, RenameSourceDialog } from './source-dialogs';
 import { formatKey } from './source-format';
 import { useArrange } from './use-arrange';
-import { useFileImport } from './use-file-import';
+import { useImport } from './use-import';
 
 const project = getRouteApi('/projects/$projectId');
 
@@ -42,14 +42,15 @@ export function ProjectSources() {
     const closeAdd = () => {
         setAddTo(current => ({ ...current, open: false }));
     };
-    const fileImport = useFileImport(projectId, closeAdd);
+    const batch = useImport(projectId, closeAdd);
     const openAdd = (groupId?: string) => {
-        fileImport.clearRefusal();
+        batch.reset();
         setAddTo({ open: true, groupId });
     };
-    const receive = (files: File[], folders: number, groupId?: string) => {
+    const receive = (files: File[], folders: File[], groupId?: string) => {
+        batch.reset();
         setAddTo({ open: true, groupId });
-        fileImport.receive(files, folders, groupId);
+        batch.receive(files, folders, groupId);
     };
     const [over, setOver] = useState(false);
 
@@ -138,7 +139,7 @@ export function ProjectSources() {
 
                 setOver(false);
                 // React hands on what happens in the dialog too, although it is not on this part of the page.
-                if (!addOpen && !event.isDefaultPrevented() && files.length + folders > 0) {
+                if (!addOpen && !event.isDefaultPrevented() && files.length + folders.length > 0) {
                     event.preventDefault();
                     receive(files, folders);
                 }
@@ -212,7 +213,7 @@ export function ProjectSources() {
                 onClose={closeAdd}
                 project={name}
                 group={groups.find(({ id }) => id === addTo.groupId)}
-                fileImport={fileImport}
+                batch={batch}
                 onPaste={source => create.mutateAsync({ projectId, ...source })}
             />
             <NameDialog

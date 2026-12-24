@@ -2,7 +2,9 @@ import {
     type Coverage,
     type CoverageOptions,
     DEFAULT_SETTINGS,
+    type ImportStep,
     type ManifestInfo,
+    type PlanImportStep,
     type Project,
     type RuntimeInfo,
     type Settings,
@@ -27,6 +29,7 @@ import { render } from '@testing-library/react';
 import { contract } from '../../shared/contract';
 // Loaded here, as main.tsx does.
 import '../i18n';
+import { alreadyImported, importPlan } from '../fake/add-source';
 import { projects as fixtureProjects } from '../fake/projects';
 import { followMainErrors } from '../lib/main-errors';
 import { followStartup } from '../lib/startup';
@@ -107,22 +110,21 @@ type Streamed<Output> =
 /** Every procedure of the contract as a plain function, so a missing one fails to compile. */
 export type ApiStub = Stub<RpcClient>;
 
+/** A stream that sends these values and ends. */
+export async function* steps<Step>(...values: readonly Step[]): AsyncGenerator<Step, void> {
+    yield* values;
+}
+
 /** A stub of `app.startup` that sends these states. */
 export function startupStates(...states: readonly StartupState[]): ApiStub['app']['startup'] {
-    return async () =>
-        (async function* () {
-            yield* states;
-        })();
+    return async () => steps(...states);
 }
 
 /** A stub of `tokenizer.state` that sends these states. */
 export function tokenizerStates(
     ...states: readonly TokenizerState[]
 ): ApiStub['tokenizer']['state'] {
-    return async () =>
-        (async function* () {
-            yield* states;
-        })();
+    return async () => steps(...states);
 }
 
 /**
@@ -288,13 +290,23 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 return Promise.resolve();
             }
         },
-        // A selection is one file, unless a test says more.
+        // Every selection is the batch of the fixture, and every file of it succeeds.
         imports: {
-            plan: async () => {
-                throw new ORPCError('batch.failed');
-            },
-            run: async () => {
-                throw new ORPCError('batch.failed');
+            plan: () =>
+                Promise.resolve(
+                    steps<PlanImportStep>({
+                        kind: 'plan',
+                        plan: importPlan,
+                        imported: alreadyImported
+                    })
+                ),
+            run: ({ projectId, files }) => {
+                for (const { id } of files) {
+                    const file = importPlan.files.find(candidate => candidate.id === id);
+                    addSource({ projectId, title: file?.title ?? id, fileName: file?.path });
+                }
+
+                return Promise.resolve(steps<ImportStep>(...files.map(({ id }) => ({ id }))));
             },
             cancel: () => Promise.resolve()
         },

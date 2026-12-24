@@ -18,7 +18,7 @@ import { textLang } from '@/lib/lang';
 
 import { NoSources } from './-components/no-sources';
 import { ProjectSources } from './-components/project-sources';
-import { useFileImport } from './-components/use-file-import';
+import { useImport } from './-components/use-import';
 import {
     addGroup,
     moveGroup,
@@ -65,9 +65,9 @@ function SampleSources() {
     const closeImport = () => {
         setImportTo(current => ({ ...current, open: false }));
     };
-    const fileImport = useFileImport(projectId, closeImport);
+    const batch = useImport(projectId, closeImport);
     const openImport = (groupId?: string) => {
-        fileImport.clearRefusal();
+        batch.reset();
         setImportTo({ open: true, groupId });
     };
     const [dialog, setDialog] = useState<'rename' | 'delete'>();
@@ -167,7 +167,7 @@ function SampleSources() {
                 onImportHere={openImport}
                 onDropFiles={(groupId, files, folders) => {
                     openImport(groupId);
-                    fileImport.receive(files, folders, groupId);
+                    batch.receive(files, folders, groupId);
                 }}
                 onRename={(kind, id) => {
                     open('rename', kind, id);
@@ -182,7 +182,7 @@ function SampleSources() {
                 onClose={closeImport}
                 project={projectName}
                 group={tree.groups.find(({ id }) => id === importTo.groupId)}
-                fileImport={fileImport}
+                batch={batch}
                 onPaste={async () => undefined}
             />
             <NameDialog

@@ -1,15 +1,17 @@
-import type { ManifestInfo, TokenizerState } from '@michigo/core/schemas';
+import type { ImportStep, ManifestInfo, TokenizerState } from '@michigo/core/schemas';
 import { EventPublisher, ORPCError } from '@orpc/client';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
 import { vi } from 'vitest';
 
 import {
+    type ApiStub,
     createApiStub,
     dataPath,
     renderRoute,
     runtimeInfo,
     startupStates,
+    steps,
     tokenizerStates,
     manifestInfo
 } from './render';
@@ -44,6 +46,8 @@ function strings(value: unknown, key = ''): string[] {
 /** What the fixtures and the stub put on screen: fixture text, a name's initial on the rail, runtime info. */
 export const stubText = [
     '第1期',
+    // The folder of a file in the import preview.
+    'extras',
     '森の歌',
     // The long texts of a foreign Manifest.
     'x'.repeat(200),
@@ -70,6 +74,7 @@ function api() {
 
 // What the rows pick through a file picker, as a person picks in the system dialog.
 const csvPick = () => new File(['expression,kana\n食べる,たべる'], 'known-words.csv');
+const sourcePick = () => [new File(['雪'], '1.srt'), new File(['月'], '2.srt')];
 
 async function show(path: string, heading: RegExp) {
     // Each row starts with Anki connected and Michigo up to date; a row about another state sets it after.
@@ -78,6 +83,20 @@ async function show(path: string, heading: RegExp) {
     setSystem('reset');
     renderRoute(path, api());
     await screen.findByRole('heading', { name: heading, level: 1 });
+}
+
+/** Two files chosen in a Project, with these answers of main. */
+async function showImport(imports: Partial<ApiStub['imports']>) {
+    const stub = createApiStub();
+    const { id: projectId } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+    await stub.groups.create({ projectId, name: 'Season 1' }, {});
+    renderRoute(`/projects/${projectId}/sources`, {
+        ...stub,
+        imports: { ...stub.imports, ...imports }
+    });
+    await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
+    await userEvent.upload(await screen.findByLabelText(/Choose files/), sourcePick());
+    await settled(await screen.findByRole('dialog'));
 }
 
 const longItems: ManifestInfo['items'] = [
@@ -338,6 +357,13 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await userEvent.click(screen.getByRole('button', { name: /Import CSV/ }));
             await userEvent.upload(await screen.findByLabelText(/Choose a file/), csvPick());
             await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'the Add Sources preview',
+        async () => {
+            await showImport({});
+            await screen.findByRole('button', { name: /Import 59 files/ });
         }
     ],
     [
@@ -852,6 +878,48 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await show('/projects/hoshi/sources', /星降る森の旅人/);
             await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
             await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'Add Sources while the files are read',
+        async () => {
+            await showImport({
+                plan: async () =>
+                    (async function* () {
+                        yield { kind: 'progress' as const, done: 12, total: 48 };
+                        await new Promise(() => undefined);
+                    })()
+            });
+            await waitFor(() => screen.getByRole('progressbar'));
+        }
+    ],
+    [
+        'Add Sources while the files import',
+        async () => {
+            await showImport({
+                run: async ({ files }) =>
+                    (async function* () {
+                        yield { id: files[0]?.id ?? '' };
+                        await new Promise(() => undefined);
+                    })()
+            });
+            await userEvent.click(await screen.findByRole('button', { name: /Import 59 files/ }));
+            await screen.findByRole('heading', { name: /Importing 2 of 59/ });
+            await userEvent.click(screen.getByRole('button', { name: /^\W*Cancel\W*$/ }));
+            await settled(screen.getByRole('dialog'));
+        }
+    ],
+    [
+        'the Add Sources summary',
+        async () => {
+            const codes = ['source.changed', 'source.unreadable', 'storage.failed'];
+            await showImport({
+                run: async ({ files }) =>
+                    steps<ImportStep>(...files.map(({ id }, index) => ({ id, code: codes[index] })))
+            });
+            await userEvent.click(await screen.findByRole('button', { name: /Import 59 files/ }));
+            await screen.findByRole('heading', { name: /56 imported, 6 skipped, 3 failed/ });
+            await settled(screen.getByRole('dialog'));
         }
     ],
     [

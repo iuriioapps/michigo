@@ -583,9 +583,8 @@ describe('a file for a stored Project', () => {
     });
 
     it.each([
-        [['a.txt', 'b.txt'], /several files, folders or zip archives yet/],
-        [['Season 1.zip'], /several files, folders or zip archives yet/],
-        [['Season 1.rar'], /reads zip archives only/]
+        [['Season 1.rar'], /reads zip archives only/],
+        [['a.txt', 'Season 1.7z'], /reads zip archives only/]
     ])('refuses %s before main reads it', async (names, message) => {
         const { add } = await openStored();
 
