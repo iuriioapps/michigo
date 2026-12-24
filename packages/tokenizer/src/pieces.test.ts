@@ -46,7 +46,7 @@ describe('readPieces', () => {
     });
 
     it.each([
-        ['one part of two characters', [token('ゼー'), token('リエ')], ['ゼーリエ']],
+        ['one part of two characters', [token('ネー'), token('リエ')], ['ネーリエ']],
         ['one unknown part', [token('ギルド'), token('メピア', true)], ['ギルドメピア']],
         [
             'every part after a join',
@@ -56,21 +56,21 @@ describe('readPieces', () => {
         ['no two long known words', [token('ランク'), token('アップ')], ['ランク', 'アップ']],
         [
             'nothing across other text',
-            [token('ゼー'), token('と'), token('リエ')],
-            ['ゼー', 'と', 'リエ']
+            [token('ネー'), token('と'), token('リエ')],
+            ['ネー', 'と', 'リエ']
         ],
-        ['no hiragana', [token('ゼー'), token('りえ')], ['ゼー', 'りえ']]
+        ['no hiragana', [token('ネー'), token('りえ')], ['ネー', 'りえ']]
     ])('joins katakana: %s', (_case, tokens, texts) => {
         expect(read(...tokens).map(([text]) => text)).toEqual(texts);
     });
 
     it('tells words and unknown text apart', () => {
-        expect(read(token('古い'), token('餽', true), token('ゼー'), token('リエ'))).toEqual([
+        expect(read(token('古い'), token('餽', true), token('ネー'), token('リエ'))).toEqual([
             ['古い', 'lexeme'],
             ['餽', 'unrecognized'],
-            ['ゼーリエ', 'unrecognized']
+            ['ネーリエ', 'unrecognized']
         ]);
-        expect(readPieces('ゼーリエ', none, () => [token('ゼー'), token('リエ')])).toMatchObject([
+        expect(readPieces('ネーリエ', none, () => [token('ネー'), token('リエ')])).toMatchObject([
             { joined: true }
         ]);
         expect(readPieces('餽', none, () => [token('餽', true)])).toMatchObject([
@@ -79,7 +79,7 @@ describe('readPieces', () => {
     });
 
     it('joins no katakana across a tab, which Lindera skips', () => {
-        const pieces = readPieces('ゼー\tリエ', none, () => [token('ゼー'), token('リエ')]);
+        const pieces = readPieces('ネー\tリエ', none, () => [token('ネー'), token('リエ')]);
 
         expect(pieces).toMatchObject([
             { start: 0, length: 2 },
@@ -127,7 +127,7 @@ describe('words of the learner', () => {
         ['with quotes and commas', ['古"い,'], '古"い,本', ['*古"い,', '本']],
         ['never across a space', ['古い 本'], '古い 本', ['古い', '本']],
         ['never without Japanese script', ['OK', ''], '本OK', ['本OK']],
-        ['apart from katakana beside it', ['ゼーリエ'], 'ゼーリエカ', ['*ゼーリエ', 'カ']]
+        ['apart from katakana beside it', ['ネーリエ'], 'ネーリエカ', ['*ネーリエ', 'カ']]
     ])('win: %s', (_case, words, text, pieces) => {
         expect(find(text, words)).toEqual(pieces);
     });

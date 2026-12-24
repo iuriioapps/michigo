@@ -54,7 +54,7 @@ No tokenizer runs on the list. A word looks for its row in four steps, and the f
 The percentages are cumulative. For comparison, rows through the tokenizer reach 37.6% of words for JLPT and 91.8% of words (90.0% of occurrences) for Jiten.
 
 - The JLPT ceiling is low because the list has no particles and no auxiliaries: だ, の, は, に and て lead the words without a level.
-- The words without a Jiten rank are names and sounds (フリーレン, 前原, うう), plus kanji whose reading in the text differs from the Jiten row (母 inside お母さん).
+- The words without a Jiten rank are names and sounds (character names, 前原, うう), plus kanji whose reading in the text differs from the Jiten row (母 inside お母さん).
 - Step 3 adds almost nothing on this corpus, because step 2 already covers みんな through its lexeme 皆.
 
 ## Upstream releases of jmdict-yomitan

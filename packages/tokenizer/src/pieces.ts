@@ -108,7 +108,7 @@ function locate(phrase: string, offset: number, tokens: readonly Token[]): Part[
 }
 
 /**
- * Joins the pieces of a katakana word that UniDic does not know: ゼー and リエ to ゼーリエ. Two known
+ * Joins the pieces of a katakana word that UniDic does not know: ネー and リエ to ネーリエ. Two known
  * words of three or more characters stay apart, as in ランクアップ.
  */
 function joinKatakana(parts: readonly Part[]): Part[] {

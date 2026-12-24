@@ -72,7 +72,7 @@ The corpus is six subtitle sets (35,616 lines), 走れメロス, five classic so
 | wiki-danmachi | 2.5%           | 2.6%           | 2.8%             |
 
 - The unknown rate does not fall. The newer versions report digit runs and some names as one unknown token where 2.1.2 cuts them into known pieces.
-- 2025.12 fixes hard cases that 2.1.2 breaks: やべぇ is one token with the lexeme やばい, and フリーレン is one token 384 times.
+- 2025.12 fixes hard cases that 2.1.2 breaks: やべぇ is one token with the lexeme やばい, and one character name is one token 384 times.
 - あかん is still wrong in 2025.12 (明く + ず). 封魔鉱 is still three kanji. Half-width katakana is still unknown.
 - 2025.12 cuts 4.5% to 11.4% of subtitle lines differently from 2.1.2 before Michigo's passes.
 
