@@ -8,7 +8,7 @@ A desktop application for Japanese language learning.
 
 ## Prerequisites
 
-- **Node 24** — `nvm use` picks it up from `.nvmrc`. Pinned to match the Node that Electron bundles (24.22.3), so dev, CI and tests run the same runtime as the packaged app. The range is 24.22.1 or later but below 25: earlier versions have known security vulnerabilities, and Electron does not bundle a newer Node yet. `pnpm install` fails outside that range.
+- **Node 24** — `nvm use` picks it up from `.nvmrc`. Pinned to match the Node that Electron bundles (24.24.0), so dev, CI and tests run the same runtime as the packaged app. The range is 24.22.1 or later but below 25: earlier versions have known security vulnerabilities, and Electron does not bundle a newer Node yet. `pnpm install` fails outside that range.
 - **pnpm 12** — `corepack enable && corepack prepare pnpm@12.23.0 --activate`. Corepack ships with Node 24; it was removed in Node 26, where you need `npm i -g pnpm@12` instead.
 
 ```sh
@@ -37,7 +37,7 @@ Run `pnpm fmt` to apply formatting; `pnpm check` only verifies it.
 
 `pnpm dev` keeps its data in a `Michigo Dev` folder, apart from the installed app. Every branch shares that folder. A branch that changes the database schema migrates `michigo.db`, and an older branch then refuses to open it, because there is no downgrade. The data stays, and `backups/` in the same folder holds a Snapshot from before each migration.
 
-To keep a branch apart, give it a folder of its own:
+The first start downloads the Tokenizer dictionary (384 MB) into that folder, and each new folder downloads it again. To keep a branch apart, give it a folder of its own:
 
 ```sh
 MICHIGO_DATA_DIR=/tmp/michigo-settings pnpm dev

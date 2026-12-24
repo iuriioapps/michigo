@@ -7,8 +7,8 @@ import { type Logger, MichigoError } from '@michigo/core';
 import type { TokenizerState } from '@michigo/core/schemas';
 import { type Fetch, download } from '@michigo/manifest';
 import {
+    type PublishedBuild,
     type TokenizerArchive,
-    type TokenizerBuild,
     installDictionary,
     removeLeftovers
 } from '@michigo/tokenizer';
@@ -18,8 +18,7 @@ import { tokenizerRoot } from './tokenizer';
 
 export interface TokenizerSetupOptions {
     readonly dataDir: string;
-    /** Without an `archive`, the app asks for no dictionary. */
-    readonly build: Pick<TokenizerBuild, 'name' | 'archive'>;
+    readonly build: Pick<PublishedBuild, 'name' | 'archive'>;
     /** The addresses of the archive, which each attempt reads again. */
     readonly urls: (
         archive: TokenizerArchive,
@@ -55,7 +54,7 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
     let installed = false;
 
     async function run(): Promise<void> {
-        const progress = { update: false, doneBytes: 0, totalBytes: archive?.size ?? 1 };
+        const progress = { update: false, doneBytes: 0, totalBytes: archive.size };
         const log = withAction(options.log, randomUUID());
         const start = performance.now();
         const durationMs = () => Math.round(performance.now() - start);
@@ -72,13 +71,11 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
         try {
             const builds = await foldersIn(root);
             installed = builds.includes(build.name);
-            if (archive === undefined || installed) {
+            if (installed) {
                 states.set({ state: 'ready' });
-                if (installed) {
-                    // What an install that was cut off, or an older version of Michigo, left here.
-                    await removeLeftovers(root, build.name);
-                    await rm(downloads, { recursive: true, force: true }).catch(() => undefined);
-                }
+                // What an install that was cut off, or an older version of Michigo, left here.
+                await removeLeftovers(root, build.name);
+                await rm(downloads, { recursive: true, force: true }).catch(() => undefined);
 
                 return;
             }
@@ -153,7 +150,7 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
                 // The disk changed it after the check, so the next attempt needs a new one.
                 await rm(downloads, { recursive: true, force: true }).catch(() => undefined);
             }
-            const kept = await keptBytes(downloads, archive?.sha256);
+            const kept = await keptBytes(downloads, archive.sha256);
             await setTimeoutAsync(Math.max(0, ATTEMPT_MS - durationMs()));
             states.set({
                 state: 'failed',
@@ -161,7 +158,7 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
                 update: progress.update,
                 // What a retry does not download again.
                 doneBytes: kept,
-                totalBytes: archive?.size ?? 1,
+                totalBytes: archive.size,
                 ...(code === 'download.noSpace' &&
                     archive !== undefined && {
                         disk: {

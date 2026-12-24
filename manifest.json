@@ -1,4 +1,33 @@
 {
     "schemaVersion": 1,
-    "entries": []
+    "entries": [
+        {
+            "id": "tokenizer",
+            "kind": "tokenizer",
+            "schema": "lindera-tar-zst",
+            "title": "Tokenizer dictionary",
+            "version": "unidic-2025.12-lindera-7.4.2",
+            "urls": [
+                "https://github.com/iuriioapps/michigo/releases/download/tokenizer-unidic-2025.12-lindera-7.4.2/unidic-2025.12-lindera-7.4.2.tar.zst"
+            ],
+            "size": 383794730,
+            "sha256": "367fe418b6fecfb971af955b5a4fab552fd2d63d1e25185bf00f0f1dbb32742e",
+            "license": "BSD 3-clause",
+            "credit": "NINJAL"
+        },
+        {
+            "id": "unidic-pitch",
+            "kind": "pitch",
+            "schema": "michigo-pitch-tsv",
+            "title": "UniDic Pitch dictionary",
+            "version": "2025.12",
+            "urls": [
+                "https://github.com/iuriioapps/michigo/releases/download/tokenizer-unidic-2025.12-lindera-7.4.2/unidic-2025.12-pitch.zip"
+            ],
+            "size": 3625109,
+            "sha256": "be0ebcdd2ea976096bbc9e6f07f45f27750b69aa9512feea498b331b491d39e7",
+            "license": "BSD 3-clause",
+            "credit": "NINJAL"
+        }
+    ]
 }

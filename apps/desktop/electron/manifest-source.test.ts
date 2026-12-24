@@ -1,6 +1,8 @@
-import type { Manifest } from '@michigo/core/schemas';
+import { type Manifest, ManifestSchema } from '@michigo/core/schemas';
+import { TOKENIZER_BUILD } from '@michigo/tokenizer';
 import { describe, expect, it, vi } from 'vitest';
 
+import builtInManifest from '../../../manifest.json';
 import { createManifestSource } from './manifest-source';
 import { captureLogs } from './test/logs';
 
@@ -44,6 +46,22 @@ function setup(saved: () => Promise<string | null>, ...entries: Manifest['entrie
 
     return { ...source, fetch };
 }
+
+describe('the Manifest of Michigo', () => {
+    it('has the dictionary that the app accepts', () => {
+        const { entries } = ManifestSchema.parse(builtInManifest);
+        const { name, archive: published } = TOKENIZER_BUILD;
+
+        expect(entries.filter(({ kind }) => kind === 'tokenizer')).toEqual([
+            expect.objectContaining({
+                version: name,
+                size: published.size,
+                sha256: published.sha256,
+                urls: [expect.stringContaining(`/tokenizer-${name}/${name}.tar.zst`)]
+            })
+        ]);
+    });
+});
 
 describe('archiveUrls', () => {
     it('takes only the addresses of the archive that the app knows, its own last', async () => {
