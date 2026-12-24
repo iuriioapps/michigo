@@ -1,0 +1,22 @@
+﻿[Script Info]
+; 朝の市場の字幕
+Title: 朝の市場
+ScriptType: v4.00+
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize
+Style: Main,Arial,40
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Comment: 0,0:00:00.00,0:00:01.00,Main,,0,0,0,,ここは出ない。
+Dialogue: 0,0:00:04.00,0:00:06.00,Main,客,0,0,0,,{\an8}（客）りんご,みかん,パン。\N{\i1}三つ{\i0}\hください。{後で直す}
+Dialogue: 0,0:00:01.00,0:00:03.50,Main,店の人,0,0,0,,いらっしゃいませ。
+Dialogue: 1,0:00:01.00,0:00:03.50,Main,店の人,0,0,0,,{\bord3}いらっしゃいませ。
+Dialogue: 0,0:00:07.00,0:00:08.00,Main,,0,0,0,,{\p1}m 0 0 l 100 0 {\c&HFF&}100 100{\p0}
+Dialogue: 0,0:00:09.00,0:00:12.00,Main,,0,0,0,karaoke,{\k20}♪ {\k20}漢|かん{\kf20}字|じ{\k10}の{\K10}今 | きょ{\ko10}#|う{\k10}日|
+Dialogue: 0,0:00:09.00,0:00:12.00,Main-furigana,,0,0,0,karaoke,{\pos(10,20)}かん
+Dialogue: 0,0:00:13.00,0:00:13.04,Main,,0,0,0,,{\pos(1,1)}市場
+Dialogue: 0,0:00:13.00,0:00:15.00,Main,,0,0,0,,着いた。
+Dialogue: 0,0:00:13.04,0:00:13.08,Main,,0,0,0,,{\pos(2,1)}市場
+Dialogue: 0,0:00:20.00,0:00:21.00,Main,,0,0,0,,着いた。

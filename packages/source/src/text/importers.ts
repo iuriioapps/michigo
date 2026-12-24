@@ -1,6 +1,8 @@
 import type { SourceFormat } from '@michigo/core/schemas';
 
+import { ass } from './ass';
 import type { Line } from './line';
+import { lrc } from './lrc';
 import { srt, webVtt } from './subtitles';
 
 /** Reads one format. A new format is one more of these in `importers`. */
@@ -22,7 +24,7 @@ const plainText: Importer = {
 };
 
 /** In the order they are asked. Plain text accepts everything, so it stays last. */
-const importers: readonly Importer[] = [srt, webVtt, plainText];
+const importers: readonly Importer[] = [srt, webVtt, ass, lrc, plainText];
 
 /** What the name of a file can end in, in lower case and with the dot. */
 export const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set(

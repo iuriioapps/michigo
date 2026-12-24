@@ -11,7 +11,8 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@michigo/core": "workspace:*"
+        "@michigo/core": "workspace:*",
+        "ass-compiler": "^0.1.16"
     },
     "devDependencies": {
         "@types/node": "catalog:",
