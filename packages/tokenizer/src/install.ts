@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { type FileHandle, mkdir, open, readdir, rename, rm } from 'node:fs/promises';
+import { mkdir, open, readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import { setTimeout as setTimeoutAsync } from 'node:timers/promises';
 import { createZstdDecompress } from 'node:zlib';
 
 import { MichigoError } from '@michigo/core';
+import { unpackTar } from 'modern-tar/fs';
 
 export interface InstallOptions {
     /** The `tar.zst` of the build. The caller has checked its hash. */
@@ -16,7 +18,7 @@ export interface InstallOptions {
     readonly name: string;
     /** An abort rejects with the signal's reason, and leaves the installed builds as they are. */
     readonly signal?: AbortSignal;
-    /** The bytes of the files so far. */
+    /** The unpacked bytes so far. The headers of the archive count too, so it ends a little above the size of the files. */
     readonly onProgress?: (bytes: number) => void;
 }
 
@@ -60,15 +62,23 @@ export async function installDictionary(options: InstallOptions): Promise<void> 
         await mkdir(temporary, { recursive: true });
         await unpack(archive, temporary, signal, onProgress);
         signal?.throwIfAborted();
-        await replace(target, temporary, path.join(root, `${LEFTOVER}${randomUUID()}`), signal);
+        // A folder that is there is a broken one. Aside first, because a delete is not one step.
+        await renameWhenFree(target, path.join(root, `${LEFTOVER}${randomUUID()}`), signal).catch(
+            (error: unknown) => {
+                if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+                    throw error;
+                }
+            }
+        );
+        await renameWhenFree(temporary, target, signal);
     } catch (error) {
-        await rm(temporary, { recursive: true, force: true }).catch(() => undefined);
+        await removeLeftovers(root);
         signal?.throwIfAborted();
         if (error instanceof MichigoError) {
             throw error;
         }
-        // Only a failed call to the system has a `syscall`. The others come from the decompressor.
-        // The archive is the one file that is read, so a bad sector needs a new copy of it.
+        // Only a failed call to the system has a `syscall`. The others come from the decompressor and
+        // the tar reader. The archive is the one file that is read, so a bad sector needs a new copy.
         if (
             !(error instanceof Error && 'syscall' in error && 'code' in error) ||
             error.syscall === 'read'
@@ -81,33 +91,6 @@ export async function installDictionary(options: InstallOptions): Promise<void> 
         });
     }
     await removeLeftovers(root, name);
-}
-
-/** Puts `next` at `target`. The folder that is there, a broken one say, waits at `aside` and comes back after a failure. */
-async function replace(
-    target: string,
-    next: string,
-    aside: string,
-    signal?: AbortSignal
-): Promise<void> {
-    const moved = await renameWhenFree(target, aside, signal).then(
-        () => true,
-        (error: unknown) => {
-            if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-                return false;
-            }
-            throw error;
-        }
-    );
-
-    try {
-        await renameWhenFree(next, target, signal);
-    } catch (error) {
-        if (moved) {
-            await rename(aside, target).catch(() => undefined);
-        }
-        throw error;
-    }
 }
 
 /** On Windows a virus scanner can hold a new file open for a moment. */
@@ -129,124 +112,47 @@ async function renameWhenFree(
     }
 }
 
-const BLOCK = 512;
-
-/**
- * Reads the ustar format of the dictionary build, and refuses everything that the build never
- * writes: links, other entry types, and names that could leave the folder.
- */
+/** Unpacks files and folders, and refuses every other entry: the build writes no links. */
 async function unpack(
     archive: string,
     dir: string,
     signal?: AbortSignal,
     onProgress?: (bytes: number) => void
 ): Promise<void> {
-    let written = 0;
-    const source = createReadStream(archive, { signal });
-    const zstd = createZstdDecompress();
-    // Not `pipe` alone, which would leave the loop below waiting after a failed read.
-    source.on('error', error => zstd.destroy(error));
-    source.pipe(zstd);
+    await pipeline(
+        createReadStream(archive),
+        createZstdDecompress(),
+        async function* count(chunks: AsyncIterable<Buffer>) {
+            let bytes = 0;
 
-    let file: FileHandle | undefined;
-    let fileBytes = 0;
-    let padding = 0;
-    let header = Buffer.alloc(0);
-    let ended = false;
-    const closeFile = async () => {
-        await file?.sync();
-        await file?.close();
-        file = undefined;
-    };
-
-    try {
-        for await (const chunk of zstd as AsyncIterable<Buffer>) {
-            let rest = chunk;
-
-            while (rest.length > 0 && !ended) {
-                if (fileBytes > 0) {
-                    const part = rest.subarray(0, fileBytes);
-                    await file?.appendFile(part);
-                    fileBytes -= part.length;
-                    written += part.length;
-                    onProgress?.(written);
-                    rest = rest.subarray(part.length);
-                    if (fileBytes === 0) {
-                        await closeFile();
-                    }
-                } else if (padding > 0) {
-                    const skipped = Math.min(padding, rest.length);
-                    padding -= skipped;
-                    rest = rest.subarray(skipped);
-                } else {
-                    const needed = BLOCK - header.length;
-                    header = Buffer.concat([header, rest.subarray(0, needed)]);
-                    rest = rest.subarray(needed);
-                    if (header.length === BLOCK) {
-                        const entry = readHeader(header);
-                        header = Buffer.alloc(0);
-                        if (entry === undefined) {
-                            ended = true;
-                        } else if (entry.isDirectory) {
-                            await mkdir(path.join(dir, entry.name), { recursive: true });
-                        } else {
-                            file = await open(path.join(dir, entry.name), 'wx');
-                            fileBytes = entry.size;
-                            padding = (BLOCK - (entry.size % BLOCK)) % BLOCK;
-                            if (fileBytes === 0) {
-                                await closeFile();
-                            }
-                        }
-                    }
+            for await (const chunk of chunks) {
+                yield chunk;
+                bytes += chunk.length;
+                onProgress?.(bytes);
+            }
+        },
+        unpackTar(dir, {
+            strict: true,
+            filter({ type }) {
+                if (type !== 'file' && type !== 'directory') {
+                    throw new MichigoError('tokenizer.badArchive');
                 }
+
+                return true;
+            }
+        }),
+        { signal }
+    );
+    // Before the rename, or a power cut can leave a complete folder with empty files.
+    for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
+        if (entry.isFile()) {
+            const file = await open(path.join(entry.parentPath, entry.name), 'r+');
+
+            try {
+                await file.sync();
+            } finally {
+                await file.close();
             }
         }
-    } finally {
-        await file?.close();
-        source.destroy();
-        zstd.destroy();
     }
-    if (!ended) {
-        throw new MichigoError('tokenizer.badArchive');
-    }
-}
-
-/** The entry of one header block, or undefined for the empty block that ends the archive. */
-function readHeader(
-    block: Buffer
-): { name: string; size: number; isDirectory: boolean } | undefined {
-    if (block.every(byte => byte === 0)) {
-        return undefined;
-    }
-    const text = (start: number, end: number) =>
-        block.toString('latin1', start, end).replace(/\0.*$/su, '');
-    const octal = (start: number, end: number) => {
-        const digits = text(start, end).trim();
-
-        return /^[0-7]+$/u.test(digits) ? Number.parseInt(digits, 8) : Number.NaN;
-    };
-    const type = text(156, 157);
-    const size = octal(124, 136);
-    // The checksum counts its own field as spaces.
-    const sum = block.reduce((total, byte, at) => total + (at >= 148 && at < 156 ? 32 : byte), 0);
-    const parts = text(0, 100)
-        .split('/')
-        .filter(part => part !== '' && part !== '.');
-
-    if (
-        text(257, 263) !== 'ustar' ||
-        octal(148, 156) !== sum ||
-        (type !== '0' && type !== '5') ||
-        !Number.isSafeInteger(size) ||
-        (type === '5' && size !== 0) ||
-        (type === '0' && parts.length === 0) ||
-        // The build has short names only, so a long one never needs the prefix field.
-        text(345, 500) !== '' ||
-        text(0, 1) === '/' ||
-        !parts.every(part => /^[A-Za-z0-9_][\w.-]*$/u.test(part))
-    ) {
-        throw new MichigoError('tokenizer.badArchive');
-    }
-
-    return { name: parts.join('/'), size, isDirectory: type === '5' };
 }

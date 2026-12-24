@@ -131,7 +131,7 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
                 name: build.name,
                 signal: stopping.signal,
                 onProgress: doneBytes => {
-                    show('installing', doneBytes);
+                    show('installing', Math.min(doneBytes, unpackedSize));
                 }
             });
             installed = true;

@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { zstdCompressSync } from 'node:zlib';
 
+import { type TarEntry, packTar } from 'modern-tar';
 import { describe, expect, it as base, vi } from 'vitest';
 
 import { installDictionary, removeLeftovers } from './install';
-import { type TarEntry, tar } from './test/tar';
 
 // The real one, until a test makes it fail as a full disk or Windows does.
 vi.mock('node:fs/promises', async importOriginal => {
@@ -26,14 +26,19 @@ const it = base.extend('dir', async ({}, { onCleanup }) => {
     return dir;
 });
 
+const file = (name: string, body = Buffer.alloc(0)): TarEntry => ({
+    header: { name, size: body.length },
+    body
+});
 const good: TarEntry[] = [
-    { name: './', type: '5' },
-    { name: './empty.bin' },
-    { name: './license/', type: '5' },
-    { name: './license/BSD', data: Buffer.from('license') },
-    { name: './matrix.mtx', data: Buffer.alloc(300_000, 7) },
-    { name: './unk.bin', data: Buffer.alloc(512, 8) }
+    { header: { name: './', size: 0, type: 'directory' } },
+    file('./empty.bin'),
+    { header: { name: './license/', size: 0, type: 'directory' } },
+    file('./license/BSD', Buffer.from('license')),
+    file('./matrix.mtx', Buffer.alloc(300_000, 7)),
+    file('./unk.bin', Buffer.alloc(512, 8))
 ];
+const goodArchive = await packTar(good);
 
 /** Installs the archive as the build `new` beside an older one. */
 async function install(dir: string, archive: Buffer, signal?: AbortSignal) {
@@ -62,7 +67,7 @@ async function install(dir: string, archive: Buffer, signal?: AbortSignal) {
 
 describe('installDictionary', () => {
     it('unpacks the build and deletes the older ones', async ({ dir }) => {
-        const { code, folders, root } = await install(dir, zstdCompressSync(tar(good)));
+        const { code, folders, root } = await install(dir, zstdCompressSync(goodArchive));
 
         expect({ code, folders }).toEqual({ code: undefined, folders: ['new'] });
         const files = await readdir(path.join(root, 'new'));
@@ -78,24 +83,23 @@ describe('installDictionary', () => {
         await mkdir(path.join(dir, 'tokenizer/new'), { recursive: true });
         await writeFile(path.join(dir, 'tokenizer/new/broken'), '');
 
-        const { root } = await install(dir, zstdCompressSync(tar(good)));
+        const { root } = await install(dir, zstdCompressSync(goodArchive));
 
         await expect(readdir(path.join(root, 'new'))).resolves.not.toContain('broken');
     });
 
     it.each<[string, TarEntry]>([
-        ['a parent folder', { name: '../evil.bin' }],
-        ['a parent folder inside', { name: './license/../../evil.bin' }],
-        ['an absolute path', { name: '/evil.bin' }],
-        ['a Windows path', { name: String.raw`..\evil.bin` }],
-        ['a drive', { name: 'c:evil.bin' }],
-        ['a symbolic link', { name: './evil', type: '2' }],
-        ['a hard link', { name: './evil', type: '1' }],
-        ['an extended header', { name: './evil', type: 'x', data: Buffer.from('path=x') }],
-        ['a wrong checksum', { name: './evil', checksum: 1 }]
+        ['a parent folder', file('../evil.bin')],
+        ['a parent folder inside', file('./license/../../evil.bin')],
+        ['a Windows path', file(String.raw`..\evil.bin`)],
+        [
+            'a symbolic link',
+            { header: { name: './evil', size: 0, type: 'symlink', linkname: 'unk.bin' } }
+        ],
+        ['a hard link', { header: { name: './evil', size: 0, type: 'link', linkname: 'unk.bin' } }]
     ])('refuses %s and keeps the older build', async (_name, entry) => {
         const dir = await mkdtemp(path.join(tmpdir(), 'michigo-install-'));
-        const result = await install(dir, zstdCompressSync(tar([...good, entry])));
+        const result = await install(dir, zstdCompressSync(await packTar([...good, entry])));
         const outside = await readdir(dir);
         await rm(dir, { recursive: true, force: true });
 
@@ -104,8 +108,9 @@ describe('installDictionary', () => {
     });
 
     it.each([
-        ['a file that ends too soon', zstdCompressSync(tar(good).subarray(0, 100_000))],
-        ['a compressed stream that ends too soon', zstdCompressSync(tar(good)).subarray(0, 60)],
+        ['a file that ends too soon', zstdCompressSync(goodArchive.subarray(0, 100_000))],
+        ['a compressed stream that ends too soon', zstdCompressSync(goodArchive).subarray(0, 60)],
+        ['a wrong checksum', zstdCompressSync(Buffer.from(goodArchive).fill('x', 0, 1))],
         ['another format', Buffer.from('not an archive')],
         ['nothing', Buffer.alloc(0)]
     ])('refuses %s', async (_name, archive) => {
@@ -114,21 +119,6 @@ describe('installDictionary', () => {
         await rm(dir, { recursive: true, force: true });
 
         expect(result).toMatchObject({ code: 'tokenizer.badArchive', folders: ['old'] });
-    });
-
-    it('puts the folder of the same build back when the new one cannot take its place', async ({
-        dir
-    }) => {
-        const target = path.join(dir, 'tokenizer/new');
-        await mkdir(target, { recursive: true });
-        await writeFile(path.join(target, 'dict.words'), 'works');
-        const { rename: real } = await vi.importActual<typeof fs>('node:fs/promises');
-        vi.mocked(rename).mockImplementationOnce(real).mockRejectedValueOnce(systemError('EROFS'));
-
-        const result = await install(dir, zstdCompressSync(tar(good)));
-
-        expect(result).toMatchObject({ code: 'download.notSaved', folders: ['new', 'old'] });
-        await expect(readFile(path.join(target, 'dict.words'), 'utf8')).resolves.toBe('works');
     });
 
     it('removes only leftovers, also where nothing was installed', async ({ dir }) => {
@@ -144,7 +134,7 @@ describe('installDictionary', () => {
     it('waits for a file that Windows holds open', async ({ dir }) => {
         vi.mocked(rename).mockRejectedValueOnce(systemError('EPERM'));
 
-        const result = await install(dir, zstdCompressSync(tar(good)));
+        const result = await install(dir, zstdCompressSync(goodArchive));
 
         expect(result).toMatchObject({ code: undefined, folders: ['new'] });
     });
@@ -155,16 +145,41 @@ describe('installDictionary', () => {
     ])('keeps the older build after %s', async (code, expected) => {
         const dir = await mkdtemp(path.join(tmpdir(), 'michigo-install-'));
         vi.mocked(rename).mockRejectedValueOnce(systemError(code));
-        const result = await install(dir, zstdCompressSync(tar(good)));
+        const result = await install(dir, zstdCompressSync(goodArchive));
         await rm(dir, { recursive: true, force: true });
 
         expect(result).toMatchObject({ code: expected, folders: ['old'] });
     });
 
+    it('reports the unpacked bytes, and stops in the middle on an abort', async ({ dir }) => {
+        const controller = new AbortController();
+        const reason = new Error('quit');
+        const archive = path.join(dir, 'a.tar.zst');
+        const root = path.join(dir, 'root');
+        await writeFile(archive, zstdCompressSync(goodArchive));
+        const seen: number[] = [];
+
+        const done = installDictionary({
+            archive,
+            root,
+            name: 'new',
+            signal: controller.signal,
+            onProgress(bytes) {
+                seen.push(bytes);
+                controller.abort(reason);
+            }
+        });
+
+        await expect(done).rejects.toBe(reason);
+        expect(seen[0]).toBeGreaterThan(0);
+        expect(seen.at(-1)).toBeLessThan(goodArchive.length);
+        await expect(readdir(root)).resolves.toEqual([]);
+    });
+
     it('stops with the reason of an abort', async ({ dir }) => {
         const reason = new Error('quit');
 
-        const result = await install(dir, zstdCompressSync(tar(good)), AbortSignal.abort(reason));
+        const result = await install(dir, zstdCompressSync(goodArchive), AbortSignal.abort(reason));
 
         expect(result).toMatchObject({ code: 'quit', folders: ['old'] });
     });

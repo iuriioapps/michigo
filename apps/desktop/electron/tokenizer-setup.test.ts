@@ -6,7 +6,7 @@ import path from 'node:path';
 import { zstdCompressSync } from 'node:zlib';
 
 import type { TokenizerState } from '@michigo/core/schemas';
-import { tar } from '@michigo/tokenizer/test/tar';
+import { packTar } from 'modern-tar';
 import { describe, expect, it as base, onTestFinished } from 'vitest';
 
 import { captureLogs } from './test/logs';
@@ -20,7 +20,9 @@ const it = base.extend('dataDir', async ({}, { onCleanup }) => {
     return dir;
 });
 
-const content = zstdCompressSync(tar([{ name: './dict.words', data: Buffer.from('words') }]));
+const content = zstdCompressSync(
+    await packTar([{ header: { name: './dict.words', size: 5 }, body: 'words' }])
+);
 const archive = {
     size: content.length,
     unpackedSize: 5,
