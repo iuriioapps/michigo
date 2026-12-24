@@ -44,7 +44,7 @@ const SORTS: Record<WordQuery['sort']['by'], string> = {
     known: 'ifnull(known, 0)'
 };
 
-const matching = ({ scope, known }: WordQuery) => `
+export const matching = ({ scope, known }: Pick<WordQuery, 'scope' | 'known'>) => `
     SELECT scoped.*, known, lexeme, lexeme_reading
     FROM (${WORDS[scope.kind]}) AS scoped LEFT JOIN words ON words.id = word_id
     WHERE deleted IS NOT 1 ${FILTERS[known]}

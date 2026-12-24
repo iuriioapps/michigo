@@ -380,6 +380,32 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 });
             },
             knownIn: () => Promise.resolve(words.filter(word => word.known).map(({ id }) => id)),
+            preview: ({ kind, known: filter, words: chosen }) =>
+                Promise.resolve(
+                    words
+                        .filter(
+                            ({ id, known }) =>
+                                (filter === 'all' || known === (filter === 'known')) &&
+                                (kind === 'delete' || known !== (kind === 'known')) &&
+                                ('ids' in chosen
+                                    ? chosen.ids.includes(id)
+                                    : !chosen.except.includes(id))
+                        )
+                        .map(({ id }) => id)
+                ),
+            change: async ({ kind, ids }) =>
+                (async function* () {
+                    yield { done: 0, total: ids.length };
+                    for (const word of words.filter(({ id }) => ids.includes(id))) {
+                        if (kind === 'delete') {
+                            words.splice(words.indexOf(word), 1);
+                        } else {
+                            word.known = kind === 'known';
+                        }
+                    }
+                    yield await Promise.resolve({ done: ids.length, total: ids.length });
+                })(),
+            stopChange: () => Promise.resolve(),
             setKnown: ({ ids, known }) => {
                 for (const word of words.filter(({ id }) => ids.includes(id))) {
                     word.known = known;

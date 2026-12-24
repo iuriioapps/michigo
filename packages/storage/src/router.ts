@@ -126,6 +126,9 @@ export function createStorageRouter({
             list: os
                 .input(type<Input<typeof words.list>>())
                 .handler(async ({ input }) => words.list(input)),
+            select: os
+                .input(type<Input<typeof words.select>>())
+                .handler(async ({ input }) => words.select(input)),
             knownIn: os
                 .input(type<Input<typeof words.knownIn>>())
                 .handler(async ({ input }) => words.knownIn(input)),
