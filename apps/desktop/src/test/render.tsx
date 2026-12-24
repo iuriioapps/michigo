@@ -40,6 +40,13 @@ import { type RpcClient, setRpcLink } from '../lib/rpc';
 import { createAppRouter, createQueryClient } from '../router';
 import { placeGroup, placeSource } from '../routes/-components/arrange';
 
+// Every stored Source reads as this text of two words, whatever was pasted. The learner can promote
+// の, which is word 0 until then.
+const linesWith = (piece: number): SourceLine[] => [
+    [['魔法使いの旅。', [0, 4, 1, 1, 4, 1, piece, piece, 5, 1, 2, 2]]],
+    [['旅の途中。', [0, 1, 2, 2]]]
+];
+
 /** An unknown noun, of which the learner wrote nothing. */
 const wordOf = (id: number, text: string, reading: string): Word => ({
     id,
@@ -159,12 +166,9 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
 
     let sources: Source[] = [];
     let groups: (SourceGroup & { projectId: string })[] = [];
-    // Every stored Source reads as this text of two words, whatever was pasted.
-    const lines: SourceLine[] = [
-        [['魔法使いの旅。', [0, 4, 1, 1, 4, 1, 0, 0, 5, 1, 2, 2]]],
-        [['旅の途中。', [0, 1, 2, 2]]]
-    ];
     const words: Word[] = [wordOf(1, '魔法使い', 'マホウツカイ'), wordOf(2, '旅', 'タビ')];
+
+    const promoted = () => words.find(({ kind }) => kind === 'promoted');
 
     /** The rows of a view. Each word is a noun, and every unknown word is a Gap word. */
     const wordRows = ({ known, search = '', partOfSpeech, kind }: WordView): WordRow[] =>
@@ -175,7 +179,7 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 reading: word.spellings[0]?.reading,
                 known: word.known
             })),
-            { text: 'の', known: false }
+            ...(promoted() === undefined ? [{ text: 'の', known: false }] : [])
         ]
             .map(row => ({ wordId: undefined, reading: undefined, ...row }))
             .filter(
@@ -259,7 +263,10 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
 
                 return source === undefined
                     ? Promise.reject(new ORPCError('source.notFound'))
-                    : Promise.resolve({ source, lines: JSON.stringify(lines) });
+                    : Promise.resolve({
+                          source,
+                          lines: JSON.stringify(linesWith(promoted()?.id ?? 0))
+                      });
             },
             create: ({ text: _, ...source }) => Promise.resolve(addSource(source)),
             addFile: ({ path, ...place }) => {
@@ -440,7 +447,7 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                     yield await Promise.resolve({ done: ids.length, total: ids.length });
                 })(),
             stopChange: () => Promise.resolve(),
-            edit: ({ id, partsOfSpeech, ...text }) => {
+            edit: ({ id, partsOfSpeech, reading, ...text }) => {
                 const word = words.find(candidate => candidate.id === id);
 
                 if (word === undefined) {
@@ -449,6 +456,9 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 Object.assign(
                     word,
                     text,
+                    reading === undefined
+                        ? {}
+                        : { spellings: word.spellings.map(item => ({ ...item, reading })) },
                     partsOfSpeech === undefined
                         ? {}
                         : {

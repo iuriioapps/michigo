@@ -188,6 +188,22 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'the dialog that promotes a piece of a stored Source',
+        async () => {
+            const stub = createApiStub();
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            const source = await stub.sources.create(
+                { projectId: id, title: '星降る森の旅人', text: '魔法' },
+                {}
+            );
+            renderRoute(`/projects/${id}/sources/${source.id}/reader`, stub);
+            await userEvent.click(await screen.findByRole('button', { name: 'の' }));
+            await userEvent.click(await screen.findByRole('button', { name: /Promote to word/ }));
+            await screen.findByRole('textbox', { name: /Reading/ });
+            await settled(document.body);
+        }
+    ],
+    [
         'the Source menu of a stored Source',
         async () => {
             const stub = createApiStub();

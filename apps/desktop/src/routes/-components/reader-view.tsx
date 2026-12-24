@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { readerColorPresets, textSizeRange } from '@/components/patterns/reading-options';
 import { ReaderText, type ReaderTextProps } from '@/components/patterns/reader-text';
 import { SidePanel } from '@/components/patterns/side-panel';
+import { focusKnown } from '@/lib/focus-known';
 import { useReadingOptions } from '@/lib/reading-options';
 import { useShortcut } from '@/lib/use-shortcut';
 import { useWidth } from '@/lib/use-width';
@@ -162,6 +163,7 @@ export function ReaderView({
                 mode={ultrawide ? 'docked' : 'over'}
                 open={detail !== null}
                 onClose={onCloseDetail}
+                initialFocus={focusKnown}
                 // To the word that is open now, which may not be the one that opened the panel;
                 // focus the learner moved into the page stays there.
                 finalFocus={() => {

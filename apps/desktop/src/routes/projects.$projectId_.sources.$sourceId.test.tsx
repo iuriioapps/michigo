@@ -499,15 +499,168 @@ describe('a stored Source', () => {
 
         await user.click((await words('の'))[0]!);
         const detail = await screen.findByRole('dialog', { name: 'Word detail' });
-        expect(within(detail).getByText(/It counts as unknown\.$/)).toBeVisible();
+        expect(within(detail).getByText(/It counts as unknown until you act\.$/)).toBeVisible();
         expect(within(detail).queryByRole('switch')).toBeNull();
-        expect(within(detail).queryByRole('button', { name: /Add|Promote/ })).toBeNull();
+        expect(within(detail).queryByRole('button', { name: /^Add/ })).toBeNull();
 
         await user.keyboard('{Escape}');
         (await words('の'))[0]?.focus();
         await user.keyboard('k');
         await screen.findByText(said('の: Unrecognized, so it cannot be Known'));
         expect(setKnown).not.toHaveBeenCalled();
+    });
+
+    it('promotes an Unrecognized piece, and reads the text again with it', async () => {
+        const api = createApiStub();
+        const promote = vi.spyOn(api.words, 'promote');
+        await openStored(api);
+        await userEvent.click((await words('の'))[0]!);
+        await userEvent.click(await screen.findByRole('button', { name: 'Promote to word' }));
+
+        const dialog = await screen.findByRole('dialog', { name: 'Promote の to a word?' });
+        const field = within(dialog).getByRole('textbox', { name: 'Reading (optional)' });
+        await userEvent.fill(field, 'ノ');
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Promote to word' }));
+
+        expect(await screen.findByText('Promoted word')).toBeInTheDocument();
+        expect(promote.mock.lastCall?.[0]).toEqual({ text: 'の', reading: 'ノ' });
+        const detail = screen.getByRole('dialog', { name: 'Word detail' });
+        await vi.waitFor(() => {
+            expect(within(detail).getByRole('switch', { name: 'Known' })).toHaveFocus();
+        });
+        await expect.poll(async () => (await words('の'))[0]?.ariaDescription).toBe('Unknown');
+
+        // A slip in the reading can be corrected.
+        const reading = within(detail).getByRole('textbox', { name: 'Reading' });
+        expect(reading).toHaveValue('ノ');
+        await userEvent.fill(reading, 'の');
+        await userEvent.keyboard('{Enter}');
+        await expect
+            .poll(async () => (await api.words.get({ id: 3 }, {})).spellings[0]?.reading)
+            .toBe('の');
+    });
+
+    it('keeps what the learner writes about a word', async () => {
+        const api = createApiStub();
+        const edit = vi.spyOn(api.words, 'edit');
+        await openStored(api);
+        await userEvent.click((await words('旅'))[0]!);
+
+        const translation = await screen.findByRole('textbox', { name: 'My translation' });
+        await userEvent.fill(translation, ' journey ');
+        await userEvent.keyboard('{Enter}');
+        await userEvent.click(await screen.findByRole('textbox', { name: 'My note' }));
+        await userEvent.keyboard('a{Enter}b');
+        // Closing the panel saves it too.
+        await userEvent.keyboard('{Escape}');
+
+        await expect
+            .poll(() => edit.mock.calls.map(([input]) => input))
+            .toEqual([
+                { id: 2, translation: 'journey' },
+                { id: 2, note: 'a\nb' }
+            ]);
+        await userEvent.click((await words('旅'))[0]!);
+        expect(await screen.findByRole('textbox', { name: 'My translation' })).toHaveValue(
+            'journey'
+        );
+    });
+
+    it('leaves a text that was not saved in its field', async () => {
+        const api = createApiStub();
+        const edit = vi
+            .fn<ApiStub['words']['edit']>(api.words.edit)
+            .mockRejectedValueOnce(new ORPCError('storage.failed'));
+        await openStored({ ...api, words: { ...api.words, edit } });
+        await userEvent.click((await words('旅'))[0]!);
+
+        const translation = await screen.findByRole('textbox', { name: 'My translation' });
+        await userEvent.fill(translation, 'journey');
+        await userEvent.keyboard('{Enter}');
+        expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
+        expect(translation).toHaveValue('journey');
+
+        // Closing the panel tries again, too.
+        await userEvent.keyboard('{Escape}');
+        await expect
+            .poll(async () => (await api.words.get({ id: 2 }, {})).translation)
+            .toBe('journey');
+    });
+
+    it('keeps what the learner types while a save runs', async () => {
+        const api = createApiStub();
+        const saves: (() => void)[] = [];
+        const edit = vi.fn<ApiStub['words']['edit']>(async (...call) => {
+            await new Promise<void>(resolve => {
+                saves.push(resolve);
+            });
+
+            return api.words.edit(...call);
+        });
+        const stored = async () => (await api.words.get({ id: 2 }, {})).translation;
+        const save = async (count: number) => {
+            await expect.poll(() => saves.length).toBe(count);
+            saves.at(-1)?.();
+        };
+        await openStored({ ...api, words: { ...api.words, edit } });
+        await userEvent.click((await words('旅'))[0]!);
+        const translation = await screen.findByRole('textbox', { name: 'My translation' });
+
+        await userEvent.click(translation);
+        await userEvent.keyboard('trip{Enter}{Enter} or journey');
+        await save(1);
+        await expect.poll(stored).toBe('trip');
+        await userEvent.keyboard('{Enter}');
+        await save(2);
+        await expect.poll(stored).toBe('trip or journey');
+        expect(translation).toHaveValue('trip or journey');
+
+        // The old text again is a change too, while the new one is saved.
+        await userEvent.fill(translation, 'trip');
+        await userEvent.keyboard('{Enter}');
+        await expect.poll(() => saves.length).toBe(3);
+        await userEvent.fill(translation, 'trip or journey');
+        await userEvent.keyboard('{Enter}');
+        saves.at(-1)?.();
+        await save(4);
+        await expect.poll(stored).toBe('trip or journey');
+        expect(edit).toHaveBeenCalledTimes(4);
+        expect(translation).toHaveValue('trip or journey');
+    });
+
+    it('opens a word on its Known switch, also one that was read before', async () => {
+        await openStored(createApiStub());
+
+        for (const _ of [1, 2]) {
+            await userEvent.click((await words('旅'))[0]!);
+            const known = await screen.findByRole('switch', { name: 'Known', description: '旅' });
+            await vi.waitFor(() => {
+                expect(known).toHaveFocus();
+            });
+            await userEvent.keyboard('{Escape}');
+            await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
+        }
+    });
+
+    it('corrects the Part of speech, and goes back to the tokenizer value', async () => {
+        const api = createApiStub();
+        const stored = async () => (await api.words.get({ id: 2 }, {})).partsOfSpeech;
+        await openStored(api);
+        await userEvent.click((await words('旅'))[0]!);
+
+        const add = await screen.findByRole('button', { name: 'Add a Part of speech' });
+        await userEvent.click(add);
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Verb' }));
+        await expect.poll(stored).toEqual(['noun', 'verb']);
+        await userEvent.click(await screen.findByRole('button', { name: 'Remove Noun' }));
+        await expect.poll(stored).toEqual(['verb']);
+        expect(add).toHaveFocus();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Reset to tokenizer value' }));
+        await expect.poll(stored).toEqual(['noun']);
+        expect(add).toHaveFocus();
+        expect(await screen.findByRole('button', { name: 'Remove Noun' })).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Reset to tokenizer value' })).toBeNull();
     });
 
     it('reads the word as the Spelling that stands in the text', async () => {

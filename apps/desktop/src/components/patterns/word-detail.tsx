@@ -1,5 +1,15 @@
+import { NOTE_MAX_LENGTH, PIECE_MAX_LENGTH, TRANSLATION_MAX_LENGTH } from '@michigo/core/schemas';
 import { ChevronDown, Play, Plus, Trash2 } from 'lucide-react';
-import { type ComponentProps, type KeyboardEvent, type Ref, useState } from 'react';
+import {
+    type ComponentProps,
+    type KeyboardEvent,
+    type Ref,
+    useEffect,
+    useId,
+    useRef,
+    useState
+} from 'react';
+
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -103,15 +113,17 @@ export interface WordDetailProps extends Omit<ComponentProps<'div'>, 'children'>
     onNewWordList?: () => void;
     onAddToCardQueue?: () => void;
     onRemoveFromCardQueue?: () => void;
-    /** Leaves out every action but Known, for a word whose other data is not stored. */
-    readOnly?: boolean;
+    /** Leaves out Names, Stopwords and Delete, for a stored word until the app can do them. */
+    limited?: boolean;
     /** Reported on blur or Enter, not on every key. */
-    onTranslationChange?: (text: string) => void;
+    onTranslationChange?: Commit;
     /** Reported on blur, not on every key. */
-    onNoteChange?: (text: string) => void;
-    /** A Compound's reading. */
-    onReadingChange?: (kana: string) => void;
-    onAddPartOfSpeech?: () => void;
+    onNoteChange?: Commit;
+    /** The reading of a Compound or a promoted word, which the learner writes. */
+    onReadingChange?: Commit;
+    /** The classes that Add offers. Without them it only calls back. */
+    addablePartsOfSpeech?: readonly string[];
+    onAddPartOfSpeech?: (partOfSpeech?: string) => void;
     onRemovePartOfSpeech?: (partOfSpeech: string) => void;
     onResetPartsOfSpeech?: () => void;
     onAddToNames?: () => void;
@@ -161,40 +173,74 @@ const kindActions: Partial<Record<WordKind, readonly KindAction[]>> = {
     stopword: ['removeFromStopwords']
 };
 
+type Commit = (text: string) => void | Promise<unknown>;
+
 /**
- * A Personal Dictionary field that keeps the typed text as a draft and reports it once, on
+ * A field of the learner that keeps the typed text as a draft and reports it once, on
  * commit, so a keystroke does not write. The draft follows a new value from the feature.
  */
 function CommitField({
     label,
     value,
     multiline = false,
+    maxLength,
     onCommit
 }: {
     label: string;
     value: string;
     /** A note takes Enter as a new line, so it commits on blur only. */
     multiline?: boolean;
-    onCommit: (text: string) => void;
+    maxLength: number;
+    /** A promise ends when `value` has the text, or fails when it could not be saved. */
+    onCommit: Commit;
 }) {
     const [draft, setDraft] = useState(value);
     const [shown, setShown] = useState(value);
+    // The text of a save that runs. Main does not have it yet, so `value` is still the old one.
+    const saving = useRef<string>(undefined);
+    // Escape takes the field away with the panel, and no blur comes then.
+    const last = useRef<() => void>(undefined);
 
     if (value !== shown) {
         setShown(value);
-        setDraft(value);
+        // What the learner typed since is newer.
+        if (draft === shown) {
+            setDraft(value);
+        }
     }
 
-    const commit = () => {
-        if (draft !== value) {
-            onCommit(draft);
+    const commit = async () => {
+        const text = draft.trim();
+
+        if (text === (saving.current ?? value)) {
+            return;
+        }
+        saving.current = text;
+        try {
+            await onCommit(text);
+        } catch {
+            // The feature names the failure. The text stays in the field, and the next blur tries again.
+        } finally {
+            if (saving.current === text) {
+                saving.current = undefined;
+            }
         }
     };
+    useEffect(() => {
+        last.current = () => void commit();
+    });
+    useEffect(
+        () => () => {
+            last.current?.();
+        },
+        []
+    );
     const control = {
         lang: textLang(draft),
         value: draft,
+        maxLength,
         onValueChange: setDraft,
-        onBlur: commit
+        onBlur: () => void commit()
     };
 
     return (
@@ -207,7 +253,7 @@ function CommitField({
                     onKeyDown={(event: KeyboardEvent) => {
                         // Enter also confirms an IME conversion, which must not commit.
                         if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                            commit();
+                            void commit();
                         }
                     }}
                 />
@@ -216,6 +262,8 @@ function CommitField({
     );
 }
 
+const addChip = 'inline-flex min-h-6 cursor-pointer items-center rounded-full';
+
 const deletes: Partial<Record<WordKind, 'deleteCompound' | 'deleteWord'>> = {
     compound: 'deleteCompound',
     promoted: 'deleteWord'
@@ -223,7 +271,7 @@ const deletes: Partial<Record<WordKind, 'deleteCompound' | 'deleteWord'>> = {
 
 /** The content of the Word detail panel or card. */
 export function WordDetail({
-    readOnly = false,
+    limited = false,
     kind = 'word',
     spelling,
     inflection,
@@ -235,6 +283,7 @@ export function WordDetail({
     frequencyRank,
     partsOfSpeech,
     partsOfSpeechChanged = false,
+    addablePartsOfSpeech,
     known,
     wordLists,
     cardQueue,
@@ -281,9 +330,10 @@ export function WordDetail({
     ...props
 }: WordDetailProps) {
     const { t } = useTranslation();
+    const wordId = useId();
     const kindLabel = kindLabels[kind];
-    const hint =
-        readOnly && kind === 'unrecognized' ? ('unrecognizedReadOnly' as const) : hints[kind];
+    const hint = hints[kind];
+    const addPartOfSpeech = useRef<HTMLButtonElement>(null);
     const remove = deletes[kind];
     const runs: Record<KindAction, (() => void) | undefined> = {
         addToNames: onAddToNames,
@@ -300,6 +350,7 @@ export function WordDetail({
         <div className={cn('flex flex-col gap-3', className)} {...props}>
             <div className="flex flex-wrap items-center gap-2">
                 <h2
+                    id={wordId}
                     lang="ja"
                     className={cn(
                         'text-xl font-semibold whitespace-nowrap',
@@ -355,14 +406,15 @@ export function WordDetail({
                     </button>
                 </p>
             ) : null}
-            {kind === 'compound' ? (
-                <Field label={t('patterns.wordDetail.reading')}>
-                    <Input
-                        lang="ja"
-                        value={readings?.[0]?.kana ?? ''}
-                        onValueChange={kana => onReadingChange?.(kana)}
+            {kind === 'compound' || kind === 'promoted' ? (
+                readings === undefined ? null : (
+                    <CommitField
+                        label={t('patterns.wordDetail.reading')}
+                        maxLength={PIECE_MAX_LENGTH}
+                        value={readings[0]?.kana ?? ''}
+                        onCommit={text => onReadingChange?.(text)}
                     />
-                </Field>
+                )
             ) : (
                 <div className="flex flex-wrap items-center gap-2 empty:hidden">
                     {lemma === undefined ? null : (
@@ -389,27 +441,59 @@ export function WordDetail({
                                 key={name}
                                 tone="selected"
                                 removeLabel={t('patterns.wordDetail.removePartOfSpeech', { name })}
-                                onRemove={() => onRemovePartOfSpeech?.(name)}
+                                onRemove={() => {
+                                    // This chip goes, and must not take the focus along.
+                                    addPartOfSpeech.current?.focus();
+                                    onRemovePartOfSpeech?.(name);
+                                }}
                             >
                                 {name}
                             </Chip>
                         ))}
                         {/* The artboard draws Add as a dashed Chip; the button gives it a 24 px target. */}
-                        <button
-                            type="button"
-                            className="inline-flex min-h-6 cursor-pointer items-center rounded-full"
-                            onClick={onAddPartOfSpeech}
-                        >
-                            <Chip tone="dashed">
-                                <Plus aria-hidden />
-                                {t('patterns.wordDetail.addPartOfSpeech')}
-                            </Chip>
-                        </button>
+                        {addablePartsOfSpeech === undefined ? (
+                            <button
+                                type="button"
+                                className={addChip}
+                                onClick={() => onAddPartOfSpeech?.()}
+                            >
+                                <Chip tone="dashed">
+                                    <Plus aria-hidden />
+                                    {t('patterns.wordDetail.addPartOfSpeech')}
+                                </Chip>
+                            </button>
+                        ) : (
+                            <Menu.Root>
+                                <Menu.Trigger
+                                    ref={addPartOfSpeech}
+                                    aria-label={t('patterns.wordDetail.addPartOfSpeechLabel')}
+                                    className={addChip}
+                                >
+                                    <Chip tone="dashed">
+                                        <Plus aria-hidden />
+                                        {t('patterns.wordDetail.addPartOfSpeech')}
+                                    </Chip>
+                                </Menu.Trigger>
+                                <Menu.Popup aria-label={t('patterns.wordDetail.partOfSpeech')}>
+                                    {addablePartsOfSpeech.map(name => (
+                                        <Menu.Item
+                                            key={name}
+                                            onClick={() => onAddPartOfSpeech?.(name)}
+                                        >
+                                            {name}
+                                        </Menu.Item>
+                                    ))}
+                                </Menu.Popup>
+                            </Menu.Root>
+                        )}
                         {partsOfSpeechChanged ? (
                             <button
                                 type="button"
                                 className={cn(linkClasses({ size: 'sm' }), 'ml-auto min-h-6')}
-                                onClick={onResetPartsOfSpeech}
+                                onClick={() => {
+                                    addPartOfSpeech.current?.focus();
+                                    onResetPartsOfSpeech?.();
+                                }}
                             >
                                 {t('patterns.wordDetail.resetPartsOfSpeech')}
                             </button>
@@ -425,6 +509,8 @@ export function WordDetail({
                     <label className="inline-flex items-center gap-2 text-sm">
                         <Switch
                             ref={knownRef}
+                            // The focus comes here with each word, and "Known" alone does not say which.
+                            aria-describedby={wordId}
                             checked={known}
                             onCheckedChange={k => onKnownChange?.(k)}
                         />
@@ -445,17 +531,19 @@ export function WordDetail({
                         onRemove={() => onRemoveFromCardQueue?.()}
                     />
                 )}
-                {(readOnly ? [] : (kindActions[kind] ?? [])).map((action, index) => (
-                    <Button
-                        key={action}
-                        size="sm"
-                        variant={unrecognized && index === 0 ? 'primary' : 'default'}
-                        onClick={runs[action]}
-                    >
-                        {t(`patterns.wordDetail.${action}`)}
-                    </Button>
-                ))}
-                {kind === 'word' && known !== undefined && !readOnly ? (
+                {(kindActions[kind] ?? [])
+                    .filter(action => !limited || action === 'promote')
+                    .map((action, index) => (
+                        <Button
+                            key={action}
+                            size="sm"
+                            variant={unrecognized && index === 0 ? 'primary' : 'default'}
+                            onClick={runs[action]}
+                        >
+                            {t(`patterns.wordDetail.${action}`)}
+                        </Button>
+                    ))}
+                {kind === 'word' && known !== undefined && !limited ? (
                     <Menu.Root>
                         <Menu.Trigger render={<Button size="sm" />}>
                             {t('patterns.wordDetail.more')}
@@ -479,6 +567,7 @@ export function WordDetail({
                         {translation === undefined ? null : (
                             <CommitField
                                 label={t('patterns.wordDetail.translation')}
+                                maxLength={TRANSLATION_MAX_LENGTH}
                                 value={translation}
                                 onCommit={text => onTranslationChange?.(text)}
                             />
@@ -487,6 +576,7 @@ export function WordDetail({
                             <CommitField
                                 multiline
                                 label={t('patterns.wordDetail.note')}
+                                maxLength={NOTE_MAX_LENGTH}
                                 value={note}
                                 onCommit={text => onNoteChange?.(text)}
                             />
@@ -519,7 +609,9 @@ export function WordDetail({
                                 {headwords.length > 0 ? (
                                     <Headwords
                                         headwords={headwords}
-                                        onUseSense={text => onTranslationChange?.(text)}
+                                        onUseSense={text => {
+                                            void onTranslationChange?.(text);
+                                        }}
                                     />
                                 ) : (
                                     <p className="text-sm text-muted">
@@ -574,7 +666,7 @@ export function WordDetail({
                     )}
                 </>
             )}
-            {remove === undefined || readOnly ? null : (
+            {remove === undefined || limited ? null : (
                 <>
                     <Separator />
                     <Button variant="danger" size="sm" className="self-start" onClick={onDelete}>
