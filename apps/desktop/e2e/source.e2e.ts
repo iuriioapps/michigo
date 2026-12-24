@@ -26,7 +26,7 @@ const launch = (dir: string) =>
     });
 
 // The one test of the whole way: the window, main, the tokenizer process and the storage worker.
-it.skipIf(dictionary === '')('keeps a pasted Source after a restart', async () => {
+it.skipIf(dictionary === '')('keeps a pasted Source and a Known word after a restart', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'michigo-source-'));
     // Setup takes only a real folder for installed, so the files are linked, not the folder.
     await skipSetup(dir);
@@ -55,17 +55,29 @@ it.skipIf(dictionary === '')('keeps a pasted Source after a restart', async () =
         await paste('Only English');
         await page.getByText('Michigo found no Japanese in this text.').waitFor();
         await page.getByRole('button', { name: 'Cancel' }).click();
-        await paste('朝の市場\nリンゴを買った。');
-        await page.getByRole('link', { name: '朝の市場' }).waitFor();
+        await paste('朝の市場\nリンゴを買った。林檎は赤い。');
+        await page.getByRole('link', { name: '朝の市場' }).click();
+        // リンゴ and 林檎 are one word, so Known holds for both.
+        const apples = () =>
+            Promise.all(
+                ['リンゴ', '林檎'].map(async name =>
+                    page.getByRole('button', { name }).getAttribute('aria-description')
+                )
+            );
+        await expect.poll(apples).toEqual(['Unknown', 'Unknown']);
+        await page.getByRole('button', { name: 'リンゴ' }).focus();
+        await page.keyboard.press('k');
+        await expect.poll(apples).toEqual([null, null]);
 
         await app.close();
         app = await launch(dir);
         page = await app.firstWindow();
         await project().click();
 
-        const source = page.getByRole('link', { name: '朝の市場' });
-        await expect(source.waitFor()).resolves.toBeUndefined();
+        await page.getByRole('link', { name: '朝の市場' }).waitFor();
         await expect(page.getByRole('link', { name: 'Only English' }).count()).resolves.toBe(0);
+        await page.getByRole('link', { name: '朝の市場' }).click();
+        await expect.poll(apples).toEqual([null, null]);
     } finally {
         await app.close();
         await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });

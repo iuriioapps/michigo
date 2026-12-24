@@ -1076,6 +1076,9 @@
         "renamed": "Renamed the Source"
     },
     "reader": {
+        "nowKnown": "<word>{{word}}</word>: Known",
+        "notKnown": "<word>{{word}}</word>: not Known",
+        "noKnown": "<word>{{word}}</word>: Unrecognized, so it cannot be Known",
         "unknown": {
             "heading": "Unknown words",
             "count_one": "{{count, number}} in this Source",

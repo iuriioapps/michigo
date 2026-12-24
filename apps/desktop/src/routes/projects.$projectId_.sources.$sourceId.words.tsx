@@ -1,10 +1,17 @@
-import { createFileRoute, getRouteApi, useLocation } from '@tanstack/react-router';
+import { createFileRoute, getRouteApi, redirect, useLocation } from '@tanstack/react-router';
 
 import { WordView } from '@/components/features/word-view';
+import { fakeProject } from '@/fake/projects';
 import { sourcesOf } from '@/fake/sources';
 import { wordsIn } from '@/fake/words';
 
 export const Route = createFileRoute('/projects/$projectId_/sources/$sourceId/words')({
+    // A stored Source has no such tab yet, but an address can name one.
+    beforeLoad: ({ params }) => {
+        if (fakeProject(params.projectId) === undefined) {
+            throw redirect({ to: '/projects/$projectId/sources/$sourceId/reader', params });
+        }
+    },
     component: SourceWordsTab
 });
 
@@ -12,7 +19,7 @@ const sourceRoute = getRouteApi('/projects/$projectId_/sources/$sourceId');
 
 /** The Project's word view with its Scope fixed to this Source. */
 function SourceWordsTab() {
-    const { project, source } = sourceRoute.useLoaderData();
+    const { project, source } = sourceRoute.useLoaderData().sample!;
     const location = useLocation();
     const preset =
         location.state.known === undefined

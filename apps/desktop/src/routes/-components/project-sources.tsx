@@ -17,8 +17,7 @@ const project = getRouteApi('/projects/$projectId');
 
 /**
  * The Sources tab of a stored Project.
- * shortcut: Import only pastes, until files are read (#171), a title opens a page that does not exist,
- * until the Reader shows stored Sources (#168), and the rows have no menu and no drag, until groups are stored (#175).
+ * shortcut: Import only pastes, until files are read (#171), and the rows have no menu and no drag, until groups are stored (#175).
  */
 export function ProjectSources() {
     const { t } = useTranslation();

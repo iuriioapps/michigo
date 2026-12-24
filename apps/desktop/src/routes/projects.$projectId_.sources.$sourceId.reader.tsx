@@ -11,6 +11,7 @@ import { fakeWordDetail, wordsIn, type FakeWordRow } from '@/fake/words';
 
 import { PatternPopover } from './-components/pattern-popover';
 import { ReaderView } from './-components/reader-view';
+import { StoredReader } from './-components/stored-reader';
 import { UnknownWordsColumn } from './-components/unknown-words-column';
 
 export const Route = createFileRoute('/projects/$projectId_/sources/$sourceId/reader')({
@@ -35,10 +36,25 @@ function plainRow(id: string, text: string): FakeWordRow {
     };
 }
 
-/** The text of the Source with its marks, the Word detail beside it and the pattern popover. */
 function ReaderTab() {
+    const { stored, sample } = sourceRoute.useLoaderData();
+
+    return stored === undefined ? (
+        <SampleReader {...sample} />
+    ) : (
+        <StoredReader text={stored.text} />
+    );
+}
+
+/** The text of a sample Source with its marks, the Word detail beside it and the pattern popover. */
+function SampleReader({
+    project,
+    source
+}: Pick<
+    NonNullable<ReturnType<typeof sourceRoute.useLoaderData>['sample']>,
+    'project' | 'source'
+>) {
     const { t } = useTranslation();
-    const { project, source } = sourceRoute.useLoaderData();
     // shortcut: the reader's state and Known edits live here, until the reader reads and writes main.
     const [openWord, setOpenWord] = useState<string>();
     const [openPattern, setOpenPattern] = useState<string>();
