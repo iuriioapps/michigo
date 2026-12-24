@@ -130,6 +130,9 @@ export function createStorageRouter({
                 .input(type<Input<typeof words.select>>())
                 .handler(async ({ input }) => words.select(input)),
             count: os.handler(async () => words.count()),
+            add: os
+                .input(type<Input<typeof words.add>>())
+                .handler(async ({ input }) => words.add(input)),
             filterValues: os
                 .input(type<Input<typeof words.filterValues>>())
                 .handler(async ({ input }) => words.filterValues(input)),

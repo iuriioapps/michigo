@@ -116,6 +116,7 @@ describe('createStorageClient', () => {
         const promoted = await words.make({ kind: 'promoted', text: '魔導書', reading: '' });
         await expect(words.get(promoted)).resolves.toMatchObject({ kind: 'promoted' });
         await words.delete([promoted]);
+        await expect(words.add([{ kind: 'userWord', text: '魔導書' }])).resolves.toBe(0);
         await words.edit({ id: 1, translation: 'morning' });
         await expect(words.get(1)).resolves.toMatchObject({ id: 1, translation: 'morning' });
         await expect(

@@ -1,9 +1,12 @@
 import { rename, rm, writeFile } from 'node:fs/promises';
 import { setTimeout } from 'node:timers/promises';
 
-import { MichigoError } from '@michigo/core';
+import { MichigoError, type SourceWord } from '@michigo/core';
+import { type TextPart, kanaOf } from '@michigo/core/schemas';
+import { partOfSpeechOf } from '@michigo/vocab';
 import { BrowserWindow, type SaveDialogOptions, dialog } from 'electron';
 
+import { readWords } from '../add-source';
 import { os } from './base';
 
 /** Common words are in thousands of Sources, whose counts change with them. */
@@ -25,6 +28,16 @@ const fileNameOf = (name: string) =>
         .slice(0, 80)
         .toWellFormed()}.csv`;
 
+const partOf = (word: SourceWord): TextPart =>
+    word.kind === 'lexeme'
+        ? {
+              kind: 'word',
+              text: word.spelling,
+              reading: kanaOf({ text: word.spelling, reading: word.spellingReading }),
+              partOfSpeech: partOfSpeechOf(word.partOfSpeech)
+          }
+        : { kind: word.kind, text: word.text, reading: '' };
+
 export const words = {
     get: os.words.get.handler(({ context, input }) =>
         context.stores(context.actionId).words.get(input.id)
@@ -45,6 +58,16 @@ export const words = {
     make: os.words.make.handler(({ context, input }) =>
         context.stores(context.actionId).words.make(input)
     ),
+    split: os.words.split.handler(async ({ context, input }) =>
+        (await readWords(context, input.text)).map(partOf)
+    ),
+    // Main reads the text again, so the page says only which parts it means.
+    add: os.words.add.handler(async ({ context, input }) => {
+        const found = await readWords(context, input.text);
+        const chosen = found.filter((_, at) => input.parts.includes(at));
+
+        return context.stores(context.actionId).words.add(chosen);
+    }),
     filterValues: os.words.filterValues.handler(({ context, input }) =>
         context.stores(context.actionId).words.filterValues(input)
     ),

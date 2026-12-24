@@ -8,6 +8,7 @@ import type { WordActionStep } from '@michigo/core/schemas';
 import { createRouterClient } from '@orpc/server';
 import { describe, expect, it as base, vi } from 'vitest';
 
+import { runReadSource } from '../read-source-words';
 import { createTestContext } from '../test/context';
 import { router } from './index';
 
@@ -233,5 +234,65 @@ describe('words.export', () => {
         expect(electron.showSaveDialog).toHaveBeenLastCalledWith(
             expect.objectContaining({ defaultPath })
         );
+    });
+});
+
+const withTokenizer = () =>
+    createRouterClient(router, {
+        context: createTestContext({
+            tokenizer: {
+                run: async input =>
+                    runReadSource(input, text =>
+                        Array.from(text, (piece, start) =>
+                            piece === '星'
+                                ? {
+                                      kind: 'lexeme',
+                                      start,
+                                      length: 1,
+                                      lexeme: '星',
+                                      lexemeReading: 'ホシ',
+                                      spelling: '星',
+                                      spellingReading: 'ホシ',
+                                      reading: 'ホシ',
+                                      partOfSpeech: ['名詞', '普通名詞', '一般'],
+                                      conjugationType: '',
+                                      conjugationForm: ''
+                                  }
+                                : { kind: 'unrecognized', start, length: 1, joined: false }
+                        )
+                    ),
+                setUserWords: () => undefined
+            }
+        })
+    });
+
+describe('words.add', () => {
+    it('adds the chosen parts of a text, each of them once', async () => {
+        const rpc = withTokenizer();
+
+        await expect(rpc.words.split({ text: '星と星' })).resolves.toEqual([
+            { kind: 'word', text: '星', reading: 'ほし', partOfSpeech: 'noun' },
+            { kind: 'unrecognized', text: 'と', reading: '' }
+        ]);
+        await expect(rpc.words.add({ text: '星と星', parts: [0, 9] })).resolves.toBe(1);
+        await expect(rpc.words.count()).resolves.toEqual({ words: 1, known: 0 });
+        await expect(rpc.words.split({ text: 'WEBVTT 星' })).resolves.toContainEqual({
+            kind: 'word',
+            text: '星',
+            reading: 'ほし',
+            partOfSpeech: 'noun'
+        });
+        await expect(rpc.words.split({ text: 'magic' })).resolves.toEqual([]);
+    });
+
+    it.each([
+        ['no text', { text: ' ', parts: [0] }],
+        ['a text that is too long', { text: '星'.repeat(201), parts: [0] }],
+        ['no part', { text: '星', parts: [] }],
+        ['a part before the first', { text: '星', parts: [-1] }]
+    ])('refuses %s', async (_, input) => {
+        await expect(withTokenizer().words.add(input)).rejects.toMatchObject({
+            code: 'BAD_REQUEST'
+        });
     });
 });

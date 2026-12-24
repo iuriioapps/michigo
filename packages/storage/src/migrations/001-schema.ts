@@ -101,6 +101,8 @@ const WORDS = `
         -- A deleted word has no lexeme, so the next Source that has it adds a new one. The row goes
         -- once no Source has it.
         deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+        -- The learner added it by hand, so it stays without a Source.
+        added INTEGER NOT NULL DEFAULT 0 CHECK (added IN (0, 1)),
         -- Folded in code, for the search and the sort: each Spelling and reading on a line of its own,
         -- and the reading.
         -- shortcut: a gloss has to join the search key once Dictionaries are stored.

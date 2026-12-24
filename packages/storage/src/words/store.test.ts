@@ -162,6 +162,40 @@ describe('createWordStore', () => {
         await expect(words.userWords()).resolves.toMatchObject({ texts: ['小さな村'] });
     });
 
+    it('adds the words that the learner chose, and keeps them without a Source', async ({
+        dataDir
+    }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { projects, sources, words } = createStores(db, () => 100);
+        const { id } = await projects.create({ name: 'Starfall' });
+        const { id: sourceId } = await sources.create(market(id));
+        const { words: found } = market(id);
+        const night = {
+            kind: 'lexeme',
+            lexeme: '星',
+            lexemeReading: 'ホシ',
+            spelling: '星',
+            spellingReading: 'ホシ',
+            partOfSpeech: '名詞-普通名詞-一般'
+        } as const;
+        const before = (await words.count()).words;
+
+        // 朝 is there already, and stays from now on.
+        const chosen = [
+            ...found.slice(0, 1),
+            night,
+            { kind: 'unrecognized', text: '魔', joined: false }
+        ] as const;
+        await expect(words.add(chosen)).resolves.toBe(2);
+        await expect(words.add(chosen)).resolves.toBe(0);
+        await expect(words.userWords()).resolves.toMatchObject({ texts: ['魔'] });
+        await expect(words.count()).resolves.toMatchObject({ words: before + 2 });
+
+        await sources.delete({ id: sourceId, untouchedWords: true });
+        await expect(words.get(1)).resolves.toMatchObject({ spellings: [{ text: '朝' }] });
+        await expect(words.count()).resolves.toMatchObject({ words: 3 });
+    });
+
     it('changes nothing when a part of a write fails', async ({ dataDir }) => {
         using db = await openDatabase({ dataDir, now: () => 100 });
         const { words } = createStores(db, () => 100);

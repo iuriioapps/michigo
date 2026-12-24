@@ -13,6 +13,7 @@ import {
     type SourceGroup,
     type SourceLine,
     type StartupState,
+    type TextPart,
     type TokenizerState,
     type Word,
     type WordRow,
@@ -48,6 +49,20 @@ const linesWith = (piece: number): SourceLine[] => [
 ];
 
 /** An unknown noun, of which the learner wrote nothing. */
+const lexicon: Record<string, Omit<TextPart, 'text'>> = {
+    魔法使い: { kind: 'word', reading: 'まほうつかい', partOfSpeech: 'noun' },
+    旅: { kind: 'word', reading: 'たび', partOfSpeech: 'noun' },
+    冒険: { kind: 'word', reading: 'ぼうけん', partOfSpeech: 'noun' },
+    が: { kind: 'word', reading: 'が', partOfSpeech: 'particle' }
+};
+
+/** In place of the tokenizer. Kana that it does not know is Unrecognized. */
+const split = (text: string): TextPart[] =>
+    [...text.matchAll(/魔法使い|旅|冒険|が|[\u3040-\u30ff]+/gu)].map(([found]) => ({
+        text: found,
+        ...(lexicon[found] ?? { kind: 'unrecognized', reading: '' })
+    }));
+
 const wordOf = (id: number, text: string, reading: string): Word => ({
     id,
     known: false,
@@ -453,6 +468,25 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                     }
                     yield await Promise.resolve({ done: ids.length, total: ids.length });
                 })(),
+            split: ({ text }) => Promise.resolve(split(text)),
+            add: ({ text, parts }) => {
+                const found = split(text).filter((_, place) => parts.includes(place));
+                const fresh = found.filter(
+                    part => !words.some(({ spellings }) => spellings[0]?.text === part.text)
+                );
+
+                words.push(
+                    ...fresh.map((part, index) =>
+                        wordOf(
+                            Math.max(0, ...words.map(({ id }) => id)) + index + 1,
+                            part.text,
+                            part.reading
+                        )
+                    )
+                );
+
+                return Promise.resolve(fresh.length);
+            },
             stopChange: () => Promise.resolve(),
             edit: ({ id, partsOfSpeech, reading, ...text }) => {
                 const word = words.find(candidate => candidate.id === id);
