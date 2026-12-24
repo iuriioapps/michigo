@@ -1,30 +1,35 @@
 import type { WordPage, WordScope } from '@michigo/core/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LoadError } from '@/components/features/load-error';
 import { FilterPills } from '@/components/patterns/filter-pills';
 import { WordTable } from '@/components/patterns/word-table';
 import { WordViewBar } from '@/components/patterns/word-view-bar';
+import { Button } from '@/components/ui/button';
+import type { DataTableSelection } from '@/components/ui/data-table';
 import { useToastManager } from '@/components/ui/toast';
 import { errorCode } from '@/lib/error-code';
 import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
 import { useWidth } from '@/lib/use-width';
 
+import { useIsWordActionPending } from './use-word-action';
 import { useWordWindow } from './use-word-window';
+import { WordSelection } from './word-selection';
 import { type WordViewState, changeWordView, useWordViewState } from './word-view-state';
 
 // Below this width the table drops to its narrow columns.
 const narrowWidth = 960;
 const sortable = ['word', 'occurrences', 'sources', 'known'] as const;
 const emptyOf = { unknown: 'allKnown', gap: 'gapWords', known: 'noneKnown' } as const;
+const noSelection: DataTableSelection = { kind: 'ids', ids: new Set() };
 const noPills = () => undefined;
 
 /**
  * The stored words of a Project or of one Source.
- * shortcut: no search, no filters, no selection and no Word detail, until #179 to #181.
+ * shortcut: no search, no filters and no Word detail, until #180 and #181.
  */
 export function StoredWords({ projectId, sourceId }: { projectId: string; sourceId?: string }) {
     const { t } = useTranslation();
@@ -54,7 +59,20 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
     const words = useWordWindow({ scope, known, sort });
     const root = useRef<HTMLDivElement>(null);
     const width = useWidth(root);
-    const setKnown = useSetKnown(root, words.total);
+    const { setKnown, keepFocus } = useSetKnown(root, words.total);
+    const [selection, setSelection] = useSelection(
+        // The rows change when an action ends, so what was selected meanwhile goes too.
+        `${scope.id} ${known} ${String(useIsWordActionPending())}`,
+        words.isCurrent
+    );
+    const clearSelection = () => {
+        setSelection(noSelection);
+    };
+    // The box that selects all, or the chosen Known value when the table is empty.
+    const getFocusTarget = () =>
+        root.current?.querySelector<HTMLElement>('thead [role="checkbox"]') ??
+        root.current?.querySelector<HTMLElement>('input:checked') ??
+        null;
     const change = (next: Partial<WordViewState>) => {
         changeWordView(viewId, next);
     };
@@ -133,8 +151,31 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
                 />
             )}
             <LoadError query={[words.read, counted]} />
+            <WordSelection
+                view={{ scope, known }}
+                selection={selection}
+                total={words.total ?? 0}
+                onClear={clearSelection}
+                onStart={() => {
+                    clearSelection();
+                    keepFocus();
+                }}
+                getFocusTarget={getFocusTarget}
+            />
             <div className="flex flex-wrap items-center gap-x-2 text-sm">
                 <span>{summary}</span>
+                {summary === undefined || !words.total || selection.kind === 'all' ? null : (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                            setSelection({ kind: 'all', except: new Set() });
+                            getFocusTarget()?.focus();
+                        }}
+                    >
+                        {t('wordView.selectAll', { count: words.total })}
+                    </Button>
+                )}
                 {isDefault ? (
                     <span className="ml-auto text-muted">{t('wordView.sortedBy', { order })}</span>
                 ) : null}
@@ -156,6 +197,8 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
                         change({ sort: { by, desc } });
                     }
                 }}
+                selection={selection}
+                onSelectionChange={setSelection}
                 gap={
                     coverage !== undefined && words.isCurrent && known === 'unknown' && isDefault
                         ? { after: coverage.gapWords, target: coverage.target }
@@ -163,6 +206,13 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
                 }
                 onKnownChange={(id, value) => {
                     setKnown(Number(id), value);
+                    if (known === 'gap' || (selection.kind === 'all' && selection.except.has(id))) {
+                        // Other words can leave the Gap words with this one. And a word that was left
+                        // out must not become selected when it comes back.
+                        clearSelection();
+                    } else if (known !== 'all') {
+                        setSelection(without(selection, id));
+                    }
                 }}
                 empty={
                     words.isCurrent
@@ -219,6 +269,38 @@ function useScopeTree(projectId: string, enabled: boolean) {
     };
 }
 
+/**
+ * The selected rows. Another view starts with none, so an action never reaches a row that the learner
+ * cannot see.
+ */
+function useSelection(view: string, isCurrent: boolean) {
+    const [chosen, setChosen] = useState({ view, selection: noSelection });
+
+    if (chosen.view !== view) {
+        setChosen({ view, selection: noSelection });
+    }
+
+    return [
+        chosen.view === view ? chosen.selection : noSelection,
+        useCallback(
+            (selection: DataTableSelection) => {
+                // The rows on screen are still those of the view before.
+                if (isCurrent) {
+                    setChosen({ view, selection });
+                }
+            },
+            [view, isCurrent]
+        )
+    ] as const;
+}
+
+/** The selection after a selected row has left the view. */
+function without(selection: DataTableSelection, id: string): DataTableSelection {
+    return selection.kind === 'ids'
+        ? { kind: 'ids', ids: new Set([...selection.ids].filter(row => row !== id)) }
+        : selection;
+}
+
 /** Marks one word Known or not. The switch turns before main has saved it. */
 function useSetKnown(root: React.RefObject<HTMLElement | null>, total: number | undefined) {
     const { t } = useTranslation();
@@ -270,11 +352,17 @@ function useSetKnown(root: React.RefObject<HTMLElement | null>, total: number | 
         // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new total says that a word left.
     }, [root, total]);
 
-    return (wordId: number, known: boolean) => {
-        const row = document.activeElement?.closest('[aria-rowindex]');
+    return {
+        setKnown: (wordId: number, known: boolean) => {
+            const row = document.activeElement?.closest('[aria-rowindex]');
 
-        pressed.current = Number(row?.getAttribute('aria-rowindex') ?? 0);
-        mutate({ ids: [wordId], known });
+            pressed.current = Number(row?.getAttribute('aria-rowindex') ?? 0);
+            mutate({ ids: [wordId], known });
+        },
+        /** For an action that can empty the table while the focus is on its header. */
+        keepFocus: () => {
+            pressed.current = 1;
+        }
     };
 }
 

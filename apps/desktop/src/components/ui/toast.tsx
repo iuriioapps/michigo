@@ -1,7 +1,7 @@
 import { Progress } from '@base-ui/react/progress';
 import { Toast as BaseToast } from '@base-ui/react/toast';
 import { Check, CircleAlert, LoaderCircle, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { linkClasses } from './link';
@@ -29,9 +29,11 @@ export const useToastManager = BaseToast.useToastManager<ToastData>;
 function ToastItem({ toast }: { toast: BaseToast.Root.ToastObject<ToastData> }) {
     const { t } = useTranslation();
     const progress = toast.data?.progress;
+    const root = useRef<HTMLDivElement>(null);
 
     return (
         <BaseToast.Root
+            ref={root}
             toast={toast}
             className={
                 'flex flex-col gap-2 rounded-md bg-inverse py-2 pr-2 pl-4 text-sm text-inverse shadow-lg ' +
@@ -49,7 +51,15 @@ function ToastItem({ toast }: { toast: BaseToast.Root.ToastObject<ToastData> }) 
                     <BaseToast.Description />
                 </div>
                 {toast.actionProps === undefined ? null : (
-                    <BaseToast.Action className={linkClasses({ tone: 'inherit', size: 'sm' })} />
+                    <BaseToast.Action
+                        className={linkClasses({ tone: 'inherit', size: 'sm' })}
+                        // The button can go with its action. A mouse needs no focus, which holds the toast.
+                        onClick={({ detail }) => {
+                            if (detail === 0) {
+                                root.current?.focus();
+                            }
+                        }}
+                    />
                 )}
                 {toast.type === 'loading' ? null : (
                     <BaseToast.Close

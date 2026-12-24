@@ -4,6 +4,7 @@ import { cleanup, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
+import { orpc } from '@/lib/rpc';
 import { type ApiStub, createApiStub, renderRoute } from '@/test/render';
 
 type List = ApiStub['words']['list'];
@@ -26,8 +27,10 @@ const rows = () =>
     screen
         .queryAllByRole('row')
         .slice(1)
-        .map(row => within(row).queryAllByRole('cell')[0]?.textContent)
+        .map(row => within(row).queryAllByRole('cell')[1]?.textContent)
         .filter(text => text !== undefined);
+const button = (name: string | RegExp) => screen.findByRole('button', { name });
+const box = (name: string) => screen.findByRole('checkbox', { name });
 const lastQuery = (list: ReturnType<typeof vi.fn<List>>) => list.mock.lastCall?.[0];
 
 const word = (id: number): WordRow => ({
@@ -200,6 +203,228 @@ describe('the words of a stored Project', () => {
         rest.resolve(undefined);
         expect(await screen.findByText('No Known words')).toBeInTheDocument();
         expect(screen.getAllByText('0 Known words')[0]).toBeVisible();
+    });
+
+    it('mark all words of the view Known, after a question that counts them', async () => {
+        const { api, projectId } = await setup();
+        const change = vi.spyOn(api.words, 'change');
+        renderRoute(`/projects/${projectId}/words`, api);
+
+        await userEvent.click(await button('Select all 3'));
+        expect(screen.getByText('All 3 selected')).toBeVisible();
+        await userEvent.click(await button('Mark Known'));
+
+        const dialog = await screen.findByRole('alertdialog', { name: 'Mark 2 words Known?' });
+        expect(dialog).toHaveTextContent('1 selected row stays as it is');
+        expect(change).not.toHaveBeenCalled();
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Mark 2 words Known' }));
+
+        expect(await screen.findByText('Marked 2 words Known')).toBeInTheDocument();
+        expect(change.mock.calls[0]?.[0]).toMatchObject({ kind: 'known', ids: [1, 2] });
+        expect(await screen.findByRole('radio', { name: /^Known\s*2/ })).toBeInTheDocument();
+        await expect.poll(rows).toEqual(['の']);
+        expect(screen.queryByRole('button', { name: 'Mark Known' })).toBeNull();
+        await expect
+            .poll(() => document.activeElement?.closest('thead, [role="radiogroup"]'))
+            .not.toBeNull();
+    });
+
+    it('delete the selected words, and read the text of their Sources again', async () => {
+        const { api, projectId } = await setup();
+        const change = vi.spyOn(api.words, 'change');
+        const { queryClient } = renderRoute(`/projects/${projectId}/words`, api);
+        const text = orpc.sources.read.queryKey({ input: { id: crypto.randomUUID() } });
+        await queryClient.prefetchQuery({ queryKey: text, queryFn: () => 'read before' });
+
+        await userEvent.click(await box('Select 旅'));
+        await userEvent.click(await button('Delete'));
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete 1 word?' });
+        expect(dialog).toHaveTextContent('You lose its Known value');
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Delete 1 word' }));
+
+        expect(await screen.findByText('Deleted 1 word')).toBeInTheDocument();
+        expect(change.mock.calls[0]?.[0]).toMatchObject({ kind: 'delete', ids: [2] });
+        await expect.poll(rows).toEqual(['魔法使い', 'の']);
+        expect(queryClient.getQueryData(text)).toBeUndefined();
+    });
+
+    it('ask nothing when no selected word would change', async () => {
+        const { api, projectId } = await setup();
+        const change = vi.spyOn(api.words, 'change');
+        renderRoute(`/projects/${projectId}/words`, api);
+
+        await userEvent.click(await box('Select の'));
+        await userEvent.click(await button('Delete'));
+        expect(await screen.findByText(/^Nothing to delete/)).toBeInTheDocument();
+        await userEvent.click(await box('Select 旅'));
+        await userEvent.click(await button('Mark unknown'));
+        expect(await screen.findByText(/^Nothing to mark/)).toBeInTheDocument();
+
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+        expect(change).not.toHaveBeenCalled();
+    });
+
+    it('forget the selection with the view, and keep it with a sort', async () => {
+        const { api, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await box('Select 旅'));
+
+        await userEvent.click(await button(/^Occurrences/));
+        await expect.poll(() => screen.queryByText('1 selected')).not.toBeNull();
+        (await screen.findByRole('radio', { name: /^All/ })).click();
+        await expect.poll(() => screen.queryByText('1 selected')).toBeNull();
+        (await screen.findByRole('radio', { name: /^Unknown/ })).click();
+        await expect.poll(async () => (await box('Select 旅')).ariaChecked).toBe('false');
+
+        // A word that leaves the view leaves the selection.
+        await userEvent.click(await box('Select 旅'));
+        await userEvent.click(await screen.findByRole('switch', { name: 'Known: 旅' }));
+        await expect.poll(() => screen.queryByText('1 selected')).toBeNull();
+        await userEvent.click(await box('Select 魔法使い'));
+        await userEvent.click(await button('Clear selection'));
+        expect(screen.queryByText('1 selected')).toBeNull();
+        expect(document.activeElement?.closest('thead')).not.toBeNull();
+    });
+
+    it('show how far a long action is, and stop it', async () => {
+        const next = Promise.withResolvers<undefined>();
+        const { api, projectId } = await setup(() => ({
+            change: () =>
+                Promise.resolve(
+                    (async function* () {
+                        yield { done: 1, total: 2 };
+                        await next.promise;
+                        yield { done: 1, total: 2 };
+                    })()
+                ),
+            stopChange: () => {
+                next.resolve(undefined);
+
+                return Promise.resolve();
+            }
+        }));
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('Select all 3'));
+        await userEvent.click(await button('Mark Known'));
+        await userEvent.click(await button('Mark 2 words Known'));
+
+        expect(await screen.findByText('Marking 2 words Known')).toBeInTheDocument();
+        expect(screen.getByRole('progressbar', { name: 'Marking 2 words Known' })).toHaveAttribute(
+            'aria-valuenow',
+            '50'
+        );
+        // One action at a time.
+        await userEvent.click(await box('Select 旅'));
+        expect(await button('Delete')).toHaveAttribute('aria-disabled', 'true');
+        await userEvent.click(await button('Cancel'));
+
+        expect(await screen.findByText('Marked 1 word Known')).toBeInTheDocument();
+        expect(screen.queryByRole('progressbar')).toBeNull();
+        // What was selected meanwhile may have left the view.
+        await expect.poll(() => screen.queryByText('1 selected')).toBeNull();
+    });
+
+    it('say nothing when an action was stopped before its first word', async () => {
+        const next = Promise.withResolvers<undefined>();
+        const { api, projectId } = await setup(() => ({
+            change: () =>
+                Promise.resolve(
+                    (async function* () {
+                        await next.promise;
+                        yield { done: 0, total: 1 };
+                    })()
+                )
+        }));
+        const stop = vi.spyOn(api.words, 'stopChange');
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await box('Select 旅'));
+        await userEvent.click(await button('Mark Known'));
+        await userEvent.click(await button('Mark 1 word Known'));
+
+        (await button('Cancel')).focus();
+        await userEvent.keyboard('{Enter}');
+        expect(document.activeElement).not.toBe(document.body);
+        next.resolve(undefined);
+
+        await expect.poll(() => screen.queryByText('Marking 1 word Known')).toBeNull();
+        expect(screen.queryByText(/^Marked/)).toBeNull();
+        // Once more, in case main did not know the action the first time.
+        expect(stop).toHaveBeenCalledTimes(2);
+    });
+
+    it('name the failure of an action, and what it changed before', async () => {
+        const { api, projectId } = await setup(() => ({
+            change: () =>
+                Promise.resolve(
+                    (async function* () {
+                        yield await Promise.resolve({ done: 1, total: 2 });
+                        throw new ORPCError('storage.busy');
+                    })()
+                )
+        }));
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('Select all 3'));
+        await userEvent.click(await button('Mark Known'));
+        await userEvent.click(await button('Mark 2 words Known'));
+
+        expect(await screen.findByText(/storage\.busy/)).toBeInTheDocument();
+        expect(screen.getByText('Marked 1 word Known')).toBeInTheDocument();
+    });
+
+    it('ask nothing for a view that the learner has left', async () => {
+        const answer = Promise.withResolvers<undefined>();
+        const { api, projectId } = await setup(stub => ({
+            preview: async (input, options) => {
+                await answer.promise;
+
+                return stub.words.preview(input, options);
+            }
+        }));
+        const preview = vi.spyOn(api.words, 'preview');
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('Select all 3'));
+        await userEvent.click(await button('Delete'));
+        (await screen.findByRole('radio', { name: /^All/ })).click();
+        await screen.findByText('3 words (1 Unrecognized)', { selector: 'span' });
+        answer.resolve(undefined);
+
+        await expect.poll(() => preview.mock.settledResults.length).toBe(1);
+        await userEvent.click(await box('Select 旅'));
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('leave out a word whose Known value could not be saved', async () => {
+        const { api, projectId } = await setup(() => ({
+            setKnown: () => Promise.reject(new ORPCError('storage.busy'))
+        }));
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('Select all 3'));
+        await userEvent.click(await box('Select 旅'));
+
+        await userEvent.click(await screen.findByRole('switch', { name: 'Known: 旅' }));
+
+        expect(await screen.findByText(/storage\.busy/)).toBeInTheDocument();
+        await expect.poll(async () => (await box('Select 旅')).ariaChecked).toBe('false');
+    });
+
+    it('keep the focus when an action empties the table', async () => {
+        const { api, projectId } = await setup(stub => ({
+            list: async (input, options) => {
+                const page = await stub.words.list(input, options);
+                const listed = page.rows.filter(({ wordId }) => wordId !== undefined);
+
+                return { rows: listed, total: listed.length, unrecognized: 0 };
+            }
+        }));
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('Select all 2'));
+        await userEvent.click(await button('Mark Known'));
+        await userEvent.click(await button('Mark 2 words Known'));
+
+        expect(await screen.findByText('Every word in this Scope is Known.')).toBeInTheDocument();
+        await expect
+            .poll(() => document.activeElement)
+            .toBe(screen.getByRole('radio', { name: /^Unknown/ }));
     });
 
     it('end the Gap words with a line', async () => {

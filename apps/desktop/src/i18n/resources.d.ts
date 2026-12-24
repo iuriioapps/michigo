@@ -1367,6 +1367,63 @@ export default interface Resources {
       "available": "Michigo {{version}} is available.",
       "download": "Download"
     },
+    "wordAction": {
+      "body": {
+        "delete_one": "You lose its Known value, Word List memberships, translation and note. If the word appears in a Source again, it enters as a new word.",
+        "delete_other": "You lose their Known values, Word List memberships, translations and notes. A word that appears in a Source again enters as a new word.",
+        "known_one": "It counts as Known in every Project.",
+        "known_other": "They count as Known in every Project.",
+        "unknown_one": "It counts as unknown in every Project.",
+        "unknown_other": "They count as unknown in every Project."
+      },
+      "cancel": "Cancel",
+      "confirm": {
+        "delete_one": "Delete {{count, number}} word",
+        "delete_other": "Delete {{count, number}} words",
+        "known_one": "Mark {{count, number}} word Known",
+        "known_other": "Mark {{count, number}} words Known",
+        "unknown_one": "Mark {{count, number}} word unknown",
+        "unknown_other": "Mark {{count, number}} words unknown"
+      },
+      "done": {
+        "delete_one": "Deleted {{count, number}} word",
+        "delete_other": "Deleted {{count, number}} words",
+        "known_one": "Marked {{count, number}} word Known",
+        "known_other": "Marked {{count, number}} words Known",
+        "unknown_one": "Marked {{count, number}} word unknown",
+        "unknown_other": "Marked {{count, number}} words unknown"
+      },
+      "nothing": {
+        "delete": "Nothing to delete: only Unrecognized rows are selected.",
+        "known": "Nothing to mark: every selected row is Known already or Unrecognized.",
+        "unknown": "Nothing to mark: no selected word is Known."
+      },
+      "rest": {
+        "delete_one": "{{count, number}} selected row stays as it is, because it is Unrecognized.",
+        "delete_other": "{{count, number}} selected rows stay as they are, because they are Unrecognized.",
+        "known_one": "{{count, number}} selected row stays as it is, because it is Known already or Unrecognized.",
+        "known_other": "{{count, number}} selected rows stay as they are, because they are Known already or Unrecognized.",
+        "unknown_one": "{{count, number}} selected row stays as it is, because it is not Known.",
+        "unknown_other": "{{count, number}} selected rows stay as they are, because they are not Known."
+      },
+      "running": {
+        "delete_one": "Deleting {{count, number}} word",
+        "delete_other": "Deleting {{count, number}} words",
+        "known_one": "Marking {{count, number}} word Known",
+        "known_other": "Marking {{count, number}} words Known",
+        "unknown_one": "Marking {{count, number}} word unknown",
+        "unknown_other": "Marking {{count, number}} words unknown"
+      },
+      "stop": "Cancel",
+      "title": {
+        "delete_one": "Delete {{count, number}} word?",
+        "delete_other": "Delete {{count, number}} words?",
+        "known_one": "Mark {{count, number}} word Known?",
+        "known_other": "Mark {{count, number}} words Known?",
+        "unknown_one": "Mark {{count, number}} word unknown?",
+        "unknown_other": "Mark {{count, number}} words unknown?"
+      }
+    },
     "wordBank": {
       "addWord": "Add word",
       "export": "Export CSV",
@@ -1378,12 +1435,6 @@ export default interface Resources {
     },
     "wordView": {
       "cancel": "Cancel",
-      "deleteBody_one": "You lose its Known value, Word List memberships, translation and note. If the word appears in a Source again, it enters as a new word.",
-      "deleteBody_other": "You lose their Known values, Word List memberships, translations and notes. A word that appears in a Source again enters as a new word.",
-      "deleteConfirm_one": "Delete {{count, number}} word",
-      "deleteConfirm_other": "Delete {{count, number}} words",
-      "deleteTitle_one": "Delete {{count, number}} word?",
-      "deleteTitle_other": "Delete {{count, number}} words?",
       "detail": "Word detail",
       "done": {
         "listed_one": "Added {{count, number}} word to {{name}}",
