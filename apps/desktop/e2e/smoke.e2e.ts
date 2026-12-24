@@ -9,14 +9,18 @@ import { fileURLToPath } from 'node:url';
 import { TOKENIZER_BUILD } from '@michigo/tokenizer';
 import { describe, expect, it as base, onTestFinished } from 'vitest';
 
-import { packagedApp } from './packaged';
+import { packagedProgram } from './packaged';
 
 const desktopDir = fileURLToPath(new URL('..', import.meta.url));
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the package's main export is the path of its binary.
 const electronPath = createRequire(import.meta.url)('electron') as string;
-// The built app, or in "Packaged app" of CI the packaged one.
+// The built app, or the packaged one in this `release` folder. The folder must be outside the
+// repository: Node looks for a package that is not in the app in every folder above it.
+const packagedDir = process.env['MICHIGO_PACKAGED_DIR'];
 const [program, ...app] =
-    process.env['MICHIGO_PACKAGED'] === '1' ? [packagedApp] : [electronPath, desktopDir];
+    packagedDir === undefined
+        ? [electronPath, desktopDir]
+        : [path.join(packagedDir, packagedProgram)];
 // Of the tokens of the fixed text, on every system. A change of it means that Michigo finds other words.
 const HASH = '0a5088acb37038413ef38b7ce6448ab93ee0de5a83fa8800dd1d73923dafb289';
 // As Playwright does: the sandbox helper of an unpacked Electron is not set up on Linux.

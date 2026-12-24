@@ -89,3 +89,21 @@ jobs:
       - name: Test
         run: pnpm exec vitest run --project '@michigo/*'
         shell: bash
+
+  # Packages the app on each system that a release has, and compares the tokens of a fixed text with
+  # the expected hash. The two Macs are in mac.yml. In this workflow, because the merge of a
+  # Dependabot PR waits for no other.
+  packaged:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    # Linux never blocks a release: its failure is a warning on the run.
+    continue-on-error: ${{ startsWith(matrix.os, 'ubuntu') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/packaged-smoke
+      - if: failure()
+        run: echo "::warning::The packaged app does not tokenize as expected on ${{ matrix.os }}"

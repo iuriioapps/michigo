@@ -5,8 +5,11 @@ runs:
   steps:
     - uses: ./.github/actions/package
     - uses: ./.github/actions/tokenizer-dictionary
+    # Out of the repository, whose node_modules would hide a package that the app does not have.
+    - run: mv apps/desktop/release "$RUNNER_TEMP/packaged"
+      shell: bash
     # A Linux runner has no display.
     - run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} pnpm --filter @michigo/desktop exec vitest run --config vitest.e2e.config.ts e2e/smoke.e2e.ts
       shell: bash
       env:
-        MICHIGO_PACKAGED: 1
+        MICHIGO_PACKAGED_DIR: ${{ runner.temp }}/packaged

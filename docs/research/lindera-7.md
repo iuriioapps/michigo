@@ -218,7 +218,7 @@ Key the cache on the one constant that names the build, which ends in the SHA-25
 - Do not key on the Manifest file. The Manifest can change for reasons that have nothing to do with the dictionary (a new Reference data entry), and ADR 0006 says the app carries the hash, so the app's constant is the source of truth.
 - Cache the unpacked folder, not the archive, so a hit skips the zstd step. The folder is about 1 GB, under the 10 GB per repository that GitHub keeps. GitHub evicts a cache that no run reads for a week, so a quiet week costs one download from the release.
 - The dictionary is data, identical on every platform (`tokenizer-unidic-versions.md`). The six jobs of #141 can share one entry with `enableCrossOsArchive: true`, which needs a path that is the same on every runner (a workspace-relative path, not `~`).
-- The fetch script is the same code path as the app's downloader, or a thin wrapper around it, so CI also tests the hash check.
+- CI does this in `.github/actions/tokenizer-dictionary`: it caches the published archive by its hash, checks the hash on each run and unpacks it.
 
 ### Skipping on a fresh clone
 
