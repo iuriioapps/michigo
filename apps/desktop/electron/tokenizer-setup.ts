@@ -20,7 +20,11 @@ export interface TokenizerSetupOptions {
     /** Without an `archive`, the app asks for no dictionary. */
     readonly build: Pick<TokenizerBuild, 'name' | 'archive'>;
     /** The addresses of the archive, which each attempt reads again. */
-    readonly urls: (archive: TokenizerArchive, log: Logger) => Promise<readonly string[]>;
+    readonly urls: (
+        archive: TokenizerArchive,
+        log: Logger,
+        signal: AbortSignal
+    ) => Promise<readonly string[]>;
     readonly fetch: Fetch;
     readonly log: Logger;
 }
@@ -41,43 +45,55 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
     const { dataDir, build, urls, fetch } = options;
     const { archive } = build;
     const root = tokenizerRoot(dataDir);
-    const downloads = path.join(dataDir, 'downloads');
+    const downloads = path.join(dataDir, 'downloads', 'tokenizer');
     const states = createStateStream<TokenizerState>({ state: 'checking' });
     const stopping = new AbortController();
     let running: Promise<void> | undefined;
     let installed = false;
 
     async function run(): Promise<void> {
-        const builds = await readdir(root).catch((): string[] => []);
-        installed = builds.includes(build.name);
-        if (archive === undefined || installed) {
-            states.set({ state: 'ready' });
-
-            return;
-        }
-        const { size, unpackedSize, sha256 } = archive;
-        const actionId = randomUUID();
-        const log = withAction(options.log, actionId);
+        const progress = { update: false, doneBytes: 0, totalBytes: archive?.size ?? 1 };
+        const log = withAction(options.log, randomUUID());
         const start = performance.now();
         const durationMs = () => Math.round(performance.now() - start);
-        const progress = {
-            // Another build is there: the learner has used Michigo before.
-            update: builds.some(name => !name.startsWith('tmp-')),
-            doneBytes: 0,
-            totalBytes: size
-        };
-        const target = path.join(downloads, `${build.name}.tar.zst`);
         let shown = 0;
+        const show = (state: 'downloading' | 'installing', doneBytes: number) => {
+            progress.doneBytes = doneBytes;
+            if (performance.now() - shown >= PROGRESS_MS) {
+                shown = performance.now();
+                states.set({ state, ...progress });
+            }
+        };
 
-        states.set({ state: 'downloading', ...progress });
         try {
+            const builds = await foldersIn(root);
+            installed = builds.includes(build.name);
+            if (archive === undefined || installed) {
+                states.set({ state: 'ready' });
+                if (installed) {
+                    // What an install that was cut off, or an older version of Michigo, left here.
+                    await removeLeftovers(root, build.name);
+                    await rm(downloads, { recursive: true, force: true }).catch(() => undefined);
+                }
+
+                return;
+            }
+            const { size, unpackedSize, sha256 } = archive;
+            // The hash in the name: another archive never passes for this one.
+            const target = path.join(downloads, `${sha256}.tar.zst`);
+            // Another build is there: the learner has used Michigo before.
+            progress.update = builds.some(name => !name.startsWith('tmp-'));
+            states.set({ state: 'downloading', ...progress });
             await removeLeftovers(root);
+            await removeOtherFiles(downloads, sha256);
+            stopping.signal.throwIfAborted();
+
             // Only a whole, checked file gets this name. An unpack that was cut off left it here.
             if (!(await exists(target))) {
                 await download({
                     file: {
                         id: 'tokenizer',
-                        urls: [...(await urls(archive, log))],
+                        urls: [...(await urls(archive, log, stopping.signal))],
                         size,
                         sha256
                     },
@@ -88,56 +104,63 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
                     log,
                     signal: stopping.signal,
                     onProgress: doneBytes => {
-                        progress.doneBytes = doneBytes;
-                        if (performance.now() - shown >= PROGRESS_MS) {
-                            shown = performance.now();
-                            states.set({ state: 'downloading', ...progress });
-                        }
+                        show('downloading', doneBytes);
                     }
                 });
             }
-            progress.doneBytes = size;
-            states.set({ state: 'installing', ...progress });
+            // The unpack must not fill a disk that it does not fit on.
+            if ((await freeBytes(dataDir)) < unpackedSize) {
+                progress.doneBytes = size;
+                throw new MichigoError('download.noSpace');
+            }
+            progress.totalBytes = unpackedSize;
+            shown = 0;
+            show('installing', 0);
             await installDictionary({
                 archive: target,
                 root,
                 name: build.name,
-                signal: stopping.signal
+                signal: stopping.signal,
+                onProgress: doneBytes => {
+                    show('installing', doneBytes);
+                }
             });
+            installed = true;
+            await rm(downloads, { recursive: true, force: true }).catch(() => undefined);
+            log.info('tokenizer', 'tokenizer.install.end', {
+                build: build.name,
+                durationMs: durationMs()
+            });
+            states.set({ state: 'ready' });
         } catch (error) {
             if (stopping.signal.aborted) {
+                log.info('tokenizer', 'tokenizer.install.stopped', { durationMs: durationMs() });
+
                 return;
             }
+            log.error('tokenizer', 'tokenizer.install.failed', { durationMs: durationMs() }, error);
             const code = error instanceof MichigoError ? error.message : 'tokenizer.failed';
             if (code === 'tokenizer.badArchive') {
                 // The disk changed it after the check, so the next attempt needs a new one.
-                await rm(target, { force: true }).catch(() => undefined);
-                progress.doneBytes = 0;
+                await rm(downloads, { recursive: true, force: true }).catch(() => undefined);
             }
-            log.error('tokenizer', 'tokenizer.install.failed', { durationMs: durationMs() }, error);
+            const kept = await keptBytes(downloads, archive?.sha256);
             states.set({
                 state: 'failed',
                 code,
-                ...progress,
-                // The download deletes such a file.
-                ...(code === 'download.wrongHash' && { doneBytes: 0 }),
-                ...(code === 'download.noSpace' && {
-                    disk: {
-                        neededBytes: size - progress.doneBytes + unpackedSize,
-                        freeBytes: await freeBytes(dataDir)
-                    }
-                })
+                update: progress.update,
+                // What a retry does not download again.
+                doneBytes: kept,
+                totalBytes: archive?.size ?? 1,
+                ...(code === 'download.noSpace' &&
+                    archive !== undefined && {
+                        disk: {
+                            neededBytes: archive.size - kept + archive.unpackedSize,
+                            freeBytes: await freeBytes(dataDir).catch(() => 0)
+                        }
+                    })
             });
-
-            return;
         }
-        installed = true;
-        await rm(target, { force: true }).catch(() => undefined);
-        log.info('tokenizer', 'tokenizer.install.end', {
-            build: build.name,
-            durationMs: durationMs()
-        });
-        states.set({ state: 'ready' });
     }
 
     return {
@@ -168,6 +191,45 @@ function withAction(log: Logger, actionId: string): Logger {
             log.error(scope, event, { actionId, ...fields }, error);
         }
     };
+}
+
+/** The builds, without files such as `.DS_Store`. */
+async function foldersIn(root: string): Promise<string[]> {
+    try {
+        const entries = await readdir(root, { withFileTypes: true });
+
+        return entries.filter(entry => entry.isDirectory()).map(entry => entry.name);
+    } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+            return [];
+        }
+        // Before 384 MB arrive that nothing can save.
+        throw new MichigoError('download.notSaved', { cause: error });
+    }
+}
+
+/** Deletes the files of other archives, which an older version of Michigo left. */
+async function removeOtherFiles(dir: string, sha256: string): Promise<void> {
+    const files = await readdir(dir).catch((): string[] => []);
+
+    await Promise.allSettled(
+        files
+            .filter(file => !file.startsWith(sha256))
+            .map(async file => rm(path.join(dir, file), { force: true }))
+    );
+}
+
+/** The bytes of the archive on this disk, whole or not. */
+async function keptBytes(dir: string, sha256 = ''): Promise<number> {
+    const files = await readdir(dir).catch((): string[] => []);
+    const file = files.find(name => name.startsWith(sha256));
+
+    return file === undefined
+        ? 0
+        : stat(path.join(dir, file)).then(
+              ({ size }) => size,
+              () => 0
+          );
 }
 
 async function exists(file: string): Promise<boolean> {

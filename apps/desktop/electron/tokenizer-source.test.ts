@@ -35,9 +35,9 @@ describe('developmentBuild', () => {
         const build = developmentBuild({ MICHIGO_TOKENIZER_ARCHIVE: value });
 
         expect(build?.build.archive).toEqual(archive);
-        await expect(build?.urls(archive, captureLogs().main)).resolves.toEqual([
-            'http://127.0.0.1:8080/a'
-        ]);
+        await expect(
+            build?.urls(archive, captureLogs().main, new AbortController().signal)
+        ).resolves.toEqual(['http://127.0.0.1:8080/a']);
         expect(developmentBuild({})).toBeUndefined();
     });
 });

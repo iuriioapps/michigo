@@ -16,20 +16,24 @@ export interface InstallOptions {
     readonly name: string;
     /** An abort rejects with the signal's reason, and leaves the installed builds as they are. */
     readonly signal?: AbortSignal;
+    /** The bytes of the files so far. */
+    readonly onProgress?: (bytes: number) => void;
 }
 
 const LEFTOVER = 'tmp-';
 
 /**
  * Deletes what a killed install left in `root`, which can be 1 GB. Call it before a download checks
- * the free space.
+ * the free space. With the `installed` build, it deletes everything else.
  */
-export async function removeLeftovers(root: string): Promise<void> {
+export async function removeLeftovers(root: string, installed?: string): Promise<void> {
     const entries = await readdir(root).catch(() => []);
 
     await removeAll(
         root,
-        entries.filter(entry => entry.startsWith(LEFTOVER))
+        entries.filter(entry =>
+            installed === undefined ? entry.startsWith(LEFTOVER) : entry !== installed
+        )
     );
 }
 
@@ -47,14 +51,14 @@ async function removeAll(root: string, entries: readonly string[]): Promise<void
  * in use.
  */
 export async function installDictionary(options: InstallOptions): Promise<void> {
-    const { archive, root, name, signal } = options;
+    const { archive, root, name, signal, onProgress } = options;
     const target = path.join(root, name);
     const temporary = path.join(root, `${LEFTOVER}${randomUUID()}`);
 
     await removeLeftovers(root);
     try {
         await mkdir(temporary, { recursive: true });
-        await unpack(archive, temporary, signal);
+        await unpack(archive, temporary, signal, onProgress);
         signal?.throwIfAborted();
         await replace(target, temporary, path.join(root, `${LEFTOVER}${randomUUID()}`), signal);
     } catch (error) {
@@ -64,7 +68,11 @@ export async function installDictionary(options: InstallOptions): Promise<void> 
             throw error;
         }
         // Only a failed call to the system has a `syscall`. The others come from the decompressor.
-        if (!(error instanceof Error && 'syscall' in error && 'code' in error)) {
+        // The archive is the one file that is read, so a bad sector needs a new copy of it.
+        if (
+            !(error instanceof Error && 'syscall' in error && 'code' in error) ||
+            error.syscall === 'read'
+        ) {
             throw new MichigoError('tokenizer.badArchive', { cause: error });
         }
         // The codes of a download, which this is the last step of.
@@ -72,11 +80,7 @@ export async function installDictionary(options: InstallOptions): Promise<void> 
             cause: error
         });
     }
-    const entries = await readdir(root).catch(() => []);
-    await removeAll(
-        root,
-        entries.filter(entry => entry !== name)
-    );
+    await removeLeftovers(root, name);
 }
 
 /** Puts `next` at `target`. The folder that is there, a broken one say, waits at `aside` and comes back after a failure. */
@@ -131,7 +135,13 @@ const BLOCK = 512;
  * Reads the ustar format of the dictionary build, and refuses everything that the build never
  * writes: links, other entry types, and names that could leave the folder.
  */
-async function unpack(archive: string, dir: string, signal?: AbortSignal): Promise<void> {
+async function unpack(
+    archive: string,
+    dir: string,
+    signal?: AbortSignal,
+    onProgress?: (bytes: number) => void
+): Promise<void> {
+    let written = 0;
     const source = createReadStream(archive, { signal });
     const zstd = createZstdDecompress();
     // Not `pipe` alone, which would leave the loop below waiting after a failed read.
@@ -158,6 +168,8 @@ async function unpack(archive: string, dir: string, signal?: AbortSignal): Promi
                     const part = rest.subarray(0, fileBytes);
                     await file?.appendFile(part);
                     fileBytes -= part.length;
+                    written += part.length;
+                    onProgress?.(written);
                     rest = rest.subarray(part.length);
                     if (fileBytes === 0) {
                         await closeFile();

@@ -21,6 +21,8 @@ export interface LoadManifestOptions {
     readonly fetch: Fetch;
     readonly log: Logger;
     readonly timeoutMs?: number;
+    /** An abort gives the built-in copy at once. */
+    readonly signal?: AbortSignal;
 }
 
 export interface LoadedManifest {
@@ -47,7 +49,8 @@ export async function loadManifest({
     builtIn,
     fetch,
     log,
-    timeoutMs = 10_000
+    timeoutMs = 10_000,
+    signal
 }: LoadManifestOptions): Promise<LoadedManifest> {
     const start = performance.now();
     let status: number | undefined;
@@ -63,7 +66,10 @@ export async function loadManifest({
     try {
         const response = await fetch(url, {
             // The timeout covers the body too.
-            signal: AbortSignal.timeout(timeoutMs),
+            signal: AbortSignal.any([
+                AbortSignal.timeout(timeoutMs),
+                ...(signal === undefined ? [] : [signal])
+            ]),
             cache: 'no-cache'
         });
         ({ status } = response);
