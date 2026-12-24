@@ -29,12 +29,6 @@ describe('blocksOf', () => {
         ]);
     });
 
-    it('draws a deleted word as plain text', () => {
-        const [block] = blocksOf([[['旅', [0, 1, 0, 70]]]]);
-
-        expect(block?.sentences[0]?.tokens).toEqual([{ text: '旅', wordId: null }]);
-    });
-
     it('cuts a long Line at a Sentence, and a Sentence only when it is longer than a block', () => {
         const blocks = blocksOf([[sentence(300), sentence(150), sentence(300), sentence(1100)]]);
 

@@ -271,13 +271,12 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
                 }
                 const { key, ...owners } = placeOf(row);
 
-                counter.subtract(key, owners);
-                counter.forget(key);
-                removeLines.run(key);
-                saveText(key, reading);
+                counter.recount(key, owners, () => {
+                    removeLines.run(key);
+                    saveText(key, reading);
+                });
                 setReading.run(reading.format, reading.pipelineVersion, key);
                 setUserWords.run(reading.userWordsRevision, key);
-                counter.count(key, owners);
             });
         },
         async rename({ id, title }) {

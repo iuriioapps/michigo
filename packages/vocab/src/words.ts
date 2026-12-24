@@ -11,6 +11,13 @@ export interface UserWords {
 export interface WordStore {
     /** Marks words Known or not Known. A word that is already gone stays gone, and that is no error. */
     setKnown(input: { readonly ids: readonly number[]; readonly known: boolean }): Promise<void>;
+    /**
+     * Deletes words with all that the learner knows of them. Each Source that has one is counted again
+     * as if the word was never there, which goes on after this call. Gives how many Sources that are at most.
+     */
+    delete(ids: readonly number[]): Promise<number>;
+    /** The Sources that still count a deleted word, at most. 0 when all are done. Fails when that work did. */
+    deletedLeft(): Promise<number>;
     /** One word. Fails with `word.notFound`, because the learner can delete it at any time. */
     get(id: number): Promise<Word>;
     /** A window of the words of a Scope. One that is gone has none, and fails like its Coverage for `gap`. */

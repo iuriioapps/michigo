@@ -132,7 +132,11 @@ export function createStorageRouter({
             setKnown: os
                 .input(type<Input<typeof words.setKnown>>())
                 .handler(async ({ input }) => words.setKnown(input)),
-            userWords: os.handler(async () => words.userWords())
+            userWords: os.handler(async () => words.userWords()),
+            delete: os
+                .input(type<Input<typeof words.delete>>())
+                .handler(async ({ input }) => words.delete(input)),
+            deletedLeft: os.handler(async () => words.deletedLeft())
         }
     };
 }

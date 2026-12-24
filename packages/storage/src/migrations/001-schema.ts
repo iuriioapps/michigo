@@ -86,11 +86,10 @@ const SOURCES = `
 /**
  * The Word Bank, and one row for each occurrence of a word in a Sentence.
  *
- * An id of a word or a Spelling is never used twice: files outside the database carry the first, and an
- * occurrence keeps the second after its word is deleted. Offsets count UTF-16 units, so cut the text in
- * JavaScript: `substr()` counts characters. An occurrence holds its word next to its Spelling: a count
- * over the whole library through the Spellings takes six times as long. One with no word is
- * Unrecognized and holds its text, or its word was deleted.
+ * An id of a word is never used twice, because files outside the database carry it. Offsets count UTF-16
+ * units, so cut the text in JavaScript: `substr()` counts characters. An occurrence holds its word next
+ * to its Spelling: a count over the whole library through the Spellings takes six times as long. One with
+ * no word is Unrecognized and holds its text. The store takes out the occurrences of a word before the word.
  */
 const WORDS = `
     CREATE TABLE words (
@@ -99,8 +98,12 @@ const WORDS = `
         lexeme_reading TEXT,
         known INTEGER NOT NULL DEFAULT 0 CHECK (known IN (0, 1)),
         created_at INTEGER NOT NULL,
+        -- A deleted word has no lexeme, so the next Source that has it adds a new one. The row goes
+        -- once no Source has it.
+        deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
         UNIQUE (lexeme, lexeme_reading)
     ) STRICT;
+    CREATE INDEX words_deleted ON words (id) WHERE deleted;
 
     CREATE TABLE spellings (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -198,6 +201,8 @@ const COUNTS = `
         sources INTEGER NOT NULL,
         UNIQUE (project_id, word_id, unrecognized)
     ) STRICT;
+    -- For the clean-up after each change. Without it, that reads every word of the Project.
+    CREATE INDEX project_words_empty ON project_words (project_id) WHERE count = 0;
 
     -- The same for a group.
     CREATE TABLE group_words (
@@ -210,6 +215,7 @@ const COUNTS = `
         sources INTEGER NOT NULL,
         UNIQUE (group_id, word_id, unrecognized)
     ) STRICT;
+    CREATE INDEX group_words_empty ON group_words (group_id) WHERE count = 0;
 `;
 
 const COUNT_TRIGGERS = `

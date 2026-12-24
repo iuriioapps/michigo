@@ -124,8 +124,10 @@ describe('createStorageClient', () => {
             })
         ).resolves.toMatchObject({ total: 1, rows: [{ wordId: 1 }] });
         await expect(words.knownIn(source.id)).resolves.toEqual([1]);
+        await expect(words.delete([3])).resolves.toBe(1);
+        await expect.poll(() => words.deletedLeft()).toBe(0);
         await expect(words.userWords()).resolves.toEqual({ texts: [], revision: 0 });
-        await expect(projects.untouchedWords(renamed.id)).resolves.toBe(2);
+        await expect(projects.untouchedWords(renamed.id)).resolves.toBe(1);
         await expect(sources.imported({ projectId: renamed.id, files: [] })).resolves.toEqual([]);
         await snapshots.create('import');
         await expect(readdir(path.join(dataDir, 'backups'))).resolves.toHaveLength(1);
