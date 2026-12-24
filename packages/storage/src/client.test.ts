@@ -113,7 +113,7 @@ describe('createStorageClient', () => {
         await expect(coverage.inProject(renamed.id)).resolves.toEqual([
             expect.objectContaining({ id: source.id, percent: 25, words: 3, knownWords: 1 })
         ]);
-        const promoted = await words.promote({ text: '魔導書', reading: '' });
+        const promoted = await words.make({ kind: 'promoted', text: '魔導書', reading: '' });
         await expect(words.get(promoted)).resolves.toMatchObject({ kind: 'promoted' });
         await words.delete([promoted]);
         await words.edit({ id: 1, translation: 'morning' });

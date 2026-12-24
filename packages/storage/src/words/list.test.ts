@@ -319,8 +319,10 @@ describe('the list of words', () => {
         const outdated = () => sources.outdated({ projectId: id, pipelineVersion: 1 });
         await expect(outdated()).resolves.toEqual([]);
 
-        const wordId = await words.promote({ text: 'ア1', reading: 'あいち' });
-        await expect(words.promote({ text: 'ア1', reading: '' })).resolves.toBe(wordId);
+        const wordId = await words.make({ kind: 'promoted', text: 'ア1', reading: 'あいち' });
+        await expect(words.make({ kind: 'promoted', text: 'ア1', reading: '' })).resolves.toBe(
+            wordId
+        );
         await expect(words.get(wordId)).resolves.toMatchObject({
             kind: 'promoted',
             known: false,

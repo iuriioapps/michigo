@@ -1,4 +1,8 @@
-import { NOTE_MAX_LENGTH, PIECE_MAX_LENGTH, TRANSLATION_MAX_LENGTH } from '@michigo/core/schemas';
+import {
+    NOTE_MAX_LENGTH,
+    MAKE_WORD_MAX_LENGTH,
+    TRANSLATION_MAX_LENGTH
+} from '@michigo/core/schemas';
 import { ChevronDown, Play, Plus, Trash2 } from 'lucide-react';
 import {
     type ComponentProps,
@@ -410,7 +414,7 @@ export function WordDetail({
                 readings === undefined ? null : (
                     <CommitField
                         label={t('patterns.wordDetail.reading')}
-                        maxLength={PIECE_MAX_LENGTH}
+                        maxLength={MAKE_WORD_MAX_LENGTH}
                         value={readings[0]?.kana ?? ''}
                         onCommit={text => onReadingChange?.(text)}
                     />

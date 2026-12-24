@@ -298,10 +298,10 @@ describe('an outdated Source', () => {
         const { id } = await rpc.sources.create({ projectId, title: '本', text: '朝夜' });
         const refresh = async () => collect(await rpc.sources.refresh({ id, run: randomUUID() }));
 
-        const morning = await rpc.words.promote({ text: '朝', reading: '' });
+        const morning = await rpc.words.make({ kind: 'promoted', text: '朝', reading: '' });
         const first = refresh();
         await expect.poll(() => run.mock.calls.length).toBe(2);
-        const night = await rpc.words.promote({ text: '夜', reading: 'よる' });
+        const night = await rpc.words.make({ kind: 'promoted', text: '夜', reading: 'よる' });
         const others = [refresh(), refresh()];
         release(undefined);
         await Promise.all([first, ...others]);

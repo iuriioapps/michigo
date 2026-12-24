@@ -1,12 +1,11 @@
 import {
     type EditWordInput,
-    PIECE_MAX_LENGTH,
+    MAKE_WORD_MAX_LENGTH,
     type PartOfSpeech,
     PartOfSpeechSchema,
     kanaOf
 } from '@michigo/core/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -17,6 +16,8 @@ import { useToastManager } from '@/components/ui/toast';
 import { errorCode } from '@/lib/error-code';
 import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
+
+import { useMakeWord } from './use-make-word';
 
 /**
  * The Word detail of a stored word or an Unrecognized piece.
@@ -46,8 +47,6 @@ export function StoredWord({
     onGone: () => void;
 }) {
     const { t } = useTranslation();
-    const queryClient = useQueryClient();
-    const router = useRouter();
     const [isPromoting, setPromoting] = useState(false);
     const knownSwitch = useRef<HTMLElement>(null);
     const word = useQuery(
@@ -63,15 +62,12 @@ export function StoredWord({
             close();
         }
     }, [isGone]);
-    const promote = useMutation(
-        // The recount goes by the last promotion, so it must not be forgotten.
-        orpc.words.promote.mutationOptions({ gcTime: Infinity })
-    );
+    const { make, isSuccess: isMade } = useMakeWord(onPromoted);
     const edit = useEditWord();
     const write = async (change: Omit<EditWordInput, 'id'>) =>
         wordId === undefined ? undefined : edit({ id: wordId, ...change });
     // A word that was just promoted is not read yet, and is not Known.
-    const current = known ?? word.data?.known ?? (promote.isSuccess ? false : undefined);
+    const current = known ?? word.data?.known ?? (isMade ? false : undefined);
     const [lastKnown, setLastKnown] = useState(current);
     if (current !== undefined && current !== lastKnown) {
         setLastKnown(current);
@@ -164,15 +160,10 @@ export function StoredWord({
                 }
                 label={t('promote.reading')}
                 optional
-                maxLength={PIECE_MAX_LENGTH}
+                maxLength={MAKE_WORD_MAX_LENGTH}
                 submitLabel={t('promote.submit')}
                 finalFocus={() => knownSwitch.current ?? true}
-                onSubmit={async reading => {
-                    onPromoted(await promote.mutateAsync({ text, reading }));
-                    // The text is kept for good. The loader reads the open Source again.
-                    queryClient.removeQueries({ queryKey: orpc.sources.read.key() });
-                    void router.invalidate();
-                }}
+                onSubmit={reading => make({ kind: 'promoted', text, reading })}
             />
         </>
     );

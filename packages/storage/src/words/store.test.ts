@@ -133,7 +133,7 @@ describe('createWordStore', () => {
     it('sorts a promoted word without a reading by its text', async ({ dataDir }) => {
         using db = await openDatabase({ dataDir, now: () => 100 });
         const { words } = createStores(db, () => 100);
-        const id = await words.promote({ text: 'ネイラ', reading: '' });
+        const id = await words.make({ kind: 'promoted', text: 'ネイラ', reading: '' });
         const key = () =>
             db.prepare('SELECT reading_key AS key FROM words WHERE id = ?').get(id)?.['key'];
         const byText = key();
@@ -145,17 +145,36 @@ describe('createWordStore', () => {
         expect(key()).toBe(byText);
     });
 
+    it('makes a Compound, which is another kind than a promoted word', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { words } = createStores(db, () => 100);
+        const id = await words.make({
+            kind: 'compound',
+            text: '小さな村',
+            reading: 'ちいさなむら'
+        });
+
+        await expect(words.get(id)).resolves.toMatchObject({
+            kind: 'compound',
+            known: false,
+            partsOfSpeech: ['noun']
+        });
+        await expect(words.userWords()).resolves.toMatchObject({ texts: ['小さな村'] });
+    });
+
     it('changes nothing when a part of a write fails', async ({ dataDir }) => {
         using db = await openDatabase({ dataDir, now: () => 100 });
         const { words } = createStores(db, () => 100);
-        const id = await words.promote({ text: 'ネイラ', reading: '' });
+        const id = await words.make({ kind: 'promoted', text: 'ネイラ', reading: '' });
         db.exec(`
             CREATE TRIGGER full BEFORE INSERT ON user_words BEGIN SELECT RAISE(FAIL, 'full'); END;
             CREATE TRIGGER fixed BEFORE UPDATE OF chosen_parts_of_speech ON words
             BEGIN SELECT RAISE(FAIL, 'full'); END;
         `);
 
-        await expect(words.promote({ text: 'ソラト', reading: '' })).rejects.toThrow('full');
+        await expect(words.make({ kind: 'promoted', text: 'ソラト', reading: '' })).rejects.toThrow(
+            'full'
+        );
         await expect(
             words.edit({ id, translation: 'Neira', partsOfSpeech: ['name'] })
         ).rejects.toThrow('full');
