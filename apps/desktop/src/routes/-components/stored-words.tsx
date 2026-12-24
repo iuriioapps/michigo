@@ -16,6 +16,7 @@ import { orpc } from '@/lib/rpc';
 import { useWidth } from '@/lib/use-width';
 
 import { useIsWordActionPending } from './use-word-action';
+import { useWordExport } from './use-word-export';
 import { filterInput, useWordFilters } from './use-word-filters';
 import { useWordWindow } from './use-word-window';
 import { WordSelection } from './word-selection';
@@ -32,12 +33,21 @@ const noRange = () => undefined;
  * The stored words of a Project or of one Source.
  * shortcut: no Word detail, until #181.
  */
-export function StoredWords({ projectId, sourceId }: { projectId: string; sourceId?: string }) {
+export function StoredWords({
+    projectId,
+    sourceId,
+    name
+}: {
+    projectId: string;
+    sourceId?: string;
+    /** The name of the Project, or the title that the Source had when its text was read. */
+    name: string;
+}) {
     const { t } = useTranslation();
     const viewId = sourceId ?? projectId;
     const view = useWordViewState(viewId);
     const { known, sort } = view;
-    const { tree, holds } = useScopeTree(projectId, sourceId === undefined);
+    const { tree, holds, nameOf } = useScopeTree(projectId, sourceId === undefined);
     const whole: WordScope =
         sourceId === undefined
             ? { kind: 'project', id: projectId }
@@ -60,6 +70,7 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
     const listed: WordView = { scope, known, ...filterInput(view) };
     const listedKey = JSON.stringify(listed);
     const filters = useWordFilters(viewId, listed);
+    const { isExporting, exportWords } = useWordExport();
     const words = useWordWindow({ ...listed, sort });
     const root = useRef<HTMLDivElement>(null);
     const width = useWidth(root);
@@ -151,6 +162,10 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
                     change({ known: value });
                 }}
                 {...filters.bar}
+                exporting={isExporting}
+                onExport={() => {
+                    exportWords({ ...listed, sort, name: nameOf(scope.id) ?? name });
+                }}
             />
             {isDefault && filters.pills.pills.length === 0 ? null : (
                 <FilterPills
@@ -253,7 +268,8 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
 function useScopeTree(projectId: string, enabled: boolean) {
     const input = { projectId };
     const groupList = useQuery(orpc.groups.list.queryOptions({ input, enabled }));
-    const sourceList = useQuery(orpc.sources.list.queryOptions({ input, enabled }));
+    // Also for the page of a Source, whose own title is read once and can be old.
+    const sourceList = useQuery(orpc.sources.list.queryOptions({ input }));
     const groups = groupList.data ?? [];
     const sources = sourceList.data ?? [];
     const counted = useQuery(orpc.coverage.inProject.queryOptions({ input, enabled })).data;
@@ -283,6 +299,10 @@ function useScopeTree(projectId: string, enabled: boolean) {
             })),
             ungrouped: inGroup(undefined)
         },
+        /** The name of a group or the title of a Source. */
+        nameOf: (id: string) =>
+            groups.find(group => group.id === id)?.name ??
+            sources.find(source => source.id === id)?.title,
         /** Also while the lists load, or when they cannot. */
         holds: (id: string) =>
             groupList.data === undefined ||

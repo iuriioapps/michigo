@@ -599,6 +599,35 @@ const trail = () =>
         .map(item => item.textContent);
 
 describe('the menu of a stored Source', () => {
+    it('exports all words of the Source, under its name now', async () => {
+        const api = createApiStub();
+        const first = Promise.withResolvers<{ count: number } | null>();
+        const save = vi
+            .spyOn(api.words, 'export')
+            .mockReturnValueOnce(first.promise)
+            .mockResolvedValueOnce({ count: 1 });
+        await openStored(api, 'words');
+        await choose('Rename');
+        await userEvent.fill(await screen.findByRole('textbox', { name: /Name/ }), '海の本');
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+        expect(await screen.findByRole('heading', { name: '海の本' })).toBeInTheDocument();
+
+        await choose('Export words as CSV');
+        const menu = await screen.findByRole('button', { name: 'Source menu' });
+        await expect.poll(() => menu.ariaBusy).toBe('true');
+        expect(save.mock.lastCall?.[0]).toMatchObject({
+            scope: { kind: 'source' },
+            known: 'all',
+            name: '海の本'
+        });
+        first.resolve({ count: 3 });
+        expect(await screen.findByText('Exported 3 words as CSV')).toBeInTheDocument();
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+        await expect.poll(() => save.mock.calls.length).toBe(2);
+        expect(save.mock.lastCall?.[0]).toMatchObject({ known: 'unknown', name: '海の本' });
+    });
+
     it('gives the Source a new title and a group', async () => {
         const api = createApiStub();
         await openStored(api);

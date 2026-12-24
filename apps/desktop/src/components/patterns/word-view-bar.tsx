@@ -38,6 +38,8 @@ export interface WordViewBarProps {
     filterRef?: Ref<HTMLButtonElement>;
     /** Shows Export CSV. */
     onExport?: () => void;
+    /** The export runs, so Export CSV does nothing meanwhile. */
+    exporting?: boolean;
     className?: string;
 }
 
@@ -59,6 +61,7 @@ export function WordViewBar({
     onAddFilter,
     filterRef,
     onExport,
+    exporting = false,
     className
 }: WordViewBarProps) {
     const { t } = useTranslation();
@@ -163,7 +166,12 @@ export function WordViewBar({
                 </AddFilterMenu>
             )}
             {onExport === undefined ? null : (
-                <Button size="sm" onClick={onExport}>
+                <Button
+                    size="sm"
+                    aria-disabled={exporting || undefined}
+                    aria-busy={exporting || undefined}
+                    onClick={exporting ? undefined : onExport}
+                >
                     <Download aria-hidden />
                     {t('patterns.wordViewBar.export')}
                 </Button>
