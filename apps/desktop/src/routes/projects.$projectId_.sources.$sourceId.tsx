@@ -22,6 +22,7 @@ import { readingDefaults, useReadingOptions } from '@/lib/reading-options';
 import { orpc } from '@/lib/rpc';
 
 import { SourceMenu } from './-components/source-menu';
+import { refreshSource } from './-components/use-recount';
 import { formatKey } from './-components/source-format';
 
 // Outside the Project layout: a Source has its own header and tabs.
@@ -40,8 +41,16 @@ export const Route = createFileRoute('/projects/$projectId_/sources/$sourceId')(
 
         return { sample: { project, ...found } };
     },
+    // Long only while main reads an outdated Source again.
+    pendingComponent: SourcePending,
     component: SourceLayout
 });
+
+function SourcePending() {
+    const { t } = useTranslation();
+
+    return <PageHeader title={t('source.loading')} />;
+}
 
 // `BAD_REQUEST` is an address whose id no Project or Source can have.
 const gone = new Set(['source.notFound', 'BAD_REQUEST']);
@@ -51,6 +60,8 @@ const orNotFound = (error: unknown) => {
 };
 
 async function readStored(queryClient: QueryClient, projectId: string, sourceId: string) {
+    // Before the rest, which would answer from the old reading.
+    await refreshSource(queryClient, sourceId);
     const [stored, sources, text] = await Promise.all([
         queryClient.query({ ...orpc.projects.list.queryOptions(), staleTime: 'static' }),
         queryClient

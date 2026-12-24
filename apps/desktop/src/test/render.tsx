@@ -5,6 +5,7 @@ import {
     type ImportStep,
     type ManifestInfo,
     type PlanImportStep,
+    type RefreshStep,
     type Project,
     type RuntimeInfo,
     type Settings,
@@ -255,6 +256,8 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
 
                 return Promise.resolve();
             },
+            refresh: () => Promise.resolve(steps<RefreshStep>()),
+            stopRefresh: () => Promise.resolve(),
             untouchedWords: () => Promise.resolve(words.filter(({ known }) => !known).length)
         },
         groups: {

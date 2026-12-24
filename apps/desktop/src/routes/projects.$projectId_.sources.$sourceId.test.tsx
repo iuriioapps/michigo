@@ -1,10 +1,11 @@
+import type { RefreshStep } from '@michigo/core/schemas';
 import { ORPCError } from '@orpc/client';
 import { screen, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { readingDefaults, setReadingOptions } from '../lib/reading-options';
-import { type ApiStub, createApiStub, renderRoute } from '../test/render';
+import { type ApiStub, createApiStub, renderRoute, steps } from '../test/render';
 
 describe('source route', () => {
     // The options are shared for the window, so each test starts from the defaults.
@@ -237,6 +238,56 @@ const storedIn = async (api: ApiStub) => {
 const words = async (name: string) => screen.findAllByRole('button', { name });
 
 describe('a stored Source', () => {
+    it('asks for its text, Known words and Coverage after main has read it again', async () => {
+        const api = createApiStub();
+        const asked: string[] = [];
+        const note =
+            <Input, Output>(
+                name: string,
+                call: (input: Input, options: { signal?: AbortSignal }) => Output
+            ) =>
+            (input: Input, options: { signal?: AbortSignal }) => {
+                asked.push(name);
+
+                return call(input, options);
+            };
+        let again = true;
+        const { router } = await openStored({
+            ...api,
+            sources: {
+                ...api.sources,
+                read: note('read', api.sources.read),
+                refresh: input => {
+                    const id = 'id' in input ? input.id : undefined;
+                    asked.push('refresh');
+
+                    return Promise.resolve(
+                        again
+                            ? steps({ done: 0, total: 1 }, { id, done: 1, total: 1 })
+                            : steps<RefreshStep>()
+                    );
+                }
+            },
+            words: { ...api.words, knownIn: note('knownIn', api.words.knownIn) },
+            coverage: { ...api.coverage, ofSource: note('ofSource', api.coverage.ofSource) }
+        });
+        await words('旅');
+        const address = router.state.location.pathname;
+
+        expect(asked[0]).toBe('refresh');
+        expect(asked).toEqual(expect.arrayContaining(['read', 'knownIn', 'ofSource']));
+
+        // The page keeps its text, until main has read the Source again.
+        for (const outdated of [false, true]) {
+            again = outdated;
+            await router.navigate({ to: '/' });
+            asked.length = 0;
+            await router.navigate({ to: address });
+            await words('旅');
+            expect(asked.includes('read')).toBe(outdated);
+        }
+    });
+
     it('shows subtitles as numbered Lines that keep their line breaks', async () => {
         const api = createApiStub();
         const { id } = await api.projects.create({ name: 'Lantern Street' }, {});
@@ -370,13 +421,27 @@ describe('a stored Source', () => {
         reject(new ORPCError('storage.failed'));
 
         expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
-        expect((await words('旅'))[0]?.ariaDescription).toBe('Unknown');
+        await expect.poll(async () => (await words('旅'))[0]?.ariaDescription).toBe('Unknown');
         expect(screen.queryByText(said('旅: Known'))).toBeNull();
     });
 
     it('shows a word that another Source marked Known, from the first draw', async () => {
         const user = userEvent.setup();
-        const api = createApiStub();
+        const stub = createApiStub();
+        // Slow, so that a page which shows before its marks are read again is seen.
+        const api = {
+            ...stub,
+            words: {
+                ...stub.words,
+                knownIn: async (...input: Parameters<typeof stub.words.knownIn>) => {
+                    await new Promise(resolve => {
+                        setTimeout(resolve, 60);
+                    });
+
+                    return stub.words.knownIn(...input);
+                }
+            }
+        };
         const { router } = await openStored(api);
         const [project] = (await api.projects.list(undefined, {})).filter(
             ({ name }) => name === 'Lantern Street'
@@ -393,6 +458,8 @@ describe('a stored Source', () => {
         (await words('旅'))[0]?.focus();
         await user.keyboard('k');
         await screen.findByText(said('旅: Known'));
+        // The page says it before main has saved it.
+        await expect.poll(() => router.options.context.queryClient.isMutating()).toBe(0);
         await router.navigate({ to: first });
         await screen.findByRole('heading', { name: '旅の本', level: 1 });
 
