@@ -1,5 +1,5 @@
 import type { TokenizerState } from '@michigo/core/schemas';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -27,8 +27,17 @@ export function TokenizerFailure({
     headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
     const { t } = useTranslation();
+    const queryClient = useQueryClient();
     // The next state of main ends this screen. Until then a repeat does nothing.
-    const retry = useMutation(orpc.tokenizer.retry.mutationOptions({ meta: { refresh: false } }));
+    const retry = useMutation(
+        orpc.tokenizer.retry.mutationOptions({
+            meta: { refresh: false },
+            // The connection that failed here can have failed for the Manifest beside it too.
+            onSuccess: () => {
+                void queryClient.invalidateQueries({ queryKey: orpc.manifest.key() });
+            }
+        })
+    );
     const [text, action] = ((): [string, string] => {
         switch (failure.code) {
             case 'download.noConnection': {

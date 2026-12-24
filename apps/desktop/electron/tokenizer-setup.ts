@@ -159,13 +159,12 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
                 // What a retry does not download again.
                 doneBytes: kept,
                 totalBytes: archive.size,
-                ...(code === 'download.noSpace' &&
-                    archive !== undefined && {
-                        disk: {
-                            neededBytes: archive.size - kept + archive.unpackedSize,
-                            freeBytes: await freeBytes(dataDir).catch(() => 0)
-                        }
-                    })
+                ...(code === 'download.noSpace' && {
+                    disk: {
+                        neededBytes: archive.size - kept + archive.unpackedSize,
+                        freeBytes: await freeBytes(dataDir).catch(() => 0)
+                    }
+                })
             });
         }
     }
@@ -241,7 +240,7 @@ async function removeOtherFiles(dir: string, sha256: string): Promise<void> {
 }
 
 /** The bytes of the archive on this disk, whole or not. */
-async function keptBytes(dir: string, sha256 = ''): Promise<number> {
+async function keptBytes(dir: string, sha256: string): Promise<number> {
     const files = await readdir(dir).catch((): string[] => []);
     const file = files.find(name => name.startsWith(sha256));
 

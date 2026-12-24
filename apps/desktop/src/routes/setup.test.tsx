@@ -92,6 +92,22 @@ describe('First start', () => {
         await expect.poll(() => screen.queryByRole('alert')).toBeNull();
     });
 
+    it('reads the Manifest again on a retry, which failed for the same reason', async () => {
+        const user = userEvent.setup();
+        const { api } = controlled({ state: 'failed', code: 'download.noConnection', ...progress });
+        const get = vi
+            .fn<typeof api.manifest.get>()
+            .mockResolvedValue(manifestInfo)
+            .mockResolvedValueOnce({ ...manifestInfo, problem: 'manifest.unreachable' });
+        renderRoute('/setup', { ...api, manifest: { get } });
+        const notice = /Michigo could not read the Manifest/u;
+        await screen.findByText(notice);
+
+        await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+        await expect.poll(() => screen.queryByText(notice)).toBeNull();
+    });
+
     it('opens Michigo only once the Tokenizer dictionary is installed', async () => {
         const user = userEvent.setup();
         const { api, send } = controlled({ state: 'installing', ...progress });
