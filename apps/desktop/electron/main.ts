@@ -21,6 +21,7 @@ import {
     shell
 } from 'electron';
 
+import { createBatchReader } from './batch';
 import { resolveDataDir } from './data-dir';
 import { developmentBuild, developmentManifest } from './development';
 import { watchMainThread } from './main-thread-watch';
@@ -293,6 +294,10 @@ if (app.commandLine.hasSwitch('smoke-tokenize')) {
         }
     });
 
+    const batch = createBatchReader(
+        data => new Worker(path.join(moduleDir, 'batch-worker.js'), { workerData: data })
+    );
+
     nativeTheme.on('updated', () => {
         for (const window of BrowserWindow.getAllWindows()) {
             window.setBackgroundColor(pageColor());
@@ -328,6 +333,7 @@ if (app.commandLine.hasSwitch('smoke-tokenize')) {
                 startup,
                 tokenizerSetup,
                 tokenizer,
+                batch,
                 manifest,
                 stores: actionId => storage.stores(actionId),
                 applyTheme,

@@ -8,6 +8,7 @@ import { type RpcContext, logCalls, os } from './base';
 import { coverage } from './coverage';
 import { folders } from './folders';
 import { groups } from './groups';
+import { imports } from './imports';
 import { createRendererLineLimit, log as logRouter } from './log';
 import { manifest } from './manifest';
 import { projects } from './projects';
@@ -21,6 +22,7 @@ export const router = os.use(logCalls).router({
     projects,
     sources,
     groups,
+    imports,
     words,
     coverage,
     settings,

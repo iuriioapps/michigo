@@ -1,4 +1,5 @@
 import type { TokenizerState } from '@michigo/core/schemas';
+import { planBatch, readBatch } from '@michigo/source';
 import { createTestStores } from '@michigo/storage/testing';
 
 import { createRpcContext } from '../rpc';
@@ -28,6 +29,13 @@ export function createTestContext(overrides: Partial<RpcContext> = {}): RpcConte
                 throw new Error('no tokenizer in this test');
             },
             setUserWords: () => undefined
+        },
+        // In this process, without a worker.
+        batch: {
+            async *plan(paths) {
+                yield { kind: 'plan', plan: await planBatch(paths) };
+            },
+            read: (paths, chosen) => readBatch(paths, chosen)
         },
         manifest: {
             info: async () => ({ url: 'https://example.org/', own: true, items: [] }),

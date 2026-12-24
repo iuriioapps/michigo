@@ -10,6 +10,7 @@ import { ZodRealError } from 'zod';
 import type { $ZodIssue } from 'zod/v4/core';
 
 import { contract } from '../../shared/contract';
+import type { BatchReader } from '../batch';
 import type { ManifestSource } from '../manifest-source';
 import type { Startup } from '../startup';
 import type { TokenizerSetup } from '../tokenizer-setup';
@@ -26,6 +27,7 @@ export interface RpcContext {
     readonly startup: Startup;
     readonly tokenizerSetup: TokenizerSetup;
     readonly tokenizer: Pick<TokenizerClient, 'run' | 'setUserWords'>;
+    readonly batch: BatchReader;
     readonly manifest: ManifestSource;
     /** The stores, whose log lines carry the `actionId` of the call that uses them. */
     readonly stores: (actionId?: string) => Stores;
