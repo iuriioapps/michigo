@@ -3,7 +3,9 @@ import type { Migration } from './index';
 /**
  * The Word Bank, and one row for each occurrence of a word in a Sentence.
  *
- * An id of a word is never used twice, because files outside the database carry it. An occurrence
+ * An id of a word or a Spelling is never used twice: files outside the database carry the first, and an
+ * occurrence keeps the second after its word is deleted. Offsets count UTF-16 units, so cut the text in
+ * JavaScript: `substr()` counts characters. An occurrence
  * holds its word next to its Spelling: a count over the whole library through the Spellings takes six
  * times as long. One with no word is Unrecognized and holds its text, or its word was deleted.
  */
@@ -21,7 +23,7 @@ export const words: Migration = {
             ) STRICT;
 
             CREATE TABLE spellings (
-                id INTEGER PRIMARY KEY,
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
                 word_id INTEGER NOT NULL REFERENCES words (id) ON DELETE CASCADE,
                 text TEXT NOT NULL,
                 reading TEXT NOT NULL,
