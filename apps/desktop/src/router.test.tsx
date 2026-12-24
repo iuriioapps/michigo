@@ -1,5 +1,5 @@
 import { QueryObserver } from '@tanstack/react-query';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { createQueryClient } from './router';
 
@@ -73,5 +73,40 @@ describe('createQueryClient', () => {
         finish[1]?.();
         await second;
         expect(fetches).toBe(2);
+    });
+
+    it('leaves the refresh to an ordered write that waits, also when that one needs none', async () => {
+        const queryClient = createQueryClient();
+        const queryFn = vi.fn<() => Promise<number>>().mockResolvedValue(1);
+        const observer = new QueryObserver(queryClient, { queryKey: ['list'], queryFn });
+        onTestFinished(observer.subscribe(() => undefined));
+        await expect.poll(() => queryFn.mock.calls.length).toBe(1);
+        const write = (name: string, done: Promise<unknown>, meta?: { refresh: boolean }) =>
+            queryClient
+                .getMutationCache()
+                .build(queryClient, {
+                    mutationKey: [name],
+                    mutationFn: () => done,
+                    scope: { id: 'order' },
+                    meta
+                })
+                .execute(undefined);
+        const second = Promise.withResolvers<undefined>();
+
+        const first = write('move', Promise.resolve());
+        const last = write('collapse', second.promise, { refresh: false });
+        await first;
+        expect(queryFn).toHaveBeenCalledOnce();
+        second.resolve(undefined);
+        await last;
+
+        expect(queryFn).toHaveBeenCalledTimes(2);
+        // Alone it needs none, unless it failed and its change on screen has to go.
+        await write('collapse', Promise.resolve(), { refresh: false });
+        expect(queryFn).toHaveBeenCalledTimes(2);
+        await expect(
+            write('collapse', Promise.reject(new Error('busy')), { refresh: false })
+        ).rejects.toThrow('busy');
+        expect(queryFn).toHaveBeenCalledTimes(3);
     });
 });

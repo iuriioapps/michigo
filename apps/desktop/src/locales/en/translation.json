@@ -933,6 +933,7 @@
         "createGroup": "Create group",
         "save": "Save",
         "cancel": "Cancel",
+        "deleting": "Deleting",
         "format": {
             "srt": "Subtitles (SRT)",
             "ass": "Subtitles (ASS)",
@@ -952,6 +953,8 @@
         "deleteSource": {
             "title": "Delete <name>{{name}}</name>?",
             "body": "Your Word Bank does not change. Queued cards lose this Source as their priority Source.",
+            "bodyLoses_one": "Your Word Bank loses {{count, number}} word. Queued cards lose this Source as their priority Source.",
+            "bodyLoses_other": "Your Word Bank loses {{count, number}} words. Queued cards lose this Source as their priority Source.",
             "alsoWords_one": "Also delete {{count, number}} word that occurs in no other Source, is not Known and that you never touched",
             "alsoWords_other": "Also delete {{count, number}} words that occur in no other Source, are not Known and that you never touched",
             "confirm": "Delete Source"

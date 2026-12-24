@@ -178,7 +178,8 @@ export function ConfirmDialog({
                             aria-disabled={pending || undefined}
                             aria-busy={pending || undefined}
                             onClick={() => {
-                                if (!pending) {
+                                // Also while it fades out, where the second click of a double click lands.
+                                if (!pending && open) {
                                     onConfirm();
                                 }
                             }}
