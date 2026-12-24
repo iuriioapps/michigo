@@ -30,8 +30,8 @@ jobs:
       - name: Test
         run: pnpm exec vitest run --project '@michigo/*'
 
-  # The Macs of "Packaged app".
-  smoke:
+  # The Macs of the job "packaged" in ci.yml.
+  packaged:
     strategy:
       fail-fast: false
       matrix:

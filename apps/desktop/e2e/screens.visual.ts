@@ -11,7 +11,7 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { skipSetup } from './dictionary';
-import { packagedApp } from './packaged';
+import { packagedProgram } from './packaged';
 import { screens } from './screens';
 import { settled, show } from './show';
 
@@ -20,6 +20,7 @@ import { settled, show } from './show';
 const desktopDir = fileURLToPath(new URL('..', import.meta.url));
 const baselinesDir = path.join(desktopDir, 'e2e/baselines');
 const outputDir = path.join(desktopDir, 'e2e/visual-output');
+const packagedApp = path.join(desktopDir, 'release', packagedProgram);
 const update = process.env['UPDATE_SCREENSHOTS'] === '1';
 
 // One place, because the settings show it.
