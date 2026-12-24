@@ -10,8 +10,9 @@ import { useToastManager } from '@/components/ui/toast';
 import { errorCode } from '@/lib/error-code';
 import { folderErrorText } from '@/lib/folder-error';
 import { orpc } from '@/lib/rpc';
+import { useCopyDiagnostics } from '@/lib/use-copy-diagnostics';
 
-const reportUrl = 'https://github.com/iuriioapps/michigo/issues';
+const reportUrl = 'https://github.com/iuriioapps/michigo/issues/new';
 
 /** Shown in the content pane when a route throws, so the sidebar stays usable. */
 export function RouteError({
@@ -29,6 +30,7 @@ export function RouteError({
     const router = useRouter();
     const queryErrors = useQueryErrorResetBoundary();
     const toasts = useToastManager();
+    const copyDiagnostics = useCopyDiagnostics();
     const showLogs = useMutation(
         orpc.folders.showLogs.mutationOptions({
             meta: { refresh: false },
@@ -67,14 +69,7 @@ export function RouteError({
             />
             <div className="flex flex-col gap-3 px-8 pb-8">
                 <div className="flex flex-wrap gap-2">
-                    <Button
-                        // shortcut: confirms only, as About does, until #164 copies the diagnostics.
-                        onClick={() => {
-                            toasts.add({ title: t('settings.about.copied'), type: 'success' });
-                        }}
-                    >
-                        {t('routes.copyDiagnostics')}
-                    </Button>
+                    <Button {...copyDiagnostics}>{t('routes.copyDiagnostics')}</Button>
                     <Button
                         disabled={showLogs.isPending}
                         onClick={() => {

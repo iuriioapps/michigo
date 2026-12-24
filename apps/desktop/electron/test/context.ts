@@ -13,6 +13,7 @@ export function createTestContext(overrides: Partial<RpcContext> = {}): RpcConte
 
     return createRpcContext({
         log: captureLogs(),
+        logTail: async () => [],
         mainErrors: createMainErrors(),
         startup: createStartup(() => undefined),
         applyTheme: () => undefined,

@@ -16,6 +16,8 @@ export const app = {
     startup: base.output(eventIterator(StartupStateSchema)),
     /** Tries to open the database again after it failed. */
     retryStartup: base.output(z.void()),
+    /** Copies what a bug report needs to the clipboard: versions, the system and the end of the log. */
+    copyDiagnostics: base.output(z.void()),
     /** Quits the app, for a start-up problem that leaves nothing to open. */
     quit: base.output(z.void())
 };

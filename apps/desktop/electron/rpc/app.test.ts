@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
+import process from 'node:process';
 
 import { createRouterClient } from '@orpc/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,14 +11,49 @@ import { createMainErrors } from './app';
 import { router } from './index';
 
 const quit = vi.hoisted(() => vi.fn<() => void>());
+const writeText = vi.hoisted(() => vi.fn<(text: string) => Promise<void>>());
 
 vi.mock('electron', () => ({
     app: { getName: () => 'Michigo', getVersion: () => '1.0.0', quit },
+    clipboard: { writeText },
     ipcMain: { on: () => undefined }
 }));
 
 const packages = new URL('../../../../packages/', import.meta.url);
 const PackageSchema = z.object({ name: z.string(), version: z.string() });
+
+describe('app.copyDiagnostics', () => {
+    it('puts the versions and the last 200 log lines on the clipboard', async () => {
+        const logTail = vi
+            .fn<(count: number) => Promise<string[]>>()
+            .mockResolvedValue(['{"event":"app.start"}']);
+        const rpc = createRouterClient(router, { context: createTestContext({ logTail }) });
+
+        await rpc.app.copyDiagnostics();
+
+        expect(logTail).toHaveBeenCalledWith(200);
+        const [text] = writeText.mock.lastCall ?? [];
+        expect(text).toContain(`Michigo: 1.0.0\nSystem: ${process.platform}-${process.arch} `);
+        expect(text).toContain('Tokenizer dictionary: not installed\n');
+        expect(text).toContain('```json\n{"event":"app.start"}\n```');
+    });
+
+    it('still copies the versions when the log cannot be read, with the code only', async () => {
+        const failure = Object.assign(new Error("EACCES, open '/home/hanako/michigo.log'"), {
+            code: 'EACCES'
+        });
+        const rpc = createRouterClient(router, {
+            context: createTestContext({ logTail: () => Promise.reject(failure) })
+        });
+
+        await rpc.app.copyDiagnostics();
+
+        const [text] = writeText.mock.lastCall ?? [];
+        expect(text).toContain('Michigo: 1.0.0');
+        expect(text).toContain('Log: could not be read (EACCES)');
+        expect(text).not.toContain('hanako');
+    });
+});
 
 describe('app.info', () => {
     it('reports every domain package with the name and version of its package.json', async () => {

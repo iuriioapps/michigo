@@ -19,11 +19,16 @@ describe('route fallbacks', () => {
         const user = userEvent.setup();
         const errors = new EventPublisher<{ error: string }>();
         const showLogs = vi.fn<() => Promise<void>>(() => Promise.resolve());
+        const copyDiagnostics = vi.fn<() => Promise<void>>(() => Promise.resolve());
         const stub = createApiStub();
         renderRoute(
             '/',
             createApiStub({
-                app: { ...stub.app, errors: () => Promise.resolve(errors.subscribe('error')) },
+                app: {
+                    ...stub.app,
+                    errors: () => Promise.resolve(errors.subscribe('error')),
+                    copyDiagnostics
+                },
                 folders: { ...stub.folders, showLogs }
             })
         );
@@ -48,13 +53,14 @@ describe('route fallbacks', () => {
         expect(
             await screen.findByText('Diagnostics copied. Paste them into your bug report.')
         ).toBeInTheDocument();
+        expect(copyDiagnostics).toHaveBeenCalledOnce();
         await user.click(screen.getByRole('button', { name: 'Open log folder' }));
         await vi.waitFor(() => {
             expect(showLogs).toHaveBeenCalledOnce();
         });
         expect(screen.getByRole('link', { name: 'bug report on GitHub' })).toHaveAttribute(
             'href',
-            'https://github.com/iuriioapps/michigo/issues'
+            'https://github.com/iuriioapps/michigo/issues/new'
         );
 
         await user.click(screen.getByRole('button', { name: 'Try again' }));

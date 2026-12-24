@@ -86,6 +86,26 @@ describe('the built app', () => {
         );
         expect(userData).toBe(dataDir);
     });
+
+    it('copies the versions and the end of its log for a bug report', async () => {
+        // Kept apart from the real clipboard, which belongs to whoever runs the test.
+        await app.evaluate(({ clipboard }) => {
+            clipboard.writeText = async text => {
+                Object.assign(globalThis, { copied: text });
+            };
+        });
+        await window.getByRole('link', { name: 'Settings' }).click();
+        await window.getByRole('link', { name: 'About' }).click();
+        await window.getByRole('button', { name: 'Copy diagnostics' }).click();
+        await window.getByText('Diagnostics copied').first().waitFor();
+
+        const copied = await app.evaluate(() => String(Reflect.get(globalThis, 'copied')));
+
+        expect(copied).toMatch(/^Michigo: \d.*\nSystem: .+\nElectron: \d/u);
+        expect(copied).toContain('"event":"app.start"');
+        expect(copied).not.toContain(dataDir);
+        await window.getByRole('link', { name: 'Projects' }).first().click();
+    });
 });
 
 // Records what main hands to the system browser, in place of opening it.

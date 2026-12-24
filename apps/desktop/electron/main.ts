@@ -265,6 +265,7 @@ if (app.requestSingleInstanceLock()) {
             rendererUrl,
             createRpcContext({
                 log,
+                logTail: count => logFile.tail(count),
                 mainErrors,
                 startup,
                 stores: actionId => storage.stores(actionId),

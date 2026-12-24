@@ -1,4 +1,4 @@
-import { appendFile, mkdir, rename, rm, stat } from 'node:fs/promises';
+import { appendFile, mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 export const LOG_FILE_MAX_BYTES = 5 * 1024 * 1024;
@@ -6,10 +6,15 @@ export const LOG_FILE_COUNT = 3;
 /** Lines waiting for the disk beyond this are dropped, so a flood cannot exhaust memory. */
 export const LOG_FILE_MAX_QUEUED_LINES = 10_000;
 
+// Enough for the last lines of a file at more than 2 KB each, without reading all 5 MB of it.
+const TAIL_MAX_BYTES = 512 * 1024;
+
 export interface LogFile {
     write(line: string): void;
     /** Settles once every line written so far is on disk. */
     flushed(): Promise<void>;
+    /** The last lines, oldest first and at most `count`, also from before a rotation. */
+    tail(count: number): Promise<string[]>;
 }
 
 /**
@@ -96,6 +101,15 @@ export function createLogFile(
             });
     }
 
+    async function flushed(): Promise<void> {
+        // A drain that finds new lines at its end starts the next one.
+        let current: Promise<void>;
+        do {
+            current = draining;
+            await current;
+        } while (current !== draining);
+    }
+
     return {
         write(line) {
             if (queue.length < LOG_FILE_MAX_QUEUED_LINES) {
@@ -103,13 +117,50 @@ export function createLogFile(
                 kick();
             }
         },
-        async flushed() {
-            // A drain that finds new lines at its end starts the next one.
-            let current: Promise<void>;
-            do {
-                current = draining;
-                await current;
-            } while (current !== draining);
+        flushed,
+        async tail(count) {
+            await flushed();
+            const lines: string[] = [];
+
+            for (let index = 0; index < files && lines.length < count; index += 1) {
+                const end = await lastLines(nameOf(index));
+
+                lines.unshift(...end.lines.slice(lines.length - count));
+                // An older file would leave a hole where this one was not read.
+                if (!end.whole) {
+                    break;
+                }
+            }
+
+            return lines;
         }
     };
+}
+
+/** The lines in the last part of a file, and whether that is the `whole` file. */
+async function lastLines(file: string): Promise<{ lines: string[]; whole: boolean }> {
+    let handle;
+    try {
+        handle = await open(file);
+    } catch (error) {
+        // A first run has no older files.
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+            return { lines: [], whole: true };
+        }
+        throw error;
+    }
+    try {
+        const { size } = await handle.stat();
+        const start = Math.max(0, size - TAIL_MAX_BYTES);
+        const { buffer, bytesRead } = await handle.read({
+            buffer: Buffer.alloc(size - start),
+            position: start
+        });
+        const lines = buffer.toString('utf8', 0, bytesRead).split('\n');
+
+        // The first line is cut unless the read began with the file, and the last one is empty.
+        return { lines: lines.slice(start === 0 ? 0 : 1, -1), whole: start === 0 };
+    } finally {
+        await handle.close();
+    }
 }
