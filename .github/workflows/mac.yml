@@ -1,0 +1,54 @@
+# The checks that need a Mac. GitHub has too few of them for public repositories, so they block no
+# pull request until #521 is done. Run them by hand on a branch.
+name: Mac checks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # These tests mock Electron, so its binary is not needed.
+      - run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - name: Test
+        run: pnpm exec vitest run --project '@michigo/*'
+
+  # Compares every screen of the packaged app with its baseline. Only this runner makes the baselines:
+  # run "Update screenshots" on the branch of a change that alters the look.
+  visual:
+    # Not `latest`: a new macOS draws fonts in another way. Move it with update-screenshots.yml.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/package-for-screenshots
+      # Until the first baselines are committed, this only takes the pictures. Remove this step then.
+      - name: Look for baselines
+        run: test -d apps/desktop/e2e/baselines || echo "UPDATE_SCREENSHOTS=1" >> "$GITHUB_ENV"
+      - name: Compare the screens
+        run: pnpm --filter @michigo/desktop test:visual
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() || env.UPDATE_SCREENSHOTS }}
+        with:
+          name: visual-test
+          path: |
+            apps/desktop/e2e/visual-output/
+            apps/desktop/e2e/baselines/
+          retention-days: 14
+          if-no-files-found: ignore

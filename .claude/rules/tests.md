@@ -16,7 +16,7 @@ These rules cover the Vitest tests that run in Node: `packages/*` and `apps/desk
 
 - Every Node project merges `vitest.node.ts` at the root: the Temporal polyfill, `TZ=UTC`, and `restoreMocks`, `unstubEnvs` and `unstubGlobals`. A new package copies the one-line `vitest.config.ts` of `packages/vocab`.
 - The config undoes spies, stubbed env values and stubbed globals after each test, so a test does not restore them by hand. Fake timers are the exception: call `vi.useRealTimers()` in `afterEach`.
-- Run one package with `pnpm test --project @michigo/<name>`. The Node projects run on Linux, macOS and Windows in CI (the `unit-os` job), so build paths with `path` and `pathToFileURL`, never as POSIX strings.
+- Run one package with `pnpm test --project @michigo/<name>`. The Node projects run on Linux and Windows in CI, and on macOS in the workflow "Mac checks", which runs by hand, so build paths with `path` and `pathToFileURL`, never as POSIX strings.
 - Coverage is gated for `packages/*/src/**`: 90 % of lines and 85 % of branches, per file. `pnpm check` runs `pnpm test --coverage`, the same as CI, so a gap fails before the push. Read coverage only from a full run: with `--project` or a path filter, Vitest drops files from the report, and the gate fails or reads 0 %.
 
 ## Resources and time
