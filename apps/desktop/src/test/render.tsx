@@ -286,7 +286,13 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 projects.splice(0, Infinity, ...projects.filter(project => project.id !== id));
 
                 return Promise.resolve();
-            }
+            },
+            untouchedWords: ({ id }) =>
+                Promise.resolve(
+                    sources.some(source => source.projectId === id)
+                        ? words.filter(({ known }) => !known).length
+                        : 0
+                )
         },
         log: { write: () => Promise.resolve() },
         manifest: { get: () => Promise.resolve(manifestInfo) },

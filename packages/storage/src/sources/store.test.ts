@@ -70,7 +70,7 @@ describe('createSourceStore', () => {
             ],
             [['静かだ', [0, 2, 0, 3, 2, 1, 2, 2]]]
         ]);
-        await projects.delete(project.id);
+        await projects.delete({ id: project.id });
         await expect(sources.read(source.id)).rejects.toThrow('source.notFound');
     });
 
@@ -130,7 +130,7 @@ describe('createSourceStore', () => {
         const project = await projects.create({ name: 'Starfall' });
         await sources.create(market(project.id));
 
-        await projects.delete(project.id);
+        await projects.delete({ id: project.id });
 
         await expect
             .poll(() => ['sources', 'lines', 'sentences'].map(table => count(db, table)))

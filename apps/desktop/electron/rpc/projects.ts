@@ -11,6 +11,9 @@ export const projects = {
         context.stores(context.actionId).projects.rename(input)
     ),
     delete: os.projects.delete.handler(({ context, input }) =>
-        context.stores(context.actionId).projects.delete(input.id)
+        context.stores(context.actionId).projects.delete(input)
+    ),
+    untouchedWords: os.projects.untouchedWords.handler(({ context, input }) =>
+        context.stores(context.actionId).projects.untouchedWords(input.id)
     )
 };

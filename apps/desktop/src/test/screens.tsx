@@ -417,6 +417,19 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'the Delete Project dialog that takes words along',
+        async () => {
+            const stub = createApiStub();
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            await stub.sources.create({ projectId: id, title: '星降る森の旅人', text: '魔法' }, {});
+            renderRoute(`/projects/${id}/settings`, stub);
+            await userEvent.click(await screen.findByRole('button', { name: /Delete Project/ }));
+            await userEvent.click(await screen.findByRole('checkbox'));
+            await screen.findByText(/Your Word Bank loses/);
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
+    [
         'the Delete Project dialog',
         async () => {
             await show('/projects/hoshi/settings', /星降る森の旅人/);

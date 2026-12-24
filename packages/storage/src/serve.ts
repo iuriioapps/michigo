@@ -46,7 +46,7 @@ export async function serveStorage(options: ServeOptions): Promise<void> {
             post({ kind: 'call', data });
         });
 
-        createHandler(createStores(db, now), log).upgrade(calls.port, { context: {} });
+        createHandler(createStores(db, now, log), log).upgrade(calls.port, { context: {} });
 
         // The other side can go away without a `close`, and an open file cannot be deleted on Windows.
         port.on('close', () => {

@@ -655,6 +655,7 @@ export default interface Resources {
     },
     "projectSettings": {
       "allSources": "all Sources",
+      "alsoWordsPending": "Counting the words that occur in no other Source",
       "alsoWords_one": "Also delete {{count, number}} word that occurs in no other Source, is not Known and that you never touched",
       "alsoWords_other": "Also delete {{count, number}} words that occur in no other Source, are not Known and that you never touched",
       "average": "Average of the Source percents",
@@ -681,6 +682,8 @@ export default interface Resources {
       "targetInvalid": "Enter a whole number from 1 to 100",
       "useGlobal": "Use the global target",
       "wordBankKept": "Your Word Bank does not change.",
+      "wordBankLoses_one": "Your Word Bank loses {{count, number}} word.",
+      "wordBankLoses_other": "Your Word Bank loses {{count, number}} words.",
       "words_one": "{{count, number}} word",
       "words_other": "{{count, number}} words"
     },

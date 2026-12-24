@@ -92,7 +92,7 @@ describe('createStorageClient', () => {
         const deleted = await projects.create({ name: 'Lyrics' });
 
         await projects.rename({ id: renamed.id, name: '星降る森' });
-        await projects.delete(deleted.id);
+        await projects.delete({ id: deleted.id });
         await settings.set({ theme: 'dark' });
         const source = await sources.create(market(renamed.id));
         await words.setKnown({ ids: [1], known: true });
@@ -113,6 +113,7 @@ describe('createStorageClient', () => {
         await expect(words.get(1)).resolves.toMatchObject({ id: 1 });
         await expect(words.knownIn(source.id)).resolves.toEqual([1]);
         await expect(words.userWords()).resolves.toEqual([]);
+        await expect(projects.untouchedWords(renamed.id)).resolves.toBe(2);
     });
 
     it('answers the calls made just before close', async ({ dataDir }) => {
