@@ -107,15 +107,15 @@ export type RenameProjectInput = z.infer<typeof RenameProjectInputSchema>;
 export const DeleteProjectInputSchema = ProjectSchema.pick({ id: true });
 
 /**
- * Text for the learner. The cap keeps a foreign Manifest from filling a screen, and a character that
- * turns the text direction could make one address or name look like another.
+ * Text for the learner. The cap keeps a foreign Manifest from filling a screen. A character that turns
+ * the text direction could make one name look like another, so it is left out.
  */
 const ManifestTextSchema = z
     .string()
+    .overwrite(text => text.replaceAll(/\p{Bidi_Control}/gu, ''))
     .trim()
     .min(1)
-    .max(2000)
-    .regex(/^\P{Bidi_Control}*$/u);
+    .max(2000);
 
 /** One download that the Manifest offers. */
 export const ManifestEntrySchema = z
@@ -194,9 +194,10 @@ export const SettingsSchema = z.object({
         .max(2000)
         // It would be on the screen as plain text, and `fetch` refuses such an address.
         .refine(url => {
-            const { username, password } = new URL(url);
+            // Zod asks this for a text that is no address too.
+            const parsed = URL.parse(url);
 
-            return username === '' && password === '';
+            return parsed?.username === '' && parsed.password === '';
         })
         .nullable(),
     /** Ids of the Reference data that the learner does not want. A new item is wanted. */

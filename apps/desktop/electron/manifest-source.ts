@@ -15,6 +15,8 @@ export interface ManifestSourceOptions {
     readonly fetch: Fetch;
     readonly ownUrl?: string;
     readonly builtIn?: Manifest;
+    /** How long the download of the Tokenizer dictionary waits for another Manifest. */
+    readonly otherTimeoutMs?: number;
 }
 
 export interface ManifestSource {
@@ -32,7 +34,8 @@ export function createManifestSource({
     savedUrl,
     fetch,
     ownUrl = OWN_URL,
-    builtIn = ManifestSchema.parse(builtInManifest)
+    builtIn = ManifestSchema.parse(builtInManifest),
+    otherTimeoutMs = 3000
 }: ManifestSourceOptions): ManifestSource {
     let last: { readonly url: string; readonly loaded: LoadedManifest } | undefined;
 
@@ -60,11 +63,12 @@ export function createManifestSource({
         async archiveUrls(archive, log, signal) {
             // Without the saved address, as while the database is in use, Michigo's own still works.
             const saved = await savedUrl().catch(() => null);
-            const read = async (url: string) =>
-                (await loadManifest({ url, builtIn, fetch, log, signal })).manifest.entries;
+            const read = async (url: string, timeoutMs?: number) =>
+                (await loadManifest({ url, builtIn, fetch, log, signal, timeoutMs })).manifest
+                    .entries;
             const [own, other] = await Promise.all([
                 read(ownUrl),
-                saved === null ? [] : read(saved)
+                saved === null ? [] : read(saved, otherTimeoutMs)
             ]);
             const urls = (entries: Manifest['entries']) =>
                 entries
@@ -72,7 +76,7 @@ export function createManifestSource({
                     .flatMap(entry => entry.urls);
 
             // Another Manifest comes last and with few addresses, so it can help when Michigo's hosts
-            // are gone, and can never hold up the download that Michigo needs.
+            // are gone, and holds up the download that Michigo needs for a moment at most.
             return [
                 ...new Set([
                     ...urls(own),

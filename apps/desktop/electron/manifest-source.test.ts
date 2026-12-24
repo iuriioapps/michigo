@@ -77,6 +77,28 @@ describe('archiveUrls', () => {
         ]);
     });
 
+    it('does not wait for another Manifest that never answers', async () => {
+        const source = createManifestSource({
+            savedUrl: async () => 'https://other.example/m.json',
+            ownUrl,
+            otherTimeoutMs: 20,
+            builtIn: { schemaVersion: 1, entries: [entry('built-in')] },
+            fetch: (url, init) =>
+                url === ownUrl
+                    ? Promise.resolve(Response.json({ schemaVersion: 1, entries: [entry('ours')] }))
+                    : new Promise((_resolve, reject) => {
+                          init?.signal?.addEventListener('abort', () => {
+                              reject(new Error('aborted'));
+                          });
+                      })
+        });
+
+        await expect(source.archiveUrls(archive, log)).resolves.toEqual([
+            'https://example.org/ours',
+            'https://example.org/built-in'
+        ]);
+    });
+
     it('asks the own Manifest while the saved address cannot be read', async () => {
         const { archiveUrls, fetch } = setup(async () => {
             throw new Error('in use');

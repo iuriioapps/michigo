@@ -26,11 +26,12 @@ import { useOpening } from '@/lib/use-opening';
 
 // One after another, so each write starts from what the one before stored.
 const scope = { id: 'settings' };
+const wantKey = ['settings', 'want'];
 
 const withItem = (skipped: readonly string[], id: string, wanted: boolean) =>
     wanted ? skipped.filter(other => other !== id) : [...new Set([...skipped, id])];
 
-/** Stores whether the learner wants an item. It shows at once, and goes back when it could not be saved. */
+/** Stores whether the learner wants an item. It shows at once, and what is stored shows after the last write. */
 function useWantItem() {
     const { t } = useTranslation();
     const toasts = useToastManager();
@@ -49,8 +50,9 @@ function useWantItem() {
     };
 
     return useMutation({
-        // The screen has the new value, and a refresh would hold the next write back.
+        // A refresh of the Manifest would hold the next write back.
         meta: { refresh: false },
+        mutationKey: wantKey,
         scope,
         // From the stored list, which a write that failed did not change.
         mutationFn: async ({ id, wanted }: { id: string; wanted: boolean }) => {
@@ -60,9 +62,14 @@ function useWantItem() {
             });
         },
         onMutate: show,
-        onError: (error, { id, wanted }) => {
-            show({ id, wanted: !wanted });
+        onError: error => {
             toasts.add({ title: t('errors.inline', { code: errorCode(error) }), type: 'error' });
+        },
+        // This write still counts. Before the last one, a refresh would undo what the others show.
+        onSettled: async () => {
+            if (queryClient.isMutating({ mutationKey: wantKey }) === 1) {
+                await queryClient.invalidateQueries({ queryKey });
+            }
         }
     });
 }
@@ -123,7 +130,8 @@ export function SetupReference() {
                 <Meta>{t('setup.optional')}</Meta>
             </div>
             <p className="text-sm text-muted">{t('setup.referenceNote')}</p>
-            <output className="block empty:hidden">
+            {/* Always there, or a screen reader misses the first message. The margin takes the gap back. */}
+            <output className="block empty:-mt-4">
                 {loading ? (
                     <p className="text-sm text-muted">{t('setup.manifestLoading')}</p>
                 ) : problem === 'manifest.newer' ? (
@@ -192,6 +200,8 @@ export function SetupReference() {
                                     <Checkbox
                                         aria-label={t('setup.downloadItem', { name: item.title })}
                                         checked={!skipped.includes(item.id)}
+                                        // The ids are of the Manifest that goes away.
+                                        disabled={choose.isPending}
                                         onCheckedChange={checked => {
                                             want.mutate({ id: item.id, wanted: checked });
                                         }}
