@@ -33,6 +33,7 @@ export default interface Resources {
       "include": "Include",
       "more_one": "{{count, number}} more file",
       "more_other": "{{count, number}} more files",
+      "noJapanese": "Michigo found no Japanese in this text. No Source was made.",
       "note": "Note",
       "openSources": "Open the Sources",
       "paste": "Paste text",
@@ -42,6 +43,7 @@ export default interface Resources {
       "progress": "Import progress",
       "progressValue_one": "{{done, number}} of {{count, number}} file",
       "progressValue_other": "{{done, number}} of {{count, number}} files",
+      "reading": "Reading the text",
       "reason": {
         "empty": "<file>{{file}}</file>: the file has no text.",
         "format": "<file>{{file}}</file>: Michigo does not read this format."
@@ -70,6 +72,8 @@ export default interface Resources {
       "text": "Text",
       "title": "Add Sources to <name>{{name}}</name>",
       "titleLabel": "Title (required)",
+      "tooLong_one": "The text is longer than {{count, number}} character. Split it into several Sources.",
+      "tooLong_other": "The text is longer than {{count, number}} characters. Split it into several Sources.",
       "ungrouped": "Ungrouped",
       "unreadable": "<file>{{file}}</file>: Michigo could not read any text from it.",
       "warning": {

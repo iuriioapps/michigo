@@ -33,15 +33,15 @@ import { cn } from '@/lib/utils';
 
 import { RowDrag, useSourcesTableDrag } from './sources-table-drag';
 
-/** The counts of a Source or a group; Coverage and Gap words arrive together in a second call. */
+/** The counts of a Source or a group, which arrive together in a second call. */
 export type SourcesTableCounts = {
-    words: number;
-    unknown: number;
     /** The Coverage target in percent: the Source's own, or the Project's for a group. */
     target: number;
 } & (
-    | { coverage?: undefined; gapWords?: undefined }
+    | { words?: undefined; unknown?: undefined; coverage?: undefined; gapWords?: undefined }
     | {
+          words: number;
+          unknown: number;
           /** Percent of Known Occurrences. */
           coverage: number;
           /** Gap words left to reach the target; read only below the target. */
@@ -84,6 +84,8 @@ export interface SourcesTableProps {
     onDropFiles: (groupId: string, files: File[], folders: number) => void;
     onRename: (kind: SourcesTableItemKind, id: string) => void;
     onDelete: (kind: SourcesTableItemKind, id: string) => void;
+    /** Leaves out the row menus and the drag, so the rows only open. */
+    readOnly?: boolean;
     /** Layout only; the scroll box needs a height. */
     className?: string;
 }
@@ -111,6 +113,7 @@ type SourceRow = Row & { kind: 'source' };
 /** What the cells read, so the columns stay one fixed list and React keeps each cell mounted. */
 interface CellContextValue {
     table: string;
+    readOnly: boolean;
     groups: readonly SourcesTableGroup[];
     ungrouped: readonly SourcesTableSource[];
     renderSourceLink: SourcesTableProps['renderSourceLink'];
@@ -163,6 +166,7 @@ export function SourcesTable({
     onDropFiles,
     onRename,
     onDelete,
+    readOnly = false,
     className
 }: SourcesTableProps) {
     const { t } = useTranslation();
@@ -232,10 +236,11 @@ export function SourcesTable({
     const narrow = width !== undefined && width < fullWidth;
 
     const cellContext = useMemo(
-        () => ({ table, groups, ungrouped, renderSourceLink, move, onRename, onDelete }),
-        [table, groups, ungrouped, renderSourceLink, move, onRename, onDelete]
+        () => ({ table, readOnly, groups, ungrouped, renderSourceLink, move, onRename, onDelete }),
+        [table, readOnly, groups, ungrouped, renderSourceLink, move, onRename, onDelete]
     );
     const columns = useMemo(() => makeColumns(t), [t]);
+    const visibility = useMemo(() => ({ kind: !narrow, menu: !readOnly }), [narrow, readOnly]);
 
     function renderGroup(row: Row, colSpan: number) {
         if (row.kind === 'ungrouped') {
@@ -250,7 +255,6 @@ export function SourcesTable({
             return undefined;
         }
         const { group, place } = row;
-        const number = (value: number) => t('patterns.sourcesTable.number', { value });
 
         return (
             <>
@@ -291,9 +295,11 @@ export function SourcesTable({
                 <td className={dataTableCellClasses}>
                     <CoverageCell counts={group} name={group.name} />
                 </td>
-                <td className={cn(dataTableCellClasses, numericClasses)}>{number(group.words)}</td>
                 <td className={cn(dataTableCellClasses, numericClasses)}>
-                    {number(group.unknown)}
+                    <NumberCell value={group.words} />
+                </td>
+                <td className={cn(dataTableCellClasses, numericClasses)}>
+                    <NumberCell value={group.unknown} />
                 </td>
                 <td className={cn(dataTableCellClasses, numericClasses)}>
                     <GapCell counts={group} />
@@ -337,7 +343,7 @@ export function SourcesTable({
                 className={className}
                 // The fixed columns take about 700 px, or 550 without Kind; the Title keeps the rest.
                 minWidth={narrow ? narrowWidth : fullWidth}
-                columnVisibility={narrow ? withoutKind : undefined}
+                columnVisibility={visibility}
                 columns={columns}
                 rowCount={loading ? undefined : rows.length}
                 getRow={index => rows[index]}
@@ -426,11 +432,11 @@ function GapCell({ counts }: { counts: SourcesTableCounts }) {
 
 function TitleCell({ source, place }: SourceRow) {
     const { t } = useTranslation();
-    const { table, renderSourceLink } = useCellContext();
+    const { table, readOnly, renderSourceLink } = useCellContext();
 
     return (
         <div className="flex min-w-0 items-center gap-1">
-            <RowDrag table={table} place={place} name={source.title} />
+            {readOnly ? null : <RowDrag table={table} place={place} name={source.title} />}
             <Tooltip.Root>
                 <Tooltip.Trigger
                     render={renderSourceLink(source.id, {
@@ -460,16 +466,19 @@ function SourceCoverageCell({ source }: SourceRow) {
     return <CoverageCell counts={source} name={source.title} />;
 }
 
-function WordsCell({ source }: SourceRow) {
+/** Empty until the counts arrive; the Coverage cell says that Michigo is counting. */
+function NumberCell({ value }: { value: number | undefined }) {
     const { t } = useTranslation();
 
-    return t('patterns.sourcesTable.number', { value: source.words });
+    return value === undefined ? null : t('patterns.sourcesTable.number', { value });
+}
+
+function WordsCell({ source }: SourceRow) {
+    return <NumberCell value={source.words} />;
 }
 
 function UnknownCell({ source }: SourceRow) {
-    const { t } = useTranslation();
-
-    return t('patterns.sourcesTable.number', { value: source.unknown });
+    return <NumberCell value={source.unknown} />;
 }
 
 function SourceGapCell({ source }: SourceRow) {
@@ -549,7 +558,6 @@ const cells = {
 // px, as the measure gives them.
 const fullWidth = 900;
 const narrowWidth = 750;
-const withoutKind = { kind: false };
 
 function makeColumns(t: TFunction) {
     return helper.columns([

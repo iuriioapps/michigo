@@ -10,8 +10,6 @@ import { Chip } from '@/components/ui/chip';
 import { CollapsibleRow } from '@/components/ui/collapsible-row';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Field } from '@/components/ui/field';
-import { Input, Textarea } from '@/components/ui/input';
 import { linkClasses } from '@/components/ui/link';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -22,7 +20,6 @@ import {
     TableHeaderCell,
     TableRow
 } from '@/components/ui/table';
-import { useToastManager } from '@/components/ui/toast';
 import {
     groupDrop,
     importPreview,
@@ -34,6 +31,7 @@ import { droppedFiles } from '@/lib/dropped-files';
 import { textLang } from '@/lib/lang';
 import { useDialogRound } from '@/lib/use-opening';
 
+import { PasteForm, type PastedSource } from './paste-form';
 import { refusalOf, type Refusal } from './refusal';
 
 type Step = 'choose' | 'preview' | 'paste' | 'running' | 'summary';
@@ -48,6 +46,10 @@ export interface AddSourceDialogProps {
     files?: readonly File[];
     /** Folders dropped with them, which their own import reads. */
     folders?: number;
+    /** Opens on Paste text and offers no files. */
+    pasteOnly?: boolean;
+    /** Saves a pasted text as a Source. The dialog closes once it is done, and says why when it fails. */
+    onPaste: (source: PastedSource) => Promise<unknown>;
 }
 
 // One time unit of the fake run: a file each.
@@ -56,7 +58,7 @@ const tick = 60;
 /**
  * Add Sources: a drop zone, the preview of what the files become, the blocking run and its
  * summary, or a pasted text.
- * shortcut: every choice reads the fixture files and the run steps on a timer, until the Add
+ * shortcut: every choice of files reads the fixture files and the run steps on a timer, until the Add
  * Source feature reads, tokenizes and commits files in main.
  */
 export function AddSourceDialog(props: AddSourceDialogProps) {
@@ -80,18 +82,21 @@ function AddSource({
     project,
     group,
     files: dropped,
-    folders: droppedFolders = 0
+    folders: droppedFolders = 0,
+    pasteOnly = false,
+    onPaste
 }: AddSourceDialogProps & { onClosed: () => void }) {
     const { t } = useTranslation();
-    const toasts = useToastManager();
     // Dropped files that pass the limits go straight to the preview.
     const [refusal, setRefusal] = useState(() =>
         dropped === undefined ? undefined : refusalOf(dropped, droppedFolders)
     );
     const [step, setStep] = useState<Step>(() =>
-        dropped !== undefined && refusalOf(dropped, droppedFolders) === undefined
-            ? 'preview'
-            : 'choose'
+        pasteOnly
+            ? 'paste'
+            : dropped !== undefined && refusalOf(dropped, droppedFolders) === undefined
+              ? 'preview'
+              : 'choose'
     );
     const [over, setOver] = useState(false);
     const receive = (chosen: readonly File[], folders = 0) => {
@@ -115,8 +120,7 @@ function AddSource({
             )
     );
     const [done, setDone] = useState(0);
-    const [text, setText] = useState('');
-    const [title, setTitle] = useState<string>();
+    const [pasting, setPasting] = useState(false);
     const groups: ImportGroup[] =
         group === undefined
             ? importPreview
@@ -137,7 +141,6 @@ function AddSource({
     const skipped = group === undefined ? skippedFiles.length : 0;
     const name = group ?? project;
     const named = { name: <span lang={textLang(name)} /> };
-    const pasteTitle = title ?? text.trim().split('\n')[0]?.trim() ?? '';
     // The fixture lists a few files, so the run names the ticked ones in turn.
     const runningFile = ticked[done % Math.max(1, ticked.length)];
 
@@ -177,7 +180,15 @@ function AddSource({
         }
     };
     // A blocking run: Escape cancels it, as its Cancel does.
-    const close = step === 'running' ? () => setStep('summary') : onClose;
+    const close =
+        step === 'running'
+            ? () => setStep('summary')
+            : // Closing would hide a failure of the paste.
+              () => {
+                  if (!pasting) {
+                      onClose();
+                  }
+              };
     const titles: Record<Step, ReactNode> = {
         choose: <Trans i18nKey="addSource.title" values={{ name }} components={named} />,
         preview: <Trans i18nKey="addSource.title" values={{ name }} components={named} />,
@@ -199,7 +210,7 @@ function AddSource({
             onClosed={onClosed}
             // The run is blocking: only Cancel and Escape stop it.
             dismissible={step !== 'running'}
-            closeLabel={step === 'running' ? undefined : t('addSource.close')}
+            closeLabel={step === 'running' || pasting ? undefined : t('addSource.close')}
             title={titles[step]}
             width={step === 'running' || step === 'paste' ? 'md' : 'lg'}
         >
@@ -365,43 +376,12 @@ function AddSource({
                 </>
             ) : null}
             {step === 'paste' ? (
-                <form
-                    className="flex flex-col gap-4"
-                    onSubmit={event => {
-                        event.preventDefault();
-                        toasts.add({ title: t('addSource.added'), type: 'success' });
-                        onClose();
-                    }}
-                >
-                    <Field label={t('addSource.text')}>
-                        <Textarea
-                            ref={focusOnMount}
-                            rows={7}
-                            lang={textLang(text)}
-                            value={text}
-                            onValueChange={setText}
-                        />
-                    </Field>
-                    {/* The first line names the Source until the learner types a title. */}
-                    <Field label={t('addSource.titleLabel')}>
-                        <Input
-                            required
-                            lang={textLang(pasteTitle)}
-                            value={pasteTitle}
-                            onValueChange={setTitle}
-                        />
-                    </Field>
-                    <DialogActions>
-                        <Button onClick={onClose}>{t('addSource.cancel')}</Button>
-                        <Button
-                            variant="primary"
-                            type="submit"
-                            disabled={text.trim() === '' || pasteTitle.trim() === ''}
-                        >
-                            {t('addSource.addSource')}
-                        </Button>
-                    </DialogActions>
-                </form>
+                <PasteForm
+                    pending={pasting}
+                    setPending={setPasting}
+                    onPaste={onPaste}
+                    onClose={onClose}
+                />
             ) : null}
             {step === 'running' ? (
                 <>
