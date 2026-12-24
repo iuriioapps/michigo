@@ -52,6 +52,16 @@ const many: List = ({ offset, limit }) =>
         unrecognized: 0
     });
 
+/** The place of the Gap words line, with the header at 0. */
+const lineAt = () =>
+    screen
+        .getAllByRole('row', { hidden: true })
+        .findIndex(row => row.textContent.startsWith('Gap words end here'));
+const piece = (count: number) =>
+    screen.findByRole('menuitemcheckbox', {
+        name: new RegExp(`^Unrecognized\\s*${String(count)}`)
+    });
+
 describe('the words of a stored Project', () => {
     it('open with the unknown ones and their counts', async () => {
         const { api, projectId } = await setup();
@@ -66,7 +76,6 @@ describe('the words of a stored Project', () => {
         expect(screen.getByText('Sorted by Occurrences, highest first')).toBeVisible();
         // Nothing gives them yet.
         expect(screen.queryByRole('columnheader', { name: /JLPT/ })).toBeNull();
-        expect(screen.queryByRole('button', { name: 'Filter' })).toBeNull();
     });
 
     it('take the word away that is marked Known, and keep the focus in the table', async () => {
@@ -425,6 +434,200 @@ describe('the words of a stored Project', () => {
         await expect
             .poll(() => document.activeElement)
             .toBe(screen.getByRole('radio', { name: /^Unknown/ }));
+    });
+
+    it('search as the learner types, and clear that when nothing is found', async () => {
+        const { api, list, projectId } = await setup();
+        const { router } = renderRoute(`/projects/${projectId}/words`, api);
+
+        await userEvent.click(await button('Search this table'));
+        await userEvent.fill(await screen.findByRole('textbox'), '旅');
+        await expect.poll(rows).toEqual(['旅']);
+        expect(lastQuery(list)?.search).toBe('旅');
+        expect(screen.getAllByText('1 of 3 unknown words matches')[0]).toBeVisible();
+
+        // The view keeps it until the app quits.
+        await router.navigate({ to: '/' });
+        await router.navigate({ to: '/projects/$projectId/words', params: { projectId } });
+        expect(await screen.findByRole('textbox')).toHaveValue('旅');
+
+        await userEvent.fill(screen.getByRole('textbox'), 'xyz');
+        await expect.poll(() => screen.queryByText('旅')).toBeNull();
+        await userEvent.click(await button('Clear filters'));
+        await expect.poll(rows).toHaveLength(3);
+        expect(screen.queryByRole('textbox')).toBeNull();
+    });
+
+    it('filter by several properties, with a count for each value', async () => {
+        const { api, list, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+
+        await userEvent.click(await button('Filter'));
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Kind' }));
+        // Its values open at once.
+        await userEvent.click(
+            await screen.findByRole('menuitemcheckbox', { name: /^Unrecognized\s*1/ })
+        );
+        await expect.poll(rows).toEqual(['の']);
+        await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /^Word\s*2/ }));
+        await expect.poll(rows).toHaveLength(3);
+        await userEvent.keyboard('{Escape}');
+
+        await userEvent.click(await button('Add filter'));
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Part of speech' }));
+        await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /^Noun\s*2/ }));
+        await expect
+            .poll(() => lastQuery(list))
+            .toMatchObject({ partOfSpeech: ['noun'], kind: ['word', 'unrecognized'] });
+        await userEvent.keyboard('{Escape}');
+
+        await userEvent.click(await button('Remove the Kind filter'));
+        await expect.poll(() => lastQuery(list)?.kind).toBeUndefined();
+        await userEvent.click(await button('Clear filters'));
+        await expect.poll(rows).toHaveLength(3);
+        expect(screen.queryByRole('group', { name: 'Active filters' })).toBeNull();
+    });
+
+    it('drop a filter that closes without a value', async () => {
+        const { api, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+
+        await userEvent.click(await button('Filter'));
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Kind' }));
+        await screen.findByRole('menuitemcheckbox', { name: /^Word/ });
+        await userEvent.keyboard('{Escape}');
+
+        await expect
+            .poll(() => screen.queryByRole('button', { name: 'Remove the Kind filter' }))
+            .toBeNull();
+    });
+
+    it('mark only the words that match', async () => {
+        const { api, projectId } = await setup();
+        const change = vi.spyOn(api.words, 'change');
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await box('Select 旅'));
+        await userEvent.click(await button('Search this table'));
+        await userEvent.fill(await screen.findByRole('textbox'), '魔法');
+        // Another search clears the selection.
+        await expect.poll(() => screen.queryByText('1 selected')).toBeNull();
+
+        await userEvent.click(await button('Select 1'));
+        await userEvent.click(await button('Mark Known'));
+        await userEvent.click(await button('Mark 1 word Known'));
+
+        await expect.poll(() => change.mock.calls[0]?.[0].ids).toEqual([1]);
+    });
+
+    it('put the Gap words line after the last one that the filters leave', async () => {
+        // The view leaves 魔法使い, 旅 and の. The search says how many of them are Gap words.
+        const { api, projectId } = await setup(stub => ({
+            list: async (input, options) => {
+                const all = await stub.words.list({ ...input, search: undefined }, options);
+
+                return input.known === 'gap' ? { ...all, total: Number(input.search) } : all;
+            }
+        }));
+        renderRoute(`/projects/${projectId}/words`, api);
+
+        await userEvent.click(await button('Search this table'));
+        await userEvent.fill(await screen.findByRole('textbox'), '1');
+        await expect.poll(lineAt).toBe(2);
+        await userEvent.fill(screen.getByRole('textbox'), '2');
+        await expect.poll(lineAt).toBe(3);
+        await userEvent.fill(screen.getByRole('textbox'), '0');
+        await expect.poll(lineAt).toBe(-1);
+    });
+
+    it('keep the focus when a filter goes', async () => {
+        const { api, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+        const filter = async () => {
+            await userEvent.click(await button(/^Filter/));
+            await userEvent.click(await screen.findByRole('menuitem', { name: 'Kind' }));
+            await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /^Word/ }));
+            await userEvent.keyboard('{Escape}');
+        };
+        const isFilterFocused = () => expect(button('Filter')).resolves.toHaveFocus();
+
+        await filter();
+        expect(await button('Filter 1 active')).toBeVisible();
+        await userEvent.click(await button('Remove the Kind filter'));
+        await vi.waitFor(isFilterFocused);
+
+        await filter();
+        await userEvent.click(await button('Clear filters'));
+        await vi.waitFor(isFilterFocused);
+
+        await filter();
+        await userEvent.click(await button(/^Kind/));
+        await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /^Word/ }));
+        await userEvent.keyboard('{Escape}');
+        await vi.waitFor(isFilterFocused);
+        expect(screen.queryByRole('button', { name: 'Remove the Kind filter' })).toBeNull();
+
+        await userEvent.click(await button('Search this table'));
+        await userEvent.fill(await screen.findByRole('textbox'), 'xyz');
+        await userEvent.click(await button('Clear filters'));
+        await vi.waitFor(isFilterFocused);
+    });
+
+    it('forget a filter without a value when the learner leaves', async () => {
+        const { api, projectId } = await setup();
+        const { router } = renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('Filter'));
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Kind' }));
+        await screen.findByRole('menuitemcheckbox', { name: /^Word/ });
+
+        await router.navigate({ to: '/' });
+        await router.navigate({ to: '/projects/$projectId/words', params: { projectId } });
+
+        expect(await button('Filter')).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Remove the Kind filter' })).toBeNull();
+    });
+
+    it('keep a chosen value that no word has any more', async () => {
+        const { api, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('Filter'));
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Kind' }));
+        await userEvent.click(await piece(1));
+        await userEvent.keyboard('{Escape}');
+
+        screen.getByRole('radio', { name: /^Known/ }).click();
+        await userEvent.click(await button(/^Kind/));
+        await userEvent.click(await piece(0));
+        await expect.poll(async () => (await piece(0)).ariaChecked).toBe('false');
+    });
+
+    it('say in the menu that the values did not load', async () => {
+        const { api, projectId } = await setup(() => ({
+            filterValues: () => Promise.reject(new ORPCError('storage.failed'))
+        }));
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('Filter'));
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Kind' }));
+
+        expect(
+            await screen.findByRole('menuitem', { name: /^The values did not load/ })
+        ).toBeVisible();
+    });
+
+    it('leave Escape to the IME while it converts', async () => {
+        const { api, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('Search this table'));
+        const field = await screen.findByRole('textbox');
+        await userEvent.fill(field, '旅');
+
+        field.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true })
+        );
+        expect(field).toHaveValue('旅');
+        expect(field).toHaveAttribute('maxlength', '200');
+        await userEvent.keyboard('{Escape}');
+        await vi.waitFor(async () => expect(await button('Search this table')).toHaveFocus());
+        await expect.poll(rows).toHaveLength(3);
     });
 
     it('end the Gap words with a line', async () => {

@@ -1,5 +1,6 @@
+import { WORD_SEARCH_MAX_LENGTH } from '@michigo/core/schemas';
 import { Download, Funnel, Search } from 'lucide-react';
-import { useRef } from 'react';
+import { type Ref, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
@@ -33,6 +34,8 @@ export interface WordViewBarProps {
     addable?: FilterProperty[];
     /** Shows Filter. */
     onAddFilter?: (property: FilterProperty) => void;
+    /** The Filter button, which stays when a pill with the focus goes. */
+    filterRef?: Ref<HTMLButtonElement>;
     /** Shows Export CSV. */
     onExport?: () => void;
     className?: string;
@@ -54,6 +57,7 @@ export function WordViewBar({
     pillCount = 0,
     addable = [],
     onAddFilter,
+    filterRef,
     onExport,
     className
 }: WordViewBarProps) {
@@ -104,10 +108,12 @@ export function WordViewBar({
                     aria-label={t('patterns.wordViewBar.search')}
                     className="ml-auto w-60"
                     lang={textLang(search)}
+                    maxLength={WORD_SEARCH_MAX_LENGTH}
                     value={search}
                     onChange={event => onSearchChange(event.target.value)}
                     onKeyDown={event => {
-                        if (event.key === 'Escape') {
+                        // While an IME converts text, Escape belongs to it.
+                        if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
                             // Escape closes the search only, not an open Side panel or dialog around it.
                             event.stopPropagation();
                             onSearchChange('');
@@ -137,7 +143,11 @@ export function WordViewBar({
                 </Button>
             )}
             {onAddFilter === undefined ? null : (
-                <AddFilterMenu addable={addable} onAdd={onAddFilter} trigger={<Button size="sm" />}>
+                <AddFilterMenu
+                    addable={addable}
+                    onAdd={onAddFilter}
+                    trigger={<Button ref={filterRef} size="sm" />}
+                >
                     <Funnel aria-hidden />
                     {t('patterns.wordViewBar.filter')}
                     {pillCount === 0 ? null : (

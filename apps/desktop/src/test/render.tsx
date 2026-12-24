@@ -14,7 +14,9 @@ import {
     type SourceLine,
     type StartupState,
     type TokenizerState,
-    type Word
+    type Word,
+    type WordRow,
+    type WordView
 } from '@michigo/core/schemas';
 import {
     type Client,
@@ -37,6 +39,9 @@ import { followStartup } from '../lib/startup';
 import { type RpcClient, setRpcLink } from '../lib/rpc';
 import { createAppRouter, createQueryClient } from '../router';
 import { placeGroup, placeSource } from '../routes/-components/arrange';
+
+/** A value of a filter, or none when no word has it. */
+const valueWith = <T,>(value: T, count: number) => (count === 0 ? [] : [{ value, count }]);
 
 // 2026-09-25T00:00:00Z
 const createdAt = 1_790_294_400_000;
@@ -151,6 +156,29 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
         { id: 1, known: false, spellings: [{ id: 1, text: '魔法使い', reading: 'マホウツカイ' }] },
         { id: 2, known: false, spellings: [{ id: 2, text: '旅', reading: 'タビ' }] }
     ];
+
+    /** The rows of a view. Each word is a noun, and every unknown word is a Gap word. */
+    const wordRows = ({ known, search = '', partOfSpeech, kind }: WordView): WordRow[] =>
+        [
+            ...words.map(word => ({
+                wordId: word.id,
+                text: word.spellings[0]?.text ?? '',
+                reading: word.spellings[0]?.reading,
+                known: word.known
+            })),
+            { text: 'の', known: false }
+        ]
+            .map(row => ({ wordId: undefined, reading: undefined, ...row }))
+            .filter(
+                ({ wordId, text, reading, known: isKnown }) =>
+                    (known === 'all' || isKnown === (known === 'known')) &&
+                    (text.includes(search) || reading?.includes(search) === true) &&
+                    (partOfSpeech === undefined ||
+                        (wordId !== undefined && partOfSpeech.includes('noun'))) &&
+                    (kind === undefined ||
+                        kind.includes(wordId === undefined ? 'unrecognized' : 'word'))
+            )
+            .map(row => ({ ...row, sources: 1, occurrences: 1 }));
 
     // The text has 魔法使い and の once and 旅 twice, and の is Unrecognized.
     const options = new Map<string, Omit<CoverageOptions, 'projectId'>>();
@@ -356,43 +384,38 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                     ? Promise.reject(new ORPCError('word.notFound'))
                     : Promise.resolve({ ...word });
             },
-            list: ({ known, offset, limit }) => {
-                const counted = { sources: 1, occurrences: 1 };
-                const all = [
-                    ...words.map(({ id, known: isKnown, spellings: [spelling] }) => ({
-                        ...counted,
-                        wordId: id,
-                        text: spelling?.text ?? '',
-                        reading: spelling?.reading,
-                        known: isKnown
-                    })),
-                    { ...counted, text: 'の', known: false }
-                ];
-                // Every unknown word is a Gap word here.
-                const rows = all.filter(
-                    word => known === 'all' || word.known === (known === 'known')
-                );
+            list: ({ offset, limit, ...view }) => {
+                const rows = wordRows(view);
 
                 return Promise.resolve({
                     rows: rows.slice(offset, offset + limit),
                     total: rows.length,
-                    unrecognized: known === 'known' ? 0 : 1
+                    unrecognized: rows.filter(({ wordId }) => wordId === undefined).length
                 });
             },
             knownIn: () => Promise.resolve(words.filter(word => word.known).map(({ id }) => id)),
-            filterValues: () => Promise.resolve({ partOfSpeech: [], kind: [] }),
-            preview: ({ kind, view: { known: filter }, words: chosen }) =>
+            filterValues: view => {
+                const nouns = wordRows({ ...view, partOfSpeech: ['noun'] });
+                const kinds = wordRows({ ...view, kind: undefined });
+                const pieces = kinds.filter(({ wordId }) => wordId === undefined).length;
+
+                return Promise.resolve({
+                    partOfSpeech: valueWith('noun' as const, nouns.length),
+                    kind: [
+                        ...valueWith('word' as const, kinds.length - pieces),
+                        ...valueWith('unrecognized' as const, pieces)
+                    ]
+                });
+            },
+            preview: ({ kind, view, words: chosen }) =>
                 Promise.resolve(
-                    words
-                        .filter(
-                            ({ id, known }) =>
-                                (filter === 'all' || known === (filter === 'known')) &&
-                                (kind === 'delete' || known !== (kind === 'known')) &&
-                                ('ids' in chosen
-                                    ? chosen.ids.includes(id)
-                                    : !chosen.except.includes(id))
-                        )
-                        .map(({ id }) => id)
+                    wordRows(view).flatMap(({ wordId: id, known }) =>
+                        id !== undefined &&
+                        (kind === 'delete' || known !== (kind === 'known')) &&
+                        ('ids' in chosen ? chosen.ids.includes(id) : !chosen.except.includes(id))
+                            ? [id]
+                            : []
+                    )
                 ),
             change: async ({ kind, ids }) =>
                 (async function* () {
