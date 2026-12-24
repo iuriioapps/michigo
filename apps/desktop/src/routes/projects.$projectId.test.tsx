@@ -962,6 +962,90 @@ describe('the Coverage of a stored Project', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('storage.failed');
     });
 
+    it('deletes the untouched words with the Project only when asked', async () => {
+        const user = userEvent.setup();
+        const { api, project } = await withSource();
+        const remove = vi
+            .fn<ApiStub['projects']['delete']>(api.projects.delete)
+            .mockRejectedValueOnce(new ORPCError('storage.failed'));
+        renderRoute(`/projects/${project.id}/settings`, {
+            ...api,
+            projects: { ...api.projects, delete: remove }
+        });
+        await user.click(await screen.findByRole('button', { name: 'Delete Project' }));
+        const dialog = within(await screen.findByRole('alertdialog'));
+        const option = await dialog.findByRole('checkbox', { name: /^Also delete 1 word that/ });
+        expect(option).not.toBeChecked();
+        expect(dialog.getByText('Your Word Bank does not change.')).toBeInTheDocument();
+
+        await user.click(dialog.getByRole('button', { name: 'Delete Project' }));
+        await dialog.findByRole('alert');
+        await user.click(option);
+        expect(dialog.getByText('Your Word Bank loses 1 word.')).toBeInTheDocument();
+        await user.click(dialog.getByRole('button', { name: 'Delete Project' }));
+
+        await expect.poll(() => remove.mock.calls.length).toBe(2);
+        expect(remove.mock.calls.map(([input]) => input)).toEqual([
+            { id: project.id, untouchedWords: false },
+            { id: project.id, untouchedWords: true }
+        ]);
+    });
+
+    it('says that it still counts the words, and starts unticked each time', async () => {
+        const user = userEvent.setup();
+        const { api, project } = await withSource();
+        const count = Promise.withResolvers<number>();
+        const removing = Promise.withResolvers<undefined>();
+        renderRoute(`/projects/${project.id}/settings`, {
+            ...api,
+            projects: {
+                ...api.projects,
+                untouchedWords: () => count.promise,
+                delete: () => removing.promise
+            }
+        });
+        const open = async () => {
+            await user.click(await screen.findByRole('button', { name: 'Delete Project' }));
+
+            return within(await screen.findByRole('alertdialog'));
+        };
+        let dialog = await open();
+        expect(dialog.getByRole('checkbox', { name: /^Counting/ })).toHaveAttribute(
+            'aria-disabled',
+            'true'
+        );
+        count.resolve(2);
+        await user.click(await dialog.findByRole('checkbox', { name: /^Also delete 2 words/ }));
+        await user.click(dialog.getByRole('button', { name: 'Cancel' }));
+        await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull();
+
+        dialog = await open();
+        const option = dialog.getByRole('checkbox', { name: /^Also delete 2 words/ });
+        expect(option).not.toBeChecked();
+
+        await user.click(dialog.getByRole('button', { name: 'Delete Project' }));
+        await expect.poll(() => option).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('keeps the focus in the dialog when the words are counted again', async () => {
+        const user = userEvent.setup();
+        const { api, project } = await withSource();
+        const untouchedWords = vi
+            .fn<ApiStub['projects']['untouchedWords']>(api.projects.untouchedWords)
+            .mockRejectedValueOnce(new ORPCError('storage.failed'));
+        renderRoute(`/projects/${project.id}/settings`, {
+            ...api,
+            projects: { ...api.projects, untouchedWords }
+        });
+        await user.click(await screen.findByRole('button', { name: 'Delete Project' }));
+        const popup = await screen.findByRole('alertdialog');
+        await user.click(await within(popup).findByRole('button', { name: 'Try again' }));
+
+        await within(popup).findByRole('checkbox', { name: /^Also delete 1 word/ });
+        expect(within(popup).queryByRole('alert')).toBeNull();
+        expect(popup.contains(document.activeElement)).toBe(true);
+    });
+
     it('counts no Sources in a sentence when it does not know how many there are', async () => {
         const { api, project } = await withSource();
         const coverage = {

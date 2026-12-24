@@ -199,7 +199,7 @@ describe('createCoverageStore', () => {
         await sources.create(source(id, '夜'));
         // The delete removes one Source at once, and this one later.
         const { id: sourceId } = await sources.create(source(id, '朝'));
-        await projects.delete(id);
+        await projects.delete({ id });
         await expect(coverage.ofProject(id)).rejects.toThrow('project.notFound');
         await expect(coverage.ofSource(sourceId)).rejects.toThrow('source.notFound');
     });
@@ -275,7 +275,7 @@ describe('createCoverageStore', () => {
             rows(`SELECT project_id, ifnull(word_id, 0), ifnull(unrecognized, ''), count(*)
                 FROM ${joined} GROUP BY 1, 2, 3 ORDER BY 1, 2`)
         );
-        await projects.delete(other);
+        await projects.delete({ id: other });
         await expect.poll(() => rows('SELECT count(*) FROM projects')).toEqual([[1]]);
         check();
         expect(rows('SELECT DISTINCT project_id FROM project_words')).toEqual([[id]]);

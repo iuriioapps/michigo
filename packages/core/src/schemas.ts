@@ -104,7 +104,11 @@ export const RenameProjectInputSchema = CreateProjectInputSchema.extend({
 });
 export type RenameProjectInput = z.infer<typeof RenameProjectInputSchema>;
 
-export const DeleteProjectInputSchema = ProjectSchema.pick({ id: true });
+export const DeleteProjectInputSchema = ProjectSchema.pick({ id: true }).extend({
+    /** Also deletes the words that only this Project has and that the learner never touched. */
+    untouchedWords: z.boolean().optional()
+});
+export type DeleteProjectInput = z.infer<typeof DeleteProjectInputSchema>;
 
 /** What a Source was read as. A new format is one more of these. */
 export const SourceFormatSchema = z.enum(['text']);

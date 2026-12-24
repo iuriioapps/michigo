@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-import type { SettingsStore } from '@michigo/core';
+import type { Logger, SettingsStore } from '@michigo/core';
 import type { ProjectStore, SourceStore } from '@michigo/source';
 import type { CoverageStore, WordStore } from '@michigo/vocab';
 
@@ -19,10 +19,10 @@ export interface Stores {
     readonly words: WordStore;
 }
 
-export function createStores(db: DatabaseSync, now: () => number): Stores {
+export function createStores(db: DatabaseSync, now: () => number, log?: Logger): Stores {
     return {
         coverage: createCoverageStore(db),
-        projects: createProjectStore(db, now),
+        projects: createProjectStore(db, now, log),
         settings: createSettingsStore(db),
         sources: createSourceStore(db, now),
         words: createWordStore(db)

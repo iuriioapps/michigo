@@ -34,7 +34,10 @@ export function createStorageRouter({ coverage, projects, settings, sources, wor
                 .handler(async ({ input }) => projects.rename(input)),
             delete: os
                 .input(type<Input<typeof projects.delete>>())
-                .handler(async ({ input }) => projects.delete(input))
+                .handler(async ({ input }) => projects.delete(input)),
+            untouchedWords: os
+                .input(type<Input<typeof projects.untouchedWords>>())
+                .handler(async ({ input }) => projects.untouchedWords(input))
         },
         settings: {
             get: os.handler(async () => settings.get()),

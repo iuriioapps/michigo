@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { SettingRow, SettingsGroup, SettingsLayout } from '@/components/patterns/settings-layout';
+import { LoadError } from '@/components/features/load-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/dialog';
@@ -169,8 +170,17 @@ function ProjectSettingsTab() {
             }
         })
     );
-    // shortcut: nothing reads this yet, until words are stored and a delete can take them along (#170).
-    const [alsoWords, setAlsoWords] = useState(false);
+    const untouched = useQuery(
+        orpc.projects.untouchedWords.queryOptions({
+            input: { id: current.id },
+            // Read with the page, so the dialog opens with its number.
+            enabled: !sample
+        })
+    );
+    const untouchedWords = sample ? current.orphanWords : (untouched.data ?? 0);
+    const [ticked, setTicked] = useState(false);
+    const countingWords = !sample && untouched.isPending;
+    const alsoWords = ticked && untouchedWords > 0;
 
     return (
         // The padding keeps focus rings inside the scroll box, which clips at its edges.
@@ -292,6 +302,7 @@ function ProjectSettingsTab() {
                     variant="danger"
                     className="self-start"
                     onClick={() => {
+                        setTicked(false);
                         setDeleteOpen(true);
                     }}
                 >
@@ -303,7 +314,6 @@ function ProjectSettingsTab() {
                 open={deleteOpen}
                 onClose={() => {
                     setDeleteOpen(false);
-                    setAlsoWords(false);
                     remove.reset();
                 }}
                 tone="danger"
@@ -319,7 +329,7 @@ function ProjectSettingsTab() {
                 pending={remove.isPending}
                 pendingLabel={t('projectSettings.deleting')}
                 onConfirm={() => {
-                    remove.mutate({ id: current.id });
+                    remove.mutate({ id: current.id, untouchedWords: alsoWords });
                 }}
             >
                 <p>{deleteBody}</p>
@@ -331,11 +341,22 @@ function ProjectSettingsTab() {
                         })}
                     </p>
                 )}
-                <p>{t('projectSettings.wordBankKept')}</p>
-                {current.orphanWords === 0 ? null : (
+                <p>
+                    {alsoWords
+                        ? t('projectSettings.wordBankLoses', { count: untouchedWords })
+                        : t('projectSettings.wordBankKept')}
+                </p>
+                {sample || remove.isError ? null : <LoadError query={untouched} />}
+                {untouchedWords === 0 && !countingWords ? null : (
                     <label className="flex items-start gap-2">
-                        <Checkbox checked={alsoWords} onCheckedChange={setAlsoWords} />
-                        {t('projectSettings.alsoWords', { count: current.orphanWords })}
+                        <Checkbox
+                            checked={alsoWords}
+                            disabled={remove.isPending || countingWords}
+                            onCheckedChange={setTicked}
+                        />
+                        {countingWords
+                            ? t('projectSettings.alsoWordsPending')
+                            : t('projectSettings.alsoWords', { count: untouchedWords })}
                     </label>
                 )}
                 {remove.isError ? (

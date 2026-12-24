@@ -15,5 +15,7 @@ export const projects = {
     create: base.input(CreateProjectInputSchema).output(ProjectSchema),
     rename: base.input(RenameProjectInputSchema).output(z.void()),
     /** Deletes a project for good. */
-    delete: base.input(DeleteProjectInputSchema).output(z.void())
+    delete: base.input(DeleteProjectInputSchema).output(z.void()),
+    /** How many untouched words the delete of a project can take along. */
+    untouchedWords: base.input(ProjectSchema.pick({ id: true })).output(z.int().nonnegative())
 };

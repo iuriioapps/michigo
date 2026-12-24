@@ -24,8 +24,12 @@ export function LoadError({ query }: { query: Reading | readonly Reading[] }) {
             <Button
                 aria-disabled={isFetching || undefined}
                 aria-busy={isFetching || undefined}
-                onClick={() => {
+                onClick={event => {
                     if (!isFetching) {
+                        // The button goes with the message, and the focus must not leave an open dialog.
+                        event.currentTarget
+                            .closest<HTMLElement>('[role="dialog"], [role="alertdialog"]')
+                            ?.focus();
                         for (const { refetch } of failed) {
                             void refetch();
                         }

@@ -222,7 +222,8 @@ describe('the oRPC router', () => {
         await expect(page.projects.delete({ id: "' OR 1=1" })).rejects.toMatchObject({
             code: 'BAD_REQUEST'
         });
-        await page.projects.delete({ id: gone.id });
+        await expect(page.projects.untouchedWords({ id: gone.id })).resolves.toBe(0);
+        await page.projects.delete({ id: gone.id, untouchedWords: true });
 
         expect(await page.projects.list()).toEqual([kept]);
     });
