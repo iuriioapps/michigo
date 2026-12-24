@@ -15,6 +15,9 @@ const electronPath = createRequire(import.meta.url)('electron') as string;
 // As Playwright does: the sandbox helper of an unpacked Electron is not set up on Linux.
 const sandbox = process.platform === 'linux' ? ['--no-sandbox'] : [];
 const dictionary = process.env['MICHIGO_TOKENIZER_DICT'] ?? '';
+if (process.env['CI'] !== undefined && dictionary === '') {
+    throw new Error('CI must run this with the real dictionary: set MICHIGO_TOKENIZER_DICT.');
+}
 
 // oxlint-disable-next-line no-empty-pattern -- Vitest reads the fixtures a fixture needs from this pattern.
 const it = base.extend('dir', async ({}, { onCleanup }) => {

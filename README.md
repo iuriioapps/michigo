@@ -45,6 +45,8 @@ MICHIGO_DATA_DIR=/tmp/michigo-settings pnpm dev
 
 Only one development build runs at a time, whichever folder it uses.
 
+The tests that need the real dictionary are skipped without it. To run them, point `MICHIGO_TOKENIZER_DICT` at the folder of the build, which is in `tokenizer/` in the data folder. CI always runs them.
+
 ## Layout
 
 ```text
