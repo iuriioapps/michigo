@@ -1,6 +1,7 @@
 {
     "$schema": "https://turborepo.com/schema.json",
     "envMode": "loose",
+    "globalDependencies": ["manifest.json"],
     "tasks": {
         "dev": { "cache": false, "persistent": true },
         "storybook": { "cache": false, "persistent": true },
