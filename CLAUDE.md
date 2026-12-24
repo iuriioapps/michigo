@@ -27,8 +27,8 @@ Three checkpoints, each with its own check:
 Imports go strictly one way:
 
 ```text
-apps/desktop ─┬─> storage ──────────────> vocab, reference, pitch, audio ─┐
-              └─> tokenizer, source, grammar, anki, manifest, log ────────┴─> core
+apps/desktop ─┬─> storage ──────> source, vocab, reference, pitch, audio ─┐
+              └─> tokenizer, grammar, anki, manifest, log ────────────────┴─> core
 ```
 
 Decided in `docs/adr/0007-packages-do-not-import-each-other-and-the-app-composes.md`. Every package in the graph exists, most as a scaffold with the layout of `packages/vocab`: `exports` pointing at `./src/index.ts`, a `typecheck` script and `@michigo/core` as a `workspace:*` dependency. A feature fills in the package that owns it. The rules for code:

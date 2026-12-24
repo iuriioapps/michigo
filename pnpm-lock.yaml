@@ -590,10 +590,16 @@ importers:
       '@michigo/core':
         specifier: workspace:*
         version: link:../core
+      '@michigo/source':
+        specifier: workspace:*
+        version: link:../source
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5
+      temporal-polyfill:
+        specifier: 'catalog:'
+        version: 1.0.9
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

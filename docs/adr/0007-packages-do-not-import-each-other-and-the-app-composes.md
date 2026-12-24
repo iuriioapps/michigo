@@ -3,8 +3,8 @@
 Michigo v1 has twelve packages. Each one imports `core` and no other package, with one exception: `storage` imports the store interfaces of the packages it serves. The desktop app combines the packages itself. It is the only app in v1.
 
 ```text
-apps/desktop ─┬─> storage ──────────────> vocab, reference, pitch, audio ─┐
-              └─> tokenizer, source, grammar, anki, manifest, log ────────┴─> core
+apps/desktop ─┬─> storage ──────> source, vocab, reference, pitch, audio ─┐
+              └─> tokenizer, grammar, anki, manifest, log ────────────────┴─> core
 ```
 
 Most learner actions need several capabilities. "Update from Anki" reads fields through `anki`, splits them with `tokenizer` and marks words through `vocab`. If packages imported each other for this, the graph would grow layers that are hard to state and easy to break. With one flat rule, a package can be read, tested and replaced alone, and its `package.json` enforces the rule: pnpm refuses an import that the package does not declare.
@@ -16,11 +16,11 @@ Most learner actions need several capabilities. "Update from Anki" reads fields 
 | `core` | Schemas: the data shapes that packages and the renderer exchange, such as a token and the word query |
 | `storage` | Every store, with one strategy per backend, plus Snapshot and Backup. See ADR 0002 |
 | `tokenizer` | The native Lindera binding, the build constant of the Tokenizer dictionary and its hash, the passes around the tokenizer, and Compound matching |
-| `source` | One strategy per Source format, and the cleanup into Lines |
+| `source` | Projects, one strategy per Source format, and the cleanup into Lines |
 | `grammar` | Grammar Patterns, and the label of an inflected form as a separate export |
 | `reference` | Readers for the import schemas, and the lookups for Dictionary entries, JLPT level and Frequency rank |
 | `pitch` | Pitch dictionary rows, the order of Pitch dictionaries, the lookup, the split of a reading into morae, the high and low pattern of a value, and the card markup for Pitch accent |
-| `vocab` | Projects, stored Sources, the Word Bank, Word Lists, Known, Coverage, Examples and CSV |
+| `vocab` | Stored Sources, the Word Bank, Word Lists, Known, Coverage, Examples and CSV |
 | `anki` | The AnkiConnect client, the maturity rule, and card formats with their markers |
 | `audio` | Audio Sources, one strategy each, and the pipeline that produces a file |
 | `manifest` | Fetch of the Manifest, download with resume, hash check and atomic install |
@@ -51,6 +51,6 @@ Most learner actions need several capabilities. "Update from Anki" reads fields 
 
 The desktop app holds real code: each learner action that spans packages is composed there.
 
-`storage` depends on the four packages that declare a store, so a new field in a store is a change in two packages.
+`storage` depends on the five packages that declare a store, so a new field in a store is a change in two packages.
 
 The Vite build of the Electron main process fails when it meets the native binding. The main build must list `lindera` as external. Checked with `lindera` 6.2.0 in a workspace package: the binding loads in an Electron 44.4.5 main process.
