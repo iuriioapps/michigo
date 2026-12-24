@@ -22,8 +22,10 @@ import { resolveDataDir } from './data-dir';
 import { watchMainThread } from './main-thread-watch';
 import { createRpcContext, registerRpc } from './rpc';
 import { createMainErrors } from './rpc/app';
+import { runSmoke } from './smoke';
 import { createStartup } from './startup';
 import type { StorageWorkerData } from './storage-worker';
+import { createTokenizer } from './tokenizer';
 
 // import.meta.dirname is unavailable once bundled; derive it from the URL.
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -164,9 +166,31 @@ if (!app.isPackaged && !app.commandLine.hasSwitch('user-data-dir')) {
     app.setAppLogsPath(path.join(app.getPath('userData'), 'logs'));
 }
 
-// A second launch could not open the database, so it quits (the else branch at the
-// end) and the running instance takes focus.
-if (app.requestSingleInstanceLock()) {
+if (app.commandLine.hasSwitch('smoke-tokenize')) {
+    // For CI, on a packaged app. It takes no input, opens no window and no database, and ends.
+    const { dataDir } = resolveDataDir(process.env['MICHIGO_DATA_DIR'], app.getPath('userData'));
+    const tokenizer = createTokenizer({
+        moduleDir,
+        dataDir,
+        homeDir: app.getPath('home'),
+        onLog: () => undefined,
+        onExit: () => undefined
+    });
+
+    void app
+        .whenReady()
+        .then(async () => runSmoke(tokenizer, dataDir))
+        .then(
+            code => {
+                app.exit(code);
+            },
+            () => {
+                app.exit(1);
+            }
+        );
+    // A second launch could not open the database, so it quits (the else branch at the
+    // end) and the running instance takes focus.
+} else if (app.requestSingleInstanceLock()) {
     const { dataDir, logsDir } = resolveDataDir(
         process.env['MICHIGO_DATA_DIR'],
         app.getPath('userData')
