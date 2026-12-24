@@ -7,7 +7,7 @@ import { ORPCError } from '@orpc/client';
 
 import { latestRelease, setUpdateStatus } from '../fake/update';
 import { readingDefaults, setReadingOptions } from '../lib/reading-options';
-import { createApiStub, dataPath, renderRoute, runtimeInfo } from '../test/render';
+import { type ApiStub, createApiStub, dataPath, renderRoute, runtimeInfo } from '../test/render';
 
 describe('settings route', () => {
     afterEach(() => {
@@ -86,6 +86,46 @@ describe('settings route', () => {
 
         expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
         expect(radio('Light')).toBeChecked();
+    });
+
+    it('saves the Coverage target, and goes back when a save fails', async () => {
+        const user = userEvent.setup();
+        const api = createApiStub();
+        const set = vi.fn<ApiStub['settings']['set']>(api.settings.set);
+        renderRoute('/settings/general', { ...api, settings: { ...api.settings, set } });
+        const target = await screen.findByRole<HTMLInputElement>('textbox', {
+            name: 'Coverage target for all of Michigo'
+        });
+        expect(target).toHaveValue('95%');
+
+        await user.fill(target, '80');
+        await user.tab();
+        await expect
+            .poll(async () => (await api.settings.get(undefined, {})).coverageTarget)
+            .toBe(80);
+        expect(target).toHaveValue('80%');
+
+        // An emptied field goes back to the last target.
+        await user.click(target);
+        target.setSelectionRange(3, 3);
+        await user.keyboard('{Backspace}{Backspace}{Backspace}{Tab}');
+        await expect.poll(() => target).toHaveValue('80%');
+        expect(set).toHaveBeenCalledOnce();
+
+        await user.fill(target, '85');
+        await user.keyboard('{Enter}');
+        await expect.poll(() => set.mock.calls.length).toBe(2);
+        expect(target).toHaveFocus();
+        await user.fill(target, '80');
+        await user.keyboard('{Enter}');
+        await expect.poll(() => set.mock.calls.length).toBe(3);
+
+        set.mockRejectedValueOnce(new ORPCError('storage.failed'));
+        await user.click(target);
+        await user.keyboard('{ArrowUp}');
+
+        expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
+        await expect.poll(() => target).toHaveValue('80%');
     });
 
     it('copies the diagnostics once per click, and says when that fails', async () => {

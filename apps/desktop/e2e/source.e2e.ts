@@ -68,6 +68,8 @@ it.skipIf(dictionary === '')('keeps a pasted Source and a Known word after a res
         await page.getByRole('button', { name: 'リンゴ' }).focus();
         await page.keyboard.press('k');
         await expect.poll(apples).toEqual([null, null]);
+        // 2 of the 10 words.
+        await page.getByRole('button', { name: /^20\.0% Coverage/ }).waitFor();
 
         await app.close();
         app = await launch(dir);

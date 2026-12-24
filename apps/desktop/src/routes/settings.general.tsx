@@ -1,5 +1,5 @@
 import type { Theme } from '@michigo/core/schemas';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,6 @@ import { NumberStepper } from '@/components/ui/number-stepper';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Switch } from '@/components/ui/switch';
 import { useToastManager } from '@/components/ui/toast';
-import { globalTarget } from '@/fake/projects';
 import { errorCode } from '@/lib/error-code';
 import { folderErrorText } from '@/lib/folder-error';
 import { readingDefaults, useReadingOptions } from '@/lib/reading-options';
@@ -24,26 +23,45 @@ const themes: Theme[] = ['light', 'dark', 'system'];
 /**
  * General settings: theme, the shared Reading options, the global Coverage target, two word detail
  * switches and the data folder.
- * shortcut: every value but the theme lives in this page, until the Settings feature stores them in main.
+ * shortcut: every value but the theme and the target lives in this page, until the Settings feature stores them in main.
  */
 function General() {
     const { t } = useTranslation();
     const toasts = useToastManager();
-    const [target, setTarget] = useState(globalTarget);
+    const queryClient = useQueryClient();
+    // Only while the learner changes it.
+    const [draft, setDraft] = useState<number>();
     const [jlpt, setJlpt] = useState(true);
     const [pitch, setPitch] = useState(true);
     const [options, setOptions] = useReadingOptions();
     const settings = useQuery(orpc.settings.get.queryOptions());
-    const save = useMutation(
+    const showError = (error: unknown) => {
+        toasts.add({ title: t('errors.inline', { code: errorCode(error) }), type: 'error' });
+    };
+    const save = useMutation(orpc.settings.set.mutationOptions({ onError: showError }));
+    const saveTarget = useMutation(
         orpc.settings.set.mutationOptions({
-            onError: error => {
-                toasts.add({
-                    title: t('errors.inline', { code: errorCode(error) }),
-                    type: 'error'
-                });
+            // Quick steps save in the order they were made.
+            scope: { id: 'settings.coverageTarget' },
+            onError: showError,
+            onSuccess: (_data, saved) => {
+                queryClient.setQueryData(
+                    orpc.settings.get.queryKey(),
+                    old => old && { ...old, ...saved }
+                );
+            },
+            // The saved value is on the page now, or the last one again after a failure.
+            onSettled: (_data, _error, { coverageTarget }) => {
+                setDraft(current => (current === coverageTarget ? undefined : current));
             }
         })
     );
+    const target = draft ?? settings.data?.coverageTarget;
+    const settingsError = settings.isError ? (
+        <p className="text-sm text-danger">
+            {t('errors.inline', { code: errorCode(settings.error) })}
+        </p>
+    ) : null;
     // The choice shows at once, and goes back when it could not be saved.
     const theme = (save.isPending ? save.variables.theme : undefined) ?? settings.data?.theme;
     const folder = useQuery(orpc.folders.data.queryOptions());
@@ -72,11 +90,7 @@ function General() {
                     // oxlint-disable-next-line react/no-unstable-nested-components -- a render prop SettingRow calls with its label and description ids
                     control={aria =>
                         theme === undefined ? (
-                            settings.isError ? (
-                                <p className="text-sm text-danger">
-                                    {t('errors.inline', { code: errorCode(settings.error) })}
-                                </p>
-                            ) : null
+                            settingsError
                         ) : (
                             <SegmentedControl<Theme>
                                 {...aria}
@@ -117,19 +131,47 @@ function General() {
                     label={t('settings.general.target')}
                     description={t('settings.general.targetDescription')}
                     control={
-                        <NumberStepper
-                            label={t('settings.general.target')}
-                            min={1}
-                            max={100}
-                            value={target}
-                            // An emptied field keeps the last target.
-                            onValueChange={value => {
-                                if (value !== null) {
-                                    setTarget(value);
-                                }
-                            }}
-                            format={{ style: 'unit', unit: 'percent' }}
-                        />
+                        target === undefined ? (
+                            settingsError
+                        ) : (
+                            <NumberStepper
+                                label={t('settings.general.target')}
+                                min={1}
+                                max={100}
+                                value={target}
+                                // An emptied field keeps the last target.
+                                onValueChange={value => {
+                                    if (value !== null) {
+                                        setDraft(Math.round(value));
+                                    }
+                                }}
+                                // Not on every step of a button that the mouse holds down.
+                                onValueCommitted={value => {
+                                    if (value === null) {
+                                        setDraft(undefined);
+
+                                        return;
+                                    }
+                                    const coverageTarget = Math.round(value);
+
+                                    setDraft(coverageTarget);
+                                    saveTarget.mutate({ coverageTarget });
+                                }}
+                                onKeyDown={event => {
+                                    // The field commits when it loses the focus. Enter in an IME
+                                    // composition picks a candidate.
+                                    if (
+                                        event.key === 'Enter' &&
+                                        !event.nativeEvent.isComposing &&
+                                        event.target instanceof HTMLElement
+                                    ) {
+                                        event.target.blur();
+                                        event.target.focus();
+                                    }
+                                }}
+                                format={{ style: 'unit', unit: 'percent' }}
+                            />
+                        )
                     }
                 />
                 <SettingRow

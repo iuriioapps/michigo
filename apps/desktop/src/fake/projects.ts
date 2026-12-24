@@ -1,6 +1,6 @@
 // shortcut: fixture data for everything but the name, until the Coverage features read it from main.
 
-import type { Project, ProjectCoverage } from '@michigo/core/schemas';
+import { DEFAULT_SETTINGS, type Project, type ProjectCoverage } from '@michigo/core/schemas';
 
 import { sourcesOf } from './sources';
 
@@ -99,7 +99,7 @@ export function emptyProject({ id, name }: Project): FakeProject {
         coverage: 0,
         totalWords: 0,
         knownWords: 0,
-        target: globalTarget,
+        target: DEFAULT_SETTINGS.coverageTarget,
         targetSetOn: 'global',
         counting: 'pooled',
         wordsLeft: 0,
@@ -129,9 +129,6 @@ export const withCoverage = (
               counting: coverage.counting,
               sourceCount: coverage.sources
           };
-
-/** The Coverage target in Settings, General, which a Project uses until it sets its own. */
-export const globalTarget = 95;
 
 /** What the sidebar's status rows and Card Queue entry show. */
 export const appStatus = {

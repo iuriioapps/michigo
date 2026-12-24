@@ -1,5 +1,5 @@
 import { PROJECT_NAME_MAX_LENGTH } from '@michigo/core/schemas';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, getRouteApi, useNavigate, useRouter } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -12,7 +12,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Radio, RadioGroup } from '@/components/ui/radio';
 import { useToastManager } from '@/components/ui/toast';
-import { fakeProject, globalTarget } from '@/fake/projects';
+import { fakeProject } from '@/fake/projects';
 import { errorCode } from '@/lib/error-code';
 import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
@@ -25,19 +25,35 @@ export const Route = createFileRoute('/projects/$projectId/settings')({
 
 const project = getRouteApi('/projects/$projectId');
 
-// shortcut: the Coverage options live in component state, and a stored Project cannot change them,
-// until Coverage stores them in main (#169).
+/** The target that the learner typed, `null` for none, or `undefined` when it is no percent. */
+function targetIn(text: string): number | null | undefined {
+    // NFKC turns full-width digits into plain ones.
+    const typed = text.normalize('NFKC').trim().replace(/%$/, '').trim();
+    const value = Number(typed);
+
+    return typed === ''
+        ? null
+        : /^\d{1,3}$/.test(typed) && value >= 1 && value <= 100
+          ? value
+          : undefined;
+}
+
 function ProjectSettingsTab() {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const { project: current } = useProjectCoverage(project.useLoaderData());
+    const { project: current, query: coverage } = useProjectCoverage(project.useLoaderData());
     // Only what the learner typed. A name that arrives later, from a save this page did not start, then shows.
     const [draft, setDraft] = useState<string>();
     const name = draft ?? current.name;
-    const [counting, setCounting] = useState(current.counting);
-    const [target, setTarget] = useState(
-        current.targetSetOn === 'project' ? String(current.target) : ''
-    );
+    // The options of a sample Project change only on this page.
+    const sample = fakeProject(current.id) !== undefined;
+    const [sampleCounting, setSampleCounting] = useState(current.counting);
+    const [targetDraft, setTargetDraft] = useState<string>();
+    const [targetInvalid, setTargetInvalid] = useState(false);
+    const ownTarget = current.targetSetOn === 'project' ? current.target : null;
+    const target = targetDraft ?? (ownTarget === null ? '' : String(ownTarget));
+    const settings = useQuery(orpc.settings.get.queryOptions());
+    const globalTarget = settings.data?.coverageTarget;
     const [deleteOpen, setDeleteOpen] = useState(false);
     const targetRef = useRef<HTMLInputElement>(null);
     const sources =
@@ -54,6 +70,11 @@ function ProjectSettingsTab() {
     const queryClient = useQueryClient();
     const router = useRouter();
     const toasts = useToastManager();
+    // A toast, because leaving the tab also saves, and a line here would move Delete Project
+    // away from the click that left the field.
+    const showError = (error: unknown) => {
+        toasts.add({ title: t('errors.inline', { code: errorCode(error) }), type: 'error' });
+    };
     const rename = useMutation(
         orpc.projects.rename.mutationOptions({
             // Two quick edits save in the order they were made.
@@ -66,17 +87,60 @@ function ProjectSettingsTab() {
                 await router.invalidate();
                 setDraft(typed => (typed === saved ? undefined : typed));
             },
-            // A toast, because leaving the tab also saves, and a line here would move Delete Project
-            // away from the click that left the field.
-            onError: error => {
-                toasts.add({
-                    title: t('errors.inline', { code: errorCode(error) }),
-                    type: 'error'
-                });
-            }
+            onError: showError
         })
     );
-    // shortcut: a name typed just before the app quits is lost, until a page can save while it closes.
+    const options = orpc.coverage.setOptions.mutationOptions({
+        scope: { id: 'coverage.setOptions' },
+        onError: showError,
+        // The refresh waits while another save runs, and the page must not show the old choice until then.
+        onSuccess: (_data, { projectId, counting: savedCounting, target: savedTarget }) => {
+            queryClient.setQueryData(
+                orpc.coverage.ofProject.queryKey({ input: { id: projectId } }),
+                old =>
+                    old && {
+                        ...old,
+                        counting: savedCounting ?? old.counting,
+                        ...(savedTarget === undefined
+                            ? {}
+                            : {
+                                  target: savedTarget ?? globalTarget ?? old.target,
+                                  targetSetOn:
+                                      savedTarget === null
+                                          ? ('global' as const)
+                                          : ('project' as const)
+                              })
+                    }
+            );
+        }
+    });
+    const saveCounting = useMutation(options);
+    const saveTarget = useMutation({
+        ...options,
+        // The page has the saved target now, or goes back to the last one after a failure.
+        onSettled: (_data, _error, { target: saved }) => {
+            setTargetDraft(typed =>
+                typed === undefined || targetIn(typed) === saved ? undefined : typed
+            );
+        }
+    });
+    // The choice shows at once, and goes back when it could not be saved.
+    const counting = sample
+        ? sampleCounting
+        : ((saveCounting.isPending ? saveCounting.variables.counting : undefined) ??
+          current.counting);
+    const setTarget = (text: string) => {
+        const next = targetIn(text);
+        const last = saveTarget.isPending ? saveTarget.variables.target : ownTarget;
+
+        // The saved target again, perhaps typed in another way, needs no save.
+        setTargetDraft(next === ownTarget && !saveTarget.isPending ? undefined : text);
+        setTargetInvalid(next === undefined);
+        if (next !== undefined && next !== last && !sample) {
+            saveTarget.mutate({ projectId: current.id, target: next });
+        }
+    };
+    // shortcut: a name or a target typed just before the app quits is lost, until a page can save while it closes.
     const saveName = () => {
         if (draft === undefined) {
             return;
@@ -90,7 +154,8 @@ function ProjectSettingsTab() {
             rename.mutate({ id: current.id, name: next });
         }
     };
-    const coverageFixed = fakeProject(current.id) === undefined;
+    // Not before the page knows what is set.
+    const coverageFixed = !sample && coverage.data === undefined;
     const remove = useMutation(
         orpc.projects.delete.mutationOptions({
             onSuccess: async () => {
@@ -131,9 +196,6 @@ function ProjectSettingsTab() {
                 </Field>
             </SettingsGroup>
             <SettingsGroup heading={t('projectSettings.coverage')}>
-                {coverageFixed ? (
-                    <p className="text-sm text-muted">{t('projectSettings.coverageLater')}</p>
-                ) : null}
                 <SettingRow
                     label={t('projectSettings.counting')}
                     description={t('projectSettings.countingDescription')}
@@ -143,7 +205,13 @@ function ProjectSettingsTab() {
                         disabled={coverageFixed}
                         value={counting}
                         onValueChange={value => {
-                            setCounting(value === 'average' ? 'average' : 'pooled');
+                            const next = value === 'average' ? 'average' : 'pooled';
+
+                            if (sample) {
+                                setSampleCounting(next);
+                            } else {
+                                saveCounting.mutate({ projectId: current.id, counting: next });
+                            }
                         }}
                     >
                         <label className="inline-flex items-center gap-2 text-sm">
@@ -158,26 +226,51 @@ function ProjectSettingsTab() {
                 </SettingRow>
                 <SettingRow
                     label={t('projectSettings.target')}
-                    description={t('projectSettings.targetDescription', { value: globalTarget })}
+                    invalid={targetInvalid}
+                    description={
+                        targetInvalid ? (
+                            <span role="alert" className="text-error">
+                                {t('projectSettings.targetInvalid')}
+                            </span>
+                        ) : globalTarget === undefined ? (
+                            t('projectSettings.targetDescriptionPending')
+                        ) : (
+                            t('projectSettings.targetDescription', { value: globalTarget })
+                        )
+                    }
                     control={
                         <div className="flex items-center gap-2">
-                            {/* shortcut: any text is accepted, until the Project feature validates 1 to 100. */}
                             <Input
                                 ref={targetRef}
                                 disabled={coverageFixed}
                                 size="sm"
                                 inputMode="numeric"
                                 className="w-17.5 text-right"
-                                placeholder={t('projectSettings.percent', { value: globalTarget })}
+                                placeholder={
+                                    globalTarget === undefined
+                                        ? undefined
+                                        : t('projectSettings.percent', { value: globalTarget })
+                                }
                                 value={target}
+                                aria-busy={saveTarget.isPending || undefined}
                                 onChange={event => {
-                                    setTarget(event.target.value);
+                                    setTargetDraft(event.target.value);
+                                    setTargetInvalid(false);
+                                }}
+                                onBlur={() => {
+                                    setTarget(target);
+                                }}
+                                onKeyDown={event => {
+                                    // Enter in an IME composition picks a candidate.
+                                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                                        setTarget(target);
+                                    }
                                 }}
                             />
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                disabled={target === ''}
+                                disabled={coverageFixed || target === ''}
                                 onClick={() => {
                                     setTarget('');
                                     // The button disables itself, so focus moves to the emptied field.
