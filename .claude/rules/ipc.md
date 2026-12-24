@@ -50,8 +50,22 @@ Reach for these in order, each only when a measurement or a `main.stall` line sh
 3. Prefetch the next window, and keep the previous one on screen with `placeholderData: keepPreviousData`, so scrolling never shows an empty table.
 4. Seek pagination: ask for the rows after a sort key instead of an `OFFSET` deep in the list. Keep offsets for a jump of the scrollbar.
 5. Count apart: the total count as its own cached procedure, invalidated by the mutations that change it.
-6. Bypass main: a second port from the storage worker straight to the page, handed over after the same sender check. Decide it in an ADR before any code.
-7. Transfer buffers: typed arrays moved instead of copied, with oRPC's experimental transfer option. The last resort.
+6. Copy results natively, as the storage worker does (see below).
+7. Bypass main: a second port from the storage worker straight to the page, handed over after the same sender check. Decide it in an ADR before any code.
+8. Transfer buffers: typed arrays moved instead of copied, with oRPC's experimental transfer option. The last resort.
+
+### Native copy for the window
+
+`copyWhole` in `packages/storage/src/rpc.ts` replaces the serializer of oRPC with the native copy of the port. A trial between a real Electron window and main worked, streams included. Main's CPU time per call, with 9-field word rows and zod on both ways:
+
+| Call                    | Serializer of oRPC | Native copy |
+| ----------------------- | ------------------ | ----------- |
+| Load 100 rows           | 0.3 ms             | 0.2 ms      |
+| Load 7,000 rows         | 12 ms              | 5 ms        |
+| Load 50,000 rows        | 88 ms              | 40 ms       |
+| Send 7,000 rows to main | 5.4 ms             | 7.5 ms      |
+
+It is not in use here, because a page of 100 rows gains 0.1 ms, and it depends on `experimental_transfer`, an experimental option of oRPC. Add it when `main.stall` points at a large result that cannot be narrowed or paged. Both ends need it: the `RPCHandler` in `electron/rpc/index.ts` and the `RPCLink` in `src/lib/rpc.ts`. `rpc.ts` imports `node:events`, so move `copyWhole` to a pure entry point first. The contract still parses every input, so the trust boundary does not change.
 
 ## Trusted sender
 
