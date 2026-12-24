@@ -24,21 +24,25 @@ const it = base.extend('dataDir', async ({}, { onCleanup }) => {
 const words = Buffer.alloc(100_000, 'words');
 const content = zstdCompressSync(tar([{ name: './dict.words', data: words }]));
 
-/** Serves the archive on `port`, or on a free one, and returns the port. */
-async function serve(port = 0) {
+/** A host of the archive that refuses every connection until it is online. */
+async function serve() {
+    const host = { online: false, port: 0 };
     const server = createServer((_request, response) => response.end(content));
-    await new Promise<void>(resolve => {
-        server.listen(port, '127.0.0.1', resolve);
+    server.on('connection', socket => {
+        if (!host.online) {
+            socket.destroy();
+        }
     });
-    const close = async () =>
-        new Promise<void>(resolve => {
-            server.closeAllConnections();
-            server.close(() => {
-                resolve();
-            });
-        });
+    await new Promise<void>(resolve => {
+        server.listen(0, '127.0.0.1', resolve);
+    });
+    onTestFinished(() => {
+        server.closeAllConnections();
+        server.close();
+    });
+    host.port = Number(Object(server.address()).port);
 
-    return { port: Number(Object(server.address()).port), close };
+    return host;
 }
 
 async function launch(dataDir: string, port: number) {
@@ -63,15 +67,13 @@ async function launch(dataDir: string, port: number) {
 
 describe('the first start', () => {
     it('waits for a connection, installs the dictionary and opens the app', async ({ dataDir }) => {
-        const { port, close } = await serve();
-        await close();
-        const { app, page } = await launch(dataDir, port);
+        const host = await serve();
+        const { app, page } = await launch(dataDir, host.port);
 
         await page.getByRole('heading', { level: 1, name: 'Set up Michigo' }).waitFor();
-        await page.getByText('No network connection').waitFor();
+        await page.getByText('Michigo could not reach the download').waitFor();
 
-        const server = await serve(port);
-        onTestFinished(server.close);
+        host.online = true;
         await page.getByRole('button', { name: 'Retry', exact: true }).click();
         await page.getByText('Installed', { exact: true }).waitFor();
         await page.getByRole('button', { name: 'Open Michigo' }).click();
@@ -82,8 +84,8 @@ describe('the first start', () => {
         await app.close();
 
         // The next start needs no host.
-        await server.close();
-        const next = await launch(dataDir, port);
+        host.online = false;
+        const next = await launch(dataDir, host.port);
         await next.page.getByRole('heading', { level: 1, name: 'Projects' }).waitFor();
     });
 });

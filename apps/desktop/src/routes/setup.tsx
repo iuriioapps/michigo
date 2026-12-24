@@ -1,6 +1,6 @@
 import type { TokenizerState } from '@michigo/core/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -35,6 +35,7 @@ export const Route = createFileRoute('/setup')({ component: Setup });
 function Setup() {
     const { t } = useTranslation();
     const titleId = useId();
+    const titleRef = useRef<HTMLHeadingElement>(null);
     const openNoteId = useId();
     const referenceId = useId();
     const toasts = useToastManager();
@@ -56,7 +57,9 @@ function Setup() {
                 {/* The window drag band, which a page header carries elsewhere. */}
                 <div className="titlebar-drag sticky top-0 z-1 h-(--titlebar-inset) shrink-0 bg-base" />
                 <div className="mt-8 flex flex-col gap-2">
-                    <h1 id={titleId}>{t('setup.title')}</h1>
+                    <h1 id={titleId} ref={titleRef} tabIndex={-1} className="outline-none">
+                        {t('setup.title')}
+                    </h1>
                     <p className="text-muted">{t('setup.intro')}</p>
                 </div>
                 <div className="flex flex-col gap-3">
@@ -68,7 +71,9 @@ function Setup() {
                         {t('setup.tokenizerCredit', { build: 'UniDic 2025.12' })}
                     </p>
                     <TokenizerProgress tokenizer={tokenizer} />
-                    {tokenizer.state === 'failed' ? <TokenizerFailure failure={tokenizer} /> : null}
+                    {tokenizer.state === 'failed' ? (
+                        <TokenizerFailure failure={tokenizer} headingRef={titleRef} />
+                    ) : null}
                 </div>
                 <div className="flex flex-col gap-2">
                     <Button

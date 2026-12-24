@@ -1,5 +1,5 @@
 import type { TokenizerState } from '@michigo/core/schemas';
-import { EventPublisher } from '@orpc/client';
+import { EventPublisher, ORPCError } from '@orpc/client';
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -33,6 +33,19 @@ function controlled(first: TokenizerState) {
 }
 
 const bar = () => screen.getByRole('progressbar', { name: 'Tokenizer dictionary' });
+
+/** A stream that sends these states and then breaks. */
+const lost = (...states: TokenizerState[]) => {
+    const stub = createApiStub();
+    const state = vi.fn<typeof stub.tokenizer.state>(async () =>
+        (async function* () {
+            yield* states;
+            throw new ORPCError('INTERNAL_SERVER_ERROR');
+        })()
+    );
+
+    return { state, api: createApiStub({ tokenizer: { ...stub.tokenizer, state } }) };
+};
 
 describe('First start', () => {
     afterEach(() => {
@@ -77,6 +90,8 @@ describe('First start', () => {
         );
         await user.click(screen.getByRole('button', { name: 'Retry' }));
         expect(retry).toHaveBeenCalledOnce();
+        // The button goes away, and the focus must not.
+        expect(screen.getByRole('heading', { name: 'Set up Michigo' })).toHaveFocus();
 
         send({ state: 'downloading', ...progress });
         await expect.poll(() => screen.queryByRole('alert')).toBeNull();
@@ -114,6 +129,36 @@ describe('First start', () => {
         await user.click(within(warning).getByRole('button', { name: 'Use this Manifest' }));
         // The toast is still fading in, so the check is that it is there.
         expect(await screen.findByText('Michigo will read the other Manifest')).toBeInTheDocument();
+    });
+});
+
+describe('the stream of the Tokenizer dictionary', () => {
+    it('keeps the open page when it breaks after the start', async () => {
+        const { api } = lost({ state: 'ready' });
+        const { queryClient } = renderRoute('/words', api);
+
+        await expect
+            .poll(() =>
+                queryClient
+                    .getQueryCache()
+                    .getAll()
+                    .some(query => query.state.error)
+            )
+            .toBe(true);
+        expect(screen.getByRole('heading', { name: 'Word Bank', level: 1 })).toBeVisible();
+    });
+
+    it('says so when it breaks before, and asks again', async () => {
+        const user = userEvent.setup();
+        const { api, state } = lost();
+        renderRoute('/words', api);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'could not check the Tokenizer dictionary'
+        );
+        state.mockImplementation(createApiStub().tokenizer.state);
+        await user.click(screen.getByRole('button', { name: 'Try again' }));
+        expect(await screen.findByRole('heading', { name: 'Word Bank', level: 1 })).toBeVisible();
     });
 });
 

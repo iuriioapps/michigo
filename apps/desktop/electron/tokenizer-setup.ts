@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readdir, rm, stat, statfs } from 'node:fs/promises';
 import path from 'node:path';
+import { setTimeout as setTimeoutAsync } from 'node:timers/promises';
 
 import { type Logger, MichigoError } from '@michigo/core';
 import type { TokenizerState } from '@michigo/core/schemas';
@@ -39,6 +40,8 @@ export interface TokenizerSetup extends Pick<StateStream<TokenizerState>, 'subsc
 }
 
 const PROGRESS_MS = 250;
+/** An attempt that fails at once stays on screen for this long, or a retry would show no change. */
+const ATTEMPT_MS = 300;
 
 /** Keeps the Tokenizer dictionary of this version of Michigo installed. */
 export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerSetup {
@@ -84,9 +87,10 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
             const target = path.join(downloads, `${sha256}.tar.zst`);
             // Another build is there: the learner has used Michigo before.
             progress.update = builds.some(name => !name.startsWith('tmp-'));
+            await removeOtherFiles(downloads, sha256);
+            progress.doneBytes = await keptBytes(downloads, sha256);
             states.set({ state: 'downloading', ...progress });
             await removeLeftovers(root);
-            await removeOtherFiles(downloads, sha256);
             stopping.signal.throwIfAborted();
 
             // Only a whole, checked file gets this name. An unpack that was cut off left it here.
@@ -105,7 +109,10 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
                     log,
                     signal: stopping.signal,
                     onProgress: doneBytes => {
-                        first ??= { bytes: doneBytes, at: performance.now() };
+                        // A host that starts again from the first byte starts the count again too.
+                        if (first === undefined || doneBytes < first.bytes) {
+                            first = { bytes: doneBytes, at: performance.now() };
+                        }
                         show('downloading', doneBytes, secondsLeft(first, doneBytes, size));
                     }
                 });
@@ -147,6 +154,7 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
                 await rm(downloads, { recursive: true, force: true }).catch(() => undefined);
             }
             const kept = await keptBytes(downloads, archive?.sha256);
+            await setTimeoutAsync(Math.max(0, ATTEMPT_MS - durationMs()));
             states.set({
                 state: 'failed',
                 code,

@@ -579,7 +579,7 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             [
                 'with no connection',
                 { state: 'failed', code: 'download.noConnection' },
-                /No network connection/
+                /could not reach the download/
             ],
             [
                 'with an interrupted download',
@@ -603,7 +603,7 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             [
                 'with a folder that it cannot write',
                 { state: 'failed', code: 'download.notSaved' },
-                /could not install/
+                /could not save/
             ]
         ] as const
     ).map(([state, tokenizer, text]): [name: string, render: () => Promise<void>] => [

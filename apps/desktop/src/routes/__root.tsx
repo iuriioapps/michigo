@@ -17,7 +17,8 @@ import {
     useRef,
     useState,
     type ComponentProps,
-    type ReactNode
+    type ReactNode,
+    type Ref
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -174,7 +175,15 @@ type TokenizerProgressState = Exclude<TokenizerState, { state: 'checking' | 'rea
 type StartupKind = 'inUse' | 'newer' | 'migrating' | 'newBuild';
 
 /** A start-up state that keeps the app closed, in the whole window. */
-function StartupScreen({ kind, children }: { kind: StartupKind; children: ReactNode }) {
+function StartupScreen({
+    kind,
+    headingRef,
+    children
+}: {
+    kind: StartupKind;
+    headingRef?: Ref<HTMLHeadingElement>;
+    children: ReactNode;
+}) {
     const { t } = useTranslation();
     const titleId = useId();
 
@@ -187,7 +196,9 @@ function StartupScreen({ kind, children }: { kind: StartupKind; children: ReactN
             {/* The window drag band, which a page header carries elsewhere. */}
             <div className="titlebar-drag fixed inset-x-0 top-0 h-(--titlebar-inset)" />
             <section className="flex w-full max-w-120 flex-col gap-4" aria-labelledby={titleId}>
-                <h1 id={titleId}>{t(`system.${kind}.title`)}</h1>
+                <h1 id={titleId} ref={headingRef} tabIndex={-1} className="outline-none">
+                    {t(`system.${kind}.title`)}
+                </h1>
                 <p className="text-muted">{t(`system.${kind}.body`)}</p>
                 {children}
             </section>
@@ -212,6 +223,7 @@ function Migrating({ percent }: { percent: number }) {
 
 function NewBuild({ tokenizer }: { tokenizer: TokenizerProgressState }) {
     const { t } = useTranslation();
+    const headingRef = useRef<HTMLHeadingElement>(null);
     const installing = tokenizer.state === 'installing';
     const percent = Math.floor((tokenizer.doneBytes / tokenizer.totalBytes) * 100);
     const text = installing
@@ -222,7 +234,7 @@ function NewBuild({ tokenizer }: { tokenizer: TokenizerProgressState }) {
           });
 
     return (
-        <StartupScreen kind="newBuild">
+        <StartupScreen kind="newBuild" headingRef={headingRef}>
             <Progress
                 size={8}
                 aria-label={t('system.newBuild.title')}
@@ -231,7 +243,7 @@ function NewBuild({ tokenizer }: { tokenizer: TokenizerProgressState }) {
                 max={tokenizer.totalBytes}
             />
             {tokenizer.state === 'failed' ? (
-                <TokenizerFailure failure={tokenizer} />
+                <TokenizerFailure failure={tokenizer} headingRef={headingRef} />
             ) : (
                 // The progress bar has the same value. This region is live, and would speak every step.
                 <p aria-hidden className="text-sm text-muted tabular-nums">
@@ -444,15 +456,19 @@ function AppShell() {
                     <main>
                         <Migrating percent={startup.percent} />
                     </main>
-                ) : tokenizer.isError ? (
+                ) : tokenizer.isError && tokenizer.data?.state !== 'ready' ? (
+                    // An open page needs the stream no more, so it stays.
                     <main>
-                        <RouteError
-                            error={tokenizer.error}
-                            reset={() => {
-                                void tokenizer.refetch();
-                            }}
-                            body={t('routes.startupErrorBody')}
-                        />
+                        <div role="alert">
+                            <RouteError
+                                error={tokenizer.error}
+                                reset={() => {
+                                    void tokenizer.refetch();
+                                }}
+                                pending={tokenizer.isFetching}
+                                body={t('routes.tokenizerErrorBody')}
+                            />
+                        </div>
                     </main>
                 ) : startup.state === 'opening' ||
                   tokenizer.data === undefined ||
