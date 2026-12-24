@@ -18,6 +18,8 @@ The storage worker holds the only connection to `michigo.db` (ADR 0002). The mea
 
 ## Migrations
 
+- **Until v1 is released, the schema is one migration, `001-schema.ts`.** Change it in place. A development database from before the change is deleted, not migrated.
+- After the release, a released migration is never edited, and a change is a new one.
 - One TypeScript module per migration in `src/migrations/`, exporting `{ version, up(db) }`, listed in order in `src/migrations/index.ts`. No `?raw` or `import.meta.glob`, so Vite, Vitest and `tsc` read them the same way.
 - `PRAGMA user_version` counts them. Before it reports ready, the worker refuses a newer database, takes a Snapshot of an older one, and runs each pending migration in its own `BEGIN IMMEDIATE` transaction with its `user_version`.
 - `PRAGMA foreign_keys` does nothing inside a transaction. A migration that rebuilds a table turns it off before `BEGIN` and runs `PRAGMA foreign_key_check` before `COMMIT`.
