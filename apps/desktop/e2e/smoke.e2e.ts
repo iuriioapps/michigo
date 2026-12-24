@@ -35,7 +35,8 @@ if (process.env['CI'] !== undefined && dictionary === '') {
 // oxlint-disable-next-line no-empty-pattern -- Vitest reads the fixtures a fixture needs from this pattern.
 const it = base.extend('dir', async ({}, { onCleanup }) => {
     const dir = await mkdtemp(path.join(tmpdir(), 'michigo-smoke-'));
-    onCleanup(() => rm(dir, { recursive: true, force: true }));
+    // Windows holds the files of a process for a moment after it ends.
+    onCleanup(() => rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
 
     return dir;
 });
@@ -70,10 +71,13 @@ it('opens its window on Projects', async ({ dir }) => {
         { env: { ...process.env, MICHIGO_DATA_DIR: dir }, stdio: 'ignore' }
     );
     const exited = once(child, 'exit');
-    onTestFinished(async () => {
-        child.kill();
-        await exited;
-    });
+    // Not in onTestFinished, which runs after the folder is deleted.
+    await using _app = {
+        async [Symbol.asyncDispose]() {
+            child.kill();
+            await exited;
+        }
+    };
     const address = await vi.waitFor(
         async () => {
             const [port, id] = (
