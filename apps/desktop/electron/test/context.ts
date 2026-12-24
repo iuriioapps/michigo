@@ -1,9 +1,4 @@
-import {
-    DEFAULT_SETTINGS,
-    type Project,
-    type Settings,
-    type TokenizerState
-} from '@michigo/core/schemas';
+import type { TokenizerState } from '@michigo/core/schemas';
 
 import { createRpcContext } from '../rpc';
 import { createMainErrors } from '../rpc/app';
@@ -11,11 +6,11 @@ import type { RpcContext } from '../rpc/base';
 import { createStartup } from '../startup';
 import { createStateStream } from '../state-stream';
 import { captureLogs } from './logs';
+import { createTestStores } from './stores';
 
 /** A context for the router, with stores that keep their data in memory. */
 export function createTestContext(overrides: Partial<RpcContext> = {}): RpcContext {
-    const projects: Project[] = [];
-    let settings: Settings = DEFAULT_SETTINGS;
+    const stores = createTestStores();
 
     return createRpcContext({
         log: captureLogs(),
@@ -34,36 +29,7 @@ export function createTestContext(overrides: Partial<RpcContext> = {}): RpcConte
         },
         applyTheme: () => undefined,
         dataDir: '/data',
-        stores: () => ({
-            projects: {
-                list: async () => [...projects],
-                create: async ({ name }) => {
-                    const project = {
-                        id: crypto.randomUUID(),
-                        name,
-                        createdAt: Temporal.Now.instant().epochMilliseconds
-                    };
-                    projects.push(project);
-
-                    return project;
-                },
-                rename: async ({ id, name }) => {
-                    const project = projects.find(candidate => candidate.id === id);
-                    if (project !== undefined) {
-                        project.name = name;
-                    }
-                },
-                delete: async id => {
-                    projects.splice(0, Infinity, ...projects.filter(project => project.id !== id));
-                }
-            },
-            settings: {
-                get: async () => settings,
-                set: async changes => {
-                    settings = { ...settings, ...changes };
-                }
-            }
-        }),
+        stores: () => stores,
         ...overrides
     });
 }
