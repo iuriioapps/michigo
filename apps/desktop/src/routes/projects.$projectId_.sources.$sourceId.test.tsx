@@ -512,7 +512,7 @@ describe('a stored Source', () => {
 
     it('promotes an Unrecognized piece, and reads the text again with it', async () => {
         const api = createApiStub();
-        const promote = vi.spyOn(api.words, 'promote');
+        const promote = vi.spyOn(api.words, 'make');
         await openStored(api);
         await userEvent.click((await words('の'))[0]!);
         await userEvent.click(await screen.findByRole('button', { name: 'Promote to word' }));
@@ -523,7 +523,11 @@ describe('a stored Source', () => {
         await userEvent.click(within(dialog).getByRole('button', { name: 'Promote to word' }));
 
         expect(await screen.findByText('Promoted word')).toBeInTheDocument();
-        expect(promote.mock.lastCall?.[0]).toEqual({ text: 'の', reading: 'ノ' });
+        expect(promote.mock.lastCall?.[0]).toEqual({
+            kind: 'promoted',
+            text: 'の',
+            reading: 'ノ'
+        });
         const detail = screen.getByRole('dialog', { name: 'Word detail' });
         await vi.waitFor(() => {
             expect(within(detail).getByRole('switch', { name: 'Known' })).toHaveFocus();

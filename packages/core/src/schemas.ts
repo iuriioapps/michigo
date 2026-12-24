@@ -352,16 +352,17 @@ export type Word = z.infer<typeof WordSchema>;
 /** Unicode counts 〆 as a symbol, and Japanese uses it as a kanji. */
 export const JAPANESE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}〆]/u;
 
-/** Longer than any piece that the tokenizer leaves Unrecognized in a normal text. */
-export const PIECE_MAX_LENGTH = 200;
+/** Longer than any name or phrase in a normal text. */
+export const MAKE_WORD_MAX_LENGTH = 200;
 
-/** An Unrecognized piece that becomes a word, with a reading when the learner knows it. */
-export const PromoteInputSchema = z.object({
+/** A text that the learner makes one word: a run of words, or an Unrecognized piece. */
+export const MakeWordInputSchema = z.object({
+    kind: z.enum(['compound', 'promoted']),
     /** The tokenizer looks for it between two spaces, so one with a space would never be found. */
-    text: z.string().trim().max(PIECE_MAX_LENGTH).regex(JAPANESE).regex(/^\S*$/u),
-    reading: z.string().trim().max(PIECE_MAX_LENGTH)
+    text: z.string().trim().max(MAKE_WORD_MAX_LENGTH).regex(JAPANESE).regex(/^\S*$/u),
+    reading: z.string().trim().max(MAKE_WORD_MAX_LENGTH)
 });
-export type PromoteInput = z.infer<typeof PromoteInputSchema>;
+export type MakeWordInput = z.infer<typeof MakeWordInputSchema>;
 
 export const TRANSLATION_MAX_LENGTH = 500;
 export const NOTE_MAX_LENGTH = 5000;
@@ -372,7 +373,7 @@ export const EditWordInputSchema = z.object({
     translation: z.string().trim().max(TRANSLATION_MAX_LENGTH).optional(),
     note: z.string().trim().max(NOTE_MAX_LENGTH).optional(),
     /** Only of a word that the learner made. */
-    reading: PromoteInputSchema.shape.reading.optional(),
+    reading: MakeWordInputSchema.shape.reading.optional(),
     /** Null goes back to the value of the tokenizer. */
     partsOfSpeech: z
         .array(PartOfSpeechSchema)

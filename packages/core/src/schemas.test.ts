@@ -6,7 +6,7 @@ import {
     ManifestEntrySchema,
     PROJECT_NAME_MAX_LENGTH,
     ProjectSchema,
-    PromoteInputSchema,
+    MakeWordInputSchema,
     SettingsSchema,
     kanaOf
 } from './schemas';
@@ -94,9 +94,12 @@ describe('ManifestEntrySchema', () => {
     });
 });
 
-describe('PromoteInputSchema', () => {
+describe('MakeWordInputSchema', () => {
     it('leaves out spaces around the text', () => {
-        expect(PromoteInputSchema.parse({ text: ' 〆 ', reading: ' シメ ' })).toEqual({
+        expect(
+            MakeWordInputSchema.parse({ kind: 'compound', text: ' 〆 ', reading: ' シメ ' })
+        ).toEqual({
+            kind: 'compound',
             text: '〆',
             reading: 'シメ'
         });
@@ -105,7 +108,9 @@ describe('PromoteInputSchema', () => {
     it.each(['', ' ', 'abc', '。', 'ア イ', '朝\n夜', '朝\u3000夜', 'あ'.repeat(201)])(
         'refuses %j, which no Source can have as a word',
         text => {
-            expect(PromoteInputSchema.safeParse({ text, reading: '' }).success).toBe(false);
+            expect(
+                MakeWordInputSchema.safeParse({ kind: 'promoted', text, reading: '' }).success
+            ).toBe(false);
         }
     );
 });

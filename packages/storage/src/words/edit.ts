@@ -4,7 +4,7 @@ import { MichigoError } from '@michigo/core';
 import {
     type EditWordInput,
     PartOfSpeechSchema,
-    type PromoteInput,
+    type MakeWordInput,
     type Word,
     WordSchema
 } from '@michigo/core/schemas';
@@ -69,17 +69,17 @@ export function createWordEditor(db: DatabaseSync, now: () => number) {
     const addSpelling = db.prepare(
         'INSERT INTO spellings (word_id, text, reading) VALUES (?, ?, ?)'
     );
-    // Most words that a learner makes are names, and the learner can correct it.
+    // Most words that a learner makes are nouns, and the learner can correct it.
     const addNoun = db.prepare("INSERT INTO parts_of_speech (word_id, value) VALUES (?, '名詞')");
     const setReading = db.prepare('UPDATE spellings SET reading = ? WHERE word_id = ?');
     const setKeys = db.prepare('UPDATE words SET search_key = ?, reading_key = ? WHERE id = ?');
     const addUserWord = db.prepare(
-        'INSERT INTO user_words (text, word_id, promoted) VALUES (?, ?, 1)'
+        'INSERT INTO user_words (text, word_id, promoted) VALUES (?, ?, ?)'
     );
 
     return {
         get,
-        promote({ text, reading }: PromoteInput): number {
+        make({ kind, text, reading }: MakeWordInput): number {
             return inTransaction(db, () => {
                 const found = findUserWord.get(text)?.['id'];
 
@@ -90,7 +90,7 @@ export function createWordEditor(db: DatabaseSync, now: () => number) {
 
                 addSpelling.run(id, text, reading);
                 addNoun.run(id);
-                addUserWord.run(text, id);
+                addUserWord.run(text, id, kind === 'promoted' ? 1 : 0);
 
                 return id;
             });

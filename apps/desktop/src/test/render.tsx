@@ -469,10 +469,10 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
 
                 return Promise.resolve();
             },
-            promote: ({ text, reading }) => {
+            make: ({ kind, text, reading }) => {
                 const id = words.length + 1;
 
-                words.push({ ...wordOf(id, text, reading), kind: 'promoted', partsOfSpeech: [] });
+                words.push({ ...wordOf(id, text, reading), kind, partsOfSpeech: [] });
 
                 return Promise.resolve(id);
             },
