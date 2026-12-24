@@ -336,6 +336,8 @@ export type PartOfSpeech = z.infer<typeof PartOfSpeechSchema>;
 export const WordSchema = z.object({
     id: WordIdSchema,
     known: z.boolean(),
+    /** Whether the learner made it a word: from several words, or from an Unrecognized piece. */
+    kind: z.enum(['word', 'compound', 'promoted']),
     /** Each way that Michigo has seen the word written, in its dictionary form, the first one first. */
     spellings: z.array(z.object({ id: z.int().positive(), text: z.string(), reading: z.string() })),
     partsOfSpeech: z.array(PartOfSpeechSchema),
@@ -347,6 +349,20 @@ export const WordSchema = z.object({
 });
 export type Word = z.infer<typeof WordSchema>;
 
+/** Unicode counts 〆 as a symbol, and Japanese uses it as a kanji. */
+export const JAPANESE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}〆]/u;
+
+/** Longer than any piece that the tokenizer leaves Unrecognized in a normal text. */
+export const PIECE_MAX_LENGTH = 200;
+
+/** An Unrecognized piece that becomes a word, with a reading when the learner knows it. */
+export const PromoteInputSchema = z.object({
+    /** The tokenizer looks for it between two spaces, so one with a space would never be found. */
+    text: z.string().trim().max(PIECE_MAX_LENGTH).regex(JAPANESE).regex(/^\S*$/u),
+    reading: z.string().trim().max(PIECE_MAX_LENGTH)
+});
+export type PromoteInput = z.infer<typeof PromoteInputSchema>;
+
 export const TRANSLATION_MAX_LENGTH = 500;
 export const NOTE_MAX_LENGTH = 5000;
 
@@ -355,6 +371,8 @@ export const EditWordInputSchema = z.object({
     id: WordIdSchema,
     translation: z.string().trim().max(TRANSLATION_MAX_LENGTH).optional(),
     note: z.string().trim().max(NOTE_MAX_LENGTH).optional(),
+    /** Only of a word that the learner made. */
+    reading: PromoteInputSchema.shape.reading.optional(),
     /** Null goes back to the value of the tokenizer. */
     partsOfSpeech: z
         .array(PartOfSpeechSchema)

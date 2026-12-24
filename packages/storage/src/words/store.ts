@@ -16,6 +16,7 @@ const CLEAN_MS = 40;
 export function createWordStore(
     db: DatabaseSync,
     coverage: CoverageStore,
+    now: () => number,
     log?: Logger
 ): WordStore {
     const list = createWordList(db);
@@ -42,7 +43,7 @@ export function createWordStore(
 
         return lastGap.count;
     }
-    const editor = createWordEditor(db);
+    const editor = createWordEditor(db, now);
     const knownIn = db.prepare(`
         SELECT DISTINCT words.id FROM sources
         JOIN lines ON source_key = sources.key
@@ -162,6 +163,7 @@ export function createWordStore(
         edit: async input => {
             editor.edit(input);
         },
+        promote: async input => editor.promote(input),
         async list(query) {
             return list(query, await gapWordsOf(query));
         },

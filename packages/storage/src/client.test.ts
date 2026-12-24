@@ -113,6 +113,9 @@ describe('createStorageClient', () => {
         await expect(coverage.inProject(renamed.id)).resolves.toEqual([
             expect.objectContaining({ id: source.id, percent: 25, words: 3, knownWords: 1 })
         ]);
+        const promoted = await words.promote({ text: '魔導書', reading: '' });
+        await expect(words.get(promoted)).resolves.toMatchObject({ kind: 'promoted' });
+        await words.delete([promoted]);
         await words.edit({ id: 1, translation: 'morning' });
         await expect(words.get(1)).resolves.toMatchObject({ id: 1, translation: 'morning' });
         await expect(
@@ -144,7 +147,7 @@ describe('createStorageClient', () => {
         await expect(words.knownIn(source.id)).resolves.toEqual([1]);
         await expect(words.delete([3])).resolves.toBe(1);
         await expect.poll(() => words.deletedLeft()).toBe(0);
-        await expect(words.userWords()).resolves.toEqual({ texts: [], revision: 0 });
+        await expect(words.userWords()).resolves.toEqual({ texts: [], revision: 2 });
         await expect(projects.untouchedWords(renamed.id)).resolves.toBe(1);
         await expect(sources.imported({ projectId: renamed.id, files: [] })).resolves.toEqual([]);
         await snapshots.create('import');

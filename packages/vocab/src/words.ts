@@ -1,6 +1,7 @@
 import type {
     EditWordInput,
     FilterValues,
+    PromoteInput,
     Word,
     WordPage,
     WordExport,
@@ -29,6 +30,11 @@ export interface WordStore {
     deletedLeft(): Promise<number>;
     /** Changes what the learner says about a word. Fails with `word.notFound` when it is gone. */
     edit(input: EditWordInput): Promise<void>;
+    /**
+     * Makes an Unrecognized piece a word, and gives its id. Each Source that has the piece is outdated
+     * then, and counts the word once it is read again. A piece that is a word already stays as it is.
+     */
+    promote(input: PromoteInput): Promise<number>;
     /** One word. Fails with `word.notFound`, because the learner can delete it at any time. */
     get(id: number): Promise<Word>;
     /** A window of the words of a Scope. One that is gone has none, and fails like its Coverage for `gap`. */

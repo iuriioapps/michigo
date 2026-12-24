@@ -156,7 +156,9 @@ const WORDS = `
 
     CREATE TABLE user_words (
         text TEXT PRIMARY KEY,
-        word_id INTEGER NOT NULL UNIQUE REFERENCES words (id) ON DELETE CASCADE
+        word_id INTEGER NOT NULL UNIQUE REFERENCES words (id) ON DELETE CASCADE,
+        -- An Unrecognized piece that the learner made a word, and not a Compound.
+        promoted INTEGER NOT NULL CHECK (promoted IN (0, 1))
     ) STRICT;
 
     -- What has changed in the user dictionary, so that a Source knows whether it has to be read again. The

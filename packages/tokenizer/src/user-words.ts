@@ -1,4 +1,4 @@
-import { JAPANESE } from './pieces';
+import { JAPANESE } from '@michigo/core/schemas';
 
 /** The learner's own words, by their first character. */
 export type UserWords = ReadonlyMap<string, readonly string[]>;

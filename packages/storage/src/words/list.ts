@@ -56,10 +56,8 @@ const SORTS: Record<WordQuery['sort']['by'], string> = {
     known: 'ifnull(known, 0)'
 };
 
-// A word that the learner added is a Compound.
-// shortcut: a promoted piece counts as one too, until the learner can promote a piece (#181).
 const KIND = `CASE WHEN word_id = 0 THEN 'unrecognized'
-    WHEN word_id IN (SELECT word_id FROM user_words) THEN 'compound' ELSE 'word' END`;
+    WHEN word_id IN (SELECT word_id FROM user_words WHERE NOT promoted) THEN 'compound' ELSE 'word' END`;
 
 /** The search text as the keys have it. It is one line, so it cannot span two fields. */
 const searchOf = ({ search = '' }: WordView) => fold(search.replaceAll('\n', ' ')).trim();

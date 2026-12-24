@@ -16,6 +16,7 @@ describe('createWordStore', () => {
         await expect(words.get(1)).resolves.toEqual({
             id: 1,
             known: false,
+            kind: 'word',
             spellings: [{ id: 1, text: '朝', reading: 'アサ' }],
             partsOfSpeech: ['noun'],
             partsOfSpeechChanged: false,
@@ -127,5 +128,48 @@ describe('createWordStore', () => {
             });
         }
         await expect(classes()).resolves.toBe(before);
+    });
+
+    it('sorts a promoted word without a reading by its text', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { words } = createStores(db, () => 100);
+        const id = await words.promote({ text: 'ネイラ', reading: '' });
+        const key = () =>
+            db.prepare('SELECT reading_key AS key FROM words WHERE id = ?').get(id)?.['key'];
+        const byText = key();
+
+        expect(byText).not.toBe('');
+        await words.edit({ id, reading: 'あ' });
+        expect(key()).not.toBe(byText);
+        await words.edit({ id, reading: '' });
+        expect(key()).toBe(byText);
+    });
+
+    it('changes nothing when a part of a write fails', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { words } = createStores(db, () => 100);
+        const id = await words.promote({ text: 'ネイラ', reading: '' });
+        db.exec(`
+            CREATE TRIGGER full BEFORE INSERT ON user_words BEGIN SELECT RAISE(FAIL, 'full'); END;
+            CREATE TRIGGER fixed BEFORE UPDATE OF chosen_parts_of_speech ON words
+            BEGIN SELECT RAISE(FAIL, 'full'); END;
+        `);
+
+        await expect(words.promote({ text: 'ソラト', reading: '' })).rejects.toThrow('full');
+        await expect(
+            words.edit({ id, translation: 'Neira', partsOfSpeech: ['name'] })
+        ).rejects.toThrow('full');
+
+        expect(db.prepare('SELECT count(*) AS n FROM words').get()?.['n']).toBe(1);
+        await expect(words.get(id)).resolves.toMatchObject({ translation: '' });
+    });
+
+    it('keeps the reading of a word that the tokenizer finds', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { words } = createStores(db, () => 100);
+        db.exec(`INSERT INTO words (lexeme, lexeme_reading, search_key, reading_key, created_at)
+            VALUES ('朝', 'アサ', '', '', 0)`);
+
+        await expect(words.edit({ id: 1, reading: 'あさ' })).rejects.toThrow('word.fixedReading');
     });
 });

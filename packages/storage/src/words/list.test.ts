@@ -102,7 +102,7 @@ const classify = (db: DatabaseSync) => {
             VALUES ('夜', '名詞-普通名詞-一般'), ('夜', '名詞-普通名詞-副詞可能'), ('夜', '副詞'),
                 ('朝', '名詞-普通名詞-一般'), ('山', '動詞-一般'), ('皆', '名詞-固有名詞-一般')
         ) AS given ON lexeme = column1;
-        INSERT INTO user_words (text, word_id) SELECT '海', id FROM words WHERE lexeme = '海';
+        INSERT INTO user_words (text, word_id, promoted) SELECT '海', id, 0 FROM words WHERE lexeme = '海';
     `);
 };
 
@@ -311,6 +311,58 @@ describe('the list of words', () => {
             'みんな みんな No 名詞-固有名詞-一般 3'
         ]);
         await expect(exported({ search: 'nothing' })).resolves.toEqual([]);
+    });
+
+    it('has a promoted piece as a word once its Sources are read again', async ({ dataDir }) => {
+        const { db, id, sources, words, list } = await open(dataDir);
+        using _ = db;
+        const outdated = () => sources.outdated({ projectId: id, pipelineVersion: 1 });
+        await expect(outdated()).resolves.toEqual([]);
+
+        const wordId = await words.promote({ text: 'ア1', reading: 'あいち' });
+        await expect(words.promote({ text: 'ア1', reading: '' })).resolves.toBe(wordId);
+        await expect(words.get(wordId)).resolves.toMatchObject({
+            kind: 'promoted',
+            known: false,
+            spellings: [{ text: 'ア1', reading: 'あいち' }],
+            partsOfSpeech: ['noun']
+        });
+
+        const { revision } = await words.userWords();
+        for (const sourceId of await outdated()) {
+            const { source: read } = await sources.read(sourceId);
+            const again = source(id, read.title);
+            await sources.readAgain({
+                id: sourceId,
+                reading: {
+                    ...again,
+                    userWordsRevision: revision,
+                    words: again.words.map(word =>
+                        word.kind === 'unrecognized' ? { kind: 'userWord', text: word.text } : word
+                    )
+                }
+            });
+        }
+
+        // Both Sources had it, and it is a word like the others.
+        await expect(outdated()).resolves.toEqual([]);
+        const { rows, unrecognized } = await list({ search: 'あいち', kind: ['word'] });
+        expect(rows).toMatchObject([{ wordId, text: 'ア1', occurrences: 2, sources: 2 }]);
+        expect(unrecognized).toBe(0);
+        await expect(
+            words.filterValues({ scope: { kind: 'project', id }, known: 'all' })
+        ).resolves.toMatchObject({ kind: [{ value: 'word', count: 6 }] });
+
+        // Its text finds it in any width, and a new reading takes the place of the old one.
+        const found = async (search: string) => (await list({ search })).rows.length;
+        await expect(found('ｱ1')).resolves.toBe(1);
+        await words.edit({ id: wordId, reading: 'ワン' });
+        await expect(Promise.all(['ｱ1', 'わん', 'あいち'].map(found))).resolves.toEqual([1, 1, 0]);
+
+        // Without its word, the piece is Unrecognized again.
+        await words.delete([wordId]);
+        await expect(words.get(wordId)).rejects.toThrow('word.notFound');
+        await expect(outdated()).resolves.toHaveLength(2);
     });
 
     it('counts the values of each filter by everything else', async ({ dataDir }) => {

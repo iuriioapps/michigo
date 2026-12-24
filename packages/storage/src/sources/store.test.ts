@@ -183,7 +183,7 @@ describe('createSourceStore', () => {
                     "INSERT INTO words (lexeme, lexeme_reading, search_key, reading_key, created_at) VALUES (?, ?, '', '', 0)"
                 )
                 .run(null, text);
-            db.prepare('INSERT INTO user_words VALUES (?, ?)').run(text, lastInsertRowid);
+            db.prepare('INSERT INTO user_words VALUES (?, ?, 0)').run(text, lastInsertRowid);
 
             return lastInsertRowid;
         };

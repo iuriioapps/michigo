@@ -133,7 +133,7 @@ describe('the words of a Source', () => {
         db.exec(`
             INSERT INTO words (created_at, search_key, reading_key) VALUES (1, 'まほうつかい', 'まほうつかい');
             INSERT INTO spellings (word_id, text, reading) VALUES (1, '魔法使い', 'マホウツカイ');
-            INSERT INTO user_words VALUES ('魔法使い', 1)
+            INSERT INTO user_words VALUES ('魔法使い', 1, 0)
         `);
 
         await save(db, [
