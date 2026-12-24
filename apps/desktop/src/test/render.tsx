@@ -35,6 +35,11 @@ import { createAppRouter, createQueryClient } from '../router';
 // 2026-09-25T00:00:00Z
 const createdAt = 1_790_294_400_000;
 
+// In place of the preload.
+Object.defineProperty(window, 'michigo', {
+    value: { getPathForFile: (file: File) => `/Texts/${file.name}` }
+});
+
 /** The data folder the stub reports. */
 export const dataPath = '/Users/learner/Library/Application Support/Michigo';
 

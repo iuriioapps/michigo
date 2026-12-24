@@ -4,7 +4,11 @@ export type Refusal =
     | { kind: 'tooMany' }
     | { kind: 'tooLarge' }
     | { kind: 'fileTooLarge'; file: string }
-    | { kind: 'unreadable'; file: string };
+    | { kind: 'unreadable'; file: string }
+    /** Only main can tell these, after it read the file. */
+    | { kind: 'format' | 'noJapanese' | 'tooLong'; file: string }
+    | { kind: 'several' }
+    | { kind: 'failed'; code: string };
 
 const megabyte = 1024 * 1024;
 const limits = { files: 2000, total: 1024 * megabyte, file: 20 * megabyte };

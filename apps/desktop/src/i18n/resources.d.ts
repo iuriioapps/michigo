@@ -44,16 +44,21 @@ export default interface Resources {
       "progressValue_one": "{{done, number}} of {{count, number}} file",
       "progressValue_other": "{{done, number}} of {{count, number}} files",
       "reading": "Reading the text",
+      "readingFile": "Reading <file>{{file}}</file>",
       "reason": {
         "empty": "<file>{{file}}</file>: the file has no text.",
         "format": "<file>{{file}}</file>: Michigo does not read this format."
       },
       "refused": {
-        "archive": "Michigo reads zip archives only. Unpack <file>“{{file}}”</file> and import the folder.",
-        "fileTooLarge": "<file>“{{file}}”</file> is over 20 MB. Nothing was imported.",
+        "archive": "Michigo reads zip archives only. Unpack “<file>{{file}}</file>” and import the folder.",
+        "fileTooLarge": "“<file>{{file}}</file>” is over 20 MB. Nothing was imported.",
+        "format": "Michigo does not read the format of “<file>{{file}}</file>”. No Source was made.",
+        "noJapanese": "Michigo found no Japanese in “<file>{{file}}</file>”. No Source was made.",
+        "several": "Michigo cannot import several files, folders or zip archives yet. Choose one text file.",
         "tooLarge": "This selection is larger than 1 GB. Nothing was imported.",
+        "tooLong": "The text of “<file>{{file}}</file>” is too long for one Source. Split it into several files.",
         "tooMany": "This selection has more than 2,000 files. Nothing was imported.",
-        "unreadable": "Michigo could not read any text from <file>“{{file}}”</file>. No Source was made."
+        "unreadable": "Michigo could not read any text from “<file>{{file}}</file>”. No Source was made."
       },
       "running": "Importing {{done, number}} of {{count, number}}",
       "selectGroup": "Select {{group}}",

@@ -13,6 +13,9 @@ import { skipSetup } from './dictionary';
 const desktopDir = fileURLToPath(new URL('..', import.meta.url));
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the package's main export is the path of its binary.
 const electronPath = createRequire(import.meta.url)('electron') as string;
+const aozora = fileURLToPath(
+    new URL('../../../packages/source/src/text/fixtures/aozora.shift-jis.txt', import.meta.url)
+);
 const dictionary = process.env['MICHIGO_TOKENIZER_DICT'] ?? '';
 if (process.env['CI'] !== undefined && dictionary === '') {
     throw new Error('CI must run this with the real dictionary: set MICHIGO_TOKENIZER_DICT.');
@@ -49,12 +52,17 @@ it.skipIf(dictionary === '')('keeps a pasted Source and a Known word after a res
 
         const paste = async (text: string) => {
             await page.getByRole('button', { name: 'Import', exact: true }).click();
+            await page.getByRole('button', { name: 'Paste text' }).click();
             await page.getByRole('textbox', { name: 'Text', exact: true }).fill(text);
             await page.getByRole('button', { name: 'Add Source' }).click();
         };
         await paste('Only English');
         await page.getByText('Michigo found no Japanese in this text.').waitFor();
         await page.getByRole('button', { name: 'Cancel' }).click();
+        // The path comes from the preload, so only the real app shows that a file arrives.
+        await page.getByRole('button', { name: 'Import', exact: true }).click();
+        await page.getByLabel('Choose files').setInputFiles(aozora);
+        await page.getByRole('link', { name: 'aozora.shift-jis' }).waitFor();
         await paste('朝の市場\nリンゴを買った。林檎は赤い。');
         await page.getByRole('link', { name: '朝の市場' }).click();
         // リンゴ and 林檎 are one word, so Known holds for both.

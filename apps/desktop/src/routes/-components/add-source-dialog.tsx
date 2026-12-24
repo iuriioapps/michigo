@@ -33,6 +33,7 @@ import { useDialogRound } from '@/lib/use-opening';
 
 import { PasteForm, type PastedSource } from './paste-form';
 import { refusalOf, type Refusal } from './refusal';
+import type { FileImport } from './use-file-import';
 
 type Step = 'choose' | 'preview' | 'paste' | 'running' | 'summary';
 
@@ -46,8 +47,8 @@ export interface AddSourceDialogProps {
     files?: readonly File[];
     /** Folders dropped with them, which their own import reads. */
     folders?: number;
-    /** Opens on Paste text and offers no files. */
-    pasteOnly?: boolean;
+    /** Imports files into a stored Project, in place of the fixture files. */
+    fileImport?: FileImport;
     /** Saves a pasted text as a Source. The dialog closes once it is done, and says why when it fails. */
     onPaste: (source: PastedSource) => Promise<unknown>;
 }
@@ -58,7 +59,7 @@ const tick = 60;
 /**
  * Add Sources: a drop zone, the preview of what the files become, the blocking run and its
  * summary, or a pasted text.
- * shortcut: every choice of files reads the fixture files and the run steps on a timer, until the Add
+ * shortcut: without `fileImport`, every choice of files reads the fixture files and the run steps on a timer, until the Add
  * Source feature reads, tokenizes and commits files in main.
  */
 export function AddSourceDialog(props: AddSourceDialogProps) {
@@ -83,23 +84,28 @@ function AddSource({
     group,
     files: dropped,
     folders: droppedFolders = 0,
-    pasteOnly = false,
+    fileImport,
     onPaste
 }: AddSourceDialogProps & { onClosed: () => void }) {
     const { t } = useTranslation();
     // Dropped files that pass the limits go straight to the preview.
-    const [refusal, setRefusal] = useState(() =>
+    const [checked, setRefusal] = useState(() =>
         dropped === undefined ? undefined : refusalOf(dropped, droppedFolders)
     );
     const [step, setStep] = useState<Step>(() =>
-        pasteOnly
-            ? 'paste'
-            : dropped !== undefined && refusalOf(dropped, droppedFolders) === undefined
-              ? 'preview'
-              : 'choose'
+        dropped !== undefined && refusalOf(dropped, droppedFolders) === undefined
+            ? 'preview'
+            : 'choose'
     );
+    const refusal = fileImport === undefined ? checked : fileImport.refusal;
+    const reading = fileImport?.reading;
     const [over, setOver] = useState(false);
     const receive = (chosen: readonly File[], folders = 0) => {
+        if (fileImport !== undefined) {
+            fileImport.receive(chosen, folders);
+
+            return;
+        }
         // Text or a link dragged onto the zone carries no files.
         if (chosen.length === 0 && folders === 0) {
             return;
@@ -183,9 +189,9 @@ function AddSource({
     const close =
         step === 'running'
             ? () => setStep('summary')
-            : // Closing would hide a failure of the paste.
+            : // Closing would hide a failure.
               () => {
-                  if (!pasting) {
+                  if (!pasting && reading === undefined) {
                       onClose();
                   }
               };
@@ -210,7 +216,11 @@ function AddSource({
             onClosed={onClosed}
             // The run is blocking: only Cancel and Escape stop it.
             dismissible={step !== 'running'}
-            closeLabel={step === 'running' || pasting ? undefined : t('addSource.close')}
+            closeLabel={
+                step === 'running' || pasting || reading !== undefined
+                    ? undefined
+                    : t('addSource.close')
+            }
             title={titles[step]}
             width={step === 'running' || step === 'paste' ? 'md' : 'lg'}
         >
@@ -221,6 +231,7 @@ function AddSource({
                             refusal={refusal}
                             onChooseAnother={() => {
                                 setRefusal(undefined);
+                                fileImport?.clearRefusal();
                             }}
                         />
                     )}
@@ -228,6 +239,9 @@ function AddSource({
                         variant="drop"
                         over={over}
                         onDragOver={event => {
+                            if (reading !== undefined) {
+                                return;
+                            }
                             event.preventDefault();
                             setOver(true);
                         }}
@@ -253,6 +267,7 @@ function AddSource({
                                 <FilePicker
                                     label={t('addSource.choose')}
                                     multiple
+                                    busy={reading !== undefined}
                                     accept=".srt,.ass,.ssa,.vtt,.lrc,.txt,.zip"
                                     onPick={files => {
                                         receive(files);
@@ -265,7 +280,12 @@ function AddSource({
                                 {group === undefined ? (
                                     <Button
                                         size="sm"
+                                        aria-disabled={reading !== undefined || undefined}
                                         onClick={() => {
+                                            if (reading !== undefined) {
+                                                return;
+                                            }
+                                            fileImport?.clearRefusal();
                                             setStep('paste');
                                         }}
                                     >
@@ -358,8 +378,15 @@ function AddSource({
                             )}
                         </>
                     ) : null}
+                    <output className={reading === undefined ? 'sr-only' : 'text-sm text-muted'}>
+                        {reading === undefined ? null : (
+                            <FileSentence i18nKey="addSource.readingFile" file={reading} />
+                        )}
+                    </output>
                     <DialogActions>
-                        <Button onClick={onClose}>{t('addSource.cancel')}</Button>
+                        <Button onClick={onClose} disabled={reading !== undefined}>
+                            {t('addSource.cancel')}
+                        </Button>
                         {step === 'preview' ? (
                             <Button
                                 variant="primary"
@@ -578,6 +605,7 @@ function FileSentence({
         | 'addSource.reason.format'
         | 'addSource.reason.empty'
         | 'addSource.current'
+        | 'addSource.readingFile'
         | 'addSource.unreadable';
     file: string;
 }) {
@@ -602,6 +630,7 @@ function RefusalBanner({
 
     return (
         <Banner
+            role="alert"
             tone="error"
             action={
                 refusal.kind === 'unreadable' ? (
@@ -617,6 +646,8 @@ function RefusalBanner({
                     values={{ file: refusal.file }}
                     components={{ file: <span lang={textLang(refusal.file)} /> }}
                 />
+            ) : refusal.kind === 'failed' ? (
+                t('errors.inline', { code: refusal.code })
             ) : (
                 t(`addSource.refused.${refusal.kind}`)
             )}

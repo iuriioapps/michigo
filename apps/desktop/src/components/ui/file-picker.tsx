@@ -8,17 +8,35 @@ export interface FilePickerProps {
     accept?: string;
     multiple?: boolean;
     size?: ButtonSize;
+    /** Keeps the focus on the button, but opens nothing. */
+    busy?: boolean;
     onPick: (files: File[]) => void;
     children: ReactNode;
 }
 
 /** A button that opens the system file picker through a hidden file input. */
-export function FilePicker({ label, accept, multiple, size, onPick, children }: FilePickerProps) {
+export function FilePicker({
+    label,
+    accept,
+    multiple,
+    size,
+    busy,
+    onPick,
+    children
+}: FilePickerProps) {
     const input = useRef<HTMLInputElement>(null);
 
     return (
         <>
-            <Button size={size} onClick={() => input.current?.click()}>
+            <Button
+                size={size}
+                aria-disabled={busy || undefined}
+                onClick={() => {
+                    if (busy !== true) {
+                        input.current?.click();
+                    }
+                }}
+            >
                 {children}
             </Button>
             <input
