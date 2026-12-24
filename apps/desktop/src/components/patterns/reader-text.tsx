@@ -83,7 +83,7 @@ export interface ReaderTextProps extends Omit<
     onOpenWord?: (wordId: string, position: number) => void;
     onOpenPattern?: (patternId: string, position: number) => void;
     onSelectRange?: (range: TokenRange | null) => void;
-    /** Gets the Sentence id in prose and the Line id in Lines. */
+    /** Gets the Sentence id in prose and the Line id in Lines. Without it, nothing offers to play. */
     onPlay?: (id: string) => void;
     onClosePopover?: () => void;
     /**
@@ -231,7 +231,8 @@ interface BlockProps {
     highlightUnknown: boolean;
     colorByJlpt: boolean;
     lineNumbers: boolean;
-    keyShortcuts: string;
+    keyShortcuts: string | undefined;
+    playable: boolean;
     list: Intl.ListFormat;
     onHover: (id: string | null) => void;
 }
@@ -255,6 +256,7 @@ const Block = memo(function Block({
     colorByJlpt,
     lineNumbers,
     keyShortcuts,
+    playable,
     list,
     onHover
 }: BlockProps) {
@@ -382,7 +384,7 @@ const Block = memo(function Block({
     };
     // A play button exists only for the hovered, focused or playing group: one Source has thousands.
     const shows = (group: string, holdsFocus: boolean) =>
-        group === playingId || group === hoveredId || holdsFocus;
+        playable && (group === playingId || group === hoveredId || holdsFocus);
 
     // The first position of each Sentence; a block holds a few, so the sum per Sentence is cheap.
     const starts = sentences.map(
@@ -548,7 +550,10 @@ export function ReaderText({
         [i18n.resolvedLanguage]
     );
     const tabStop = focusedToken ?? words[0] ?? null;
-    const keyShortcuts = ['Shift+p', ...Object.keys(shortcuts)].map(ariaKey).join(' ');
+    const playable = onPlay !== undefined;
+    const keyShortcuts =
+        [...(playable ? ['Shift+p'] : []), ...Object.keys(shortcuts)].map(ariaKey).join(' ') ||
+        undefined;
 
     const groupOf = (position: number) => {
         const entry = entries[position];
@@ -591,7 +596,12 @@ export function ReaderText({
     useShortcut(
         {
             ...Object.fromEntries(
-                Object.entries(shortcuts).map(([key, run]) => [key, onWord(at => run?.(at))])
+                Object.entries(shortcuts).map(([key, run]) => {
+                    const act = onWord(at => run?.(at));
+
+                    // A held key acts once: a toggle would flip until the learner lets go.
+                    return [key, (event: KeyboardEvent) => (event.repeat ? true : act(event))];
+                })
             ),
             'ArrowRight': onWord(at => move(step(at, 1))),
             'ArrowLeft': onWord(at => move(step(at, -1))),
@@ -778,6 +788,7 @@ export function ReaderText({
                         colorByJlpt={colorByJlpt}
                         lineNumbers={lineNumbers}
                         keyShortcuts={keyShortcuts}
+                        playable={playable}
                         list={list}
                         onHover={setHoveredId}
                     />

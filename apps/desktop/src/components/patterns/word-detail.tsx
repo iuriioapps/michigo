@@ -103,6 +103,8 @@ export interface WordDetailProps extends Omit<ComponentProps<'div'>, 'children'>
     onNewWordList?: () => void;
     onAddToCardQueue?: () => void;
     onRemoveFromCardQueue?: () => void;
+    /** Leaves out every action but Known, for a word whose other data is not stored. */
+    readOnly?: boolean;
     /** Reported on blur or Enter, not on every key. */
     onTranslationChange?: (text: string) => void;
     /** Reported on blur, not on every key. */
@@ -221,6 +223,7 @@ const deletes: Partial<Record<WordKind, 'deleteCompound' | 'deleteWord'>> = {
 
 /** The content of the Word detail panel or card. */
 export function WordDetail({
+    readOnly = false,
     kind = 'word',
     spelling,
     inflection,
@@ -279,7 +282,8 @@ export function WordDetail({
 }: WordDetailProps) {
     const { t } = useTranslation();
     const kindLabel = kindLabels[kind];
-    const hint = hints[kind];
+    const hint =
+        readOnly && kind === 'unrecognized' ? ('unrecognizedReadOnly' as const) : hints[kind];
     const remove = deletes[kind];
     const runs: Record<KindAction, (() => void) | undefined> = {
         addToNames: onAddToNames,
@@ -441,7 +445,7 @@ export function WordDetail({
                         onRemove={() => onRemoveFromCardQueue?.()}
                     />
                 )}
-                {(kindActions[kind] ?? []).map((action, index) => (
+                {(readOnly ? [] : (kindActions[kind] ?? [])).map((action, index) => (
                     <Button
                         key={action}
                         size="sm"
@@ -451,7 +455,7 @@ export function WordDetail({
                         {t(`patterns.wordDetail.${action}`)}
                     </Button>
                 ))}
-                {kind === 'word' && known !== undefined ? (
+                {kind === 'word' && known !== undefined && !readOnly ? (
                     <Menu.Root>
                         <Menu.Trigger render={<Button size="sm" />}>
                             {t('patterns.wordDetail.more')}
@@ -570,7 +574,7 @@ export function WordDetail({
                     )}
                 </>
             )}
-            {remove === undefined ? null : (
+            {remove === undefined || readOnly ? null : (
                 <>
                     <Separator />
                     <Button variant="danger" size="sm" className="self-start" onClick={onDelete}>

@@ -101,6 +101,27 @@ describe('ReaderText', () => {
         }
     );
 
+    it('runs a key of the feature once while the learner holds it', async () => {
+        const onKnown = vi.fn<(position: number) => void>();
+        render(<Reader shortcuts={{ k: onKnown }} />);
+
+        await userEvent.click(screen.getByRole('button', { name: '村' }));
+        await userEvent.keyboard('{k>5/}');
+
+        expect(onKnown).toHaveBeenCalledExactlyOnceWith(2);
+    });
+
+    it('offers no play button or key without a player', async () => {
+        render(<Reader />);
+
+        await userEvent.click(screen.getByRole('button', { name: '村' }));
+
+        expect(screen.queryByRole('button', { name: /^Play/ })).toBeNull();
+        expect(screen.getByRole('button', { name: '村' }).getAttribute('aria-keyshortcuts')).toBe(
+            null
+        );
+    });
+
     it('runs the keys of the feature and names them and the marks on each word', async () => {
         const onKnown = vi.fn<(position: number) => void>();
         const onClick = vi.fn<(...args: unknown[]) => void>();
@@ -108,6 +129,7 @@ describe('ReaderText', () => {
 
         render(
             <Reader
+                onPlay={() => undefined}
                 ref={ref}
                 colorByJlpt
                 playingId="l1"
