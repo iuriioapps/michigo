@@ -633,6 +633,9 @@ importers:
       '@michigo/source':
         specifier: workspace:*
         version: link:../source
+      '@michigo/vocab':
+        specifier: workspace:*
+        version: link:../vocab
       '@orpc/client':
         specifier: 'catalog:'
         version: 1.17.4
