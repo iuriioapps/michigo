@@ -463,6 +463,21 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'the Word Bank without words',
+        async () => {
+            const stub = createApiStub();
+            const run = crypto.randomUUID();
+            for await (const _ of await stub.words.change(
+                { run, kind: 'delete', ids: [1, 2] },
+                {}
+            )) {
+                // Until both words are gone.
+            }
+            renderRoute('/words', stub);
+            await screen.findByText(/add a Source to a Project/);
+        }
+    ],
+    [
         'the Add word dialog with several parts',
         async () => {
             await show('/words', /Word Bank/);

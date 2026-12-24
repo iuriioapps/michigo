@@ -827,7 +827,9 @@
                 "emptyList": "This list is empty",
                 "emptyListHint": "Add words from any word table or the Word detail.",
                 "noMatch": "No words match these filters",
-                "noMatchHint": "Change the search or clear the filters."
+                "noMatchHint": "Change the search or clear the filters.",
+                "noneKnownWordBankHint": "No word in the Word Bank is Known yet.",
+                "noWordsWordBankHint": "Add a word, or add a Source to a Project. Its words come here too."
             },
             "addWord": "Add word",
             "clearFilters": "Clear filters"

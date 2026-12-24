@@ -17,6 +17,7 @@ const word = {
 describe('the CSV of an export', () => {
     it('has the fixed columns, and only them when there is no word', () => {
         expect(csvOf([])).toBe(header);
+        expect(csvOf([word], false)).not.toMatch(/Occurrences|2\r\n/);
         expect(csvOf([{ ...word, translation: 'morning', note: 'a\nb' }])).toBe(
             `${header}朝,あさ,Yes,morning,"a\nb",,名詞,,,2\r\n`
         );

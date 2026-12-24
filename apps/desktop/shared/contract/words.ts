@@ -6,6 +6,7 @@ import {
     SourceSchema,
     WordActionSchema,
     WordActionStepSchema,
+    WordBankCountSchema,
     WordPageSchema,
     WordQuerySchema,
     WordSchema,
@@ -22,6 +23,8 @@ import { base } from './base';
 export const words = {
     get: base.input(WordSchema.pick({ id: true })).output(WordSchema),
     list: base.input(WordQuerySchema).output(WordPageSchema),
+    /** How many words the Word Bank has. */
+    count: base.output(WordBankCountSchema),
     /** The ids of the Known words of a Source. */
     knownIn: base
         .input(z.object({ sourceId: SourceSchema.shape.id }))

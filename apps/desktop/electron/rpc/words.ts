@@ -32,6 +32,7 @@ export const words = {
     list: os.words.list.handler(({ context, input }) =>
         context.stores(context.actionId).words.list(input)
     ),
+    count: os.words.count.handler(({ context }) => context.stores(context.actionId).words.count()),
     knownIn: os.words.knownIn.handler(({ context, input }) =>
         context.stores(context.actionId).words.knownIn(input.sourceId)
     ),

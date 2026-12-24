@@ -3,6 +3,7 @@ import type {
     FilterValues,
     MakeWordInput,
     Word,
+    WordBankCount,
     WordPage,
     WordExport,
     WordQuery,
@@ -39,6 +40,8 @@ export interface WordStore {
     get(id: number): Promise<Word>;
     /** A window of the words of a Scope. One that is gone has none, and fails like its Coverage for `gap`. */
     list(query: WordQuery): Promise<WordPage>;
+    /** How many words the Word Bank has, and how many of them are Known. */
+    count(): Promise<WordBankCount>;
     /** The text of a CSV file with all words of a view, and how many they are. */
     exportCsv(view: WordExport): Promise<{ csv: string; count: number }>;
     /**

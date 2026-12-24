@@ -24,7 +24,13 @@ import { useWordExport } from './use-word-export';
 import { filterInput, useWordFilters } from './use-word-filters';
 import { useWordWindow } from './use-word-window';
 import { WordSelection } from './word-selection';
-import { type WordViewState, changeWordView, useWordViewState } from './word-view-state';
+import {
+    WORD_BANK,
+    type WordViewState,
+    changeWordView,
+    defaultWordView,
+    useWordViewState
+} from './word-view-state';
 
 // Below this width the table drops to its narrow columns.
 const narrowWidth = 960;
@@ -33,30 +39,34 @@ const emptyOf = { unknown: 'allKnown', gap: 'gapWords', known: 'noneKnown' } as 
 const noSelection: DataTableSelection = { kind: 'ids', ids: new Set() };
 const noRange = () => undefined;
 
-/** The stored words of a Project or of one Source, with the Word detail beside them. */
+/** The stored words of a Project, of one Source or of the Word Bank, with the Word detail beside them. */
 export function StoredWords({
     projectId,
     sourceId,
-    name
+    name,
+    onAddWord
 }: {
-    projectId: string;
+    /** Without one, the Word Bank. */
+    projectId?: string;
     sourceId?: string;
     /** The name of the Project, or the title that the Source had when its text was read. */
     name: string;
+    /** What an empty Word Bank offers. */
+    onAddWord?: () => void;
 }) {
     const { t } = useTranslation();
-    const viewId = sourceId ?? projectId;
+    const viewId = sourceId ?? projectId ?? WORD_BANK;
+    const isWordBank = viewId === WORD_BANK;
     const view = useWordViewState(viewId);
     const { known, sort } = view;
     const { tree, holds, nameOf } = useScopeTree(projectId, sourceId === undefined);
-    const whole: WordScope =
-        sourceId === undefined
-            ? { kind: 'project', id: projectId }
-            : { kind: 'source', id: sourceId };
     // A group or a Source can go while the view keeps it.
-    const scope = view.scope !== undefined && holds(view.scope.id) ? view.scope : whole;
+    const part = view.scope !== undefined && holds(view.scope.id) ? view.scope : undefined;
+    const scope: WordScope = isWordBank
+        ? { kind: 'wordBank' }
+        : (part ?? { kind: sourceId === undefined ? 'project' : 'source', id: viewId });
 
-    const input = { input: { id: scope.id } };
+    const input = { input: { id: part?.id ?? viewId } };
     const coverageOf = {
         project: orpc.coverage.ofProject.queryOptions(input),
         group: orpc.coverage.ofGroup.queryOptions(input),
@@ -65,8 +75,15 @@ export function StoredWords({
     const ofProject = useQuery({ ...coverageOf.project, enabled: scope.kind === 'project' });
     const ofGroup = useQuery({ ...coverageOf.group, enabled: scope.kind === 'group' });
     const ofSource = useQuery({ ...coverageOf.source, enabled: scope.kind === 'source' });
-    const counted = { project: ofProject, group: ofGroup, source: ofSource }[scope.kind];
-    const coverage = counted.data;
+    const ofWordBank = useQuery(orpc.words.count.queryOptions({ enabled: isWordBank }));
+    const counted = {
+        project: ofProject,
+        group: ofGroup,
+        source: ofSource,
+        // It has no Coverage.
+        wordBank: undefined
+    }[scope.kind];
+    const coverage = counted?.data;
 
     const listed: WordView = { scope, known, ...filterInput(view) };
     const listedKey = JSON.stringify(listed);
@@ -117,7 +134,8 @@ export function StoredWords({
         }
     };
 
-    const isDefault = sort.by === 'occurrences' && sort.desc;
+    const { sort: defaultSort } = defaultWordView(viewId);
+    const isDefault = sort.by === defaultSort.by && sort.desc === defaultSort.desc;
     const columns = {
         word: t('patterns.wordTable.columns.word'),
         reading: t('patterns.wordTable.columns.reading'),
@@ -128,13 +146,20 @@ export function StoredWords({
     const order = t(sort.desc ? 'wordView.sortDesc' : 'wordView.sortAsc', {
         column: columns[sort.by]
     });
-    const knownCounts = coverage && {
-        unknown: coverage.words - coverage.knownWords,
-        gap: coverage.gapWords,
-        known: coverage.knownWords,
-        all: coverage.words
+    const size =
+        coverage ??
+        (ofWordBank.data && {
+            words: ofWordBank.data.words,
+            knownWords: ofWordBank.data.known,
+            gapWords: 0
+        });
+    const knownCounts = size && {
+        unknown: size.words - size.knownWords,
+        gap: size.gapWords,
+        known: size.knownWords,
+        all: size.words
     };
-    const isUnknownInOrder = known === 'unknown' && isDefault;
+    const isUnknownInOrder = !isWordBank && known === 'unknown' && isDefault;
     // The line follows the last Gap word that the filters leave.
     const shownGap = useQuery(
         orpc.words.list.queryOptions({
@@ -162,7 +187,13 @@ export function StoredWords({
         <div ref={root} className="relative flex min-h-100 flex-1">
             <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <WordViewBar
-                    scope={sourceId === undefined ? { tree, value: scope.id } : 'source'}
+                    scope={
+                        isWordBank
+                            ? undefined
+                            : sourceId === undefined
+                              ? { tree, value: part?.id ?? viewId }
+                              : 'source'
+                    }
                     onScopeChange={id => {
                         change({
                             scope:
@@ -183,12 +214,16 @@ export function StoredWords({
                     }}
                     {...filters.bar}
                     exporting={isExporting}
-                    // The open panel leaves the bar no room for it.
+                    // The open panel leaves the bar no room for it, and the page of the Word Bank has its own.
                     onExport={
-                        isDocked
+                        isDocked || isWordBank
                             ? undefined
                             : () => {
-                                  exportWords({ ...listed, sort, name: nameOf(scope.id) ?? name });
+                                  exportWords({
+                                      ...listed,
+                                      sort,
+                                      name: nameOf(part?.id ?? viewId) ?? name
+                                  });
                               }
                     }
                 />
@@ -198,15 +233,15 @@ export function StoredWords({
                         sort={
                             isDefault
                                 ? undefined
-                                : { label: order, defaultLabel: columns.occurrences }
+                                : { label: order, defaultLabel: columns[defaultSort.by] }
                         }
                         onRangeChange={noRange}
                         onResetSort={() => {
-                            change({ sort: { by: 'occurrences', desc: true } });
+                            change({ sort: defaultSort });
                         }}
                     />
                 )}
-                <LoadError query={[words.read, counted, shownGap]} />
+                <LoadError query={[words.read, counted ?? ofWordBank, shownGap]} />
                 <WordSelection
                     view={listed}
                     selection={selection}
@@ -241,7 +276,7 @@ export function StoredWords({
                 <WordTable
                     // Room for a few words in a small or zoomed window, where the page then scrolls too.
                     className="min-h-60 flex-1"
-                    view={sourceId === undefined ? 'project' : 'source'}
+                    view={isWordBank ? 'wordBank' : sourceId === undefined ? 'project' : 'source'}
                     columnSet={isNarrow ? 'narrow' : isDocked ? 'panel' : 'full'}
                     openWordId={open?.id}
                     onOpenWord={openWord}
@@ -275,12 +310,13 @@ export function StoredWords({
                         words.isCurrent
                             ? filters.isFiltered
                                 ? 'noMatch'
-                                : known === 'all' || coverage?.words === 0
+                                : known === 'all' || size?.words === 0
                                   ? 'noWords'
                                   : emptyOf[known]
                             : undefined
                     }
                     onClearFilters={filters.clear}
+                    onAddWord={onAddWord}
                     summary={summary}
                 />
             </div>
@@ -336,15 +372,19 @@ export function StoredWords({
 }
 
 /** The groups and the Sources of a Project, each with the number of its words. */
-function useScopeTree(projectId: string, enabled: boolean) {
+function useScopeTree(project: string | undefined, hasTree: boolean) {
+    const projectId = project ?? '';
     const input = { projectId };
+    const enabled = project !== undefined && hasTree;
     const groupList = useQuery(orpc.groups.list.queryOptions({ input, enabled }));
     // Also for the page of a Source, whose own title is read once and can be old.
-    const sourceList = useQuery(orpc.sources.list.queryOptions({ input }));
+    const sourceList = useQuery(
+        orpc.sources.list.queryOptions({ input, enabled: project !== undefined })
+    );
     const groups = groupList.data ?? [];
     const sources = sourceList.data ?? [];
     const counted = useQuery(orpc.coverage.inProject.queryOptions({ input, enabled })).data;
-    const project = useQuery(
+    const whole = useQuery(
         orpc.coverage.ofProject.queryOptions({ input: { id: projectId }, enabled })
     ).data;
     const counts = new Map(counted?.map(({ id, words }) => [id, words]));
@@ -361,7 +401,7 @@ function useScopeTree(projectId: string, enabled: boolean) {
     return {
         tree: {
             id: projectId,
-            count: project?.words ?? 0,
+            count: whole?.words ?? 0,
             groups: groups.map(({ id, name }) => ({
                 id,
                 name,

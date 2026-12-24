@@ -141,6 +141,52 @@ describe('the list of words', () => {
         await expect(texts({ scope: gone, known: 'gap' })).rejects.toThrow('source.groupGone');
     });
 
+    it('has every word of every Project in the Word Bank', async ({ dataDir }) => {
+        const { db, id, list, words, projects } = await open(dataDir);
+        using _ = db;
+        const wordBank = {
+            scope: { kind: 'wordBank' },
+            sort: { by: 'sources', desc: true }
+        } as const;
+        const counted = async () =>
+            (await list(wordBank)).rows.map(
+                ({ text, sources, occurrences }) => `${text} ${sources} ${occurrences}`
+            );
+        await words.make({ kind: 'promoted', text: '魔', reading: 'ま' });
+
+        // 海 is in two Projects. The piece ア1 is no word, and no Source has the new word yet.
+        await expect(counted()).resolves.toEqual([
+            '夜 2 5',
+            '朝 2 4',
+            '海 2 4',
+            'みんな 2 3',
+            '山 1 1',
+            '魔 0 0'
+        ]);
+        await expect(words.count()).resolves.toEqual({ words: 6, known: 1 });
+        await expect(list({ ...wordBank, known: 'known' })).resolves.toMatchObject({ total: 1 });
+        const view = { scope: wordBank.scope, known: 'all' } as const;
+        await expect(
+            words.select({ kind: 'delete', view, words: { except: [] } })
+        ).resolves.toHaveLength(6);
+        await expect(words.filterValues(view)).resolves.toMatchObject({
+            kind: [{ value: 'word', count: 6 }]
+        });
+
+        // Occurrences are those of a Scope.
+        const { csv, count } = await words.exportCsv({ ...view, sort: wordBank.sort });
+        expect(count).toBe(6);
+        expect(csv).not.toContain('Occurrences');
+
+        // The Sources of a Project that is being deleted do not count, and a Known word stays.
+        await projects.delete({ id, untouchedWords: false });
+        const after = await counted();
+        expect(after).toContain('海 1 3');
+        expect(after).toContain('朝 0 0');
+        await words.delete([Number((await list(wordBank)).rows[0]?.wordId)]);
+        await expect(words.count()).resolves.toMatchObject({ words: 5 });
+    });
+
     it.for([
         ['known', '朝'],
         ['unknown', '夜 みんな ア1 山 海'],

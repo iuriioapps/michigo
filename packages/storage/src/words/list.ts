@@ -34,6 +34,16 @@ const WORDS: Record<Scope, string> = {
         JOIN sentences ON line_id = lines.id
         JOIN occurrences ON sentence_id = sentences.id
         WHERE sources.id = :id GROUP BY 2, 3
+    `,
+    // A Source is in one Project, so the Sources of the Projects add up. A join of the two takes twice as long.
+    wordBank: `
+        SELECT word_id AS place, word_id, '' AS unrecognized, sum(count) AS occurrences, sum(sources) AS sources
+        FROM (
+            SELECT id AS word_id, 0 AS count, 0 AS sources FROM words
+            UNION ALL
+            SELECT word_id, count, sources FROM project_words
+            WHERE word_id <> 0 AND project_id IN (SELECT id FROM projects WHERE NOT deleted)
+        ) GROUP BY word_id
     `
 };
 
@@ -105,7 +115,7 @@ export function createWordView(db: DatabaseSync) {
                 ) ${filtersOf(view)}
             `,
             input: {
-                id: scope.id,
+                ...(scope.kind === 'wordBank' ? {} : { id: scope.id }),
                 ...(known === 'gap' ? { gapWords } : {}),
                 ...(search === '' ? {} : { search }),
                 ...(partOfSpeech === undefined
@@ -203,7 +213,8 @@ export function createWordExport(db: DatabaseSync) {
                     note: String(row['note']),
                     partOfSpeech: String(row['part_of_speech']),
                     occurrences: Number(row['occurrences'])
-                }))
+                })),
+                query.scope.kind !== 'wordBank'
             ),
             count: rows.length
         };
