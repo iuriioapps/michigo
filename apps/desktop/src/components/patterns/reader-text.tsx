@@ -452,7 +452,7 @@ const Block = memo(function Block({
                     </span>
                 ) : null}
             </span>
-            <span lang="ja">
+            <span lang="ja" className="whitespace-pre-line">
                 {sentences.map((sentence, at) => (
                     <Fragment key={sentence.id}>
                         {renderTokens(sentence, starts[at] ?? start)}

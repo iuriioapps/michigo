@@ -1,4 +1,3 @@
-import type { Source } from '@michigo/core/schemas';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, getRouteApi } from '@tanstack/react-router';
 import { useId, useState } from 'react';
@@ -12,6 +11,7 @@ import { orpc } from '@/lib/rpc';
 
 import { AddSourceDialog } from './add-source-dialog';
 import { NoSources } from './no-sources';
+import { formatKey } from './source-format';
 import { useFileImport } from './use-file-import';
 
 const none = () => undefined;
@@ -142,5 +142,3 @@ export function ProjectSources() {
         </section>
     );
 }
-
-const formatKey = ({ fileName }: Source) => (fileName === undefined ? 'pasted' : 'txt');

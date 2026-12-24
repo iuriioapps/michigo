@@ -65,13 +65,41 @@ describe('createSourceStore', () => {
         expect(read.source).toEqual(source);
         expect(parseLines(read)).toEqual([
             [
-                ['朝だ。', [0, 1, 1, 1, 1, 1, 2, 2]],
+                ['朝だ。\n', [0, 1, 1, 1, 1, 1, 2, 2]],
                 ['市場へ行く。', []]
             ],
             [['静かだ', [0, 2, 0, 3, 2, 1, 2, 2]]]
         ]);
         await projects.delete({ id: project.id });
         await expect(sources.read(source.id)).rejects.toThrow('source.notFound');
+    });
+
+    it('puts a line break only where the text has one', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { projects, sources } = createStores(db, () => 100);
+        const project = await projects.create({ name: 'Starfall' });
+        const { id } = await sources.create({
+            ...market(project.id),
+            occurrences: new Int32Array(),
+            lines: [
+                {
+                    text: '朝だ。静かだ。\n行く。',
+                    sentences: [
+                        { offset: 0, text: '朝だ。' },
+                        { offset: 3, text: '静かだ。' },
+                        { offset: 8, text: '行く。' }
+                    ]
+                }
+            ]
+        });
+
+        expect(parseLines(await sources.read(id))).toEqual([
+            [
+                ['朝だ。', []],
+                ['静かだ。\n', []],
+                ['行く。', []]
+            ]
+        ]);
     });
 
     it('lists the Sources of one Project, oldest first', async ({ dataDir }) => {

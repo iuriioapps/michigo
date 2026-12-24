@@ -63,7 +63,7 @@ export function StoredReader({ text }: { text: SourceText }) {
             </output>
             <ReaderView
                 textOnly
-                layout="prose"
+                layout={text.source.format === 'text' ? 'prose' : 'lines'}
                 blocks={marked.blocks}
                 onOpenWord={(wordId, position) => {
                     const token = tokens[position];

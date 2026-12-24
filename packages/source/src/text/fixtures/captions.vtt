@@ -1,0 +1,25 @@
+﻿WEBVTT - 朝の市場
+Kind: captions
+
+STYLE
+::cue(.red) { color: red }
+
+REGION
+id:top
+lines:2
+
+NOTE
+00:00.000 --> 00:01.000
+ここは消した字幕。
+
+first
+00:01.000 --> 00:03.000 vertical:rl line:0
+<v 店の人>いらっしゃい<c.red>ませ</c>。
+
+00:00:04.000 --> 00:00:06.000
+（客）<ruby>林檎<rt>りんご</rt></ruby>を<00:00:05.000>三つ。
+パン&amp;ミルクも。
+
+00:00:06.000 --> 00:00:07.000
+（客）<ruby>林檎<rt>りんご</rt></ruby>を三つ。
+パン&amp;ミルクも。

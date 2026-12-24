@@ -21,6 +21,8 @@ import { textLang } from '@/lib/lang';
 import { readingDefaults, useReadingOptions } from '@/lib/reading-options';
 import { orpc } from '@/lib/rpc';
 
+import { formatKey } from './-components/source-format';
+
 // Outside the Project layout: a Source has its own header and tabs.
 export const Route = createFileRoute('/projects/$projectId_/sources/$sourceId')({
     loader: async ({ context: { queryClient }, params: { projectId, sourceId } }) => {
@@ -118,7 +120,7 @@ function StoredSource({ project, text: { source } }: Awaited<ReturnType<typeof r
                         />
                     )
                 }
-                meta={t(`sources.format.${source.fileName === undefined ? 'pasted' : 'txt'}`)}
+                meta={t(`sources.format.${formatKey(source)}`)}
                 density="reader"
                 breadcrumb={[
                     <Link key="projects" to="/">

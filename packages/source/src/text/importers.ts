@@ -1,6 +1,7 @@
 import type { SourceFormat } from '@michigo/core/schemas';
 
 import type { Line } from './line';
+import { srt, webVtt } from './subtitles';
 
 /** Reads one format. A new format is one more of these in `importers`. */
 export interface Importer {
@@ -21,7 +22,7 @@ const plainText: Importer = {
 };
 
 /** In the order they are asked. Plain text accepts everything, so it stays last. */
-const importers: readonly Importer[] = [plainText];
+const importers: readonly Importer[] = [srt, webVtt, plainText];
 
 /** What the name of a file can end in, in lower case and with the dot. */
 export const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set(

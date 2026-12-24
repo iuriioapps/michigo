@@ -111,7 +111,7 @@ export const DeleteProjectInputSchema = ProjectSchema.pick({ id: true }).extend(
 export type DeleteProjectInput = z.infer<typeof DeleteProjectInputSchema>;
 
 /** What a Source was read as. A new format is one more of these. */
-export const SourceFormatSchema = z.enum(['text']);
+export const SourceFormatSchema = z.enum(['text', 'srt', 'vtt']);
 export type SourceFormat = z.infer<typeof SourceFormatSchema>;
 
 export const SOURCE_TITLE_MAX_LENGTH = 200;
@@ -151,7 +151,8 @@ export const AddSourceFileInputSchema = z.object({
 
 /**
  * A Sentence of a Source: its text, and four numbers for each word in it: offset, length, word id and
- * Spelling id. An Unrecognized piece has 0 for both ids, and a deleted word only for the word id.
+ * Spelling id. An Unrecognized piece has 0 for both ids, and a deleted word only for the word id. The
+ * text ends with a line break where its Line has one.
  */
 export type SourceSentence = readonly [text: string, words: readonly number[]];
 /** The Sentences of one Line. */

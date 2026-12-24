@@ -165,7 +165,12 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
     };
 
     const addSource = (named: Pick<Source, 'projectId' | 'title' | 'fileName'>): Source => {
-        const source: Source = { id: crypto.randomUUID(), format: 'text', createdAt, ...named };
+        const source: Source = {
+            id: crypto.randomUUID(),
+            format: named.fileName?.endsWith('.srt') ? 'srt' : 'text',
+            createdAt,
+            ...named
+        };
 
         sources.push(source);
 
