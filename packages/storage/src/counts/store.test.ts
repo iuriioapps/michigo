@@ -253,6 +253,10 @@ describe('createCoverageStore', () => {
                 rows(`SELECT word_id, key, count(*) FROM ${joined}
                     WHERE word_id IS NOT NULL GROUP BY 1, 2`)
             );
+            expect(rows('SELECT id, count FROM spellings WHERE count <> 0 ORDER BY id')).toEqual(
+                rows(`SELECT spelling_id, count(*) FROM ${joined}
+                    WHERE spelling_id IS NOT NULL GROUP BY 1 ORDER BY 1`)
+            );
         };
 
         check();
@@ -271,10 +275,11 @@ describe('createCoverageStore', () => {
             expect(gapWords).toBe(expected);
         }
         expect(
-            rows('SELECT project_id, word_id, unrecognized, count FROM project_words ORDER BY 1, 2')
+            rows(`SELECT project_id, word_id, unrecognized, count, sources
+                FROM project_words ORDER BY 1, 2`)
         ).toEqual(
-            rows(`SELECT project_id, ifnull(word_id, 0), ifnull(unrecognized, ''), count(*)
-                FROM ${joined} GROUP BY 1, 2, 3 ORDER BY 1, 2`)
+            rows(`SELECT project_id, ifnull(word_id, 0), ifnull(unrecognized, ''), count(*),
+                count(DISTINCT key) FROM ${joined} GROUP BY 1, 2, 3 ORDER BY 1, 2`)
         );
         await projects.delete({ id: other });
         await expect.poll(() => rows('SELECT count(*) FROM projects')).toEqual([[1]]);

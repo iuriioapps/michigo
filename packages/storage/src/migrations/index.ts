@@ -7,6 +7,7 @@ import { words } from './004-words';
 import { coverage } from './005-coverage';
 import { groups } from './006-groups';
 import { userWordChanges } from './007-user-word-changes';
+import { wordLists } from './008-word-lists';
 
 /** One step of the schema. It runs in a transaction of its own, which also sets `user_version`. */
 export interface Migration {
@@ -22,5 +23,6 @@ export const migrations: readonly Migration[] = [
     words,
     coverage,
     groups,
-    userWordChanges
+    userWordChanges,
+    wordLists
 ];
