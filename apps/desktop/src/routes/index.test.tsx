@@ -228,7 +228,8 @@ describe('projects route', () => {
         const user = userEvent.setup();
         const stub = createApiStub();
         const list = vi.fn<typeof stub.projects.list>().mockResolvedValue([]);
-        renderRoute('/', createApiStub({ projects: { ...stub.projects, list } }));
+        const api = createApiStub({ projects: { ...stub.projects, list } });
+        const { unmount } = renderRoute('/', api);
 
         const getStarted = await screen.findByRole('region', { name: 'Get started' });
 
@@ -242,5 +243,75 @@ describe('projects route', () => {
         expect(
             within(screen.getByRole('main')).getAllByRole('button', { name: /New Project/ })
         ).toHaveLength(2);
+        expect(
+            within(screen.getByRole('main')).getAllByRole('button', { name: /New Project/ })[0]
+        ).toHaveFocus();
+
+        // For good, so also the next time that Michigo starts.
+        await expect
+            .poll(async () => (await api.settings.get(undefined, {})).showGetStarted)
+            .toBe(false);
+        unmount();
+        renderRoute('/', api);
+        await screen.findByRole('heading', { name: 'No Projects yet', level: 2 });
+        expect(screen.queryByRole('region', { name: 'Get started' })).toBeNull();
+    });
+
+    it('hides Get started at once, and until the page knows that it was not dismissed', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const settings = await stub.settings.get(undefined, {});
+        const saved = Promise.withResolvers<undefined>();
+        const read = Promise.withResolvers<typeof settings>();
+        renderRoute('/', {
+            ...stub,
+            projects: { ...stub.projects, list: () => Promise.resolve([]) },
+            settings: { get: () => read.promise, set: () => saved.promise }
+        });
+        await screen.findByRole('heading', { name: 'No Projects yet', level: 2 });
+        expect(screen.queryByRole('region', { name: 'Get started' })).toBeNull();
+
+        read.resolve(settings);
+        await user.click(await screen.findByRole('button', { name: 'Dismiss Get started' }));
+
+        expect(screen.queryByRole('region', { name: 'Get started' })).toBeNull();
+        saved.resolve(undefined);
+    });
+
+    it('names a failure of the settings only where they decide something', async () => {
+        const stub = createApiStub();
+        const settings = {
+            ...stub.settings,
+            get: () => Promise.reject(new ORPCError('storage.failed'))
+        };
+        const { unmount } = renderRoute('/', { ...stub, settings });
+        await screen.findByRole('list', { name: 'Projects' });
+        expect(within(screen.getByRole('main')).queryByRole('alert')).toBeNull();
+        unmount();
+
+        renderRoute('/', {
+            ...stub,
+            settings,
+            projects: { ...stub.projects, list: () => Promise.resolve([]) }
+        });
+        expect(await within(await screen.findByRole('main')).findByRole('alert')).toBeVisible();
+    });
+
+    it('shows Get started again when Dismiss could not be saved', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        renderRoute('/', {
+            ...stub,
+            projects: { ...stub.projects, list: () => Promise.resolve([]) },
+            settings: {
+                ...stub.settings,
+                set: () => Promise.reject(new ORPCError('storage.failed'))
+            }
+        });
+
+        await user.click(await screen.findByRole('button', { name: 'Dismiss Get started' }));
+
+        expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
+        expect(await screen.findByRole('region', { name: 'Get started' })).toBeVisible();
     });
 });

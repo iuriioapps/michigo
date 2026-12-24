@@ -113,7 +113,7 @@ function ProjectLayout() {
                             targetSetOn={project.targetSetOn}
                             wordsLeft={project.wordsLeft}
                             onShowGapWords={
-                                // shortcut: the Words tab lists no stored words, until #181.
+                                // shortcut: the Words tab lists no stored words, until #178.
                                 fakeProject(project.id) === undefined
                                     ? undefined
                                     : () => {

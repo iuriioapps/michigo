@@ -1,7 +1,7 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { Plus, X } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LoadError } from '@/components/features/load-error';
@@ -10,7 +10,9 @@ import { PageHeader } from '@/components/patterns/page-header';
 import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { useToastManager } from '@/components/ui/toast';
 import { emptyProject, fakeProject, withCoverage } from '@/fake/projects';
+import { errorCode } from '@/lib/error-code';
 import { orpc } from '@/lib/rpc';
 import { cn } from '@/lib/utils';
 
@@ -64,8 +66,34 @@ function GetStarted({ onDismiss }: { onDismiss: () => void }) {
 function ProjectsPage() {
     const { t } = useTranslation();
     const openNewProject = useNewProject();
-    // shortcut: dismissed for this window only, until settings persist it.
-    const [showGetStarted, setShowGetStarted] = useState(true);
+    const toasts = useToastManager();
+    const queryClient = useQueryClient();
+    const settingsQuery = orpc.settings.get.queryOptions();
+    const settings = useQuery(settingsQuery);
+    const dismiss = useMutation(
+        orpc.settings.set.mutationOptions({
+            // In the cache, so it holds on the next visit too, and when only the refresh fails.
+            onMutate: async changes => {
+                await queryClient.cancelQueries(settingsQuery);
+                queryClient.setQueryData(
+                    settingsQuery.queryKey,
+                    old => old && { ...old, ...changes }
+                );
+            },
+            onError: error => {
+                queryClient.setQueryData(
+                    settingsQuery.queryKey,
+                    old => old && { ...old, showGetStarted: true }
+                );
+                toasts.add({
+                    title: t('errors.inline', { code: errorCode(error) }),
+                    type: 'error'
+                });
+            }
+        })
+    );
+    // Not there before the page knows.
+    const showGetStarted = settings.data?.showGetStarted === true;
     const list = useQuery(orpc.projects.list.queryOptions());
     const counts = useQueries({
         queries: (list.data ?? []).map(({ id }) => projectCoverage(id))
@@ -107,7 +135,9 @@ function ProjectsPage() {
             />
 
             <div className="flex flex-col gap-6 px-8 pb-8">
-                <LoadError query={[list, ...counts]} />
+                <LoadError
+                    query={[list, ...(list.data?.length === 0 ? [settings] : []), ...counts]}
+                />
                 {projects === undefined ? (
                     list.isError ? null : (
                         <p className="text-sm text-muted">{t('common.loading')}</p>
@@ -117,7 +147,9 @@ function ProjectsPage() {
                         {showGetStarted ? (
                             <GetStarted
                                 onDismiss={() => {
-                                    setShowGetStarted(false);
+                                    dismiss.mutate({ showGetStarted: false });
+                                    // The button goes with the steps.
+                                    document.querySelector<HTMLElement>('main button')?.focus();
                                 }}
                             />
                         ) : null}

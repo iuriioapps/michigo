@@ -20,7 +20,8 @@ describe('createSettingsStore', () => {
             theme: 'dark',
             manifestUrl: 'https://example.org/m.json',
             skippedReferenceData: ['jiten'],
-            coverageTarget: 80
+            coverageTarget: 80,
+            showGetStarted: false
         } as const;
         await store.set({ ...chosen, skippedReferenceData: ['jiten'] });
         await store.set({});
@@ -32,7 +33,8 @@ describe('createSettingsStore', () => {
         await createSettingsStore(second).set({
             manifestUrl: null,
             skippedReferenceData: [],
-            coverageTarget: 95
+            coverageTarget: 95,
+            showGetStarted: true
         });
         expect(await createSettingsStore(second).get()).toEqual({
             ...DEFAULT_SETTINGS,
@@ -41,7 +43,7 @@ describe('createSettingsStore', () => {
 
         // A value that this version does not know.
         second.exec(
-            `UPDATE settings SET value = '{"theme":"sepia","manifestUrl":"file:///x","skippedReferenceData":["jiten"],"coverageTarget":0}'`
+            `UPDATE settings SET value = '{"theme":"sepia","manifestUrl":"file:///x","skippedReferenceData":["jiten"],"coverageTarget":0,"showGetStarted":1}'`
         );
         expect(await createSettingsStore(second).get()).toEqual({
             ...DEFAULT_SETTINGS,
