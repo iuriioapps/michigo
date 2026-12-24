@@ -15,7 +15,8 @@ concurrency:
 jobs:
   capture:
     if: github.ref_type == 'branch' && github.ref != 'refs/heads/main'
-    runs-on: macos-latest
+    # The same as the visual job in ci.yml.
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,4 +61,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Update screenshots'
-          git push
+          # Refuses when the branch moved on or is gone.
+          git push --force-with-lease="$GITHUB_REF:$GITHUB_SHA" origin "HEAD:$GITHUB_REF"

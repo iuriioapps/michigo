@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,9 +29,9 @@ const binary = path.join(
     `release/${desktopPackage.version}/${macFolder}/Michigo.app/Contents/MacOS/Michigo`
 );
 
-// The window that the app opens with. Page zoom makes it smaller in CSS pixels, as in the View menu.
-const WIDTH = 1100;
-const HEIGHT = 750;
+// The smallest window that the screens are drawn for. Page zoom makes it smaller in CSS pixels.
+const WIDTH = 900;
+const HEIGHT = 600;
 const variants = [
     ...[1, 1.25, 1.5, 2].map(zoom => ({ theme: 'light', zoom })),
     { theme: 'dark', zoom: 1 }
@@ -49,8 +49,27 @@ beforeAll(async () => {
     await rm(outputDir, { recursive: true, force: true });
 });
 
+/** The address of the running app's debugger. The app writes the port to its folder. */
+async function debugAddress(): Promise<string> {
+    const [port] = (await readFile(`${dataDir}/user/DevToolsActivePort`, 'utf8')).split('\n');
+
+    return `http://127.0.0.1:${String(port)}`;
+}
+
+/** Closes the app that a stopped run left behind. */
+async function closeLeftover(): Promise<void> {
+    try {
+        const leftover = await chromium.connectOverCDP(await debugAddress(), { timeout: 2000 });
+        const session = await leftover.newBrowserCDPSession();
+        await session.send('Browser.close');
+    } catch {
+        // Nothing runs there.
+    }
+}
+
 /** Starts the app on an empty data folder. */
 async function start(scale: number): Promise<void> {
+    await closeLeftover();
     await rm(dataDir, { recursive: true, force: true });
     app = spawn(
         binary,
@@ -60,19 +79,21 @@ async function start(scale: number): Promise<void> {
             // With another scale than the emulated one, a page can stay blurred.
             `--force-device-scale-factor=${String(scale)}`,
             '--force-color-profile=srgb',
+            // The system settings of the Mac do not count.
+            '-AppleLanguages',
+            '(en-US)',
+            '-AppleLocale',
+            'en_US',
             // Both make the edge of a curve depend on what was drawn before, or on the machine.
             '--disable-gpu',
             '--disable-partial-raster',
             // Nothing answers there: no screen may depend on what a host sends today.
             '--proxy-server=127.0.0.1:1'
         ],
-        { env: { ...process.env, MICHIGO_DATA_DIR: dataDir }, stdio: 'ignore' }
+        { env: { ...process.env, MICHIGO_DATA_DIR: dataDir, TZ: 'UTC' }, stdio: 'ignore' }
     );
-    const port = await vi.waitFor(
-        async () => (await readFile(`${dataDir}/user/DevToolsActivePort`, 'utf8')).split('\n')[0],
-        { timeout: 30_000, interval: 100 }
-    );
-    browser = await chromium.connectOverCDP(`http://127.0.0.1:${String(port)}`);
+    const address = await vi.waitFor(debugAddress, { timeout: 30_000, interval: 100 });
+    browser = await chromium.connectOverCDP(address);
     page = await vi.waitFor(
         () => {
             const [first] = browser.contexts().flatMap(context => context.pages());
@@ -89,18 +110,25 @@ async function start(scale: number): Promise<void> {
 
 async function stop(): Promise<void> {
     await browser?.close();
-    if (app?.exitCode === null) {
+    if (app?.exitCode === null && app.signalCode === null) {
         app.kill();
         await once(app, 'exit');
     }
     await rm(dataDir, { recursive: true, force: true });
 }
 
-// A caret blinks and a spinner turns, so both stop. A string: the e2e project has no DOM types.
+// What changes from one capture to the next: a caret, a spinner and a version number. A string: the e2e project has no DOM types.
 const stillScript = `(() => {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync('* { caret-color: transparent !important; }');
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    // An update of Electron or of a package changes no look.
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+        texts.currentNode.data = texts.currentNode.data
+            .replace(/\\d+\\.\\d+\\.\\d+/g, '0.0.0')
+            .replace(/darwin-\\w+/g, 'darwin');
+    }
     for (const animation of document.getAnimations()) {
         animation.pause();
         animation.currentTime = 0;
@@ -128,6 +156,12 @@ async function capture(): Promise<Buffer> {
     );
 }
 
+async function keep(name: string, kind: string, picture: Buffer): Promise<void> {
+    const file = path.join(outputDir, `${name}.${kind}.png`);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, picture);
+}
+
 /** The number of pixels that differ, or undefined when the sizes do. It keeps a picture of the difference. */
 async function compare(name: string, actual: Buffer, expected: Buffer) {
     const [now, before] = [PNG.sync.read(actual), PNG.sync.read(expected)];
@@ -142,11 +176,9 @@ async function compare(name: string, actual: Buffer, expected: Buffer) {
         : undefined;
 
     if (pixels !== 0) {
-        const file = path.join(outputDir, name);
-        await mkdir(path.dirname(file), { recursive: true });
-        await writeFile(`${file}.actual.png`, actual);
-        await writeFile(`${file}.expected.png`, expected);
-        await writeFile(`${file}.diff.png`, PNG.sync.write(diff));
+        await keep(name, 'actual', actual);
+        await keep(name, 'expected', expected);
+        await keep(name, 'diff', PNG.sync.write(diff));
     }
 
     return pixels;
@@ -161,6 +193,8 @@ describe.each(variants)('every screen in $theme at $zoom', ({ theme, zoom }) => 
             deviceScaleFactor: zoom,
             mobile: false
         });
+        // Their style is a setting of the system, and one style takes room from the page.
+        await cdp.send('Emulation.setScrollbarsHidden', { hidden: true });
         await cdp.send('Emulation.setEmulatedMedia', {
             features: [
                 { name: 'prefers-color-scheme', value: theme },
@@ -185,6 +219,19 @@ describe.each(variants)('every screen in $theme at $zoom', ({ theme, zoom }) => 
 
             return;
         }
+        if (!existsSync(baseline)) {
+            await keep(name, 'actual', actual);
+            throw new Error('No baseline yet. Run "Update screenshots" on the branch of the PR.');
+        }
         expect(await compare(name, actual, await readFile(baseline))).toBe(0);
     });
+});
+
+it.skipIf(update)('has no baseline of a screen that is gone', async () => {
+    const expected = variants.flatMap(({ theme, zoom }) =>
+        screens.map(screen => `${theme}-${String(zoom * 100)}/${screen.name}.png`)
+    );
+    const files = await readdir(baselinesDir, { recursive: true });
+
+    expect(files.filter(file => file.endsWith('.png') && !expected.includes(file))).toEqual([]);
 });

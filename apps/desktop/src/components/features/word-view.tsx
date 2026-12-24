@@ -290,7 +290,7 @@ export function WordView({
     };
 
     return (
-        <div ref={root} className={className ?? 'flex min-h-0 flex-1'}>
+        <div ref={root} className={className ?? 'flex min-h-100 flex-1'}>
             <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <WordViewBar
                     scope={scope}
@@ -485,7 +485,7 @@ export function WordView({
                     ) : null}
                 </div>
                 <WordTable
-                    // Room for a few words at 200% zoom, where the page then scrolls too.
+                    // Room for a few words in a small or zoomed window, where the page then scrolls too.
                     className="min-h-60 flex-1"
                     view={view}
                     // A narrow window keeps the key columns, as the panel does.
