@@ -21,8 +21,8 @@ export function NoSources() {
 }
 
 /**
- * What the Words and Grammar tabs of a stored Project show.
- * shortcut: they list nothing, until they read the words (#178) and Grammar Patterns are detected.
+ * What the Grammar tab of a stored Project shows.
+ * shortcut: it lists nothing, until Grammar Patterns are detected.
  */
 export function NothingToList() {
     const { t } = useTranslation();

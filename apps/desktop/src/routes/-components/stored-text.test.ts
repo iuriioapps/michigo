@@ -72,6 +72,6 @@ describe('kanaOf', () => {
         ['リンゴ', 'リンゴ', 'リンゴ'],
         ['凄い', 'スゲー', 'すげー']
     ])('reads %s', (text, reading, kana) => {
-        expect(kanaOf({ id: 1, text, reading })).toBe(kana);
+        expect(kanaOf({ text, reading })).toBe(kana);
     });
 });

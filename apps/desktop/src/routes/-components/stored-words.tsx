@@ -1,0 +1,282 @@
+import type { WordPage, WordScope } from '@michigo/core/schemas';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { LoadError } from '@/components/features/load-error';
+import { FilterPills } from '@/components/patterns/filter-pills';
+import { WordTable } from '@/components/patterns/word-table';
+import { WordViewBar } from '@/components/patterns/word-view-bar';
+import { useToastManager } from '@/components/ui/toast';
+import { errorCode } from '@/lib/error-code';
+import { textLang } from '@/lib/lang';
+import { orpc } from '@/lib/rpc';
+import { useWidth } from '@/lib/use-width';
+
+import { useWordWindow } from './use-word-window';
+import { type WordViewState, changeWordView, useWordViewState } from './word-view-state';
+
+// Below this width the table drops to its narrow columns.
+const narrowWidth = 960;
+const sortable = ['word', 'occurrences', 'sources', 'known'] as const;
+const emptyOf = { unknown: 'allKnown', gap: 'gapWords', known: 'noneKnown' } as const;
+const noPills = () => undefined;
+
+/**
+ * The stored words of a Project or of one Source.
+ * shortcut: no search, no filters, no selection and no Word detail, until #179 to #181.
+ */
+export function StoredWords({ projectId, sourceId }: { projectId: string; sourceId?: string }) {
+    const { t } = useTranslation();
+    const viewId = sourceId ?? projectId;
+    const view = useWordViewState(viewId);
+    const { known, sort } = view;
+    const { tree, holds } = useScopeTree(projectId, sourceId === undefined);
+    const whole: WordScope =
+        sourceId === undefined
+            ? { kind: 'project', id: projectId }
+            : { kind: 'source', id: sourceId };
+    // A group or a Source can go while the view keeps it.
+    const scope = view.scope !== undefined && holds(view.scope.id) ? view.scope : whole;
+
+    const input = { input: { id: scope.id } };
+    const coverageOf = {
+        project: orpc.coverage.ofProject.queryOptions(input),
+        group: orpc.coverage.ofGroup.queryOptions(input),
+        source: orpc.coverage.ofSource.queryOptions(input)
+    };
+    const ofProject = useQuery({ ...coverageOf.project, enabled: scope.kind === 'project' });
+    const ofGroup = useQuery({ ...coverageOf.group, enabled: scope.kind === 'group' });
+    const ofSource = useQuery({ ...coverageOf.source, enabled: scope.kind === 'source' });
+    const counted = { project: ofProject, group: ofGroup, source: ofSource }[scope.kind];
+    const coverage = counted.data;
+
+    const words = useWordWindow({ scope, known, sort });
+    const root = useRef<HTMLDivElement>(null);
+    const width = useWidth(root);
+    const setKnown = useSetKnown(root, words.total);
+    const change = (next: Partial<WordViewState>) => {
+        changeWordView(viewId, next);
+    };
+
+    // A table that lists other words starts at its first row.
+    useEffect(() => {
+        root.current?.querySelector('table')?.parentElement?.scrollTo({ top: 0 });
+        // oxlint-disable-next-line react/exhaustive-effect-dependencies -- each of them lists other words.
+    }, [scope.id, known, sort]);
+
+    const isDefault = sort.by === 'occurrences' && sort.desc;
+    const columns = {
+        word: t('patterns.wordTable.columns.word'),
+        reading: t('patterns.wordTable.columns.reading'),
+        occurrences: t('patterns.wordTable.columns.occurrences'),
+        sources: t('patterns.wordTable.columns.sources'),
+        known: t('patterns.wordTable.columns.known')
+    };
+    const order = t(sort.desc ? 'wordView.sortDesc' : 'wordView.sortAsc', {
+        column: columns[sort.by]
+    });
+    const total = t(`wordView.total.${known}`, { count: words.total ?? 0 });
+    const summary =
+        words.total === undefined || !words.isCurrent
+            ? undefined
+            : words.unrecognized === 0
+              ? total
+              : t('wordView.withUnrecognized', { count: words.unrecognized, summary: total });
+
+    return (
+        <div ref={root} className="flex min-h-100 flex-1 flex-col gap-3">
+            <WordViewBar
+                scope={sourceId === undefined ? { tree, value: scope.id } : 'source'}
+                onScopeChange={id => {
+                    change({
+                        scope:
+                            id === projectId
+                                ? undefined
+                                : {
+                                      kind: tree.groups.some(group => group.id === id)
+                                          ? 'group'
+                                          : 'source',
+                                      id
+                                  }
+                    });
+                }}
+                known={known}
+                knownCounts={
+                    coverage === undefined
+                        ? undefined
+                        : {
+                              unknown: coverage.words - coverage.knownWords,
+                              gap: coverage.gapWords,
+                              known: coverage.knownWords,
+                              all: coverage.words
+                          }
+                }
+                onKnownChange={value => {
+                    change({ known: value });
+                }}
+            />
+            {isDefault ? null : (
+                <FilterPills
+                    pills={[]}
+                    addable={[]}
+                    sort={{ label: order, defaultLabel: columns.occurrences }}
+                    onAdd={noPills}
+                    onOpenChange={noPills}
+                    onValuesChange={noPills}
+                    onRangeChange={noPills}
+                    onRemove={noPills}
+                    onClear={noPills}
+                    onResetSort={() => {
+                        change({ sort: { by: 'occurrences', desc: true } });
+                    }}
+                />
+            )}
+            <LoadError query={[words.read, counted]} />
+            <div className="flex flex-wrap items-center gap-x-2 text-sm">
+                <span>{summary}</span>
+                {isDefault ? (
+                    <span className="ml-auto text-muted">{t('wordView.sortedBy', { order })}</span>
+                ) : null}
+            </div>
+            <WordTable
+                // Room for a few words in a small or zoomed window, where the page then scrolls too.
+                className="min-h-60 flex-1"
+                view={sourceId === undefined ? 'project' : 'source'}
+                columnSet={width !== undefined && width < narrowWidth ? 'narrow' : 'full'}
+                hasReference={false}
+                rowCount={words.total}
+                getRow={words.getRow}
+                onRangeChange={words.onRangeChange}
+                sort={{ id: sort.by, desc: sort.desc }}
+                onSortChange={({ id, desc }) => {
+                    const by = sortable.find(column => column === id);
+
+                    if (by !== undefined) {
+                        change({ sort: { by, desc } });
+                    }
+                }}
+                gap={
+                    coverage !== undefined && words.isCurrent && known === 'unknown' && isDefault
+                        ? { after: coverage.gapWords, target: coverage.target }
+                        : undefined
+                }
+                onKnownChange={(id, value) => {
+                    setKnown(Number(id), value);
+                }}
+                empty={
+                    words.isCurrent
+                        ? known === 'all' || coverage?.words === 0
+                            ? 'noWords'
+                            : emptyOf[known]
+                        : undefined
+                }
+                summary={summary}
+            />
+        </div>
+    );
+}
+
+/** The groups and the Sources of a Project, each with the number of its words. */
+function useScopeTree(projectId: string, enabled: boolean) {
+    const input = { projectId };
+    const groupList = useQuery(orpc.groups.list.queryOptions({ input, enabled }));
+    const sourceList = useQuery(orpc.sources.list.queryOptions({ input, enabled }));
+    const groups = groupList.data ?? [];
+    const sources = sourceList.data ?? [];
+    const counted = useQuery(orpc.coverage.inProject.queryOptions({ input, enabled })).data;
+    const project = useQuery(
+        orpc.coverage.ofProject.queryOptions({ input: { id: projectId }, enabled })
+    ).data;
+    const counts = new Map(counted?.map(({ id, words }) => [id, words]));
+    const inGroup = (id: string | undefined) =>
+        sources
+            .filter(source => source.groupId === id)
+            .map(source => ({
+                id: source.id,
+                title: source.title,
+                lang: textLang(source.title),
+                count: counts.get(source.id) ?? 0
+            }));
+
+    return {
+        tree: {
+            id: projectId,
+            count: project?.words ?? 0,
+            groups: groups.map(({ id, name }) => ({
+                id,
+                name,
+                lang: textLang(name),
+                sources: inGroup(id)
+            })),
+            ungrouped: inGroup(undefined)
+        },
+        /** Also while the lists load, or when they cannot. */
+        holds: (id: string) =>
+            groupList.data === undefined ||
+            sourceList.data === undefined ||
+            [...groups, ...sources].some(item => item.id === id)
+    };
+}
+
+/** Marks one word Known or not. The switch turns before main has saved it. */
+function useSetKnown(root: React.RefObject<HTMLElement | null>, total: number | undefined) {
+    const { t } = useTranslation();
+    const toasts = useToastManager();
+    const queryClient = useQueryClient();
+    const queryKey = orpc.words.list.key();
+    const { mutate } = useMutation(
+        orpc.words.setKnown.mutationOptions({
+            // One after the other, so the last choice of the learner is the one that stays.
+            scope: { id: 'words.setKnown' },
+            onMutate: async ({ ids, known }) => {
+                // A read that started before would turn the switch back.
+                await queryClient.cancelQueries({ queryKey });
+                queryClient.setQueriesData<WordPage>(
+                    { queryKey },
+                    page =>
+                        page && {
+                            ...page,
+                            rows: page.rows.map(row =>
+                                row.wordId !== undefined && ids.includes(row.wordId)
+                                    ? { ...row, known }
+                                    : row
+                            )
+                        }
+                );
+            },
+            // The refresh that follows turns the switch back.
+            onError: error => {
+                toasts.add({
+                    title: t('errors.inline', { code: errorCode(error) }),
+                    type: 'error'
+                });
+            }
+        })
+    );
+
+    // The row of the switch that was pressed last. Its word can leave the list and take the focus along.
+    const pressed = useRef(0);
+    useEffect(() => {
+        if (pressed.current > 0 && document.activeElement === document.body) {
+            // The word that moved up into the row, or else the one above it.
+            const next =
+                switchIn(root.current, pressed.current) ??
+                switchIn(root.current, pressed.current - 1) ??
+                root.current?.querySelector<HTMLElement>('input:checked');
+            next?.focus();
+        }
+        pressed.current = 0;
+        // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new total says that a word left.
+    }, [root, total]);
+
+    return (wordId: number, known: boolean) => {
+        const row = document.activeElement?.closest('[aria-rowindex]');
+
+        pressed.current = Number(row?.getAttribute('aria-rowindex') ?? 0);
+        mutate({ ids: [wordId], known });
+    };
+}
+
+const switchIn = (root: HTMLElement | null, row: number) =>
+    root?.querySelector<HTMLElement>(`[aria-rowindex="${String(row)}"] [role="switch"]`);

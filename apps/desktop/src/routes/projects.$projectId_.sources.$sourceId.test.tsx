@@ -356,8 +356,6 @@ describe('a stored Source', () => {
         expect(
             within(details).getByText('1 of 3 words, 2 unknown (1 Unrecognized)')
         ).toBeInTheDocument();
-        // No list can show them yet.
-        expect(within(details).queryByRole('button', { name: /Gap words/ })).toBeNull();
 
         await user.click(within(details).getByRole('button', { name: 'Change the target' }));
         expect(await screen.findByRole('textbox', { name: 'Coverage target' })).toBeVisible();
@@ -557,7 +555,7 @@ describe('a stored Source', () => {
     });
 
     it('opens on the Reader from the address of a tab it does not have', async () => {
-        const { router } = await openStored(createApiStub(), 'words');
+        const { router } = await openStored(createApiStub(), 'grammar');
 
         await words('旅');
         expect(router.state.location.pathname).toMatch(/\/reader$/);

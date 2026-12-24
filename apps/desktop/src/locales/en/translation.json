@@ -809,7 +809,9 @@
             },
             "empty": {
                 "allKnown": "No unknown words",
-                "allKnownHint": "Every word of this Project is Known.",
+                "allKnownHint": "Every word in this Scope is Known.",
+                "noWords": "No words",
+                "noWordsHint": "Michigo found no word in this Scope.",
                 "allKnownWordBankHint": "Every word in the Word Bank is Known.",
                 "noneKnown": "No Known words",
                 "noneKnownHint": "No word in this Scope is Known yet.",
@@ -1056,6 +1058,16 @@
         "deleteConfirm_one": "Delete {{count, number}} word",
         "deleteConfirm_other": "Delete {{count, number}} words",
         "cancel": "Cancel",
+        "total": {
+            "unknown_one": "{{count, number}} unknown word",
+            "unknown_other": "{{count, number}} unknown words",
+            "gap_one": "{{count, number}} Gap word",
+            "gap_other": "{{count, number}} Gap words",
+            "known_one": "{{count, number}} Known word",
+            "known_other": "{{count, number}} Known words",
+            "all_one": "{{count, number}} word",
+            "all_other": "{{count, number}} words"
+        },
         "summary": {
             "unknown_one": "{{count, number}} of {{total, number}} unknown word match",
             "unknown_other": "{{count, number}} of {{total, number}} unknown words match",

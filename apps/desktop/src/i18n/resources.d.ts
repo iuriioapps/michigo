@@ -607,13 +607,15 @@ export default interface Resources {
         },
         "empty": {
           "allKnown": "No unknown words",
-          "allKnownHint": "Every word of this Project is Known.",
+          "allKnownHint": "Every word in this Scope is Known.",
           "allKnownWordBankHint": "Every word in the Word Bank is Known.",
           "emptyList": "This list is empty",
           "emptyListHint": "Add words from any word table or the Word detail.",
           "gapWords": "Coverage already reaches the target",
           "noMatch": "No words match these filters",
           "noMatchHint": "Remove a pill or clear them all.",
+          "noWords": "No words",
+          "noWordsHint": "Michigo found no word in this Scope.",
           "noneKnown": "No Known words",
           "noneKnownHint": "No word in this Scope is Known yet."
         },
@@ -1433,6 +1435,16 @@ export default interface Resources {
         "known_other": "{{count, number}} of {{total, number}} Known words match",
         "unknown_one": "{{count, number}} of {{total, number}} unknown word match",
         "unknown_other": "{{count, number}} of {{total, number}} unknown words match"
+      },
+      "total": {
+        "all_one": "{{count, number}} word",
+        "all_other": "{{count, number}} words",
+        "gap_one": "{{count, number}} Gap word",
+        "gap_other": "{{count, number}} Gap words",
+        "known_one": "{{count, number}} Known word",
+        "known_other": "{{count, number}} Known words",
+        "unknown_one": "{{count, number}} unknown word",
+        "unknown_other": "{{count, number}} unknown words"
       },
       "withUnrecognized_one": "{{summary}} ({{count, number}} Unrecognized)",
       "withUnrecognized_other": "{{summary}} ({{count, number}} Unrecognized)",

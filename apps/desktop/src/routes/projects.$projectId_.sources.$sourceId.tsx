@@ -23,6 +23,7 @@ import { orpc } from '@/lib/rpc';
 
 import { SourceMenu } from './-components/source-menu';
 import { refreshSource } from './-components/use-recount';
+import { changeWordView } from './-components/word-view-state';
 import { formatKey } from './-components/source-format';
 
 // Outside the Project layout: a Source has its own header and tabs.
@@ -98,8 +99,8 @@ function SourceLayout() {
 }
 
 /**
- * The header of a stored Source over the Reader.
- * shortcut: no other tabs, until those read main.
+ * The header of a stored Source over its tabs.
+ * shortcut: no Grammar tab, until Grammar Patterns are detected.
  */
 function StoredSource({ project, text }: Awaited<ReturnType<typeof readStored>>) {
     const { t } = useTranslation();
@@ -133,6 +134,14 @@ function StoredSource({ project, text }: Awaited<ReturnType<typeof readStored>>)
                             target={coverage.target}
                             targetSetOn={coverage.targetSetOn}
                             wordsLeft={coverage.gapWords}
+                            onShowGapWords={() => {
+                                setCoverageOpen(false);
+                                changeWordView(source.id, { known: 'gap' });
+                                void navigate({
+                                    to: '/projects/$projectId/sources/$sourceId/words',
+                                    params: { projectId: project.id, sourceId: source.id }
+                                });
+                            }}
                             onChangeTarget={() => {
                                 setCoverageOpen(false);
                                 void navigate({
@@ -179,13 +188,16 @@ function StoredSource({ project, text }: Awaited<ReturnType<typeof readStored>>)
                 }
             />
             <Tabs aria-label={t('source.tabs.label')} className="shrink-0 px-7">
-                <Link
-                    to="/projects/$projectId/sources/$sourceId/reader"
-                    params={{ projectId: project.id, sourceId: source.id }}
-                    className={tabClasses}
-                >
-                    {t('source.tabs.reader')}
-                </Link>
+                {storedTabs.map(({ label, to }) => (
+                    <Link
+                        key={to}
+                        to={to}
+                        params={{ projectId: project.id, sourceId: source.id }}
+                        className={tabClasses}
+                    >
+                        {t(`source.tabs.${label}`)}
+                    </Link>
+                ))}
             </Tabs>
             <div className="px-7 not-empty:pt-4">
                 <LoadError query={query} />
@@ -203,6 +215,7 @@ const tabs = [
     { to: '/projects/$projectId/sources/$sourceId/words', label: 'words' },
     { to: '/projects/$projectId/sources/$sourceId/grammar', label: 'grammar' }
 ] as const;
+const storedTabs = tabs.filter(({ label }) => label !== 'grammar');
 
 /** The Source header, with its coverage, Reading options and Source menu, over its tabs. */
 function SampleSource({

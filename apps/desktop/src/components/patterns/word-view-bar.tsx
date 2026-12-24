@@ -20,17 +20,19 @@ export interface WordViewBarProps {
     scope?: ScopePickerProps['scope'];
     onScopeChange?: (id: string) => void;
     known: KnownValue;
-    /** The counts in the Scope, which ignore the pills and the search text. */
-    knownCounts: Record<KnownValue, number>;
+    /** The counts in the Scope, which ignore the pills and the search text. None while they load. */
+    knownCounts?: Record<KnownValue, number>;
     onKnownChange: (value: KnownValue) => void;
-    search: string;
-    searchOpen: boolean;
-    onSearchChange: (text: string) => void;
-    onSearchOpenChange: (open: boolean) => void;
-    pillCount: number;
+    search?: string;
+    searchOpen?: boolean;
+    /** Shows the search. */
+    onSearchChange?: (text: string) => void;
+    onSearchOpenChange?: (open: boolean) => void;
+    pillCount?: number;
     /** What the property menu offers, as in `FilterPills`. */
-    addable: FilterProperty[];
-    onAddFilter: (property: FilterProperty) => void;
+    addable?: FilterProperty[];
+    /** Shows Filter. */
+    onAddFilter?: (property: FilterProperty) => void;
     /** Shows Export CSV. */
     onExport?: () => void;
     className?: string;
@@ -45,12 +47,12 @@ export function WordViewBar({
     known,
     knownCounts,
     onKnownChange,
-    search,
-    searchOpen,
+    search = '',
+    searchOpen = false,
     onSearchChange,
     onSearchOpenChange,
-    pillCount,
-    addable,
+    pillCount = 0,
+    addable = [],
     onAddFilter,
     onExport,
     className
@@ -66,7 +68,7 @@ export function WordViewBar({
     };
     const close = () => {
         moveFocus.current = true;
-        onSearchOpenChange(false);
+        onSearchOpenChange?.(false);
     };
 
     return (
@@ -88,12 +90,15 @@ export function WordViewBar({
                     .map(value => ({
                         value,
                         label: t(`patterns.wordViewBar.knownValues.${value}`),
-                        count: t('patterns.wordViewBar.count', { count: knownCounts[value] })
+                        count:
+                            knownCounts === undefined
+                                ? undefined
+                                : t('patterns.wordViewBar.count', { count: knownCounts[value] })
                     }))}
                 value={known}
                 onChange={onKnownChange}
             />
-            {searchOpen ? (
+            {onSearchChange === undefined ? null : searchOpen ? (
                 <SearchField
                     ref={focus}
                     aria-label={t('patterns.wordViewBar.search')}
@@ -112,7 +117,7 @@ export function WordViewBar({
                     // The field stays open while it holds text.
                     onBlur={event => {
                         if (event.target.value === '') {
-                            onSearchOpenChange(false);
+                            onSearchOpenChange?.(false);
                         }
                     }}
                 />
@@ -125,26 +130,28 @@ export function WordViewBar({
                     className="ml-auto"
                     onClick={() => {
                         moveFocus.current = true;
-                        onSearchOpenChange(true);
+                        onSearchOpenChange?.(true);
                     }}
                 >
                     <Search aria-hidden />
                 </Button>
             )}
-            <AddFilterMenu addable={addable} onAdd={onAddFilter} trigger={<Button size="sm" />}>
-                <Funnel aria-hidden />
-                {t('patterns.wordViewBar.filter')}
-                {pillCount === 0 ? null : (
-                    <Badge tone="muted">
-                        <span aria-hidden>
-                            {t('patterns.wordViewBar.count', { count: pillCount })}
-                        </span>
-                        <span className="sr-only">
-                            {t('patterns.wordViewBar.filterActive', { count: pillCount })}
-                        </span>
-                    </Badge>
-                )}
-            </AddFilterMenu>
+            {onAddFilter === undefined ? null : (
+                <AddFilterMenu addable={addable} onAdd={onAddFilter} trigger={<Button size="sm" />}>
+                    <Funnel aria-hidden />
+                    {t('patterns.wordViewBar.filter')}
+                    {pillCount === 0 ? null : (
+                        <Badge tone="muted">
+                            <span aria-hidden>
+                                {t('patterns.wordViewBar.count', { count: pillCount })}
+                            </span>
+                            <span className="sr-only">
+                                {t('patterns.wordViewBar.filterActive', { count: pillCount })}
+                            </span>
+                        </Badge>
+                    )}
+                </AddFilterMenu>
+            )}
             {onExport === undefined ? null : (
                 <Button size="sm" onClick={onExport}>
                     <Download aria-hidden />

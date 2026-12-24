@@ -105,7 +105,10 @@ export function markKnown(
 }
 
 /** The reading as a dictionary prints it: UniDic has every reading in katakana. */
-export const kanaOf = ({ text, reading }: Word['spellings'][number]): string =>
+export const kanaOf = ({
+    text,
+    reading
+}: Pick<Word['spellings'][number], 'text' | 'reading'>): string =>
     /[ァ-ヶ]/u.test(text)
         ? reading
         : reading.replaceAll(/[ァ-ヶ]/gu, kana =>

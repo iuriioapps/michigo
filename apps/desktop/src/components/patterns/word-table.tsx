@@ -50,7 +50,13 @@ export type WordTableView =
     | 'search';
 /** `narrow` for a narrow window, `panel` while the side panel is open (Q36). */
 export type WordTableColumnSet = 'full' | 'narrow' | 'panel';
-export type WordTableEmpty = 'allKnown' | 'noneKnown' | 'gapWords' | 'emptyList' | 'noMatch';
+export type WordTableEmpty =
+    | 'noWords'
+    | 'allKnown'
+    | 'noneKnown'
+    | 'gapWords'
+    | 'emptyList'
+    | 'noMatch';
 type ColumnId = Exclude<keyof WordTableRow, 'id' | 'spelling' | 'canPlay'> | 'word';
 type HintId = 'occurrences' | 'sources' | 'jlpt';
 
@@ -101,7 +107,14 @@ const reduced: Record<Exclude<WordTableColumnSet, 'full'>, readonly ColumnId[]> 
     panel: ['word', 'reading', 'occurrences', 'known']
 };
 
-function visibility(view: WordTableView, columnSet: WordTableColumnSet): ColumnVisibilityState {
+// They come from a Dictionary or another part of the Reference data.
+const reference: readonly ColumnId[] = ['meaning', 'jlpt', 'frequencyRank'];
+
+function visibility(
+    view: WordTableView,
+    columnSet: WordTableColumnSet,
+    hasReference: boolean
+): ColumnVisibilityState {
     const shown = views[view];
     const count = shown.includes('occurrences') ? 'occurrences' : 'sources';
     const keep =
@@ -109,7 +122,12 @@ function visibility(view: WordTableView, columnSet: WordTableColumnSet): ColumnV
             ? shown
             : reduced[columnSet].map(id => (id === 'occurrences' ? count : id));
 
-    return Object.fromEntries(order.map(id => [id, shown.includes(id) && keep.includes(id)]));
+    return Object.fromEntries(
+        order.map(id => [
+            id,
+            shown.includes(id) && keep.includes(id) && (hasReference || !reference.includes(id))
+        ])
+    );
 }
 
 const unrecognizedClasses =
@@ -118,6 +136,8 @@ const unrecognizedClasses =
 export interface WordTableProps {
     view: WordTableView;
     columnSet?: WordTableColumnSet;
+    /** Without Reference data, its columns would be empty. */
+    hasReference?: boolean;
     /** Rows matching the query, loaded or not; undefined while the first page loads. */
     rowCount: number | undefined;
     /** The row at an index of the current sort, or undefined while its page loads. */
@@ -132,8 +152,9 @@ export interface WordTableProps {
     gap?: { after: number; target: number };
     /** The word open in the side panel. */
     openWordId?: string;
-    onOpenWord: (id: string) => void;
-    onPlay: (id: string) => void;
+    /** Without it, a word is only text. */
+    onOpenWord?: (id: string) => void;
+    onPlay?: (id: string) => void;
     onKnownChange: (id: string, known: boolean) => void;
     /** What shows when no row matches. */
     empty?: WordTableEmpty;
@@ -194,6 +215,10 @@ function WordCell({ word }: { word: WordTableRow }) {
     const label = t('patterns.wordTable.play', { word: word.spelling });
     const reason: Reason | undefined =
         word.kind === 'unrecognized' ? 'unrecognized' : word.canPlay ? undefined : 'audioOff';
+    const text = cn(
+        'truncate text-base/6 text-heading',
+        word.kind === 'unrecognized' ? unrecognizedClasses : ''
+    );
 
     return (
         <div className="flex items-center gap-1">
@@ -202,7 +227,7 @@ function WordCell({ word }: { word: WordTableRow }) {
                     variant="ghost"
                     icon={28}
                     aria-label={label}
-                    onClick={() => onPlay(word.id)}
+                    onClick={() => onPlay?.(word.id)}
                 >
                     <Play aria-hidden />
                 </Button>
@@ -224,17 +249,20 @@ function WordCell({ word }: { word: WordTableRow }) {
                     <Play aria-hidden />
                 </Tooltip.Trigger>
             )}
-            <button
-                type="button"
-                lang="ja"
-                className={cn(
-                    'cursor-pointer truncate rounded-sm text-base/6 text-heading hover:text-accent',
-                    word.kind === 'unrecognized' ? unrecognizedClasses : ''
-                )}
-                onClick={() => onOpenWord(word.id)}
-            >
-                {word.spelling}
-            </button>
+            {onOpenWord === undefined ? (
+                <span lang="ja" className={text}>
+                    {word.spelling}
+                </span>
+            ) : (
+                <button
+                    type="button"
+                    lang="ja"
+                    className={cn(text, 'cursor-pointer rounded-sm hover:text-accent')}
+                    onClick={() => onOpenWord(word.id)}
+                >
+                    {word.spelling}
+                </button>
+            )}
         </div>
     );
 }
@@ -369,6 +397,7 @@ const projectViews: readonly WordTableView[] = ['project', 'source', 'projectLis
 export function WordTable({
     view,
     columnSet = 'full',
+    hasReference = true,
     gap,
     openWordId,
     onOpenWord,
@@ -395,7 +424,10 @@ export function WordTable({
         [t, i18n.resolvedLanguage, onOpenWord, onPlay, onKnownChange, playTooltip, reasonId]
     );
     const columns = useMemo(() => makeColumns(view), [view]);
-    const columnVisibility = useMemo(() => visibility(view, columnSet), [view, columnSet]);
+    const columnVisibility = useMemo(
+        () => visibility(view, columnSet, hasReference),
+        [view, columnSet, hasReference]
+    );
 
     const emptyAction =
         empty === 'noMatch' && onClearFilters !== undefined ? (

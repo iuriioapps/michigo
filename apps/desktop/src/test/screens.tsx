@@ -241,7 +241,9 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
             await stub.sources.create({ projectId: id, title: '星降る森の旅人', text: '魔法' }, {});
             renderRoute(`/projects/${id}/words`, stub);
-            await screen.findByText(/Not available yet/);
+            await userEvent.click(await screen.findByRole('button', { name: /Scope/ }));
+            await screen.findByRole('menuitemradio', { name: /星降る森の旅人/ });
+            await settled(screen.getByRole('menu'));
         }
     ],
     [
