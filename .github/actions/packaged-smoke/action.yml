@@ -1,5 +1,5 @@
 name: Packaged smoke test
-description: Packages the app, and tokenizes a fixed text with the published dictionary in it.
+description: Packages the app, opens its window, and tokenizes a fixed text with the published dictionary in it.
 runs:
   using: composite
   steps:

@@ -7,8 +7,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { TOKENIZER_BUILD } from '@michigo/tokenizer';
-import { describe, expect, it as base, onTestFinished } from 'vitest';
+import { chromium } from 'playwright';
+import { describe, expect, it as base, onTestFinished, vi } from 'vitest';
 
+import { skipSetup } from './dictionary';
 import { packagedProgram } from './packaged';
 
 const desktopDir = fileURLToPath(new URL('..', import.meta.url));
@@ -33,7 +35,8 @@ if (process.env['CI'] !== undefined && dictionary === '') {
 // oxlint-disable-next-line no-empty-pattern -- Vitest reads the fixtures a fixture needs from this pattern.
 const it = base.extend('dir', async ({}, { onCleanup }) => {
     const dir = await mkdtemp(path.join(tmpdir(), 'michigo-smoke-'));
-    onCleanup(() => rm(dir, { recursive: true, force: true }));
+    // Windows holds the files of a process for a moment after it ends.
+    onCleanup(() => rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
 
     return dir;
 });
@@ -57,6 +60,50 @@ async function smoke(dir: string): Promise<{ exit: unknown; result: unknown; std
 
     return { exit, result: JSON.parse(text), stderr };
 }
+
+// The other tests open no window, so they pass on a package without its pages or its storage worker.
+it('opens its window on Projects', async ({ dir }) => {
+    await skipSetup(dir);
+    const user = path.join(dir, 'user');
+    const child = spawn(
+        program,
+        [...sandbox, ...app, `--user-data-dir=${user}`, '--remote-debugging-port=0'],
+        { env: { ...process.env, MICHIGO_DATA_DIR: dir }, stdio: 'ignore' }
+    );
+    const exited = once(child, 'exit');
+    // Not in onTestFinished, which runs after the folder is deleted.
+    try {
+        const address = await vi.waitFor(
+            async () => {
+                const [port, id] = (
+                    await readFile(path.join(user, 'DevToolsActivePort'), 'utf8')
+                ).split('\n');
+
+                return `ws://127.0.0.1:${port ?? ''}${id ?? ''}`;
+            },
+            { timeout: 30_000, interval: 100 }
+        );
+        const browser = await chromium.connectOverCDP(address);
+        const page = await vi.waitFor(
+            () => {
+                const [first] = browser.contexts().flatMap(context => context.pages());
+                if (first === undefined) {
+                    throw new Error('no window yet');
+                }
+
+                return first;
+            },
+            { timeout: 30_000, interval: 100 }
+        );
+
+        const heading = page.getByRole('heading', { level: 1, name: 'Projects' });
+        await expect(heading.waitFor({ timeout: 30_000 })).resolves.toBeUndefined();
+        await browser.close();
+    } finally {
+        child.kill();
+        await exited;
+    }
+}, 90_000);
 
 describe('--smoke-tokenize', () => {
     it('reports from the tokenizer process that no dictionary is installed', async ({ dir }) => {
