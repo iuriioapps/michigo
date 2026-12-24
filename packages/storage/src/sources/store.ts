@@ -94,6 +94,11 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
     `);
     const removeWord = db.prepare('DELETE FROM words WHERE id = ?');
 
+    const checkGroup = (groupId: string | null, projectId: string) => {
+        if (groupId !== null && groupIn.get(groupId, projectId) === undefined) {
+            throw new MichigoError('source.groupGone');
+        }
+    };
     const found = (id: string) => {
         const row = find.get(id);
 
@@ -107,6 +112,7 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
     return {
         async create({
             projectId,
+            groupId,
             title,
             input,
             format,
@@ -118,16 +124,18 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
             const source = SourceSchema.parse({
                 id: randomUUID(),
                 projectId,
+                groupId,
                 title,
                 format,
                 fileName: input.fileName,
                 createdAt: now()
             });
 
-            // The learner can delete the Project while a long text is read.
+            // The learner can delete the Project or the group while a long text is read.
             if (findProject.get(projectId) === undefined) {
                 throw new MichigoError('source.projectGone');
             }
+            checkGroup(groupId ?? null, projectId);
             inTransaction(db, () => {
                 const { lastInsertRowid: key } = insertSource.run(
                     source.id,
@@ -173,8 +181,8 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
                         saved.joined
                     );
                 }
-                append.run({ key, projectId, groupId: null });
-                counter.count(key, { projectId, groupId: null });
+                append.run({ key, projectId, groupId: groupId ?? null });
+                counter.count(key, { projectId, groupId: groupId ?? null });
             });
 
             return source;
@@ -192,9 +200,7 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
             inTransaction(db, () => {
                 const { key, projectId, groupId: from } = placeOf(found(id));
 
-                if (groupId !== null && groupIn.get(groupId, projectId) === undefined) {
-                    throw new MichigoError('source.groupGone');
-                }
+                checkGroup(groupId, projectId);
                 if (groupId !== from) {
                     counter.subtract(key, { groupId: from });
                     counter.add(key, { groupId });

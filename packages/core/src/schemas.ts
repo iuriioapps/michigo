@@ -135,8 +135,7 @@ export const SOURCE_TEXT_MAX_LENGTH = 500_000;
 /** Has a character to see, so the link of a Source always has a name. */
 const VISIBLE = /[^\p{C}\p{M}\p{Z}]/u;
 
-export const CreateSourceInputSchema = z.object({
-    projectId: SourceSchema.shape.projectId,
+export const CreateSourceInputSchema = SourceSchema.pick({ projectId: true }).extend({
     title: z.string().trim().regex(VISIBLE).max(SOURCE_TITLE_MAX_LENGTH),
     text: z.string().max(SOURCE_TEXT_MAX_LENGTH)
 });
@@ -149,13 +148,49 @@ export const SourceGroupSchema = z.object({
 });
 export type SourceGroup = z.infer<typeof SourceGroupSchema>;
 
+export const CreateGroupInputSchema = z.object({
+    projectId: ProjectSchema.shape.id,
+    name: CreateSourceInputSchema.shape.title
+});
+export type CreateGroupInput = z.infer<typeof CreateGroupInputSchema>;
+
+/** A place in a list the learner arranges. One after the end is the end. */
+const indexSchema = z.int().nonnegative();
+
+export const MoveGroupInputSchema = SourceGroupSchema.pick({ id: true }).extend({
+    /** Among the other groups. */
+    index: indexSchema
+});
+export type MoveGroupInput = z.infer<typeof MoveGroupInputSchema>;
+
+export const RenameSourceInputSchema = SourceSchema.pick({ id: true }).extend({
+    title: CreateSourceInputSchema.shape.title
+});
+export type RenameSourceInput = z.infer<typeof RenameSourceInputSchema>;
+
+export const MoveSourceInputSchema = SourceSchema.pick({ id: true }).extend({
+    /** `null` is Ungrouped. */
+    groupId: SourceGroupSchema.shape.id.nullable(),
+    /** Among the other Sources there. */
+    index: indexSchema
+});
+export type MoveSourceInput = z.infer<typeof MoveSourceInputSchema>;
+
+export const DeleteSourceInputSchema = SourceSchema.pick({ id: true }).extend({
+    /** Also deletes the words that only this Source has and that the learner never touched. */
+    untouchedWords: z.boolean().optional()
+});
+export type DeleteSourceInput = z.infer<typeof DeleteSourceInputSchema>;
+
 /** Whether a title leaves something to see. */
 export const isTitle = (text: string): boolean =>
     CreateSourceInputSchema.shape.title.safeParse(text).success;
 
 /** The path is only a claim of the page, so main checks what is there. */
-export const AddSourceFileInputSchema = z.object({
-    projectId: SourceSchema.shape.projectId,
+export const AddSourceFileInputSchema = SourceSchema.pick({
+    projectId: true,
+    groupId: true
+}).extend({
     path: z.string().min(1).max(4096)
 });
 
