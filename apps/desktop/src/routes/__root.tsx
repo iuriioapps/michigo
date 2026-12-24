@@ -1,10 +1,10 @@
+import type { TokenizerState } from '@michigo/core/schemas';
 import { ORPCError } from '@orpc/client';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
     Link,
     Outlet,
     createRootRouteWithContext,
-    redirect,
     useLocation,
     useNavigate,
     useParams,
@@ -24,18 +24,16 @@ import { useTranslation } from 'react-i18next';
 import { NewProjectProvider, useNewProject } from '@/components/features/new-project-dialog';
 import { AppSidebar, type AppSection, type SidebarLink } from '@/components/patterns/app-sidebar';
 import { RouteError, RoutePending } from '@/components/features/route-fallbacks';
+import {
+    TokenizerFailure,
+    megabytes,
+    useTokenizer
+} from '@/components/features/tokenizer-download';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Toaster, useToastManager } from '@/components/ui/toast';
 import { appStatus } from '@/fake/projects';
-import { isTokenizerInstalled } from '@/fake/setup';
-import {
-    backgroundDictionary,
-    newBuild,
-    recount,
-    useSystem,
-    type BackgroundEvent
-} from '@/fake/system';
+import { backgroundDictionary, recount, useSystem, type BackgroundEvent } from '@/fake/system';
 import { latestRelease, useUpdateStatus } from '@/fake/update';
 import { textLang } from '@/lib/lang';
 import { useMainError } from '@/lib/main-errors';
@@ -46,13 +44,6 @@ import { useSidebarCollapsed } from '@/lib/use-sidebar-collapsed';
 import type { RouterContext } from '@/router';
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-    // The start-up check: Michigo cannot read text without the Tokenizer dictionary, so a new
-    // install opens on the first start, and every other page waits for it.
-    beforeLoad: ({ location }) => {
-        if (!isTokenizerInstalled() && location.pathname !== '/setup') {
-            throw redirect({ to: '/setup', replace: true });
-        }
-    },
     component: AppShell
 });
 
@@ -179,6 +170,7 @@ function UpdateNotice() {
     return null;
 }
 
+type TokenizerProgressState = Exclude<TokenizerState, { state: 'checking' | 'ready' }>;
 type StartupKind = 'inUse' | 'newer' | 'migrating' | 'newBuild';
 
 /** A start-up state that keeps the app closed, in the whole window. */
@@ -218,23 +210,34 @@ function Migrating({ percent }: { percent: number }) {
     );
 }
 
-function NewBuild() {
+function NewBuild({ tokenizer }: { tokenizer: TokenizerProgressState }) {
     const { t } = useTranslation();
+    const installing = tokenizer.state === 'installing';
+    const percent = Math.floor((tokenizer.doneBytes / tokenizer.totalBytes) * 100);
+    const text = installing
+        ? t('system.newBuild.installing', { percent })
+        : t('system.newBuild.progress', {
+              done: megabytes(tokenizer.doneBytes),
+              total: megabytes(tokenizer.totalBytes)
+          });
 
     return (
         <StartupScreen kind="newBuild">
             <Progress
                 size={8}
                 aria-label={t('system.newBuild.title')}
-                getAriaValueText={() =>
-                    t('system.newBuild.progress', {
-                        done: newBuild.doneMb,
-                        total: newBuild.totalMb
-                    })
-                }
-                value={newBuild.doneMb}
-                max={newBuild.totalMb}
+                getAriaValueText={() => text}
+                value={tokenizer.doneBytes}
+                max={tokenizer.totalBytes}
             />
+            {tokenizer.state === 'failed' ? (
+                <TokenizerFailure failure={tokenizer} />
+            ) : (
+                // The progress bar has the same value. This region is live, and would speak every step.
+                <p aria-hidden className="text-sm text-muted tabular-nums">
+                    {text}
+                </p>
+            )}
         </StartupScreen>
     );
 }
@@ -323,7 +326,11 @@ function Opening() {
         };
     }, []);
 
-    return slow ? <RoutePending /> : null;
+    return slow ? (
+        <main>
+            <RoutePending />
+        </main>
+    ) : null;
 }
 
 /** Tells, once each, about work that finished in the background. */
@@ -393,11 +400,29 @@ function BackgroundNotices() {
  * toast corner. Each page's header carries the window drag band of the content pane.
  */
 function AppShell() {
+    const { t } = useTranslation();
     // An error the main process did not catch arrives as a code only.
     const [mainError, dismissMainError] = useMainError();
     const pathname = useLocation({ select: location => location.pathname });
-    const { newBuild: needsBuild } = useSystem();
     const startup = useStartup();
+    const tokenizer = useTokenizer();
+    const navigate = useNavigate();
+    const missing =
+        tokenizer.data === undefined ||
+        tokenizer.data.state === 'checking' ||
+        tokenizer.data.state === 'ready'
+            ? undefined
+            : tokenizer.data;
+    // Michigo cannot read text without the Tokenizer dictionary, so a new install opens on the
+    // first start, and every other page waits for it. An update downloads in a screen of its own.
+    const toSetup = missing?.update === false && pathname !== '/setup';
+
+    useEffect(() => {
+        if (toSetup) {
+            void navigate({ to: '/setup', replace: true });
+        }
+    }, [toSetup, navigate]);
+
     const outlet =
         mainError === undefined ? (
             <Outlet />
@@ -419,13 +444,24 @@ function AppShell() {
                     <main>
                         <Migrating percent={startup.percent} />
                     </main>
-                ) : startup.state === 'opening' ? (
+                ) : tokenizer.isError ? (
                     <main>
-                        <Opening />
+                        <RouteError
+                            error={tokenizer.error}
+                            reset={() => {
+                                void tokenizer.refetch();
+                            }}
+                            body={t('routes.startupErrorBody')}
+                        />
                     </main>
-                ) : needsBuild ? (
+                ) : startup.state === 'opening' ||
+                  tokenizer.data === undefined ||
+                  tokenizer.data.state === 'checking' ||
+                  toSetup ? (
+                    <Opening />
+                ) : missing?.update === true ? (
                     <main>
-                        <NewBuild />
+                        <NewBuild tokenizer={missing} />
                     </main>
                 ) : pathname === '/setup' ? (
                     <main>{outlet}</main>

@@ -1,9 +1,17 @@
+import type { TokenizerState } from '@michigo/core/schemas';
 import { EventPublisher, ORPCError } from '@orpc/client';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
 import { vi } from 'vitest';
 
-import { createApiStub, dataPath, renderRoute, runtimeInfo, startupStates } from './render';
+import {
+    createApiStub,
+    dataPath,
+    renderRoute,
+    runtimeInfo,
+    startupStates,
+    tokenizerStates
+} from './render';
 import { settled } from './settled';
 
 import { readingOptionsKeys } from '../components/patterns/reading-options';
@@ -64,6 +72,16 @@ async function show(path: string, heading: RegExp) {
     setSystem('reset');
     renderRoute(path, api());
     await screen.findByRole('heading', { name: heading, level: 1 });
+}
+
+const half = { doneBytes: 161_000_000, totalBytes: 384_000_000 };
+
+function renderTokenizer(path: string, tokenizer: TokenizerState) {
+    const stub = createApiStub();
+    renderRoute(
+        path,
+        createApiStub({ tokenizer: { ...stub.tokenizer, state: tokenizerStates(tokenizer) } })
+    );
 }
 
 /** Every screen and screen state, each rendered and settled. A new one adds a row here. */
@@ -466,16 +484,19 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await screen.findByRole('heading', { name: heading, level: 1 });
         }
     ]),
-    [
-        'Start-up: new Tokenizer dictionary build',
+    ...(
+        [
+            ['downloads', { state: 'downloading' }],
+            ['installs', { state: 'installing' }],
+            ['fails', { state: 'failed', code: 'download.noConnection' }]
+        ] as const
+    ).map(([state, tokenizer]): [name: string, render: () => Promise<void>] => [
+        `Start-up: a new Tokenizer dictionary build ${state}`,
         async () => {
-            await show('/', /Projects/);
-            act(() => {
-                setSystem({ newBuild: true });
-            });
+            renderTokenizer('/', { ...half, ...tokenizer, update: true });
             await screen.findByRole('heading', { name: /new Tokenizer dictionary/, level: 1 });
         }
-    ],
+    ]),
     ...(
         [
             ['a Source loads again', 'sourceReload', /Loading Source/],
@@ -550,13 +571,50 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await screen.findByText(/Failed to check for updates/);
         }
     ],
-    ['First start', () => show('/setup', /Set up Michigo/)],
+    ['First start, installed', () => show('/setup', /Set up Michigo/)],
     ...(
         [
-            ['no connection', { download: 'offline' }, /No network connection/],
-            ['an interrupted download', { download: 'interrupted' }, /connection timed out/],
-            ['too little disk space', { download: 'disk' }, /free disk space/],
-            ['a file that does not match', { download: 'mismatch' }, /not the one this version/],
+            ['while it downloads', { state: 'downloading', secondsLeft: 190 }, /minutes left/],
+            ['while it installs', { state: 'installing' }, /Installing/],
+            [
+                'with no connection',
+                { state: 'failed', code: 'download.noConnection' },
+                /No network connection/
+            ],
+            [
+                'with an interrupted download',
+                { state: 'failed', code: 'download.failed' },
+                /stopped before it was complete/
+            ],
+            [
+                'with too little disk space',
+                {
+                    state: 'failed',
+                    code: 'download.noSpace',
+                    disk: { neededBytes: 1_300_000_000, freeBytes: 900_000_000 }
+                },
+                /free disk space/
+            ],
+            [
+                'with a file that does not match',
+                { state: 'failed', code: 'download.wrongHash' },
+                /not the one this version/
+            ],
+            [
+                'with a folder that it cannot write',
+                { state: 'failed', code: 'download.notSaved' },
+                /could not install/
+            ]
+        ] as const
+    ).map(([state, tokenizer, text]): [name: string, render: () => Promise<void>] => [
+        `First start ${state}`,
+        async () => {
+            renderTokenizer('/setup', { ...half, ...tokenizer, update: false });
+            await screen.findByText(text);
+        }
+    ]),
+    ...(
+        [
             ['an unreachable Manifest', { manifest: 'unreachable' }, /could not read the Manifest/],
             [
                 'a newer Manifest and a failed item',

@@ -57,11 +57,12 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
         const start = performance.now();
         const durationMs = () => Math.round(performance.now() - start);
         let shown = 0;
-        const show = (state: 'downloading' | 'installing', doneBytes: number) => {
+        let first: { bytes: number; at: number } | undefined;
+        const show = (state: 'downloading' | 'installing', doneBytes: number, seconds?: number) => {
             progress.doneBytes = doneBytes;
             if (performance.now() - shown >= PROGRESS_MS) {
                 shown = performance.now();
-                states.set({ state, ...progress });
+                states.set({ state, ...progress, secondsLeft: seconds });
             }
         };
 
@@ -104,7 +105,8 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
                     log,
                     signal: stopping.signal,
                     onProgress: doneBytes => {
-                        show('downloading', doneBytes);
+                        first ??= { bytes: doneBytes, at: performance.now() };
+                        show('downloading', doneBytes, secondsLeft(first, doneBytes, size));
                     }
                 });
             }
@@ -177,6 +179,20 @@ export function createTokenizerSetup(options: TokenizerSetupOptions): TokenizerS
         },
         installed: () => (installed ? build.name : undefined)
     };
+}
+
+/** At the mean speed of this attempt, once it ran long enough to tell. */
+export function secondsLeft(
+    first: { readonly bytes: number; readonly at: number },
+    bytes: number,
+    size: number,
+    now = performance.now()
+): number | undefined {
+    const elapsed = now - first.at;
+
+    return elapsed < 2000 || bytes <= first.bytes
+        ? undefined
+        : Math.round(((size - bytes) / (bytes - first.bytes)) * (elapsed / 1000));
 }
 
 function withAction(log: Logger, actionId: string): Logger {

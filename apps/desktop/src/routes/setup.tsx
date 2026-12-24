@@ -1,7 +1,13 @@
+import type { TokenizerState } from '@michigo/core/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+    TokenizerFailure,
+    megabytes,
+    useTokenizer
+} from '@/components/features/tokenizer-download';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -18,28 +24,13 @@ import {
     numericClasses
 } from '@/components/ui/table';
 import { useToastManager } from '@/components/ui/toast';
-import {
-    diskSpace,
-    manifestUrl,
-    otherManifestHost,
-    setSetupProblems,
-    setTokenizerInstalled,
-    setupItems,
-    tokenizer,
-    useSetupProblems,
-    type DownloadFailure
-} from '@/fake/setup';
+import { manifestUrl, otherManifestHost, setupItems, useSetupProblems } from '@/fake/setup';
 
 export const Route = createFileRoute('/setup')({ component: Setup });
-
-// The fake download's step and pace: it finishes in a few seconds.
-const stepMb = 16;
-const tick = 250;
 
 /**
  * The first start, without the sidebar: the required Tokenizer dictionary download, and the
  * optional Reference data that follows it.
- * shortcut: the download runs on a timer, until main downloads the Tokenizer dictionary.
  */
 function Setup() {
     const { t } = useTranslation();
@@ -48,28 +39,13 @@ function Setup() {
     const referenceId = useId();
     const toasts = useToastManager();
     const navigate = useNavigate();
-    const [doneMb, setDoneMb] = useState(tokenizer.doneMb);
+    const tokenizer = useTokenizer().data ?? { state: 'checking' };
     const [chosen, setChosen] = useState<ReadonlySet<string>>(
         new Set(setupItems.map(item => item.id))
     );
     const problems = useSetupProblems();
     const [otherOpen, setOtherOpen] = useState(false);
-    const installed = doneMb >= tokenizer.totalMb;
-    // A failed download stops where it is; Retry clears the failure and it goes on.
-    const stopped = problems.download !== undefined;
-    const minutes = Math.max(1, Math.round((tokenizer.totalMb - doneMb) / tokenizer.mbPerMinute));
-
-    useEffect(() => {
-        const timer = stopped
-            ? undefined
-            : setInterval(() => {
-                  setDoneMb(current => Math.min(tokenizer.totalMb, current + stepMb));
-              }, tick);
-
-        return () => {
-            clearInterval(timer);
-        };
-    }, [stopped]);
+    const installed = tokenizer.state === 'ready';
 
     return (
         <div className="grid h-screen grid-cols-[minmax(22.5rem,3fr)_5fr] overflow-hidden">
@@ -89,33 +65,10 @@ function Setup() {
                         <Meta>{t('setup.required')}</Meta>
                     </div>
                     <p className="text-sm text-muted">
-                        {t('setup.tokenizerCredit', { build: tokenizer.build })}
+                        {t('setup.tokenizerCredit', { build: 'UniDic 2025.12' })}
                     </p>
-                    <p className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="text-3xl font-semibold whitespace-nowrap text-heading tabular-nums">
-                            {t('setup.megabytes', { value: doneMb })}
-                        </span>
-                        <span className="whitespace-nowrap text-muted">
-                            {t('setup.of', { value: tokenizer.totalMb })}
-                        </span>
-                        <span className="ml-auto text-sm whitespace-nowrap text-muted">
-                            {installed
-                                ? t('setup.installed')
-                                : t('setup.minutesLeft', { count: minutes })}
-                        </span>
-                    </p>
-                    <Progress
-                        size={8}
-                        aria-label={t('setup.tokenizer')}
-                        getAriaValueText={() =>
-                            t('setup.progress', { done: doneMb, total: tokenizer.totalMb })
-                        }
-                        value={doneMb}
-                        max={tokenizer.totalMb}
-                    />
-                    {problems.download === undefined ? null : (
-                        <DownloadFailureBanner failure={problems.download} doneMb={doneMb} />
-                    )}
+                    <TokenizerProgress tokenizer={tokenizer} />
+                    {tokenizer.state === 'failed' ? <TokenizerFailure failure={tokenizer} /> : null}
                 </div>
                 <div className="flex flex-col gap-2">
                     <Button
@@ -126,7 +79,6 @@ function Setup() {
                         aria-describedby={openNoteId}
                         onClick={() => {
                             if (installed) {
-                                setTokenizerInstalled(true);
                                 // Back must not return to a finished first start.
                                 void navigate({ to: '/', replace: true });
                             }
@@ -262,76 +214,48 @@ function Setup() {
     );
 }
 
-// shortcut: each action clears the fixture failure, until main retries the download.
-function clearFailure() {
-    setSetupProblems({ download: undefined });
-}
-
-/** Why the Tokenizer dictionary download stopped, and the way on: Retry, Check again or a reset. */
-function DownloadFailureBanner({ failure, doneMb }: { failure: DownloadFailure; doneMb: number }) {
+function TokenizerProgress({ tokenizer }: { tokenizer: TokenizerState }) {
     const { t } = useTranslation();
 
-    switch (failure) {
-        case 'interrupted': {
-            return (
-                <Banner
-                    tone="error"
-                    action={
-                        <Button size="sm" onClick={clearFailure}>
-                            {t('setup.failure.retry')}
-                        </Button>
-                    }
-                >
-                    {t('setup.failure.interrupted', { done: doneMb, total: tokenizer.totalMb })}
-                </Banner>
-            );
-        }
-        case 'disk': {
-            return (
-                <Banner
-                    tone="error"
-                    action={
-                        <Button size="sm" onClick={clearFailure}>
-                            {t('setup.failure.checkAgain')}
-                        </Button>
-                    }
-                >
-                    {t('setup.failure.disk', {
-                        needed: diskSpace.neededGb,
-                        free: diskSpace.freeGb
-                    })}
-                </Banner>
-            );
-        }
-        case 'mismatch': {
-            return (
-                <div className="flex flex-col gap-2">
-                    <Banner tone="error">{t('setup.failure.mismatch')}</Banner>
-                    <div className="flex flex-wrap gap-2">
-                        <Button size="sm" onClick={clearFailure}>
-                            {t('setup.failure.resetManifest')}
-                        </Button>
-                        <Button size="sm" onClick={clearFailure}>
-                            {t('setup.failure.downloadAgain')}
-                        </Button>
-                    </div>
-                    <p className="text-sm text-muted">{t('setup.failure.mismatchNote')}</p>
-                </div>
-            );
-        }
-        default: {
-            return (
-                <Banner
-                    tone="error"
-                    action={
-                        <Button size="sm" onClick={clearFailure}>
-                            {t('setup.failure.retry')}
-                        </Button>
-                    }
-                >
-                    {t('setup.failure.offline')}
-                </Banner>
-            );
-        }
+    if (tokenizer.state === 'checking' || tokenizer.state === 'ready') {
+        return tokenizer.state === 'ready' ? (
+            <p className="text-3xl font-semibold text-heading">{t('setup.installed')}</p>
+        ) : null;
     }
+    const done = megabytes(tokenizer.doneBytes);
+    const total = megabytes(tokenizer.totalBytes);
+    const percent = Math.floor((tokenizer.doneBytes / tokenizer.totalBytes) * 100);
+    const installing = tokenizer.state === 'installing';
+    const seconds = tokenizer.state === 'downloading' ? tokenizer.secondsLeft : undefined;
+
+    return (
+        <>
+            <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-3xl font-semibold whitespace-nowrap text-heading tabular-nums">
+                    {installing ? t('setup.installing') : t('setup.megabytes', { value: done })}
+                </span>
+                <span className="whitespace-nowrap text-muted tabular-nums">
+                    {installing
+                        ? t('setup.percent', { value: percent })
+                        : t('setup.of', { value: total })}
+                </span>
+                {seconds === undefined ? null : (
+                    <span className="ml-auto text-sm whitespace-nowrap text-muted">
+                        {t('setup.minutesLeft', { count: Math.max(1, Math.round(seconds / 60)) })}
+                    </span>
+                )}
+            </p>
+            <Progress
+                size={8}
+                aria-label={t('setup.tokenizer')}
+                getAriaValueText={() =>
+                    installing
+                        ? t('setup.percent', { value: percent })
+                        : t('setup.progress', { done, total })
+                }
+                value={tokenizer.doneBytes}
+                max={tokenizer.totalBytes}
+            />
+        </>
+    );
 }

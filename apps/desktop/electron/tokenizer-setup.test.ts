@@ -10,7 +10,7 @@ import { tar } from '@michigo/tokenizer/test/tar';
 import { describe, expect, it as base, onTestFinished } from 'vitest';
 
 import { captureLogs } from './test/logs';
-import { type TokenizerSetupOptions, createTokenizerSetup } from './tokenizer-setup';
+import { type TokenizerSetupOptions, createTokenizerSetup, secondsLeft } from './tokenizer-setup';
 
 // oxlint-disable-next-line no-empty-pattern -- Vitest reads the fixtures a fixture needs from this pattern.
 const it = base.extend('dataDir', async ({}, { onCleanup }) => {
@@ -69,6 +69,16 @@ async function keepArchive(dataDir: string, data: Buffer | string, { sha256 } = 
 }
 
 const folders = async (dataDir: string) => readdir(path.join(dataDir, 'tokenizer'));
+
+describe('secondsLeft', () => {
+    it('counts only what this attempt downloaded, and waits until it can tell', () => {
+        const first = { bytes: 100, at: 0 };
+
+        expect(secondsLeft(first, 200, 400, 1999)).toBeUndefined();
+        expect(secondsLeft(first, 100, 400, 9000)).toBeUndefined();
+        expect(secondsLeft(first, 200, 400, 2000)).toBe(4);
+    });
+});
 
 describe('createTokenizerSetup', () => {
     it('downloads and installs the dictionary, and keeps no archive', async ({ dataDir }) => {

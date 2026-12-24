@@ -1128,14 +1128,16 @@ export default interface Resources {
         "checkAgain": "Check again",
         "disk": "Michigo needs about {{needed, number}} GB of free disk space. This disk has {{free, number}} GB.",
         "downloadAgain": "Download again",
-        "interrupted": "The download stopped: the connection timed out. {{done, number}} MB of {{total, number}} MB are kept. Retry continues from there.",
+        "interrupted": "The download stopped before it was complete. {{done, number}} MB of {{total, number}} MB are kept. Retry continues from there.",
         "mismatch": "The downloaded file is not the one this version of Michigo expects. Michigo deleted it.",
         "mismatchNote": "A Manifest can move the file but cannot replace it.",
         "offline": "No network connection. Michigo cannot download the Tokenizer dictionary.",
+        "other": "Michigo could not install the Tokenizer dictionary. Check that Michigo can write to its data folder.",
         "resetManifest": "Reset to Michigo’s Manifest",
         "retry": "Retry"
       },
       "installed": "Installed",
+      "installing": "Installing",
       "intro": "Michigo needs one download before it can read Japanese text. This start needs a network connection.",
       "item": "Item",
       "kind": "Kind",
@@ -1167,6 +1169,7 @@ export default interface Resources {
         "confirm": "Use this Manifest",
         "title": "Use a Manifest from {{host}}?"
       },
+      "percent": "{{value, number}}%",
       "progress": "{{done, number}} of {{total, number}} MB",
       "ready": "The Tokenizer dictionary is installed. Michigo can open.",
       "reference": "Reference data",
@@ -1263,6 +1266,7 @@ export default interface Resources {
       },
       "newBuild": {
         "body": "This version of Michigo needs a new build. Michigo deletes the old one when the new one is installed.",
+        "installing": "Installing: {{percent, number}}%",
         "progress": "{{done, number}} of {{total, number}} MB",
         "title": "Downloading a new Tokenizer dictionary"
       },
