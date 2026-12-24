@@ -1,0 +1,174 @@
+import type { WordQuery } from '@michigo/core/schemas';
+import type { NewSource, SourceWord } from '@michigo/source';
+import { describe, expect, it as base } from 'vitest';
+
+import { openDatabase } from '../open';
+import { createStores } from '../stores';
+import { dataDir as dataDirFixture } from '../test/fixtures';
+
+const it = base.extend('dataDir', dataDirFixture);
+
+const readings = new Map([
+    ['朝', 'アサ'],
+    ['夜', 'ヨル'],
+    ['海', 'ウミ'],
+    ['山', 'ヤマ']
+]);
+const spelled = (text: string): SourceWord => {
+    // みんな and 皆 are one word.
+    const lexeme = text === 'みんな' ? '皆' : text;
+    const reading = readings.get(text) ?? 'ミンナ';
+
+    return text.startsWith('ア')
+        ? { kind: 'unrecognized', text, joined: false }
+        : {
+              kind: 'lexeme',
+              lexeme,
+              lexemeReading: reading,
+              spelling: text,
+              spellingReading: reading,
+              partOfSpeech: '名詞'
+          };
+};
+
+/** A Source with one Sentence. A piece that starts with ア is Unrecognized. */
+const source = (projectId: string, text: string, groupId?: string): NewSource => {
+    const pieces = text.split(' ');
+    const texts = [...new Set(pieces)];
+
+    return {
+        projectId,
+        groupId,
+        title: text,
+        input: { content: text },
+        pipelineVersion: 1,
+        userWordsRevision: 0,
+        format: 'text',
+        lines: [{ text, sentences: [{ offset: 0, text }] }],
+        words: texts.map(spelled),
+        occurrences: Int32Array.from(
+            pieces.flatMap((piece, at) => [0, at * 2, 1, texts.indexOf(piece)])
+        )
+    };
+};
+
+/** A Project with 夜 5, 朝 4 (Known), ア1 2, 皆 3 as みんな and 皆, 海 1 and 山 1. */
+const open = async (dataDir: string) => {
+    const db = await openDatabase({ dataDir, now: () => 100 });
+    const stores = createStores(db, () => 100);
+    const { id } = await stores.projects.create({ name: 'Starfall' });
+    const other = await stores.projects.create({ name: 'Moonrise' });
+    const { id: spring } = await stores.groups.create({ projectId: id, name: '春' });
+    const { id: first } = await stores.sources.create(
+        source(id, '山 朝 朝 夜 夜 夜 ア1 皆 海', spring)
+    );
+    await stores.sources.create(source(id, '夜 夜 朝 朝 みんな みんな ア1'));
+    await stores.sources.create(source(other.id, '海 海 海'));
+    const morning = Number(db.prepare("SELECT id FROM words WHERE lexeme = '朝'").get()?.['id']);
+    await stores.words.setKnown({ ids: [morning], known: true });
+    const list = (query: Partial<WordQuery> = {}) =>
+        stores.words.list({
+            scope: { kind: 'project', id },
+            known: 'all',
+            sort: { by: 'occurrences', desc: true },
+            offset: 0,
+            limit: 100,
+            ...query
+        });
+    const texts = async (query?: Partial<WordQuery>) =>
+        (await list(query)).rows.map(({ text }) => text).join(' ');
+
+    return { db, id, spring, first, list, texts, ...stores };
+};
+
+describe('the list of words', () => {
+    it('counts each word of a Project under its most frequent Spelling', async ({ dataDir }) => {
+        const { db, list } = await open(dataDir);
+        using _ = db;
+
+        const { rows, ...counts } = await list();
+
+        expect(counts).toEqual({ total: 6, unrecognized: 1 });
+        const word = { wordId: expect.any(Number), known: false, occurrences: 1, sources: 1 };
+        expect(rows).toEqual([
+            { ...word, text: '夜', reading: 'ヨル', occurrences: 5, sources: 2 },
+            { ...word, text: '朝', reading: 'アサ', occurrences: 4, sources: 2, known: true },
+            { ...word, text: 'みんな', reading: 'ミンナ', occurrences: 3, sources: 2 },
+            { text: 'ア1', occurrences: 2, sources: 2, known: false },
+            // Both occur once, so the one that appears first comes first.
+            { ...word, text: '山', reading: 'ヤマ' },
+            { ...word, text: '海', reading: 'ウミ' }
+        ]);
+    });
+
+    it('is as narrow as its Scope', async ({ dataDir }) => {
+        const { db, spring, first, texts } = await open(dataDir);
+        using _ = db;
+
+        for (const scope of [
+            { kind: 'group', id: spring },
+            { kind: 'source', id: first }
+        ] as const) {
+            await expect(texts({ scope })).resolves.toBe('夜 朝 山 ア1 みんな 海');
+        }
+        const gone = { kind: 'group', id: crypto.randomUUID() } as const;
+        await expect(texts({ scope: gone })).resolves.toBe('');
+        await expect(texts({ scope: gone, known: 'gap' })).rejects.toThrow('source.groupGone');
+    });
+
+    it.for([
+        ['known', '朝'],
+        ['unknown', '夜 みんな ア1 山 海'],
+        // 16 occurrences with 4 Known: 80% needs 9 more, which 夜, 皆 and ア1 bring.
+        ['gap', '夜 みんな ア1']
+    ] as const)('keeps the words that are %s', async ([known, expected], { dataDir }) => {
+        const { db, id, coverage, texts } = await open(dataDir);
+        using _ = db;
+        await coverage.setOptions({ projectId: id, target: 80 });
+
+        await expect(texts({ known })).resolves.toBe(expected);
+    });
+
+    it.for([
+        ['reading', false, 'ア1 朝 海 みんな 山 夜'],
+        ['word', true, '夜 山 みんな 海 朝 ア1'],
+        ['sources', false, '山 海 夜 朝 みんな ア1'],
+        ['known', true, '朝 夜 みんな ア1 山 海']
+    ] as const)('sorts by %s', async ([by, desc, expected], { dataDir }) => {
+        const { db, texts } = await open(dataDir);
+        using _ = db;
+
+        await expect(texts({ sort: { by, desc } })).resolves.toBe(expected);
+    });
+
+    it('gives one window, and sorts the Gap words without changing which they are', async ({
+        dataDir
+    }) => {
+        const { db, id, coverage, list, texts } = await open(dataDir);
+        using _ = db;
+        await coverage.setOptions({ projectId: id, target: 80 });
+
+        const { rows, total } = await list({ offset: 4, limit: 1 });
+        expect([rows[0]?.text, rows.length, total]).toEqual(['山', 1, 6]);
+        await expect(list({ offset: 100 })).resolves.toEqual({
+            rows: [],
+            total: 6,
+            unrecognized: 1
+        });
+        await expect(
+            texts({ known: 'gap', sort: { by: 'occurrences', desc: false }, limit: 2 })
+        ).resolves.toBe('ア1 みんな');
+    });
+
+    it('leaves out a word that was deleted', async ({ dataDir }) => {
+        const { db, first, texts } = await open(dataDir);
+        using _ = db;
+
+        db.prepare("DELETE FROM words WHERE lexeme = '夜'").run();
+
+        await expect(texts()).resolves.toBe('朝 みんな ア1 山 海');
+        await expect(texts({ scope: { kind: 'source', id: first } })).resolves.toBe(
+            '朝 山 ア1 みんな 海'
+        );
+    });
+});

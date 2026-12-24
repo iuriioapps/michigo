@@ -24,13 +24,15 @@ export interface Stores {
 }
 
 export function createStores(db: DatabaseSync, now: () => number, log?: Logger): Stores {
+    const coverage = createCoverageStore(db);
+
     return {
-        coverage: createCoverageStore(db),
+        coverage,
         groups: createGroupStore(db),
         projects: createProjectStore(db, now, log),
         settings: createSettingsStore(db),
         snapshots: createSnapshotStore(db, now),
         sources: createSourceStore(db, now),
-        words: createWordStore(db)
+        words: createWordStore(db, coverage)
     };
 }

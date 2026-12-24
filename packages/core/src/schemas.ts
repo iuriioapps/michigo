@@ -368,6 +368,51 @@ export const CoverageOptionsSchema = z.object({
 });
 export type CoverageOptions = z.infer<typeof CoverageOptionsSchema>;
 
+/** Where a list of words looks. */
+export const WordScopeSchema = z.object({
+    kind: z.enum(['project', 'group', 'source']),
+    id: z.uuid()
+});
+export type WordScope = z.infer<typeof WordScopeSchema>;
+
+/** The most rows of one window. */
+export const WORD_PAGE_MAX_ROWS = 200;
+
+/** A window of the words of a Scope. */
+export const WordQuerySchema = z.object({
+    scope: WordScopeSchema,
+    known: z.enum(['unknown', 'gap', 'known', 'all']),
+    /** Words that are equal in it go by Occurrences, and then by their first appearance. */
+    sort: z.object({
+        by: z.enum(['word', 'reading', 'occurrences', 'sources', 'known']),
+        desc: z.boolean()
+    }),
+    offset: z.int().nonnegative(),
+    limit: z.int().min(1).max(WORD_PAGE_MAX_ROWS)
+});
+export type WordQuery = z.infer<typeof WordQuerySchema>;
+
+export const WordRowSchema = z.object({
+    /** Missing for an Unrecognized piece. */
+    wordId: WordIdSchema.optional(),
+    /** The Spelling that is most frequent in all Sources, or the piece. */
+    text: z.string(),
+    reading: z.string().optional(),
+    occurrences: z.int().nonnegative(),
+    /** How many Sources of the Scope have it. */
+    sources: z.int().nonnegative(),
+    known: z.boolean()
+});
+export type WordRow = z.infer<typeof WordRowSchema>;
+
+export const WordPageSchema = z.object({
+    rows: z.array(WordRowSchema),
+    /** Of all windows. */
+    total: z.int().nonnegative(),
+    unrecognized: z.int().nonnegative()
+});
+export type WordPage = z.infer<typeof WordPageSchema>;
+
 /**
  * Text for the learner. The cap keeps a foreign Manifest from filling a screen. A character that turns
  * the text direction could make one name look like another, so it is left out.

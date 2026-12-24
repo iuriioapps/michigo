@@ -114,6 +114,15 @@ describe('createStorageClient', () => {
             expect.objectContaining({ id: source.id, percent: 25, words: 3, knownWords: 1 })
         ]);
         await expect(words.get(1)).resolves.toMatchObject({ id: 1 });
+        await expect(
+            words.list({
+                scope: { kind: 'source', id: source.id },
+                known: 'known',
+                sort: { by: 'occurrences', desc: true },
+                offset: 0,
+                limit: 10
+            })
+        ).resolves.toMatchObject({ total: 1, rows: [{ wordId: 1 }] });
         await expect(words.knownIn(source.id)).resolves.toEqual([1]);
         await expect(words.userWords()).resolves.toEqual({ texts: [], revision: 0 });
         await expect(projects.untouchedWords(renamed.id)).resolves.toBe(2);
@@ -123,11 +132,12 @@ describe('createStorageClient', () => {
     });
 
     it('reaches every method that arranges Sources', async ({ dataDir }) => {
-        const { groups, projects, sources } = setup(dataDir).client.stores();
+        const { coverage, groups, projects, sources } = setup(dataDir).client.stores();
         const { id: projectId } = await projects.create({ name: 'Starfall' });
         const other = await projects.create({ name: 'Lyrics' });
         const spring = await groups.create({ projectId, name: '春' });
         const summer = await groups.create({ projectId, name: '夏' });
+        await expect(coverage.ofGroup(summer.id)).resolves.toMatchObject({ words: 0 });
         const { id } = await sources.create(market(projectId));
 
         await groups.rename({ id: spring.id, name: '秋' });
