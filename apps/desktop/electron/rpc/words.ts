@@ -1,4 +1,14 @@
+import { setTimeout } from 'node:timers/promises';
+
 import { os } from './base';
+
+/** Common words are in thousands of Sources, whose counts change with them. */
+const WORDS_PER_CALL = 50;
+/** The page draws each step. */
+const STEP_MS = 100;
+
+/** The actions that a page can stop, by the id it gave them. */
+const runs = new Map<string, AbortController>();
 
 export const words = {
     get: os.words.get.handler(({ context, input }) =>
@@ -12,5 +22,90 @@ export const words = {
     ),
     setKnown: os.words.setKnown.handler(({ context, input }) =>
         context.stores(context.actionId).words.setKnown(input)
-    )
+    ),
+    preview: os.words.preview.handler(({ context, input }) =>
+        context.stores(context.actionId).words.select(input)
+    ),
+    change: os.words.change.handler(async function* ({ context, input, signal }) {
+        const { run, kind, ids } = input;
+        const { actionId } = context;
+        const store = context.stores(actionId).words;
+        const stopped = new AbortController();
+        const stop = AbortSignal.any([stopped.signal, ...(signal === undefined ? [] : [signal])]);
+        const started = performance.now();
+        let shown = started;
+        let total = 0;
+        let done = 0;
+        let failure: unknown;
+
+        /** Whether the page has not heard of the action for a moment. */
+        const isDue = () => {
+            const now = performance.now();
+            const due = now - shown >= STEP_MS;
+
+            shown = due ? now : shown;
+
+            return due;
+        };
+
+        runs.set(run, stopped);
+        try {
+            if (kind === 'delete') {
+                // From here on the words are gone. Storage ends the work, whatever happens to this call.
+                total = await store.delete(ids);
+                yield { done, total };
+                for (;;) {
+                    const left = await store.deletedLeft();
+
+                    // Another delete adds to what is left.
+                    done = Math.max(done, total - left);
+                    if (left === 0 || signal?.aborted === true) {
+                        break;
+                    }
+                    yield { done, total };
+                    await setTimeout(STEP_MS);
+                }
+            } else {
+                total = ids.length;
+                yield { done, total };
+                while (done < total && !stop.aborted) {
+                    const next = ids.slice(done, done + WORDS_PER_CALL);
+
+                    await store.setKnown({ ids: next, known: kind === 'known' });
+                    done += next.length;
+                    if (isDue()) {
+                        yield { done, total };
+                    }
+                }
+            }
+            yield { done, total };
+        } catch (error) {
+            failure = error;
+            throw error;
+        } finally {
+            runs.delete(run);
+            const fields = {
+                actionId,
+                kind,
+                done,
+                total,
+                durationMs: Math.round(performance.now() - started)
+            };
+
+            if (failure === undefined) {
+                context.log.main.info(
+                    'words',
+                    done < total && kind !== 'delete'
+                        ? 'words.change.canceled'
+                        : 'words.change.done',
+                    fields
+                );
+            } else {
+                context.log.main.error('words', 'words.change.failed', fields, failure);
+            }
+        }
+    }),
+    stopChange: os.words.stopChange.handler(({ input }) => {
+        runs.get(input.run)?.abort();
+    })
 };

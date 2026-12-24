@@ -159,4 +159,37 @@ describe('the list of words', () => {
             texts({ known: 'gap', sort: { by: 'occurrences', desc: false }, limit: 2 })
         ).resolves.toBe('ア1 みんな');
     });
+
+    it.for([
+        ['known', 'all', { except: [] }, '夜 皆 海 山'],
+        ['known', 'gap', { except: [] }, '夜 皆'],
+        ['unknown', 'all', { except: [] }, '朝'],
+        ['delete', 'all', { except: ['夜'] }, '朝 皆 海 山'],
+        ['known', 'all', { ids: ['朝', '海'] }, '海'],
+        ['delete', 'all', { ids: ['朝', '海', 'gone'] }, '朝 海'],
+        // 朝 has left the view since the learner selected it.
+        ['delete', 'unknown', { ids: ['朝', '海'] }, '海']
+    ] as const)('selects for %s in %s the words %j', async (row, { dataDir }) => {
+        const [kind, known, words, expected] = row;
+        const { db, id, coverage, words: store } = await open(dataDir);
+        using _ = db;
+        await coverage.setOptions({ projectId: id, target: 80 });
+        const idOf = (lexeme: string) =>
+            Number(db.prepare('SELECT id FROM words WHERE lexeme = ?').get(lexeme)?.['id'] ?? 999);
+
+        const ids = await store.select({
+            kind,
+            scope: { kind: 'project', id },
+            known,
+            words:
+                'ids' in words ? { ids: words.ids.map(idOf) } : { except: words.except.map(idOf) }
+        });
+
+        expect(ids.toSorted((a, b) => a - b)).toEqual(
+            expected
+                .split(' ')
+                .map(idOf)
+                .toSorted((a, b) => a - b)
+        );
+    });
 });

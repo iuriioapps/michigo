@@ -2,12 +2,12 @@ import type { DatabaseSync } from 'node:sqlite';
 import { setImmediate } from 'node:timers/promises';
 
 import { type Logger, MichigoError } from '@michigo/core';
-import { WordSchema } from '@michigo/core/schemas';
+import { type WordQuery, WordSchema } from '@michigo/core/schemas';
 import type { CoverageStore, WordStore } from '@michigo/vocab';
 
 import { createSourceCounter } from '../counts/count';
 import { inTransaction } from '../transaction';
-import { createWordList } from './list';
+import { createWordList, matching } from './list';
 
 /** How long one step takes deleted words out of Sources. */
 const CLEAN_MS = 40;
@@ -23,6 +23,8 @@ export function createWordStore(
         group: async (id: string) => coverage.ofGroup(id),
         source: async (id: string) => coverage.ofSource(id)
     };
+    const gapWordsOf = async ({ scope, known }: Pick<WordQuery, 'scope' | 'known'>) =>
+        known === 'gap' ? (await coverageOf[scope.kind](scope.id)).gapWords : 0;
     const get = db.prepare('SELECT id, known FROM words WHERE id = ? AND NOT deleted');
     const spellingsOf = db.prepare(
         'SELECT id, text, reading FROM spellings WHERE word_id = ? ORDER BY id'
@@ -155,14 +157,26 @@ export function createWordStore(
             });
         },
         async list(query) {
-            const { kind, id } = query.scope;
-            const gapWords = query.known === 'gap' ? (await coverageOf[kind](id)).gapWords : 0;
-
-            return list(query, gapWords);
+            return list(query, await gapWordsOf(query));
         },
         knownIn: async sourceId => knownIn.all(sourceId).map(row => Number(row['id'])),
-        // shortcut: one transaction, which takes seconds for 50,000 words in many Sources, until a screen
-        // marks that many (#179).
+        async select({ kind, scope, known, words }) {
+            const changes = { known: 'NOT known', unknown: 'known', delete: 'true' }[kind];
+            const [chosen, ids] = 'ids' in words ? ['IN', words.ids] : ['NOT IN', words.except];
+
+            return db
+                .prepare(
+                    `SELECT word_id AS id FROM (${matching({ scope, known })})
+                    WHERE word_id <> 0 AND ${changes}
+                        AND word_id ${chosen} (SELECT value FROM json_each(:ids))`
+                )
+                .all({
+                    id: scope.id,
+                    ids: JSON.stringify(ids),
+                    ...(known === 'gap' ? { gapWords: await gapWordsOf({ scope, known }) } : {})
+                })
+                .map(row => Number(row['id']));
+        },
         async setKnown({ ids, known }) {
             inTransaction(db, () => {
                 for (const id of ids) {

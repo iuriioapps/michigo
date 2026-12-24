@@ -123,6 +123,14 @@ describe('createStorageClient', () => {
                 limit: 10
             })
         ).resolves.toMatchObject({ total: 1, rows: [{ wordId: 1 }] });
+        await expect(
+            words.select({
+                kind: 'unknown',
+                scope: { kind: 'source', id: source.id },
+                known: 'all',
+                words: { ids: [1, 2] }
+            })
+        ).resolves.toEqual([1]);
         await expect(words.knownIn(source.id)).resolves.toEqual([1]);
         await expect(words.delete([3])).resolves.toBe(1);
         await expect.poll(() => words.deletedLeft()).toBe(0);

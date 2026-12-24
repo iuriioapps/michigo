@@ -312,7 +312,7 @@ export function parseLines({ lines }: Pick<SourceText, 'lines'>): readonly Sourc
     return JSON.parse(lines) as SourceLine[];
 }
 
-const WordIdSchema = z.int().positive();
+export const WordIdSchema = z.int().positive();
 
 /** A word of the Word Bank. */
 export const WordSchema = z.object({
@@ -323,8 +323,9 @@ export const WordSchema = z.object({
 });
 export type Word = z.infer<typeof WordSchema>;
 
+/** One transaction. An action over more words is `WordActionSchema`. */
 export const SetKnownInputSchema = z.object({
-    ids: z.array(WordIdSchema).min(1).max(100_000),
+    ids: z.array(WordIdSchema).min(1).max(50),
     known: z.boolean()
 });
 
@@ -375,13 +376,48 @@ export const WordScopeSchema = z.object({
 });
 export type WordScope = z.infer<typeof WordScopeSchema>;
 
+const KnownFilterSchema = z.enum(['unknown', 'gap', 'known', 'all']);
+
+/** The most words of one action. The main thread checks them in less than 50 ms. */
+const ACTION_MAX_WORDS = 200_000;
+const WordActionKindSchema = z.enum(['known', 'unknown', 'delete']);
+
+/** Rows that the learner selected in a view, for an action on them. `known` and `unknown` mark them. */
+export const WordSelectionSchema = z.object({
+    kind: WordActionKindSchema,
+    /** What the view lists. A row that has left it is not selected any more. */
+    scope: WordScopeSchema,
+    known: KnownFilterSchema,
+    /** Some rows, or all but some, also those that the page never read. */
+    words: z.union([
+        z.strictObject({ ids: z.array(WordIdSchema).max(ACTION_MAX_WORDS) }),
+        z.strictObject({ except: z.array(WordIdSchema).max(ACTION_MAX_WORDS) })
+    ])
+});
+export type WordSelection = z.infer<typeof WordSelectionSchema>;
+
+/** The words that the learner agreed to. `run` names the action, so that the page can cancel it. */
+export const WordActionSchema = z.object({
+    kind: WordActionKindSchema,
+    ids: z.array(WordIdSchema).min(1).max(ACTION_MAX_WORDS),
+    run: z.uuid()
+});
+export type WordAction = z.infer<typeof WordActionSchema>;
+
+/** How far an action is: in words, and for a delete in the Sources that are counted again. */
+export const WordActionStepSchema = z.object({
+    done: z.int().nonnegative(),
+    total: z.int().nonnegative()
+});
+export type WordActionStep = z.infer<typeof WordActionStepSchema>;
+
 /** The most rows of one window. */
 export const WORD_PAGE_MAX_ROWS = 200;
 
 /** A window of the words of a Scope. */
 export const WordQuerySchema = z.object({
     scope: WordScopeSchema,
-    known: z.enum(['unknown', 'gap', 'known', 'all']),
+    known: KnownFilterSchema,
     /** Words that are equal in it go by Occurrences, and then by their first appearance. */
     sort: z.object({
         by: z.enum(['word', 'reading', 'occurrences', 'sources', 'known']),
