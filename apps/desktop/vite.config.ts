@@ -61,6 +61,9 @@ export default defineConfig({
         alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
     },
     build: {
+        // Electron's own Chromium. For an older one the build rewrites light-dark(), and a `.light` or
+        // `.dark` scope inside the other theme then keeps the outer colors.
+        target: 'chrome156',
         // No asset becomes a data: URL: the CSP takes fonts from 'self' only, and a file:// app
         // gains nothing from inlining. A small font subset was refused this way.
         assetsInlineLimit: 0

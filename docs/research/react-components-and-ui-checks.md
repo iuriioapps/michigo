@@ -87,7 +87,7 @@ Tailwind 4 reads each kind of utility from its own namespace, and the canvas nam
 
 ### Dark mode
 
-Tailwind's `dark:` variant follows `prefers-color-scheme` unless a custom variant replaces it ([tailwindcss.com/docs/dark-mode](https://tailwindcss.com/docs/dark-mode)). Michigo switches themes through the variables, so components rarely need `dark:`. Where one does, the variant must match the canvas selector: `@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));`. The scaffold's `.dark` class variant changes in U1.
+Tailwind's `dark:` variant follows `prefers-color-scheme` unless a custom variant replaces it ([tailwindcss.com/docs/dark-mode](https://tailwindcss.com/docs/dark-mode)). Michigo switches themes through the variables, so components rarely need `dark:`. The tokens use `light-dark()`, which follows the `color-scheme` of the element, so a component needs no variant at all. A `.light` or `.dark` class sets the scheme of one element.
 
 ### Platform values
 

@@ -192,18 +192,12 @@ const sidewaysScrollers = `[...document.querySelectorAll('*')]
     .filter(box => box.querySelector(':scope > table') === null)
     .map(box => box.className.toString())`;
 
-// shortcut: dark is the `.dark` class on the root, until #161 sets the theme through nativeTheme; then use emulateMedia({ colorScheme }).
-async function setDark(dark: boolean) {
-    // A string: the e2e project has no DOM types.
-    await window.evaluate(`document.documentElement.classList.toggle('dark', ${String(dark)})`);
-}
-
 describe.each(['light', 'dark'] as const)('every screen in %s', theme => {
     it.each(screens.map(screen => [screen.name, screen] as const))(
         '%s has no serious axe violations and is captured',
         async (_name, screen) => {
             await show(screen);
-            await setDark(theme === 'dark');
+            await window.emulateMedia({ colorScheme: theme });
             // Colors fade over 100 ms; a capture mid-fade shows half-dark controls.
             await settled();
             await window.screenshot({ path: path.join(capturesDir, theme, `${screen.name}.png`) });

@@ -145,7 +145,7 @@ describe('source route', () => {
 
         // The text box itself, not the app, takes the set's scheme.
         expect(getComputedStyle(word).colorScheme).toBe('dark');
-        expect(getComputedStyle(document.body).colorScheme).toBe('light');
+        expect(getComputedStyle(document.body).colorScheme).toBe('light dark');
 
         await user.keyboard('u');
 

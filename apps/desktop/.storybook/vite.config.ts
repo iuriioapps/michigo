@@ -9,6 +9,8 @@ export default defineConfig({
     resolve: {
         alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) }
     },
+    // As in the app's own config, so light-dark() reaches the page.
+    build: { target: 'chrome156' },
     // Pre-bundled up front: found one at a time, each entry made Vite re-bundle in the middle of
     // a test run, which failed the files that were loading.
     optimizeDeps: {
