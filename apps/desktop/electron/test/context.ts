@@ -1,4 +1,5 @@
 import type { TokenizerState } from '@michigo/core/schemas';
+import { createTestStores } from '@michigo/storage/testing';
 
 import { createRpcContext } from '../rpc';
 import { createMainErrors } from '../rpc/app';
@@ -6,9 +7,8 @@ import type { RpcContext } from '../rpc/base';
 import { createStartup } from '../startup';
 import { createStateStream } from '../state-stream';
 import { captureLogs } from './logs';
-import { createTestStores } from './stores';
 
-/** A context for the router, with stores that keep their data in memory. */
+/** A context for the router, with the real stores on a database in memory. */
 export function createTestContext(overrides: Partial<RpcContext> = {}): RpcContext {
     const stores = createTestStores();
 
