@@ -15,14 +15,13 @@ export function createWordFinder(
     db: DatabaseSync,
     now: () => number
 ): (word: SourceWord) => SavedWord {
-    const addWord = db.prepare(`
-        INSERT INTO words (lexeme, lexeme_reading, created_at) VALUES (?, ?, ?)
-        ON CONFLICT DO NOTHING
-    `);
+    const addWord = db.prepare(
+        'INSERT INTO words (lexeme, lexeme_reading, created_at) VALUES (?, ?, ?)'
+    );
     const findWord = db.prepare('SELECT id FROM words WHERE lexeme = ? AND lexeme_reading = ?');
-    const addSpelling = db.prepare(`
-        INSERT INTO spellings (word_id, text, reading) VALUES (?, ?, ?) ON CONFLICT DO NOTHING
-    `);
+    const addSpelling = db.prepare(
+        'INSERT INTO spellings (word_id, text, reading) VALUES (?, ?, ?)'
+    );
     const findSpelling = db.prepare(
         'SELECT id FROM spellings WHERE word_id = ? AND text = ? AND reading = ?'
     );
@@ -48,13 +47,19 @@ export function createWordFinder(
         }
         const { lexeme, lexemeReading, spelling, spellingReading, partOfSpeech } = word;
 
-        addWord.run(lexeme, lexemeReading, now());
-        const wordId = Number(findWord.get(lexeme, lexemeReading)?.['id']);
+        // An insert that finds the word there would still use up an id.
+        const wordId = Number(
+            findWord.get(lexeme, lexemeReading)?.['id'] ??
+                addWord.run(lexeme, lexemeReading, now()).lastInsertRowid
+        );
+        const spellingId = Number(
+            findSpelling.get(wordId, spelling, spellingReading)?.['id'] ??
+                addSpelling.run(wordId, spelling, spellingReading).lastInsertRowid
+        );
 
-        addSpelling.run(wordId, spelling, spellingReading);
         addPartOfSpeech.run(wordId, partOfSpeech);
 
-        return saved(wordId, Number(findSpelling.get(wordId, spelling, spellingReading)?.['id']));
+        return saved(wordId, spellingId);
     };
 }
 
