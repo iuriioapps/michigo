@@ -15,6 +15,11 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
             (id, project_id, title, created_at, format, pipeline_version, file_name, content)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
+    const list = db.prepare(`
+        SELECT id, project_id AS projectId, title, format, file_name AS fileName,
+            created_at AS createdAt
+        FROM sources WHERE project_id = ? ORDER BY created_at, key
+    `);
     const insertLine = db.prepare(
         'INSERT INTO lines (source_key, start_ms, end_ms) VALUES (?, ?, ?)'
     );
@@ -92,6 +97,10 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
             });
 
             return source;
-        }
+        },
+        list: async projectId =>
+            SourceSchema.array().parse(
+                list.all(projectId).map(row => ({ ...row, fileName: row['fileName'] ?? undefined }))
+            )
     };
 }

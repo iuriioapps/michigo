@@ -41,4 +41,6 @@ export interface NewSource extends ReadSource, SourceWords {
 export interface SourceStore {
     /** Saves the whole Source or nothing of it. A word that the Word Bank has stays as it is. */
     create(source: NewSource): Promise<Source>;
+    /** The Sources of a Project, oldest first. */
+    list(projectId: string): Promise<Source[]>;
 }

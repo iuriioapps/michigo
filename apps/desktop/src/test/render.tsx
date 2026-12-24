@@ -4,6 +4,7 @@ import {
     type Project,
     type RuntimeInfo,
     type Settings,
+    type Source,
     type StartupState,
     type TokenizerState
 } from '@michigo/core/schemas';
@@ -125,6 +126,8 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
         createdAt
     }));
 
+    const sources: Source[] = [];
+
     const add = (name: string): Project => {
         const project: Project = {
             id: crypto.randomUUID(),
@@ -155,14 +158,21 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
             choose: () => Promise.resolve({ path: '/Backups/Michigo' })
         },
         sources: {
-            create: ({ projectId, title }) =>
-                Promise.resolve({
+            list: ({ projectId }) =>
+                Promise.resolve(sources.filter(source => source.projectId === projectId)),
+            create: ({ projectId, title }) => {
+                const source: Source = {
                     id: crypto.randomUUID(),
                     projectId,
                     title,
                     format: 'text',
                     createdAt
-                })
+                };
+
+                sources.push(source);
+
+                return Promise.resolve(source);
+            }
         },
         settings: {
             get: () => Promise.resolve(settings),

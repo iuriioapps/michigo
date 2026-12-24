@@ -99,7 +99,7 @@ describe('createStorageClient', () => {
 
         await expect(projects.list()).resolves.toEqual([{ ...renamed, name: '星降る森' }]);
         await expect(settings.get()).resolves.toMatchObject({ theme: 'dark' });
-        expect(source.projectId).toBe(renamed.id);
+        await expect(sources.list(renamed.id)).resolves.toEqual([source]);
         await expect(words.userWords()).resolves.toEqual([]);
     });
 

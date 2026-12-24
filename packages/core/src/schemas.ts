@@ -126,9 +126,12 @@ export type Source = z.infer<typeof SourceSchema>;
 /** Several novels. Reading and saving more would hold up every other Source for too long. */
 export const PASTED_TEXT_MAX_LENGTH = 500_000;
 
+/** Has a character to see, so the link of a Source always has a name. */
+const VISIBLE = /[^\p{C}\p{M}\p{Z}]/u;
+
 export const CreateSourceInputSchema = z.object({
     projectId: SourceSchema.shape.projectId,
-    title: z.string().trim().min(1).max(SOURCE_TITLE_MAX_LENGTH),
+    title: z.string().trim().regex(VISIBLE).max(SOURCE_TITLE_MAX_LENGTH),
     text: z.string().max(PASTED_TEXT_MAX_LENGTH)
 });
 

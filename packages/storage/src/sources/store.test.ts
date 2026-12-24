@@ -48,6 +48,20 @@ describe('createSourceStore', () => {
         ]);
     });
 
+    it('lists the Sources of one Project, oldest first', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const times = [1, 2, 300, 200, 200];
+        const { projects, sources } = createStores(db, () => times.shift() ?? 0);
+        const project = await projects.create({ name: 'Starfall' });
+        const other = await projects.create({ name: 'Lyrics' });
+
+        const last = await sources.create(market(project.id));
+        const first = await sources.create({ ...market(project.id), input: { content: '朝' } });
+        await sources.create(market(other.id));
+
+        await expect(sources.list(project.id)).resolves.toEqual([first, last]);
+    });
+
     it('saves pasted text as text, without a file name', async ({ dataDir }) => {
         using db = await openDatabase({ dataDir, now: () => 100 });
         const { projects, sources } = createStores(db, () => 100);
