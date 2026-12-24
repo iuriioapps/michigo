@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 
+import { MichigoError } from '@michigo/core';
 import { SourceSchema } from '@michigo/core/schemas';
 import type { SourceStore } from '@michigo/source';
 
 import { inTransaction } from '../transaction';
 
 export function createSourceStore(db: DatabaseSync, now: () => number): SourceStore {
+    const findProject = db.prepare('SELECT 1 FROM projects WHERE id = ?');
     const insertSource = db.prepare(`
         INSERT INTO sources
             (id, project_id, title, created_at, format, pipeline_version, file_name, content)
@@ -30,6 +32,10 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
                 createdAt: now()
             });
 
+            // The learner can delete the Project while a long text is read.
+            if (findProject.get(projectId) === undefined) {
+                throw new MichigoError('source.projectGone');
+            }
             inTransaction(db, () => {
                 const { lastInsertRowid: key } = insertSource.run(
                     source.id,

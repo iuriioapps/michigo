@@ -1,7 +1,8 @@
 import { describe, expect, it as base } from 'vitest';
 
 import { openDatabase } from '../open';
-import { dataDir as dataDirFixture } from '../test/fixtures';
+import { dataDir as dataDirFixture, market } from '../test/fixtures';
+import { createStores } from '../stores';
 import { createProjectStore } from './store';
 
 const it = base.extend('dataDir', dataDirFixture);
@@ -46,5 +47,21 @@ describe('createProjectStore', () => {
         await store.delete(gone.id);
 
         expect(await store.list()).toEqual([kept]);
+    });
+
+    it('answers other calls while it deletes a Project with many Sources', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { projects, sources } = createStores(db, () => 100);
+        const { id } = await projects.create({ name: 'Starfall' });
+        await sources.create(market(id));
+        await sources.create(market(id));
+        const left = () => db.prepare('SELECT count(*) AS n FROM sources').get()?.['n'];
+
+        const deleting = projects.delete(id);
+
+        expect(left()).toBe(1);
+        await deleting;
+        expect(left()).toBe(0);
+        await expect(projects.list()).resolves.toEqual([]);
     });
 });
