@@ -23,6 +23,11 @@ const plainText: Importer = {
 /** In the order they are asked. Plain text accepts everything, so it stays last. */
 const importers: readonly Importer[] = [plainText];
 
+/** What the name of a file can end in, in lower case and with the dot. */
+export const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set(
+    importers.flatMap(({ extensions }) => extensions)
+);
+
 /** The file name decides, and the text itself where the name tells nothing. */
 export function findImporter(
     text: string,

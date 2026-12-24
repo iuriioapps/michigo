@@ -139,6 +139,16 @@ export const CreateSourceInputSchema = z.object({
     text: z.string().max(SOURCE_TEXT_MAX_LENGTH)
 });
 
+/** Whether a title leaves something to see. */
+export const isTitle = (text: string): boolean =>
+    CreateSourceInputSchema.shape.title.safeParse(text).success;
+
+/** The path is only a claim of the page, so main checks what is there. */
+export const AddSourceFileInputSchema = z.object({
+    projectId: SourceSchema.shape.projectId,
+    path: z.string().min(1).max(4096)
+});
+
 /**
  * A Sentence of a Source: its text, and four numbers for each word in it: offset, length, word id and
  * Spelling id. An Unrecognized piece has 0 for both ids, and a deleted word only for the word id.
