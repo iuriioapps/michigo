@@ -20,7 +20,11 @@ function SourceWordsTab() {
         <SampleWords {...sample} />
     ) : (
         <div className="flex min-h-0 flex-1 flex-col px-8 pt-4 pb-8">
-            <StoredWords projectId={stored.project.id} sourceId={stored.text.source.id} />
+            <StoredWords
+                projectId={stored.project.id}
+                sourceId={stored.text.source.id}
+                name={stored.text.source.title}
+            />
         </div>
     );
 }

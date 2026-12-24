@@ -209,7 +209,10 @@ export default interface Resources {
       "folders": {
         "open": "Michigo could not open the folder. It may have been moved or deleted."
       },
-      "inline": "Something went wrong. Error code: {{code}}"
+      "inline": "Something went wrong. Error code: {{code}}",
+      "words": {
+        "export": "Michigo could not save the file. Close it in other apps, or choose another folder."
+      }
     },
     "format": {
       "date": "{{date, datetime(dateStyle: medium)}}",

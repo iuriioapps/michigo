@@ -649,6 +649,61 @@ describe('the words of a stored Project', () => {
         await expect.poll(() => screen.queryByText(/^Gap words end here/)).toBeNull();
     });
 
+    it('export the words that match, one export at a time', async () => {
+        const { api, projectId, group } = await setup();
+        const first = Promise.withResolvers<{ count: number } | null>();
+        const save = vi
+            .fn<ApiStub['words']['export']>()
+            .mockReturnValueOnce(first.promise)
+            .mockResolvedValueOnce({ count: 1 });
+        renderRoute(`/projects/${projectId}/words`, {
+            ...api,
+            words: { ...api.words, export: save }
+        });
+        await userEvent.click(await button('Search this table'));
+        await userEvent.fill(await screen.findByRole('textbox'), '旅');
+        await expect.poll(rows).toEqual(['旅']);
+
+        const csv = await button('Export CSV');
+        await userEvent.click(csv);
+        await expect.poll(() => csv.ariaBusy).toBe('true');
+        expect(save.mock.lastCall?.[0]).toEqual({
+            scope: { kind: 'project', id: projectId },
+            known: 'unknown',
+            search: '旅',
+            sort: { by: 'occurrences', desc: true },
+            name: 'Lantern Street'
+        });
+        await userEvent.click(csv, { force: true });
+        expect(save).toHaveBeenCalledTimes(1);
+
+        // The learner canceled the dialog.
+        first.resolve(null);
+        await expect.poll(() => csv.ariaBusy).toBeNull();
+        expect(screen.queryByText(/^Exported/)).toBeNull();
+
+        await userEvent.click(await button(/^Scope/));
+        await userEvent.click(await screen.findByRole('menuitemradio', { name: /^春/ }));
+        await userEvent.click(csv);
+        await expect.poll(() => save.mock.calls.length).toBe(2);
+        expect(save.mock.lastCall?.[0]).toMatchObject({
+            scope: { kind: 'group', id: group.id },
+            name: '春'
+        });
+        expect(await screen.findByText('Exported 1 word as CSV')).toBeInTheDocument();
+    });
+
+    it('say that the file of an export was not saved', async () => {
+        const { api, projectId } = await setup(() => ({
+            export: () => Promise.reject(new ORPCError('words.export'))
+        }));
+        renderRoute(`/projects/${projectId}/words`, api);
+
+        await userEvent.click(await button('Export CSV'));
+
+        expect(await screen.findByText(/^Michigo could not save the file/)).toBeInTheDocument();
+    });
+
     it('say so when a text has none', async () => {
         const { api, projectId } = await setup(() => ({
             list: () => Promise.resolve({ rows: [], total: 0, unrecognized: 0 })

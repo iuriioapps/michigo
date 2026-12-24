@@ -11,6 +11,9 @@
         "inline": "Something went wrong. Error code: {{code}}",
         "folders": {
             "open": "Michigo could not open the folder. It may have been moved or deleted."
+        },
+        "words": {
+            "export": "Michigo could not save the file. Close it in other apps, or choose another folder."
         }
     },
     "projects": {

@@ -65,6 +65,9 @@ export const WordBank = meta.story({
 /** The search field open in place of its button. */
 export const SearchOpen = meta.story({ args: { searchOpen: true, search: 'まほう' } });
 
+/** While the file is written. */
+export const Exporting = meta.story({ args: { exporting: true } });
+
 /** A narrow window: the row wraps. */
 export const Narrow = meta.story({
     decorators: [Story => <div className="w-150">{Story()}</div>]

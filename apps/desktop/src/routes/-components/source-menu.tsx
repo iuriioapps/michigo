@@ -14,6 +14,7 @@ import { orpc } from '@/lib/rpc';
 
 import { DeleteSourceDialog, RenameSourceDialog } from './source-dialogs';
 import { useArrange } from './use-arrange';
+import { useWordExport } from './use-word-export';
 
 const listOf = (projectId: string) => orpc.sources.list.queryKey({ input: { projectId } });
 
@@ -30,6 +31,7 @@ export function SourceMenu({ source }: { source: Source }) {
     const projects = useQuery(orpc.projects.list.queryOptions()).data ?? [];
     const others = projects.filter(project => project.id !== projectId);
     const { moveSource } = useArrange(projectId);
+    const { isExporting, exportWords } = useWordExport();
     const moveToProject = useMutation(
         orpc.sources.moveToProject.mutationOptions({
             // Before the refresh: this address has no Source now.
@@ -66,7 +68,7 @@ export function SourceMenu({ source }: { source: Source }) {
                         <Button
                             icon={32}
                             aria-label={t('source.menu.label')}
-                            aria-busy={moving || undefined}
+                            aria-busy={moving || isExporting || undefined}
                         />
                     }
                 >
@@ -139,6 +141,20 @@ export function SourceMenu({ source }: { source: Source }) {
                             </Menu.Popup>
                         </Menu.SubmenuRoot>
                     )}
+                    <Menu.Item
+                        disabled={isExporting}
+                        onClick={() => {
+                            // All of them. The Words tab exports what it shows.
+                            exportWords({
+                                scope: { kind: 'source', id },
+                                known: 'all',
+                                sort: { by: 'occurrences', desc: true },
+                                name: source.title
+                            });
+                        }}
+                    >
+                        {t('source.menu.export')}
+                    </Menu.Item>
                     <Menu.Separator />
                     <Menu.Item
                         variant="danger"

@@ -25,7 +25,11 @@ function WordsTab() {
     }
 
     // Undefined while the Coverage loads, or when it cannot. The page names that itself.
-    return counted.sourceCount === 0 ? <NoSources /> : <StoredWords projectId={data.id} />;
+    return counted.sourceCount === 0 ? (
+        <NoSources />
+    ) : (
+        <StoredWords projectId={data.id} name={data.name} />
+    );
 }
 
 /** The sample Projects of the screenshots, which main does not know. */
