@@ -12,9 +12,9 @@ export interface TokenizerOptions {
     readonly onExit: (code: number) => void;
 }
 
-/** One folder for each build, so a new one downloads beside the one in use. */
-export function tokenizerDictionaryDir(dataDir: string): string {
-    return path.join(dataDir, 'tokenizer', TOKENIZER_BUILD.name);
+/** Holds one folder for each build. */
+export function tokenizerRoot(dataDir: string): string {
+    return path.join(dataDir, 'tokenizer');
 }
 
 /** The tokenizer in a utility process of its own, which the first call starts. */
@@ -25,7 +25,7 @@ export function createTokenizer(options: TokenizerOptions): TokenizerClient {
         start: () =>
             utilityProcess.fork(
                 path.join(moduleDir, 'tokenizer-process.js'),
-                [tokenizerDictionaryDir(dataDir), dataDir, homeDir],
+                [path.join(tokenizerRoot(dataDir), TOKENIZER_BUILD.name), dataDir, homeDir],
                 { serviceName: 'Michigo Tokenizer' }
             ),
         onLog,

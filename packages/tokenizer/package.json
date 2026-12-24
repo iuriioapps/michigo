@@ -6,7 +6,8 @@
     "type": "module",
     "exports": {
         ".": "./src/index.ts",
-        "./serve": "./src/serve.ts"
+        "./serve": "./src/serve.ts",
+        "./test/tar": "./src/test/tar.ts"
     },
     "scripts": {
         "typecheck": "tsc --noEmit"

@@ -59,6 +59,10 @@ export async function download(options: DownloadOptions): Promise<void> {
         await mkdir(dir, { recursive: true });
         await mkdir(path.dirname(target), { recursive: true });
         const done = file.sha256 === undefined ? 0 : await sizeOf(partial);
+        // Before any host answers, so a failure shows what is kept.
+        if (done > 0) {
+            options.onProgress?.(done);
+        }
 
         if ((await freeBytes(dir)) < Math.max(0, (file.size ?? 0) - done) + extraBytes) {
             throw new MichigoError('download.noSpace');
