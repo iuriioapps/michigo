@@ -5,10 +5,28 @@ import {
     type SourceWords,
     readSource
 } from '@michigo/source';
-import type { Piece, ReadText } from '@michigo/tokenizer';
+import type { Piece, ReadText, TokenizerClient } from '@michigo/tokenizer';
+
+type SourceWithWords = ReadSource & SourceWords;
+
+/** Has the tokenizer process read a Source: its `run` is `runReadSource`. */
+export async function readInTokenizer(
+    tokenizer: Pick<TokenizerClient, 'run'>,
+    input: SourceInput,
+    actionId: string | undefined
+): Promise<SourceWithWords> {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the answer of `runReadSource`.
+    return (await tokenizer.run(input, actionId)) as SourceWithWords;
+}
+
+/** The other end of `readInTokenizer`. */
+export function runReadSource(input: unknown, readText: ReadText): SourceWithWords {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only `readInTokenizer` calls `run`.
+    return readSourceWords(input as SourceInput, readText);
+}
 
 /** Reads the text of a Source and finds the words of its Sentences. Runs in the tokenizer process. */
-export function readSourceWords(input: SourceInput, readText: ReadText): ReadSource & SourceWords {
+export function readSourceWords(input: SourceInput, readText: ReadText): SourceWithWords {
     const source = readSource(input);
     const words: SourceWord[] = [];
     const places = new Map<string, number>();

@@ -1,6 +1,7 @@
 import type { Source } from '@michigo/core/schemas';
-import type { NewSource, ReadSource, SourceWords } from '@michigo/source';
+import type { NewSource } from '@michigo/source';
 
+import { readInTokenizer } from './read-source-words';
 import type { RpcContext } from './rpc/base';
 
 /**
@@ -14,8 +15,7 @@ export async function addSource(
     const { words, sources } = stores(actionId);
 
     tokenizer.setUserWords(await words.userWords());
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- tokenizer-process.ts runs `readSourceWords`.
-    const read = (await tokenizer.run(source.input, actionId)) as ReadSource & SourceWords;
+    const read = await readInTokenizer(tokenizer, source.input, actionId);
 
     return sources.create({ ...source, ...read });
 }

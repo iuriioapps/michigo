@@ -2,11 +2,10 @@ import { randomUUID } from 'node:crypto';
 
 import { MichigoError } from '@michigo/core';
 import { PASTED_TEXT_MAX_LENGTH } from '@michigo/core/schemas';
-import type { SourceInput } from '@michigo/source';
 import { createRouterClient } from '@orpc/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { readSourceWords } from '../read-source-words';
+import { runReadSource } from '../read-source-words';
 import { createTestContext } from '../test/context';
 import { router } from './index';
 
@@ -18,8 +17,7 @@ function setup() {
         tokenizer: {
             setUserWords,
             run: async input =>
-                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- what add-source.ts sends.
-                readSourceWords(input as SourceInput, text => [
+                runReadSource(input, text => [
                     { kind: 'unrecognized', start: 0, length: text.length, joined: false }
                 ])
         }
@@ -30,7 +28,10 @@ function setup() {
 
 describe('sources.create', () => {
     it('reads a pasted text with the words of the learner and saves it', async () => {
-        const { rpc, setUserWords } = setup();
+        const { rpc, context, setUserWords } = setup();
+        const { words, sources } = context.stores();
+        vi.spyOn(words, 'userWords').mockResolvedValue(['魔法使い']);
+        const save = vi.spyOn(sources, 'create');
         const project = await rpc.projects.create({ name: 'Starfall' });
 
         const source = await rpc.sources.create({
@@ -41,7 +42,13 @@ describe('sources.create', () => {
 
         expect(source).toMatchObject({ projectId: project.id, title: '市場', format: 'text' });
         expect(source.fileName).toBeUndefined();
-        expect(setUserWords).toHaveBeenCalledWith([]);
+        expect(setUserWords).toHaveBeenCalledWith(['魔法使い']);
+        expect(save).toHaveBeenCalledWith(
+            expect.objectContaining({
+                words: [{ kind: 'unrecognized', text: '朝だ。', joined: false }],
+                occurrences: Int32Array.of(0, 0, 3, 0)
+            })
+        );
     });
 
     it('hands on the code when the text holds no Japanese', async () => {

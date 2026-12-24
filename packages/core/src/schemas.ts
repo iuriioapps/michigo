@@ -123,8 +123,8 @@ export const SourceSchema = z.object({
 });
 export type Source = z.infer<typeof SourceSchema>;
 
-/** Many novels. It keeps one paste from filling the memory. */
-export const PASTED_TEXT_MAX_LENGTH = 5_000_000;
+/** Several novels. Reading and saving more would hold up every other Source for too long. */
+export const PASTED_TEXT_MAX_LENGTH = 500_000;
 
 export const CreateSourceInputSchema = z.object({
     projectId: SourceSchema.shape.projectId,
