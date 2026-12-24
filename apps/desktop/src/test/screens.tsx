@@ -1,6 +1,6 @@
 import type { ImportStep, ManifestInfo, TokenizerState } from '@michigo/core/schemas';
 import { EventPublisher, ORPCError } from '@orpc/client';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within, waitForElementToBeRemoved } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
 import { vi } from 'vitest';
 
@@ -75,6 +75,23 @@ function api() {
 // What the rows pick through a file picker, as a person picks in the system dialog.
 const csvPick = () => new File(['expression,kana\n食べる,たべる'], 'known-words.csv');
 const sourcePick = () => [new File(['雪'], '1.srt'), new File(['月'], '2.srt')];
+
+/** An action that stays halfway. */
+const neverEnding: ReturnType<typeof api>['words']['change'] = () =>
+    Promise.resolve(
+        (async function* () {
+            yield { done: 1, total: 2 };
+            await new Promise(() => undefined);
+        })()
+    );
+
+/** The words of a stored Project, all selected. */
+async function showStoredWords(stub: ReturnType<typeof api>) {
+    const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+    await stub.sources.create({ projectId: id, title: '星降る森の旅人', text: '魔法' }, {});
+    renderRoute(`/projects/${id}/words`, stub);
+    await userEvent.click(await screen.findByRole('button', { name: /Select all/ }));
+}
 
 async function show(path: string, heading: RegExp) {
     // Each row starts with Anki connected and Michigo up to date; a row about another state sets it after.
@@ -244,6 +261,33 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await userEvent.click(await screen.findByRole('button', { name: /Scope/ }));
             await screen.findByRole('menuitemradio', { name: /星降る森の旅人/ });
             await settled(screen.getByRole('menu'));
+        }
+    ],
+    [
+        'the question before the stored words are marked',
+        async () => {
+            await showStoredWords(api());
+            await userEvent.click(screen.getByRole('button', { name: /Mark Known/ }));
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
+    [
+        'the question before the stored words are deleted',
+        async () => {
+            await showStoredWords(api());
+            await userEvent.click(screen.getByRole('button', { name: /^\W*Delete\W*$/ }));
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
+    [
+        'the progress of an action on the stored words',
+        async () => {
+            const stub = api();
+            await showStoredWords({ ...stub, words: { ...stub.words, change: neverEnding } });
+            await userEvent.click(screen.getByRole('button', { name: /Mark Known/ }));
+            await userEvent.click(await screen.findByRole('button', { name: /Mark 2 words/ }));
+            await screen.findByRole('progressbar');
+            await waitForElementToBeRemoved(() => screen.queryByRole('alertdialog'));
         }
     ],
     [

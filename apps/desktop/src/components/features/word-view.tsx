@@ -596,8 +596,8 @@ export function WordView({
                 // After a delete the selection bar is gone, so focus goes to the table.
                 finalFocus={() => (deleted.current ? headerCheckbox() : true)}
                 tone="danger"
-                title={t('wordView.deleteTitle', { count: deleteCount })}
-                confirmLabel={t('wordView.deleteConfirm', { count: deleteCount })}
+                title={t('wordAction.title.delete', { count: deleteCount })}
+                confirmLabel={t('wordAction.confirm.delete', { count: deleteCount })}
                 cancelLabel={t('wordView.cancel')}
                 // shortcut: nothing is deleted, until the word features delete words in main.
                 onConfirm={() => {
@@ -606,7 +606,7 @@ export function WordView({
                     setSelection(emptySelection);
                 }}
             >
-                <p>{t('wordView.deleteBody', { count: deleteCount })}</p>
+                <p>{t('wordAction.body.delete', { count: deleteCount })}</p>
             </ConfirmDialog>
         </div>
     );

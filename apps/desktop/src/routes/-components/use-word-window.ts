@@ -17,6 +17,10 @@ const STEP = 50;
 /** The id of a row. The text of a piece can look like the number of a word. */
 const idOf = ({ wordId, text }: WordRow) => (wordId === undefined ? `:${text}` : String(wordId));
 
+/** The word of a row, or undefined for an Unrecognized piece. */
+export const idOfWord = (rowId: string): number | undefined =>
+    rowId.startsWith(':') ? undefined : Number(rowId);
+
 const rowOf = (row: WordRow): WordTableRow => ({
     id: idOf(row),
     spelling: row.text,
