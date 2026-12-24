@@ -44,6 +44,7 @@ import { placeGroup, placeSource } from '../routes/-components/arrange';
 const wordOf = (id: number, text: string, reading: string): Word => ({
     id,
     known: false,
+    kind: 'word',
     spellings: [{ id, text, reading }],
     partsOfSpeech: ['noun'],
     partsOfSpeechChanged: false,
@@ -457,6 +458,13 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 );
 
                 return Promise.resolve();
+            },
+            promote: ({ text, reading }) => {
+                const id = words.length + 1;
+
+                words.push({ ...wordOf(id, text, reading), kind: 'promoted', partsOfSpeech: [] });
+
+                return Promise.resolve(id);
             },
             setKnown: ({ ids, known }) => {
                 for (const word of words.filter(({ id }) => ids.includes(id))) {

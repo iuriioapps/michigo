@@ -41,6 +41,9 @@ export const words = {
     edit: os.words.edit.handler(({ context, input }) =>
         context.stores(context.actionId).words.edit(input)
     ),
+    promote: os.words.promote.handler(({ context, input }) =>
+        context.stores(context.actionId).words.promote(input)
+    ),
     filterValues: os.words.filterValues.handler(({ context, input }) =>
         context.stores(context.actionId).words.filterValues(input)
     ),

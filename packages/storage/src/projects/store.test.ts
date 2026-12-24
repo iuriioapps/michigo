@@ -117,7 +117,7 @@ describe('createProjectStore', () => {
             await addWords(stores, other, '昼');
             await addWords(stores, kept, '風', '雨');
             await stores.words.setKnown({ ids: [3], known: true });
-            db.exec("INSERT INTO user_words (text, word_id) VALUES ('雪', 4)");
+            db.exec("INSERT INTO user_words (text, word_id, promoted) VALUES ('雪', 4, 0)");
             await expect(stores.projects.untouchedWords(id)).resolves.toBe(1);
 
             // The words of a Project that goes without the option stay, though nothing has them any more.

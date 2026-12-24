@@ -150,7 +150,10 @@ describe('the delete of words', () => {
     it('tells the Sources about a Compound that is gone', async ({ dataDir }) => {
         const { db, words, idOf } = await open(dataDir, ['朝 夜']);
         using _ = db;
-        db.prepare('INSERT INTO user_words (text, word_id) VALUES (?, ?)').run('朝 夜', idOf('朝'));
+        db.prepare('INSERT INTO user_words (text, word_id, promoted) VALUES (?, ?, 0)').run(
+            '朝 夜',
+            idOf('朝')
+        );
 
         await words.delete([idOf('朝')]);
 

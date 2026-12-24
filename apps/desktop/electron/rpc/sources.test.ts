@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { runReadSource } from '../read-source-words';
 import { createTestContext } from '../test/context';
+import type { RpcContext } from './base';
 import { router } from './index';
 
 vi.mock('electron', () => ({ app: {}, clipboard: {}, ipcMain: { on: () => undefined } }));
@@ -263,6 +264,56 @@ describe('an outdated Source', () => {
 
         expect(parseLines(await rpc.sources.read({ id }))).toHaveLength(1);
         expect(again).toHaveBeenCalledOnce();
+    });
+
+    it('gets a word that the learner made while it was read', async () => {
+        let userWords: readonly string[] = [];
+        const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
+        const run = vi.fn<RpcContext['tokenizer']['run']>(async input => {
+            const known = userWords;
+
+            if (run.mock.calls.length === 2) {
+                await held;
+            }
+
+            // One piece for each character.
+            return runReadSource(input, text =>
+                Array.from(text, (piece, start) =>
+                    known.includes(piece)
+                        ? { kind: 'userWord', start, length: 1 }
+                        : { kind: 'unrecognized', start, length: 1, joined: false }
+                )
+            );
+        });
+        const context = createTestContext({
+            tokenizer: {
+                run,
+                setUserWords: words => {
+                    userWords = words;
+                }
+            }
+        });
+        const rpc = createRouterClient(router, { context });
+        const { id: projectId } = await rpc.projects.create({ name: 'Starfall' });
+        const { id } = await rpc.sources.create({ projectId, title: '本', text: '朝夜' });
+        const refresh = async () => collect(await rpc.sources.refresh({ id, run: randomUUID() }));
+
+        const morning = await rpc.words.promote({ text: '朝', reading: '' });
+        const first = refresh();
+        await expect.poll(() => run.mock.calls.length).toBe(2);
+        const night = await rpc.words.promote({ text: '夜', reading: 'よる' });
+        const others = [refresh(), refresh()];
+        release(undefined);
+        await Promise.all([first, ...others]);
+
+        const [[[, words] = []] = []] = parseLines(await rpc.sources.read({ id }));
+        expect([words?.[2], words?.[6]]).toEqual([morning, night]);
+        // The two that came meanwhile share one run.
+        expect(run).toHaveBeenCalledTimes(3);
+        await rpc.words.edit({ id: night, reading: 'ヨル' });
+        await expect(rpc.words.get({ id: night })).resolves.toMatchObject({
+            spellings: [{ text: '夜', reading: 'ヨル' }]
+        });
     });
 
     it('stays as it was when that fails', async () => {

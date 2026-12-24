@@ -33,6 +33,6 @@ export function createStores(db: DatabaseSync, now: () => number, log?: Logger):
         settings: createSettingsStore(db),
         snapshots: createSnapshotStore(db, now),
         sources: createSourceStore(db, now),
-        words: createWordStore(db, coverage, log)
+        words: createWordStore(db, coverage, now, log)
     };
 }

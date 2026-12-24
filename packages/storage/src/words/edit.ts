@@ -4,6 +4,7 @@ import { MichigoError } from '@michigo/core';
 import {
     type EditWordInput,
     PartOfSpeechSchema,
+    type PromoteInput,
     type Word,
     WordSchema
 } from '@michigo/core/schemas';
@@ -19,12 +20,18 @@ const classes = (rows: readonly Record<string, unknown>[]) => {
     return PartOfSpeechSchema.options.filter(option => found.has(option));
 };
 
+/** The keys for search and for the order. A word without a reading is sorted by its text, as a piece is. */
+const keysOf = (text: string, reading: string) =>
+    [`${fold(text)}\n${fold(reading)}\n`, fold(reading === '' ? text : reading)] as const;
+
 /** Reads one word, and changes what the learner says about it. */
-export function createWordEditor(db: DatabaseSync) {
+export function createWordEditor(db: DatabaseSync, now: () => number) {
     const find = db.prepare(`
-        SELECT id, known, chosen_parts_of_speech IS NOT NULL AS changed,
+        SELECT id, known, CASE user_words.promoted WHEN 1 THEN 'promoted' WHEN 0 THEN 'compound' ELSE 'word' END AS kind,
+            chosen_parts_of_speech IS NOT NULL AS changed,
             ifnull(translation, '') AS translation, ifnull(note, '') AS note
-        FROM words LEFT JOIN personal_dictionary ON word_id = id WHERE id = ? AND NOT deleted
+        FROM words LEFT JOIN personal_dictionary ON personal_dictionary.word_id = id
+        LEFT JOIN user_words ON user_words.word_id = id WHERE id = ? AND NOT deleted
     `);
     const spellingsOf = db.prepare(
         'SELECT id, text, reading FROM spellings WHERE word_id = ? ORDER BY id'
@@ -55,9 +62,40 @@ export function createWordEditor(db: DatabaseSync) {
         });
     }
 
+    const findUserWord = db.prepare('SELECT word_id AS id FROM user_words WHERE text = ?');
+    const addWord = db.prepare(
+        'INSERT INTO words (search_key, reading_key, created_at) VALUES (?, ?, ?)'
+    );
+    const addSpelling = db.prepare(
+        'INSERT INTO spellings (word_id, text, reading) VALUES (?, ?, ?)'
+    );
+    // Most words that a learner makes are names, and the learner can correct it.
+    const addNoun = db.prepare("INSERT INTO parts_of_speech (word_id, value) VALUES (?, '名詞')");
+    const setReading = db.prepare('UPDATE spellings SET reading = ? WHERE word_id = ?');
+    const setKeys = db.prepare('UPDATE words SET search_key = ?, reading_key = ? WHERE id = ?');
+    const addUserWord = db.prepare(
+        'INSERT INTO user_words (text, word_id, promoted) VALUES (?, ?, 1)'
+    );
+
     return {
         get,
-        edit({ id, partsOfSpeech, translation, note }: EditWordInput): void {
+        promote({ text, reading }: PromoteInput): number {
+            return inTransaction(db, () => {
+                const found = findUserWord.get(text)?.['id'];
+
+                if (found !== undefined) {
+                    return Number(found);
+                }
+                const id = Number(addWord.run(...keysOf(text, reading), now()).lastInsertRowid);
+
+                addSpelling.run(id, text, reading);
+                addNoun.run(id);
+                addUserWord.run(text, id);
+
+                return id;
+            });
+        },
+        edit({ id, partsOfSpeech, translation, note, reading }: EditWordInput): void {
             inTransaction(db, () => {
                 const word = get(id);
                 const text = {
@@ -69,6 +107,14 @@ export function createWordEditor(db: DatabaseSync) {
                     erase.run(id);
                 } else {
                     write.run(id, text.translation, text.note, fold(text.translation));
+                }
+                if (reading !== undefined) {
+                    if (word.kind === 'word') {
+                        // The tokenizer finds it by its reading.
+                        throw new MichigoError('word.fixedReading');
+                    }
+                    setReading.run(reading, id);
+                    setKeys.run(...keysOf(word.spellings[0]?.text ?? '', reading), id);
                 }
                 if (partsOfSpeech !== undefined) {
                     const chosen = JSON.stringify(

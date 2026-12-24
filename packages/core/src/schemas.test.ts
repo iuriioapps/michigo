@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
     CreateProjectInputSchema,
+    EditWordInputSchema,
     ManifestEntrySchema,
     PROJECT_NAME_MAX_LENGTH,
     ProjectSchema,
+    PromoteInputSchema,
     SettingsSchema,
     kanaOf
 } from './schemas';
@@ -89,6 +91,34 @@ describe('ManifestEntrySchema', () => {
     it('leaves out characters that turn the text direction', () => {
         expect(ManifestEntrySchema.shape.title.parse('\u202Etcid\u200E')).toBe('tcid');
         expect(ManifestEntrySchema.shape.title.safeParse('\u202E').success).toBe(false);
+    });
+});
+
+describe('PromoteInputSchema', () => {
+    it('leaves out spaces around the text', () => {
+        expect(PromoteInputSchema.parse({ text: ' 〆 ', reading: ' シメ ' })).toEqual({
+            text: '〆',
+            reading: 'シメ'
+        });
+    });
+
+    it.each(['', ' ', 'abc', '。', 'ア イ', '朝\n夜', '朝\u3000夜', 'あ'.repeat(201)])(
+        'refuses %j, which no Source can have as a word',
+        text => {
+            expect(PromoteInputSchema.safeParse({ text, reading: '' }).success).toBe(false);
+        }
+    );
+});
+
+describe('EditWordInputSchema', () => {
+    it.each([
+        { id: 0 },
+        { id: 1, translation: 'a'.repeat(501) },
+        { id: 1, note: 'a'.repeat(5001) },
+        { id: 1, reading: 'あ'.repeat(201) },
+        { id: 1, partsOfSpeech: ['名詞'] }
+    ])('refuses %j', input => {
+        expect(EditWordInputSchema.safeParse(input).success).toBe(false);
     });
 });
 
