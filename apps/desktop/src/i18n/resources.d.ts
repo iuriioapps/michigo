@@ -152,6 +152,14 @@ export default interface Resources {
     "common": {
       "loading": "Loading…"
     },
+    "compound": {
+      "about": "Counts as one word wherever this exact text appears, instead of its parts.",
+      "cancel": "Cancel",
+      "close": "Close",
+      "make": "Make Compound",
+      "reading": "Reading",
+      "title": "Make a Compound"
+    },
     "csvImport": {
       "about": "An import only adds words and only marks them Known. It never deletes anything.",
       "added_one": "{{count, number}} word added",
@@ -831,6 +839,7 @@ export default interface Resources {
       "word": "Word"
     },
     "reader": {
+      "joined": "<word>{{word}}</word> is one word now",
       "noKnown": "<word>{{word}}</word>: Unrecognized, so it cannot be Known",
       "notKnown": "<word>{{word}}</word>: not Known",
       "nowKnown": "<word>{{word}}</word>: Known",
@@ -842,6 +851,7 @@ export default interface Resources {
         "markUnknown": "Mark unknown",
         "showInGrammar": "Show in the Grammar tab"
       },
+      "selected": "<word>{{word}}</word> selected. Press Enter to make a Compound.",
       "unknown": {
         "count_one": "{{count, number}} in this Source",
         "count_other": "{{count, number}} in this Source",

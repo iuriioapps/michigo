@@ -109,6 +109,18 @@ it.skipIf(dictionary === '')('keeps a pasted Source and a Known word after a res
         await page.getByRole('link', { name: '二話' }).click();
         await page.getByRole('button', { name: 'ミルティア' }).click();
         await page.getByRole('switch', { name: 'Known', checked: true }).waitFor();
+        await page.keyboard.press('Escape');
+
+        // A run of words becomes one, and the text is read again with it.
+        await page.getByRole('button', { name: 'ミルティア' }).focus();
+        await page.keyboard.press('Shift+ArrowRight');
+        const compound = page.getByRole('dialog', { name: 'Make a Compound' });
+        await compound.waitFor();
+        await page.keyboard.press('Enter');
+        await expect.poll(() => compound.getByRole('textbox').inputValue()).toBe('ミルティアが');
+        await page.keyboard.press('Enter');
+        await page.getByRole('button', { name: 'ミルティアが', exact: true }).click();
+        await page.getByText('Compound', { exact: true }).waitFor();
     } finally {
         await app.close();
         await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });

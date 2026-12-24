@@ -46,6 +46,8 @@ function strings(value: unknown, key = ''): string[] {
 /** What the fixtures and the stub put on screen: fixture text, a name's initial on the rail, runtime info. */
 export const stubText = [
     '第1期',
+    // The words that a selection joins.
+    '魔法使いの',
     // The folder of a file in the import preview.
     'extras',
     '森の歌',
@@ -201,6 +203,21 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await userEvent.click(await screen.findByRole('button', { name: /Promote to word/ }));
             await screen.findByRole('textbox', { name: /Reading/ });
             await settled(document.body);
+        }
+    ],
+    [
+        'a selection that can become a Compound',
+        async () => {
+            const stub = createApiStub();
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            const source = await stub.sources.create(
+                { projectId: id, title: '星降る森の旅人', text: '魔法' },
+                {}
+            );
+            renderRoute(`/projects/${id}/sources/${source.id}/reader`, stub);
+            (await screen.findByRole('button', { name: '魔法使い' })).focus();
+            await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+            await settled(await screen.findByRole('dialog', { name: /Make a Compound/ }));
         }
     ],
     [

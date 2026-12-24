@@ -490,6 +490,7 @@ export function ReaderText({
     onClosePopover,
     ref,
     onClick,
+    onPointerDown,
     onPointerUp,
     onFocus,
     onBlur,
@@ -499,6 +500,8 @@ export function ReaderText({
 }: ReaderTextProps) {
     const { t, i18n } = useTranslation();
     const rootRef = useRef<HTMLDivElement>(null);
+    const popupRef = useRef<HTMLDivElement>(null);
+    const pressedToken = useRef<number | null>(null);
     // Whether a word holds the focus. A word that a new range re-mounts drops the focus
     // without a blur, so `document.activeElement` alone would lose it.
     const focusInside = useRef(false);
@@ -590,6 +593,14 @@ export function ReaderText({
             onFocusToken?.(next);
         }
     };
+    const enter = (at: number) => {
+        // The popover of a selection leaves the focus in the text, so that the selection can grow.
+        if (popover?.kind === 'compound') {
+            popupRef.current?.querySelector('input')?.focus();
+        } else {
+            open(at);
+        }
+    };
     const vertical = (direction: 1 | -1) =>
         onWord((at, root) => move(nearestOnNextLine(root, at, direction)));
 
@@ -609,7 +620,8 @@ export function ReaderText({
             'ArrowUp': vertical(-1),
             'Shift+ArrowRight': onWord(at => extend(at, 1)),
             'Shift+ArrowLeft': onWord(at => extend(at, -1)),
-            'Enter': onWord(open),
+            // oxlint-disable-next-line react/refs -- the popup is only read when the key is pressed.
+            'Enter': onWord(enter),
             'Space': onWord(open),
             'Shift+p': onWord(at => {
                 const id = groupOf(at);
@@ -664,6 +676,12 @@ export function ReaderText({
         }
     }, [rangeAnchor, rangeFocus]);
 
+    /** A press left the text without the focus. The effect above follows the focused position from here. */
+    const focusWord = (position: number) => {
+        focusInside.current = true;
+        tokenElement(rootRef.current, position)?.focus({ preventScroll: true });
+    };
+
     const handleClick = (event: MouseEvent<HTMLDivElement>) => {
         onClick?.(event);
         const play =
@@ -691,8 +709,32 @@ export function ReaderText({
         if (getSelection()?.isCollapsed === false) {
             return;
         }
+        focusWord(position);
         move(position);
         open(position);
+    };
+
+    // Chromium selects nothing from a drag that starts on a word of one character with a tabindex. So
+    // the word has none while the pointer is down, and a click gives it the focus.
+    const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+        onPointerDown?.(event);
+        pressedToken.current = tokenOf(event.target);
+        const pressed = tokenElement(rootRef.current, pressedToken.current);
+        const tabIndex = pressed?.getAttribute('tabindex');
+
+        if (event.button !== 0 || event.shiftKey || pressed === null || !tabIndex) {
+            return;
+        }
+        const released = new AbortController();
+        const restore = () => {
+            released.abort();
+            pressed.setAttribute('tabindex', tabIndex);
+        };
+
+        pressed.removeAttribute('tabindex');
+        for (const end of ['pointerup', 'pointercancel', 'blur']) {
+            window.addEventListener(end, restore, { capture: true, signal: released.signal });
+        }
     };
 
     const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
@@ -704,11 +746,14 @@ export function ReaderText({
         if (event.shiftKey || native === null || native.isCollapsed) {
             return;
         }
-        const anchor = tokenOf(native.anchorNode);
-        const end = tokenOf(native.focusNode);
+        // The words under the pointer. The native selection leaves out a word that it covers by half.
+        const anchor = pressedToken.current ?? tokenOf(native.anchorNode);
+        const end = tokenOf(event.target) ?? tokenOf(native.focusNode);
 
         if (anchor !== null && end !== null) {
             onSelectRange?.({ anchor, focus: end });
+            focusWord(end);
+            onFocusToken?.(end);
         }
     };
 
@@ -743,6 +788,7 @@ export function ReaderText({
                 ...style
             }}
             onClick={handleClick}
+            onPointerDown={handlePointerDown}
             onPointerUp={handlePointerUp}
             // Focus events of the popover bubble here through its portal; only the words count.
             onFocus={event => {
@@ -796,8 +842,9 @@ export function ReaderText({
             })}
             <Popover.Root
                 open={popover !== null}
-                onOpenChange={isOpen => {
-                    if (!isOpen) {
+                onOpenChange={(isOpen, { event }) => {
+                    // A Shift-click grows the selection.
+                    if (!isOpen && !('shiftKey' in event && event.shiftKey)) {
                         onClosePopover?.();
                     }
                 }}
@@ -806,6 +853,8 @@ export function ReaderText({
                     <Popover.Popup
                         size="compact"
                         anchor={() => tokenElement(rootRef.current, anchorAt)}
+                        ref={popupRef}
+                        initialFocus={popover.kind === 'compound' ? false : undefined}
                         finalFocus={() => tokenElement(rootRef.current, focusedToken)}
                         aria-label={popover.label}
                         className="w-85"

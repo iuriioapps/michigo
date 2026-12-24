@@ -4,18 +4,23 @@ import { useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { LoadError } from '@/components/features/load-error';
+import type { TokenRange } from '@/components/patterns/reader-text';
 import { useToastManager } from '@/components/ui/toast';
 import { errorCode } from '@/lib/error-code';
 import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
 
+import { runOf } from './compound';
+import { CompoundForm } from './compound-form';
 import { ReaderView } from './reader-view';
-import { StoredWord } from './stored-word';
 import { blocksOf, markKnown } from './stored-text';
+import { StoredWord } from './stored-word';
+import { useMakeWord } from './use-make-word';
 
 /** The text of a stored Source. Its Known switch and the K key change the marks at once. */
 export function StoredReader({ text }: { text: SourceText }) {
     const input = { sourceId: text.source.id };
+    const { t } = useTranslation();
     const known = useQuery(orpc.words.knownIn.queryOptions({ input }));
     const plain = useMemo(() => blocksOf(parseLines(text)), [text]);
     const [marked, setMarked] = useState(() => ({
@@ -26,16 +31,35 @@ export function StoredReader({ text }: { text: SourceText }) {
     const [open, setOpen] = useState<OpenWord>();
     // What the last K did, for a screen reader: the mark in the text is silent.
     const [said, setSaid] = useState<{
-        key: `reader.${'nowKnown' | 'notKnown' | 'noKnown'}`;
+        key: `reader.${'nowKnown' | 'notKnown' | 'noKnown' | 'selected' | 'joined'}`;
         word: string;
     }>();
+    // shortcut: a very long range draws all its words again. It matters once Sources of whole novels are common.
+    const [selection, setSelection] = useState<TokenRange | null>(null);
+    const run = useMemo(
+        () => (selection === null ? undefined : runOf(plain, selection)),
+        [plain, selection]
+    );
+    const { make, isPending: isMaking } = useMakeWord(() => {
+        setSelection(null);
+        setSaid(run && { key: 'reader.joined', word: run.text });
+    });
     const setKnown = useSetKnown(text.source.id, () => {
         setSaid(undefined);
     });
+    const cancelSelection = () => {
+        if (!isMaking) {
+            setSelection(null);
+        }
+    };
     const isKnown = (wordId: string) => known.data?.includes(Number(wordId)) ?? false;
 
     // Only the blocks of a word that changed are new, so the others do not draw again.
     if (marked.known !== known.data || marked.plain !== plain) {
+        if (marked.plain !== plain) {
+            // The same positions are other words now.
+            setSelection(null);
+        }
         setMarked({
             plain,
             known: known.data,
@@ -65,6 +89,36 @@ export function StoredReader({ text }: { text: SourceText }) {
                 textOnly
                 layout={text.source.format === 'text' ? 'prose' : 'lines'}
                 blocks={marked.blocks}
+                selection={selection}
+                onSelectRange={range => {
+                    // The words that are being joined stay selected until that is done.
+                    if (!isMaking) {
+                        const next = range === null ? undefined : runOf(plain, range);
+
+                        setSelection(range);
+                        setSaid(next && { key: 'reader.selected', word: next.text });
+                    }
+                }}
+                popover={
+                    run === undefined
+                        ? null
+                        : {
+                              kind: 'compound',
+                              label: t('compound.title'),
+                              content: (
+                                  <CompoundForm
+                                      key={run.text}
+                                      run={run}
+                                      pending={isMaking}
+                                      onMake={reading =>
+                                          make({ kind: 'compound', text: run.text, reading })
+                                      }
+                                      onCancel={cancelSelection}
+                                  />
+                              )
+                          }
+                }
+                onClosePopover={cancelSelection}
                 onOpenWord={(wordId, position) => {
                     const token = tokens[position];
 

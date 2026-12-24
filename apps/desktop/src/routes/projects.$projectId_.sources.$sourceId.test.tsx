@@ -1,4 +1,4 @@
-import type { RefreshStep } from '@michigo/core/schemas';
+import type { RefreshStep, SourceLine } from '@michigo/core/schemas';
 import { ORPCError } from '@orpc/client';
 import { screen, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
@@ -236,6 +236,8 @@ const storedIn = async (api: ApiStub) => {
     return api.sources.list({ projectId: made!.id }, {});
 };
 const words = async (name: string) => screen.findAllByRole('button', { name });
+
+const compoundForm = () => screen.queryByRole('dialog', { name: 'Make a Compound' });
 
 describe('a stored Source', () => {
     it('asks for its text, Known words and Coverage after main has read it again', async () => {
@@ -542,6 +544,121 @@ describe('a stored Source', () => {
         await expect
             .poll(async () => (await api.words.get({ id: 3 }, {})).spellings[0]?.reading)
             .toBe('の');
+    });
+
+    it('makes one word of a selection inside a phrase', async () => {
+        const api = createApiStub();
+        const make = vi.fn<ApiStub['words']['make']>(api.words.make);
+        make.mockRejectedValueOnce(new ORPCError('storage.failed'));
+        const { router } = await openStored({ ...api, words: { ...api.words, make } });
+        await expect.poll(async () => (await words('旅'))[0]?.ariaDescription).toBe('Unknown');
+        const read = vi.spyOn(router, 'invalidate');
+
+        (await words('魔法使い'))[0]?.focus();
+        await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+        await screen.findByText(said('魔法使いの selected. Press Enter to make a Compound.'));
+        // The focus stays, so the selection can grow.
+        await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+        const form = await screen.findByRole('dialog', { name: 'Make a Compound' });
+        await expect.poll(() => within(form).queryByText('魔法使いの旅')).not.toBeNull();
+        const reading = within(form).getByRole('textbox', { name: 'Reading' });
+        await expect.poll(() => reading).toHaveValue('まほうつかいのたび');
+
+        await userEvent.keyboard('{Enter}');
+        expect(reading).toHaveFocus();
+        await userEvent.fill(reading, 'まほうのたび');
+        await userEvent.keyboard('{Enter}');
+        expect(await within(form).findByText(/storage\.failed/)).toBeInTheDocument();
+        await userEvent.keyboard('{Enter}');
+
+        await screen.findByText(said('魔法使いの旅 is one word now'));
+        expect(make.mock.lastCall?.[0]).toEqual({
+            kind: 'compound',
+            text: '魔法使いの旅',
+            reading: 'まほうのたび'
+        });
+        await expect.poll(() => read.mock.calls.length).toBe(1);
+        await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('takes a selection of the mouse, also from a word of one character', async () => {
+        await openStored(createApiStub());
+        const [no] = await words('の');
+        const [journey] = await words('旅');
+
+        await userEvent.dragAndDrop(no!, journey!);
+        const form = await screen.findByRole('dialog', { name: 'Make a Compound' });
+        expect(within(form).getByText('の旅')).toBeInTheDocument();
+        expect((await words('旅'))[0]).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        expect(within(form).getByRole('textbox')).toHaveFocus();
+
+        // A click still opens the word, and gives it the focus back.
+        await userEvent.keyboard('{Escape}');
+        await userEvent.click((await words('の'))[0]!);
+        await screen.findByRole('dialog', { name: 'Word detail' });
+        await userEvent.keyboard('{Escape}');
+        await expect.poll(async () => document.activeElement === (await words('の'))[0]).toBe(true);
+    });
+
+    it('makes a Compound once, and keeps the focus on it in the new text', async () => {
+        const api = createApiStub();
+        const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
+        let isMade = false;
+        const make = vi.fn<ApiStub['words']['make']>(async (input, options) => {
+            await held;
+            isMade = true;
+
+            return api.words.make(input, options);
+        });
+        const together: SourceLine[] = [
+            [['魔法使いの旅。', [0, 6, 1, 1]]],
+            [['旅の途中。', [0, 1, 2, 2]]]
+        ];
+        await openStored({
+            ...api,
+            words: { ...api.words, make },
+            sources: {
+                ...api.sources,
+                read: async (input, options) => {
+                    const text = await api.sources.read(input, options);
+
+                    return isMade ? { ...text, lines: JSON.stringify(together) } : text;
+                }
+            }
+        });
+
+        (await words('魔法使い'))[0]?.focus();
+        await userEvent.keyboard('{Shift>}{ArrowRight}{ArrowRight}{/Shift}');
+        const form = await screen.findByRole('dialog', { name: 'Make a Compound' });
+        await userEvent.keyboard('{Enter}');
+        await userEvent.fill(within(form).getByRole('textbox'), 'まほう');
+        await userEvent.keyboard('{Enter}{Enter}');
+        await expect.poll(() => within(form).queryByRole('button', { busy: true })).not.toBeNull();
+        await userEvent.keyboard('{Escape}');
+        expect(make).toHaveBeenCalledOnce();
+        expect(compoundForm()).not.toBeNull();
+        release(undefined);
+
+        await expect.poll(compoundForm).toBeNull();
+        await expect
+            .poll(async () => document.activeElement === (await words('魔法使いの旅'))[0])
+            .toBe(true);
+    });
+
+    it('offers no Compound across two Lines, and Escape drops a selection', async () => {
+        await openStored(createApiStub());
+
+        (await words('旅'))[0]?.focus();
+        await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+        expect((await words('旅')).at(-1)).toHaveFocus();
+        expect(compoundForm()).toBeNull();
+
+        await userEvent.keyboard('{ArrowLeft}{Shift>}{ArrowLeft}{/Shift}');
+        await expect.poll(compoundForm).not.toBeNull();
+        await userEvent.keyboard('{Escape}');
+        await expect.poll(compoundForm).toBeNull();
+        expect((await words('の'))[0]).toHaveFocus();
     });
 
     it('keeps what the learner writes about a word', async () => {

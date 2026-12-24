@@ -1197,7 +1197,9 @@
             "showInGrammar": "Show in the Grammar tab",
             "counts_one": "{{count, number}} time in this Source, {{project, number}} in this Project",
             "counts_other": "{{count, number}} times in this Source, {{project, number}} in this Project"
-        }
+        },
+        "selected": "<word>{{word}}</word> selected. Press Enter to make a Compound.",
+        "joined": "<word>{{word}}</word> is one word now"
     },
     "grammar": {
         "showAll": "All sentences open in Search in a later version.",
@@ -1520,5 +1522,13 @@
         "title": "Promote <text>{{text}}</text> to a word?",
         "reading": "Reading (optional)",
         "submit": "Promote to word"
+    },
+    "compound": {
+        "title": "Make a Compound",
+        "close": "Close",
+        "reading": "Reading",
+        "about": "Counts as one word wherever this exact text appears, instead of its parts.",
+        "cancel": "Cancel",
+        "make": "Make Compound"
     }
 }
