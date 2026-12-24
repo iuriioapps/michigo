@@ -1,0 +1,83 @@
+# Builds the Tokenizer dictionary and the UniDic Pitch dictionary, and publishes both in one
+# release. Run it by hand after a change of the Lindera version. A published release never changes,
+# because installed apps point at its files.
+name: Tokenizer release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the release. Off builds the files and keeps them with the run.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tokenizer-release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      name: ${{ steps.build.outputs.name }}
+    steps:
+      - name: Refuse to publish from another branch
+        if: inputs.publish && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Publish from main only"
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - name: Build
+        id: build
+        run: |
+          scripts/tokenizer/build.sh "$RUNNER_TEMP/release"
+          echo "name=$(cat "$RUNNER_TEMP/release/NAME")" >> "$GITHUB_OUTPUT"
+          rm "$RUNNER_TEMP/release/NAME"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          compression-level: 0
+          retention-days: 7
+
+  # Its own job, so that only these few lines can write to the repository.
+  publish:
+    needs: build
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      # `--latest=false` keeps "Latest" on the app's own release, which the update check reads.
+      # An existing release fails the step.
+      - name: Publish
+        run: |
+          sha256sum --check SHA256SUMS
+          gh release create "tokenizer-$NAME" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --latest=false --title "Tokenizer data $NAME" --notes-file - \
+            ./*.tar.zst ./*.zip SHA256SUMS <<EOF
+          The files that Michigo downloads on its first start. This is not a version of the app.
+
+          Both are built from UniDic 2025.12 (unidic-cwj-202512) of the National Institute for Japanese Language and Linguistics (NINJAL), under the BSD 3-clause license, which is inside each file.
+
+          \`\`\`text
+          $(cat SHA256SUMS)
+          \`\`\`
+          EOF
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}

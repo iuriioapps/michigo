@@ -212,6 +212,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
+      lindera:
+        specifier: 7.4.2
+        version: 7.4.2
       oxfmt:
         specifier: ^0.83.0
         version: 0.83.0
@@ -3299,6 +3302,48 @@ packages:
   lightningcss@1.33.0:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
+
+  lindera-darwin-arm64@7.4.2:
+    resolution: {integrity: sha512-DG2r1V4TxQ4NK+weHvJR5D7hhDoQ1isCd6snbCI5qrr2/LK5Ni0IE6LuFqW5ckb9i3/fmCgb/iiVekAH/+i84g==}
+    engines: {node: ^22.13.0 || >= 23.5.0}
+    cpu: [arm64]
+    os: [darwin]
+
+  lindera-darwin-x64@7.4.2:
+    resolution: {integrity: sha512-/erBR6RHLN4vGIJWmXjf6J4kGaataZ/Dow5q7wdfauHevu7mRy8Y+UGMrGTWQgdNFe7WlyI38QrdYqE1c7NN+A==}
+    engines: {node: ^22.13.0 || >= 23.5.0}
+    cpu: [x64]
+    os: [darwin]
+
+  lindera-linux-arm64-gnu@7.4.2:
+    resolution: {integrity: sha512-HespM1nBOD11u6rOAoaPzwIZFcMcobau43m4UXO/KBku526Op2+X67CEHZ+BqvTdSjsxRyS3EN+czlJW7iMKOg==}
+    engines: {node: ^22.13.0 || >= 23.5.0}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  lindera-linux-x64-gnu@7.4.2:
+    resolution: {integrity: sha512-0fp9e5xT9udZFfOywPXV4AHsHw7s01YW98lIyuE8fxNtqMH2KEpaotUPioeCA2RxzE85UKwtC1+qIjSwPYFcCw==}
+    engines: {node: ^22.13.0 || >= 23.5.0}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  lindera-win32-arm64-msvc@7.4.2:
+    resolution: {integrity: sha512-1SrSC2yS0MsPZQcUCHvkJqkTejuYfWe72pizs6Sf+PDzXGAl66dpSuJpkD0Ozk6PX/XLWYljL0dN9akv3A0uhQ==}
+    engines: {node: ^22.13.0 || >= 23.5.0}
+    cpu: [arm64]
+    os: [win32]
+
+  lindera-win32-x64-msvc@7.4.2:
+    resolution: {integrity: sha512-sAWzT3aPzELGzUGkD0sdHy8sdzkBg2bFj0EPKNG8d1tIUZQVDCTGlBpNLqqhUuNQCm6Co0Yh54rP5bQB9Grwmw==}
+    engines: {node: ^22.13.0 || >= 23.5.0}
+    cpu: [x64]
+    os: [win32]
+
+  lindera@7.4.2:
+    resolution: {integrity: sha512-oVEQIU9Mpv+pMdeYuIfDS+VFBRdSrmkCzeuHYIab7PXfXrvGePf00bFHkbZdzf4xoyymX9VGkSPWTHGu+5gUDw==}
+    engines: {node: ^22.13.0 || >= 23.5.0}
 
   local-pkg@1.2.1:
     resolution: {integrity: sha512-++gUqRDEvcnN6Zhqrr+y/CkVEHhlrR96vZn3nZZPYzMcBUyBtTKzB9NadClFIsIVSsu+3i9tfk/erqy9kAmt7Q==}
@@ -6649,6 +6694,33 @@ snapshots:
       lightningcss-linux-x64-musl: 1.33.0
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
+
+  lindera-darwin-arm64@7.4.2:
+    optional: true
+
+  lindera-darwin-x64@7.4.2:
+    optional: true
+
+  lindera-linux-arm64-gnu@7.4.2:
+    optional: true
+
+  lindera-linux-x64-gnu@7.4.2:
+    optional: true
+
+  lindera-win32-arm64-msvc@7.4.2:
+    optional: true
+
+  lindera-win32-x64-msvc@7.4.2:
+    optional: true
+
+  lindera@7.4.2:
+    optionalDependencies:
+      lindera-darwin-arm64: 7.4.2
+      lindera-darwin-x64: 7.4.2
+      lindera-linux-arm64-gnu: 7.4.2
+      lindera-linux-x64-gnu: 7.4.2
+      lindera-win32-arm64-msvc: 7.4.2
+      lindera-win32-x64-msvc: 7.4.2
 
   local-pkg@1.2.1:
     dependencies:

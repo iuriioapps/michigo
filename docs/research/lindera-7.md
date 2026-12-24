@@ -102,6 +102,12 @@ Examples on UniDic 2.1.2 (6.2.0 first):
 
 So the lexeme key changes for about 1% of content tokens with the same UniDic. Most of the change does not go away with the two compatibility setters, because it comes from the context across punctuation and the whitespace entries. **ADR 0005's statement "A new Lindera version means a rebuild of the same UniDic version and a new download. The lexeme keys stay the same" is false for 6 to 7.** It may hold within 7.x, but nothing guarantees it.
 
+## Update: 7.4.2 gives the same dictionary and the same tokens
+
+Checked on 2026-12-22, before the first dictionary was published. The same compacted source was built with 7.3.0 and with 7.4.2 on macOS x64. All files are byte-identical except `metadata.json`, which names the Lindera version. Each version read the test texts and every 97th word of the lexicon, set into a short sentence, with its own build: 10,711 lines and 50,813 tokens, with no difference in a surface or a detail field.
+
+So v1 starts on 7.4.2, and the measurements of 7.3.0 below hold for it. 7.4.2 also updates dependencies with four security advisories.
+
 ## Measured: UniDic 2025.12 built by 6.2.0 and by 7.3.0
 
 No UniDic 2025.12 build from the earlier spike was left on this machine, so it was rebuilt. Method: download `unidic-cwj-202512_full.zip` from NINJAL (SHA-256 `ca02ad51…21b3`, the value pinned in `lindera-unidic-cwj/build.rs`), compact it with the spike's `compact.mjs`, then build the same compacted source with each version and the spike's `metadata-2023.json` (`scripts/build.cjs`, run with Node 24.22.1, peak from `/usr/bin/time -l`).
