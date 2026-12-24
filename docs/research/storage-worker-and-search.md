@@ -258,7 +258,19 @@ Recommendation: put the generator in `packages/storage/src/fixtures/`, because o
 
 The packages use extensionless imports and `moduleResolution: "bundler"` (`tsconfig.base.json`), so plain `node` with type stripping cannot run them. Vitest already resolves them. A Vitest file in `packages/storage/src/fixtures/` that writes to a path from an environment variable is the smallest runner. It runs on Node 24.22.1 with SQLite 3.53.4 (measured on this machine), and the file format is the same as in Electron's SQLite 3.54.1. Playwright for #163 then starts the packaged app with `MICHIGO_DATA_DIR` set to a copy of the generated folder.
 
-### Measured cost
+### Measured in the app's own store
+
+`seedLibrary` in `packages/storage/src/fixtures/library.ts` writes 3,000 Sources, 50,000 words and 6 million occurrences through the store of #166 in 6.5 minutes, as a 387 MB file. Measured on the reference machine on Node 24, with this library on disk:
+
+| Action                                                      | Time                  |
+| ----------------------------------------------------------- | --------------------- |
+| Save one more Source of 400 Sentences and 2,000 occurrences | 132 ms (median of 60) |
+| Occurrences per word over the whole library                 | 256 ms                |
+| Known and counted occurrences of each of the 3,000 Sources  | 10 to 21 s            |
+
+**The counts per Source cannot come from the occurrence table when a Project opens.** They need a stored count. A larger `cache_size` changes the save by about 10%, so SQLite keeps its default.
+
+### Measured cost of the spike
 
 `gen.mjs` wrote 50,000 words and 60,714 Spellings in 0.5 to 1.0 s and 1,200,000 Sentences in 3.1 to 4.4 s, one transaction per Source, inside Electron. It did not write occurrences. #39 measured 34 s for 3 million token rows with an FTS index, so the full `reference` preset should take well under a minute. That is acceptable for a file that is built once and cached.
 

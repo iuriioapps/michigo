@@ -16,11 +16,11 @@ Most learner actions need several capabilities. "Update from Anki" reads fields 
 | `core` | Schemas: the data shapes that packages and the renderer exchange, such as a token and the word query |
 | `storage` | Every store, with one strategy per backend, plus Snapshot and Backup. See ADR 0002 |
 | `tokenizer` | The native Lindera binding, the build constant of the Tokenizer dictionary and its hash, the passes around the tokenizer, and Compound matching |
-| `source` | Projects, one strategy per Source format, and the cleanup into Lines |
+| `source` | Projects, stored Sources, one strategy per Source format, and the cleanup into Lines |
 | `grammar` | Grammar Patterns, and the label of an inflected form as a separate export |
 | `reference` | Readers for the import schemas, and the lookups for Dictionary entries, JLPT level and Frequency rank |
 | `pitch` | Pitch dictionary rows, the order of Pitch dictionaries, the lookup, the split of a reading into morae, the high and low pattern of a value, and the card markup for Pitch accent |
-| `vocab` | Stored Sources, the Word Bank, Word Lists, Known, Coverage, Examples and CSV |
+| `vocab` | The Word Bank, Word Lists, Known, Coverage, Examples and CSV |
 | `anki` | The AnkiConnect client, the maturity rule, and card formats with their markers |
 | `audio` | Audio Sources, one strategy each, and the pipeline that produces a file |
 | `manifest` | Fetch of the Manifest, download with resume, hash check and atomic install |
