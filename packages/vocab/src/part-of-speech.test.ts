@@ -11,7 +11,9 @@ it.each([
     ['動詞-一般', 'verb'],
     ['接尾辞-名詞的-一般', 'affix'],
     ['補助記号-句点', 'other'],
-    ['', 'other']
+    ['', 'other'],
+    // What the learner chose.
+    ['prenominal', 'prenominal']
 ])('reads %s as %s', (value, expected) => {
     expect(partOfSpeechOf(value)).toBe(expected);
 });

@@ -9,10 +9,11 @@ import type { ProjectStore } from '@michigo/source';
 import { inTransaction } from '../transaction';
 
 // A word that the learner did nothing with.
-// shortcut: Known and a word that the learner added are all there is so far. A translation, a note, a
-// corrected Part of speech (#181) and a global Word List (#185) keep a word too, once they are stored.
+// shortcut: a global Word List has to keep a word too, once it is stored (#185).
 export const UNTOUCHED = `
-    NOT known AND NOT words.deleted AND NOT EXISTS (SELECT 1 FROM user_words WHERE user_words.word_id = words.id)
+    NOT known AND NOT words.deleted AND chosen_parts_of_speech IS NULL
+    AND NOT EXISTS (SELECT 1 FROM user_words WHERE user_words.word_id = words.id)
+    AND NOT EXISTS (SELECT 1 FROM personal_dictionary WHERE personal_dictionary.word_id = words.id)
 `;
 const UNTOUCHED_IN_PROJECT = `
     FROM project_words JOIN words ON words.id = word_id WHERE ${UNTOUCHED}

@@ -136,6 +136,21 @@ describe('createProjectStore', () => {
         expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     });
 
+    it('keeps a word that the learner wrote about or corrected', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const stores = createStores(db, () => 100);
+        const { id } = await stores.projects.create({ name: 'Starfall' });
+        await addWords(stores, id, '朝', '昼', '夜', '雪');
+        await stores.words.edit({ id: 1, translation: 'morning' });
+        await stores.words.edit({ id: 2, note: 'noon' });
+        await stores.words.edit({ id: 3, partsOfSpeech: ['adverb'] });
+
+        await expect(stores.projects.untouchedWords(id)).resolves.toBe(1);
+        await stores.projects.delete({ id, untouchedWords: true });
+        await expect.poll(() => left(db)).toBe(0);
+        expect(lexemes(db)).toEqual(['朝', '昼', '夜']);
+    });
+
     it('keeps the words of a Project that goes without them while another clean-up runs', async ({
         dataDir
     }) => {

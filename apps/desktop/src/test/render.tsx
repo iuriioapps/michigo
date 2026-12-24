@@ -40,6 +40,17 @@ import { type RpcClient, setRpcLink } from '../lib/rpc';
 import { createAppRouter, createQueryClient } from '../router';
 import { placeGroup, placeSource } from '../routes/-components/arrange';
 
+/** An unknown noun, of which the learner wrote nothing. */
+const wordOf = (id: number, text: string, reading: string): Word => ({
+    id,
+    known: false,
+    spellings: [{ id, text, reading }],
+    partsOfSpeech: ['noun'],
+    partsOfSpeechChanged: false,
+    translation: '',
+    note: ''
+});
+
 /** A value of a filter, or none when no word has it. */
 const valueWith = <T,>(value: T, count: number) => (count === 0 ? [] : [{ value, count }]);
 
@@ -152,10 +163,7 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
         [['魔法使いの旅。', [0, 4, 1, 1, 4, 1, 0, 0, 5, 1, 2, 2]]],
         [['旅の途中。', [0, 1, 2, 2]]]
     ];
-    const words: Word[] = [
-        { id: 1, known: false, spellings: [{ id: 1, text: '魔法使い', reading: 'マホウツカイ' }] },
-        { id: 2, known: false, spellings: [{ id: 2, text: '旅', reading: 'タビ' }] }
-    ];
+    const words: Word[] = [wordOf(1, '魔法使い', 'マホウツカイ'), wordOf(2, '旅', 'タビ')];
 
     /** The rows of a view. Each word is a noun, and every unknown word is a Gap word. */
     const wordRows = ({ known, search = '', partOfSpeech, kind }: WordView): WordRow[] =>
@@ -431,6 +439,25 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                     yield await Promise.resolve({ done: ids.length, total: ids.length });
                 })(),
             stopChange: () => Promise.resolve(),
+            edit: ({ id, partsOfSpeech, ...text }) => {
+                const word = words.find(candidate => candidate.id === id);
+
+                if (word === undefined) {
+                    return Promise.reject(new ORPCError('word.notFound'));
+                }
+                Object.assign(
+                    word,
+                    text,
+                    partsOfSpeech === undefined
+                        ? {}
+                        : {
+                              partsOfSpeech: partsOfSpeech ?? ['noun'],
+                              partsOfSpeechChanged: partsOfSpeech !== null
+                          }
+                );
+
+                return Promise.resolve();
+            },
             setKnown: ({ ids, known }) => {
                 for (const word of words.filter(({ id }) => ids.includes(id))) {
                     word.known = known;

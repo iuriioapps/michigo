@@ -1,4 +1,5 @@
 import {
+    EditWordInputSchema,
     FilterValuesSchema,
     SetKnownInputSchema,
     SourceSchema,
@@ -26,6 +27,8 @@ export const words = {
         .output(z.array(WordSchema.shape.id)),
     /** Marks words Known or not Known, in every Source. */
     setKnown: base.input(SetKnownInputSchema).output(z.void()),
+    /** Writes in the Personal Dictionary, or corrects the Part of speech. */
+    edit: base.input(EditWordInputSchema).output(z.void()),
     filterValues: base.input(WordViewSchema).output(FilterValuesSchema),
     /** Asks where to save the words of a view as a CSV file, and writes them. Null when the learner cancels. */
     export: base

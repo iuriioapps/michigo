@@ -103,11 +103,15 @@ const WORDS = `
         deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
         -- Folded in code, for the search and the sort: each Spelling and reading on a line of its own,
         -- and the reading.
-        -- shortcut: a gloss and a translation have to join the search key once they are stored (#181).
+        -- shortcut: a gloss has to join the search key once Dictionaries are stored.
         search_key TEXT NOT NULL,
         reading_key TEXT NOT NULL,
+        -- The Part of speech that the learner chose, as a JSON list of the classes of the app. NULL for
+        -- the value of the tokenizer, which stays in its own table.
+        chosen_parts_of_speech TEXT,
         UNIQUE (lexeme, lexeme_reading)
     ) STRICT;
+    CREATE INDEX words_chosen ON words (id) WHERE chosen_parts_of_speech IS NOT NULL;
     CREATE INDEX words_deleted ON words (id) WHERE deleted;
 
     CREATE TABLE spellings (
@@ -125,6 +129,24 @@ const WORDS = `
         value TEXT NOT NULL,
         PRIMARY KEY (word_id, value)
     ) STRICT, WITHOUT ROWID;
+
+    -- The classes of a word: what the learner chose, or else what the tokenizer gave.
+    CREATE VIEW word_classes (word_id, value) AS
+        SELECT word_id, value FROM parts_of_speech WHERE word_id NOT IN (
+            SELECT id FROM words WHERE chosen_parts_of_speech IS NOT NULL
+        )
+        UNION ALL
+        SELECT words.id, value FROM words, json_each(chosen_parts_of_speech)
+        WHERE chosen_parts_of_speech IS NOT NULL;
+
+    -- What the learner wrote about a word. A word without a translation and a note has no row.
+    CREATE TABLE personal_dictionary (
+        word_id INTEGER PRIMARY KEY REFERENCES words (id) ON DELETE CASCADE,
+        translation TEXT NOT NULL,
+        note TEXT NOT NULL,
+        -- The folded translation, for the search.
+        key TEXT NOT NULL
+    ) STRICT;
 
     -- The folded text of each Unrecognized piece. One that no Source has any more goes at the next start.
     CREATE TABLE pieces (

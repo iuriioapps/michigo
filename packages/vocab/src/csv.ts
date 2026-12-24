@@ -5,6 +5,8 @@ export interface ExportedWord {
     readonly text: string;
     readonly reading: string;
     readonly known: boolean;
+    readonly translation: string;
+    readonly note: string;
     /** As the tokenizer gives them. */
     readonly partOfSpeech: string;
     readonly occurrences: number;
@@ -13,14 +15,14 @@ export interface ExportedWord {
 /**
  * The columns of an export, in their order. The import finds the first six by these names, so they are
  * the same in each language of the app.
- * shortcut: the empty ones wait for the translation and the note, the Word Lists and the Reference data.
+ * shortcut: the empty ones wait for the Word Lists and the Reference data.
  */
 const COLUMNS: Record<string, (word: ExportedWord) => string> = {
     'Word': ({ text }) => text,
     'Reading': kanaOf,
     'Known': ({ known }) => (known ? 'Yes' : 'No'),
-    'Translation': () => '',
-    'Note': () => '',
+    'Translation': ({ translation }) => translation,
+    'Note': ({ note }) => note,
     'Word Lists': () => '',
     'Part of speech': ({ partOfSpeech }) => partOfSpeech,
     'JLPT level': () => '',

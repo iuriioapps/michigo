@@ -1,12 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { setImmediate } from 'node:timers/promises';
 
-import { type Logger, MichigoError } from '@michigo/core';
-import { WordSchema, type WordView } from '@michigo/core/schemas';
+import type { Logger } from '@michigo/core';
+import type { WordView } from '@michigo/core/schemas';
 import type { CoverageStore, WordStore } from '@michigo/vocab';
 
 import { createSourceCounter } from '../counts/count';
 import { inTransaction } from '../transaction';
+import { createWordEditor } from './edit';
 import { createFilterValues, createWordExport, createWordList, createWordView } from './list';
 
 /** How long one step takes deleted words out of Sources. */
@@ -41,10 +42,7 @@ export function createWordStore(
 
         return lastGap.count;
     }
-    const get = db.prepare('SELECT id, known FROM words WHERE id = ? AND NOT deleted');
-    const spellingsOf = db.prepare(
-        'SELECT id, text, reading FROM spellings WHERE word_id = ? ORDER BY id'
-    );
+    const editor = createWordEditor(db);
     const knownIn = db.prepare(`
         SELECT DISTINCT words.id FROM sources
         JOIN lines ON source_key = sources.key
@@ -160,18 +158,9 @@ export function createWordStore(
 
             return isCleaning ? Math.max(1, left) : 0;
         },
-        async get(id) {
-            const word = get.get(id);
-
-            if (word === undefined) {
-                throw new MichigoError('word.notFound');
-            }
-
-            return WordSchema.parse({
-                ...word,
-                known: word['known'] === 1,
-                spellings: spellingsOf.all(id)
-            });
+        get: async id => editor.get(id),
+        edit: async input => {
+            editor.edit(input);
         },
         async list(query) {
             return list(query, await gapWordsOf(query));

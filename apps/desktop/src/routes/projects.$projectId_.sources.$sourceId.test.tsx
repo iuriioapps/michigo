@@ -517,7 +517,8 @@ describe('a stored Source', () => {
             { id: 9, text: '旅', reading: 'リョ' },
             { id: 2, text: '旅', reading: 'タビ' }
         ];
-        const get = async () => ({ id: 2, known: false, spellings });
+        const word = await api.words.get({ id: 2 }, {});
+        const get = async () => ({ ...word, spellings });
         await openStored({ ...api, words: { ...api.words, get } });
 
         await user.click((await words('旅'))[0]!);
