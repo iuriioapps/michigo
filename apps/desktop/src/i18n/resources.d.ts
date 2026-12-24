@@ -16,13 +16,6 @@ export default interface Resources {
       "failed_other": "{{count, number}} failed",
       "file": "File",
       "format": "Format",
-      "formatName": {
-        "ass": "ASS",
-        "lrc": "LRC",
-        "srt": "SRT",
-        "txt": "TXT",
-        "vtt": "WebVTT"
-      },
       "formats": "Subtitles: SRT, ASS, SSA, WebVTT. Lyrics: LRC. Text: TXT (Aozora notation is read).",
       "groupStatus": {
         "existing": "existing group, reused",
@@ -55,7 +48,6 @@ export default interface Resources {
       "ready_other": "{{count, number}} files found. Choose the ones to import.",
       "reason": {
         "changed": "<file>{{file}}</file>: it changed after the preview. Import it again.",
-        "empty": "<file>{{file}}</file>: the file has no text.",
         "encrypted": "<file>{{file}}</file>: it is protected by a password. Unpack it first.",
         "format": "<file>{{file}}</file>: Michigo does not read this format.",
         "link": "<file>{{file}}</file>: it is a link. Michigo does not follow links.",
@@ -69,7 +61,6 @@ export default interface Resources {
         "format": "Michigo does not read the format of “<file>{{file}}</file>”. No Source was made.",
         "noJapanese": "Michigo found no Japanese in “<file>{{file}}</file>”. No Source was made.",
         "nothing": "This selection has no files. Choose other files.",
-        "several": "Michigo cannot import several files, folders or zip archives yet. Choose one text file.",
         "tooLarge": "This selection is larger than 1 GB. Nothing was imported. Import it in parts.",
         "tooLong": "The text of “<file>{{file}}</file>” is too long for one Source. Split it into several files.",
         "tooMany": "This selection has too many files. One import takes up to 2,000 files. Import it in parts.",
@@ -80,8 +71,6 @@ export default interface Resources {
       "selectGroup": "Select {{group}}",
       "selectedGroup_one": "Goes to the group <name>{{name}}</name>. {{selected, number}} of {{count, number}} selected.",
       "selectedGroup_other": "Goes to the group <name>{{name}}</name>. {{selected, number}} of {{count, number}} selected.",
-      "selectedUngrouped_one": "{{selected, number}} of {{count, number}} selected. Goes to Ungrouped.",
-      "selectedUngrouped_other": "{{selected, number}} of {{count, number}} selected. Goes to Ungrouped.",
       "selected_one": "{{selected, number}} of {{count, number}} selected.",
       "selected_other": "{{selected, number}} of {{count, number}} selected.",
       "showReasons": "Show reasons",
@@ -98,7 +87,6 @@ export default interface Resources {
       "tooLong_one": "The text is longer than {{count, number}} character. Split it into several Sources.",
       "tooLong_other": "The text is longer than {{count, number}} characters. Split it into several Sources.",
       "ungrouped": "Ungrouped",
-      "unreadable": "<file>{{file}}</file>: Michigo could not read any text from it.",
       "warning": {
         "alreadyImported": "Already imported",
         "sameFile": "Same file twice"

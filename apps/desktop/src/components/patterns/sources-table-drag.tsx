@@ -103,7 +103,7 @@ const markAttributes: Record<Mark, [string, string][]> = {
 export function useSourcesTableDrag(
     scrollRef: RefObject<HTMLDivElement | null>,
     onMove: (move: Move) => void,
-    onDropFiles: (groupId: string, files: File[], folders: number) => void
+    onDropFiles: (groupId: string, files: File[], folders: File[]) => void
 ): string {
     const table = useId();
     const move = useEffectEvent(onMove);

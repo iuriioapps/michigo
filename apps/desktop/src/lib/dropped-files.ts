@@ -6,28 +6,27 @@ export interface DropItem {
 }
 
 /**
- * The files of a drop and how many folders it holds, read item by item so a file and its entry
+ * The files and the folders of a drop, read item by item so a file and its entry
  * stay together; text and links dragged along are left out.
  */
 export function droppedFiles(items: Iterable<DropItem>): {
     files: File[];
-    folders: number;
+    folders: File[];
 } {
     const files: File[] = [];
-    let folders = 0;
+    const folders: File[] = [];
 
     for (const item of items) {
         if (item.kind !== 'file') {
             continue;
         }
-        if (item.webkitGetAsEntry()?.isDirectory === true) {
-            folders += 1;
-        } else {
-            const file = item.getAsFile();
+        // Before the file, because Chromium empties the item when it hands it over.
+        const isFolder = item.webkitGetAsEntry()?.isDirectory === true;
+        // Chromium hands over a folder as an empty File, which has a path as well.
+        const file = item.getAsFile();
 
-            if (file !== null) {
-                files.push(file);
-            }
+        if (file !== null) {
+            (isFolder ? folders : files).push(file);
         }
     }
 
