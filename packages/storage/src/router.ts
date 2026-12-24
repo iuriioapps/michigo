@@ -31,7 +31,10 @@ export function createStorageRouter({ projects, settings, sources, words }: Stor
         sources: {
             create: os
                 .input(type<Input<typeof sources.create>>())
-                .handler(async ({ input }) => sources.create(input))
+                .handler(async ({ input }) => sources.create(input)),
+            list: os
+                .input(type<Input<typeof sources.list>>())
+                .handler(async ({ input }) => sources.list(input))
         },
         words: {
             setKnown: os

@@ -49,6 +49,7 @@ describe('sources.create', () => {
                 occurrences: Int32Array.of(0, 0, 3, 0)
             })
         );
+        await expect(rpc.sources.list({ projectId: project.id })).resolves.toEqual([source]);
     });
 
     it('hands on the code when the text holds no Japanese', async () => {
