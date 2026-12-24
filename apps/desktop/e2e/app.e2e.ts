@@ -41,7 +41,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
     await app?.close();
-    await rm(dataDir, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 });
 
 describe('the built app', () => {

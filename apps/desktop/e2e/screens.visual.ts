@@ -74,7 +74,7 @@ async function closeLeftover(): Promise<void> {
 /** Starts the app on an empty data folder. */
 async function start(scale: number): Promise<void> {
     await closeLeftover();
-    await rm(dataDir, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
     await skipSetup(dataDir);
     app = spawn(
         packagedApp,
@@ -119,7 +119,7 @@ async function stop(): Promise<void> {
         app.kill();
         await once(app, 'exit');
     }
-    await rm(dataDir, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 }
 
 // What changes from one capture to the next: a caret, a spinner and a version number. A string: the e2e project has no DOM types.

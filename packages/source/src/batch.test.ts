@@ -269,20 +269,18 @@ describe('planBatch', () => {
     });
 
     it('counts the entries of all folders together', async ({ dir }) => {
-        for (const folder of ['a', 'b']) {
-            await mkdir(path.join(dir, folder));
-            await Promise.all(
-                Array.from({ length: 5001 }, (_, at) =>
-                    writeFile(path.join(dir, folder, String(at)), '')
-                )
-            );
-        }
+        const folder = path.join(dir, 'a');
+        await mkdir(folder);
+        await Promise.all(
+            Array.from({ length: 5001 }, (_, at) => writeFile(path.join(folder, String(at)), ''))
+        );
 
-        await expect(planBatch([path.join(dir, 'a')])).resolves.not.toHaveProperty('refused');
-        await expect(planBatch([path.join(dir, 'a'), path.join(dir, 'b')])).resolves.toMatchObject({
+        await expect(planBatch([folder])).resolves.not.toHaveProperty('refused');
+        // The same folder twice, because Windows takes seconds to write as many files again.
+        await expect(planBatch([folder, folder])).resolves.toMatchObject({
             refused: { kind: 'tooMany' }
         });
-    });
+    }, 30_000);
 
     it('tells the files of several items apart', async ({ dir }) => {
         await writeFiles(dir, {
