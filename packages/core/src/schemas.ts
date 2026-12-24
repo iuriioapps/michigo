@@ -255,6 +255,8 @@ export const PlanImportStepSchema = z.discriminatedUnion('kind', [
     })
 ]);
 
+export type PlanImportStep = z.infer<typeof PlanImportStepSchema>;
+
 export const RunImportInputSchema = PlanImportInputSchema.extend({
     /** Names the run, so that the page can cancel it. */
     id: z.uuid(),

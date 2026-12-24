@@ -3,7 +3,8 @@ export type Refusal =
     | { kind: 'archive'; file: string }
     | { kind: 'tooMany' }
     | { kind: 'tooLarge' }
-    | { kind: 'fileTooLarge'; file: string }
+    | { kind: 'nothing' }
+    | { kind: 'fileTooLarge' | 'unsafe'; file: string }
     | { kind: 'unreadable'; file: string }
     /** Only main can tell these, after it read the file. */
     | { kind: 'format' | 'noJapanese' | 'tooLong'; file: string }
