@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 
+import { parseLines } from '@michigo/core/schemas';
 import { describe, expect, it as base } from 'vitest';
 
 import { openDatabase } from '../open';
@@ -46,6 +47,31 @@ describe('createSourceStore', () => {
             [1000, 2500, 4, '市場へ行く。'],
             [null, null, 0, '静かだ']
         ]);
+    });
+
+    it('reads a Source back with the place and the word of each occurrence', async ({
+        dataDir
+    }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { projects, sources } = createStores(db, () => 100);
+        const project = await projects.create({ name: 'Starfall' });
+        await sources.create(market(project.id));
+        const source = await sources.create(market(project.id));
+        // The word 静か goes, and its occurrence stays.
+        db.exec('DELETE FROM words WHERE id = 3');
+
+        const read = await sources.read(source.id);
+
+        expect(read.source).toEqual(source);
+        expect(parseLines(read)).toEqual([
+            [
+                ['朝だ。', [0, 1, 1, 1, 1, 1, 2, 2]],
+                ['市場へ行く。', []]
+            ],
+            [['静かだ', [0, 2, 0, 3, 2, 1, 2, 2]]]
+        ]);
+        await projects.delete(project.id);
+        await expect(sources.read(source.id)).rejects.toThrow('source.notFound');
     });
 
     it('lists the Sources of one Project, oldest first', async ({ dataDir }) => {

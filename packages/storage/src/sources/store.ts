@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 
 import { MichigoError } from '@michigo/core';
-import { SourceSchema } from '@michigo/core/schemas';
+import { type Source, SourceSchema } from '@michigo/core/schemas';
 import type { SourceStore } from '@michigo/source';
 
 import { inTransaction } from '../transaction';
@@ -15,10 +15,25 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
             (id, project_id, title, created_at, format, pipeline_version, file_name, content)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    const list = db.prepare(`
-        SELECT id, project_id AS projectId, title, format, file_name AS fileName,
-            created_at AS createdAt
-        FROM sources WHERE project_id = ? ORDER BY created_at, key
+    const columns = `id, project_id AS projectId, title, format, file_name AS fileName,
+        created_at AS createdAt`;
+    const list = db.prepare(
+        `SELECT ${columns} FROM sources WHERE project_id = ? ORDER BY created_at, key`
+    );
+    const find = db.prepare(`
+        SELECT key, ${columns} FROM sources
+        WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE NOT deleted)
+    `);
+    const sentencesOf = db.prepare(`
+        SELECT line_id AS line, text, (
+            SELECT group_concat(
+                offset || ',' || length || ',' || ifnull(word_id, 0) || ',' || ifnull(spelling_id, 0)
+                ORDER BY offset
+            )
+            FROM occurrences WHERE sentence_id = s.id
+        ) AS words
+        FROM lines JOIN sentences s ON s.line_id = lines.id
+        WHERE source_key = ? ORDER BY s.id
     `);
     const insertLine = db.prepare(
         'INSERT INTO lines (source_key, start_ms, end_ms) VALUES (?, ?, ?)'
@@ -98,9 +113,33 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
 
             return source;
         },
-        list: async projectId =>
-            SourceSchema.array().parse(
-                list.all(projectId).map(row => ({ ...row, fileName: row['fileName'] ?? undefined }))
-            )
+        list: async projectId => list.all(projectId).map(sourceOf),
+        async read(id) {
+            const row = find.get(id);
+
+            if (row === undefined) {
+                throw new MichigoError('source.notFound');
+            }
+
+            return { source: sourceOf(row), lines: linesOf(sentencesOf.all(Number(row['key']))) };
+        }
     };
+}
+
+type Row = Record<string, SQLOutputValue>;
+
+const sourceOf = (row: Row): Source =>
+    SourceSchema.parse({ ...row, fileName: row['fileName'] ?? undefined });
+
+/** The JSON of `SourceLine[]`, from the Sentences in their order. */
+function linesOf(sentences: readonly Row[]): string {
+    const lines = Map.groupBy(sentences, row => row['line']);
+
+    return `[${Array.from(
+        lines.values(),
+        line =>
+            `[${line
+                .map(row => `[${JSON.stringify(row['text'])},[${String(row['words'] ?? '')}]]`)
+                .join()}]`
+    ).join()}]`;
 }

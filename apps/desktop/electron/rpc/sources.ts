@@ -5,6 +5,9 @@ export const sources = {
     list: os.sources.list.handler(({ context, input }) =>
         context.stores(context.actionId).sources.list(input.projectId)
     ),
+    read: os.sources.read.handler(({ context, input }) =>
+        context.stores(context.actionId).sources.read(input.id)
+    ),
     create: os.sources.create.handler(async ({ context, input: { projectId, title, text } }) =>
         addSource(context, { projectId, title, input: { content: text } })
     )

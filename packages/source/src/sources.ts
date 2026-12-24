@@ -1,4 +1,4 @@
-import type { Source } from '@michigo/core/schemas';
+import type { Source, SourceText } from '@michigo/core/schemas';
 
 import type { ReadSource, SourceInput } from './text/read';
 
@@ -43,4 +43,6 @@ export interface SourceStore {
     create(source: NewSource): Promise<Source>;
     /** The Sources of a Project, oldest first. */
     list(projectId: string): Promise<Source[]>;
+    /** A Source with its text. Fails with `source.notFound`. */
+    read(id: string): Promise<SourceText>;
 }

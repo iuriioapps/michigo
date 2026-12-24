@@ -136,6 +136,45 @@ export const CreateSourceInputSchema = z.object({
 });
 
 /**
+ * A Sentence of a Source: its text, and four numbers for each word in it: offset, length, word id and
+ * Spelling id. An Unrecognized piece has 0 for both ids, and a deleted word only for the word id.
+ */
+export type SourceSentence = readonly [text: string, words: readonly number[]];
+/** The Sentences of one Line. */
+export type SourceLine = readonly SourceSentence[];
+
+export const SourceTextSchema = z.object({
+    source: SourceSchema,
+    /**
+     * `SourceLine[]` as JSON, which `parseLines` reads. Main only hands it on: walking the words of the
+     * longest text would block it for 140 ms, and one string takes 14 ms.
+     */
+    lines: z.string()
+});
+export type SourceText = z.infer<typeof SourceTextSchema>;
+
+export function parseLines({ lines }: Pick<SourceText, 'lines'>): readonly SourceLine[] {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the storage worker writes it.
+    return JSON.parse(lines) as SourceLine[];
+}
+
+const WordIdSchema = z.int().positive();
+
+/** A word of the Word Bank. */
+export const WordSchema = z.object({
+    id: WordIdSchema,
+    known: z.boolean(),
+    /** Each way that Michigo has seen the word written, in its dictionary form, the first one first. */
+    spellings: z.array(z.object({ id: z.int().positive(), text: z.string(), reading: z.string() }))
+});
+export type Word = z.infer<typeof WordSchema>;
+
+export const SetKnownInputSchema = z.object({
+    ids: z.array(WordIdSchema).min(1).max(100_000),
+    known: z.boolean()
+});
+
+/**
  * Text for the learner. The cap keeps a foreign Manifest from filling a screen. A character that turns
  * the text direction could make one name look like another, so it is left out.
  */
