@@ -24,7 +24,6 @@ export function createProjectStore(db: DatabaseSync, now: () => number): Project
      */
     async function clean(): Promise<void> {
         while (db.isOpen && removeSource.run().changes > 0) {
-            // oxlint-disable-next-line no-await-in-loop -- the pause is the point.
             await setImmediate();
         }
         if (db.isOpen) {
