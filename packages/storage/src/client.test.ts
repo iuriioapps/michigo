@@ -87,7 +87,7 @@ describe('createStorageClient', () => {
     });
 
     it('reaches every store method with its input', async ({ dataDir }) => {
-        const { projects, settings, sources, words } = setup(dataDir).client.stores();
+        const { coverage, projects, settings, sources, words } = setup(dataDir).client.stores();
         const renamed = await projects.create({ name: 'Starfall' });
         const deleted = await projects.create({ name: 'Lyrics' });
 
@@ -96,11 +96,20 @@ describe('createStorageClient', () => {
         await settings.set({ theme: 'dark' });
         const source = await sources.create(market(renamed.id));
         await words.setKnown({ ids: [1], known: true });
+        await coverage.setOptions({ projectId: renamed.id, target: 80 });
 
         await expect(projects.list()).resolves.toEqual([{ ...renamed, name: '星降る森' }]);
         await expect(settings.get()).resolves.toMatchObject({ theme: 'dark' });
         await expect(sources.list(renamed.id)).resolves.toEqual([source]);
         await expect(sources.read(source.id)).resolves.toMatchObject({ source });
+        await expect(coverage.ofProject(renamed.id)).resolves.toMatchObject({
+            percent: 25,
+            target: 80
+        });
+        await expect(coverage.ofSource(source.id)).resolves.toMatchObject({ percent: 25 });
+        await expect(coverage.inProject(renamed.id)).resolves.toEqual([
+            expect.objectContaining({ id: source.id, percent: 25, words: 3, knownWords: 1 })
+        ]);
         await expect(words.get(1)).resolves.toMatchObject({ id: 1 });
         await expect(words.knownIn(source.id)).resolves.toEqual([1]);
         await expect(words.userWords()).resolves.toEqual([]);

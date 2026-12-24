@@ -1,5 +1,6 @@
 import type { ModuleInfo } from '@michigo/core/schemas';
 
+export * from './coverage';
 export * from './words';
 
 /** The Word Bank and Known. */

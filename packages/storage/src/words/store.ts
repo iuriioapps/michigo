@@ -37,6 +37,8 @@ export function createWordStore(db: DatabaseSync): WordStore {
             });
         },
         knownIn: async sourceId => knownIn.all(sourceId).map(row => Number(row['id'])),
+        // shortcut: one transaction, which takes seconds for 50,000 words in many Sources, until a screen
+        // marks that many (#179).
         async setKnown({ ids, known }) {
             inTransaction(db, () => {
                 for (const id of ids) {

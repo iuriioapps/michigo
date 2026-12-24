@@ -19,7 +19,8 @@ describe('createSettingsStore', () => {
         const chosen = {
             theme: 'dark',
             manifestUrl: 'https://example.org/m.json',
-            skippedReferenceData: ['jiten']
+            skippedReferenceData: ['jiten'],
+            coverageTarget: 80
         } as const;
         await store.set({ ...chosen, skippedReferenceData: ['jiten'] });
         await store.set({});
@@ -28,7 +29,11 @@ describe('createSettingsStore', () => {
         using second = await openDatabase({ dataDir, now: () => 0 });
         expect(await createSettingsStore(second).get()).toEqual(chosen);
 
-        await createSettingsStore(second).set({ manifestUrl: null, skippedReferenceData: [] });
+        await createSettingsStore(second).set({
+            manifestUrl: null,
+            skippedReferenceData: [],
+            coverageTarget: 95
+        });
         expect(await createSettingsStore(second).get()).toEqual({
             ...DEFAULT_SETTINGS,
             theme: 'dark'
@@ -36,7 +41,7 @@ describe('createSettingsStore', () => {
 
         // A value that this version does not know.
         second.exec(
-            `UPDATE settings SET value = '{"theme":"sepia","manifestUrl":"file:///x","skippedReferenceData":["jiten"]}'`
+            `UPDATE settings SET value = '{"theme":"sepia","manifestUrl":"file:///x","skippedReferenceData":["jiten"],"coverageTarget":0}'`
         );
         expect(await createSettingsStore(second).get()).toEqual({
             ...DEFAULT_SETTINGS,

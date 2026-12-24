@@ -174,6 +174,46 @@ export const SetKnownInputSchema = z.object({
     known: z.boolean()
 });
 
+const PercentSchema = z.number().min(0).max(100);
+const CoverageTargetSchema = z.int().min(1).max(100);
+
+/** How much of a Source or a Project the learner knows. */
+export const CoverageSchema = z.object({
+    /** The share of the occurrences whose word is Known. An Unrecognized piece counts as unknown. */
+    percent: PercentSchema,
+    /** Different words, with each Unrecognized piece as one more. */
+    words: z.int().nonnegative(),
+    knownWords: z.int().nonnegative(),
+    /** Different Unrecognized pieces, which are among the unknown words. */
+    unrecognized: z.int().nonnegative(),
+    /** How many unknown words, the most frequent first, reach the target. */
+    gapWords: z.int().nonnegative(),
+    target: CoverageTargetSchema,
+    targetSetOn: z.enum(['global', 'project'])
+});
+export type Coverage = z.infer<typeof CoverageSchema>;
+
+/** Pooled counts all Sources as one text, and average takes the mean of their percents. */
+const CountingSchema = z.enum(['pooled', 'average']);
+
+export const ProjectCoverageSchema = CoverageSchema.extend({
+    sources: z.int().nonnegative(),
+    counting: CountingSchema
+});
+export type ProjectCoverage = z.infer<typeof ProjectCoverageSchema>;
+
+/** The Coverage of one Source in the list of its Project. */
+export const SourceCoverageSchema = CoverageSchema.extend({ id: SourceSchema.shape.id });
+export type SourceCoverage = z.infer<typeof SourceCoverageSchema>;
+
+export const CoverageOptionsSchema = z.object({
+    projectId: ProjectSchema.shape.id,
+    counting: CountingSchema.optional(),
+    /** `null` goes back to the target of the settings. */
+    target: CoverageTargetSchema.nullable().optional()
+});
+export type CoverageOptions = z.infer<typeof CoverageOptionsSchema>;
+
 /**
  * Text for the learner. The cap keeps a foreign Manifest from filling a screen. A character that turns
  * the text direction could make one name look like another, so it is left out.
@@ -269,7 +309,9 @@ export const SettingsSchema = z.object({
         })
         .nullable(),
     /** Ids of the Reference data that the learner does not want. A new item is wanted. */
-    skippedReferenceData: z.array(id).max(200)
+    skippedReferenceData: z.array(id).max(200),
+    /** In percent. A Project can set its own. */
+    coverageTarget: CoverageTargetSchema
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -277,5 +319,6 @@ export type Settings = z.infer<typeof SettingsSchema>;
 export const DEFAULT_SETTINGS: Settings = {
     theme: 'system',
     manifestUrl: null,
-    skippedReferenceData: []
+    skippedReferenceData: [],
+    coverageTarget: 95
 };

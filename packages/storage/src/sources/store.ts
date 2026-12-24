@@ -5,6 +5,7 @@ import { MichigoError } from '@michigo/core';
 import { type Source, SourceSchema } from '@michigo/core/schemas';
 import type { SourceStore } from '@michigo/source';
 
+import { createSourceCounter } from '../counts/count';
 import { inTransaction } from '../transaction';
 import { createWordFinder } from './words';
 
@@ -47,6 +48,7 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
         VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
     const findWord = createWordFinder(db, now);
+    const count = createSourceCounter(db);
 
     return {
         async create({ projectId, title, input, format, pipelineVersion, lines, ...found }) {
@@ -109,6 +111,7 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
                         saved.joined
                     );
                 }
+                count({ key, projectId });
             });
 
             return source;
