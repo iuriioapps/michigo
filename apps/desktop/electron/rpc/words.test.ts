@@ -37,8 +37,7 @@ async function setup(count: number) {
         occurrences: Int32Array.from(texts.flatMap((_, at) => [0, at, 1, at]))
     });
     const all = {
-        scope: { kind: 'project' as const, id },
-        known: 'all' as const,
+        view: { scope: { kind: 'project' as const, id }, known: 'all' as const },
         words: { except: [] }
     };
     const ids = texts.map((_, at) => at + 1);

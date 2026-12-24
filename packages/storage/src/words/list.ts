@@ -1,11 +1,17 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 
 import {
+    type FilterValues,
+    FilterValuesSchema,
+    type PartOfSpeech,
+    PartOfSpeechSchema,
+    WordKindSchema,
     type WordPage,
     WordPageSchema,
     type WordQuery,
     type WordView
 } from '@michigo/core/schemas';
+import { partOfSpeechOf } from '@michigo/vocab';
 
 import { fold } from '../fold';
 
@@ -49,35 +55,122 @@ const SORTS: Record<WordQuery['sort']['by'], string> = {
     known: 'ifnull(known, 0)'
 };
 
+// A word that the learner added is a Compound.
+// shortcut: a promoted piece counts as one too, until the learner can promote a piece (#181).
+const KIND = `CASE WHEN word_id = 0 THEN 'unrecognized'
+    WHEN word_id IN (SELECT word_id FROM user_words) THEN 'compound' ELSE 'word' END`;
+
 /** The search text as the keys have it. It is one line, so it cannot span two fields. */
 const searchOf = ({ search = '' }: WordView) => fold(search.replaceAll('\n', ' ')).trim();
 
-export const matching = (view: WordView) => `
-    SELECT * FROM (
-        SELECT scoped.*, known, ifnull(reading_key, pieces.key) AS reading_key,
-            ifnull(search_key, pieces.key) AS search_key
-        FROM (${WORDS[view.scope.kind]}) AS scoped LEFT JOIN words ON words.id = word_id
-        LEFT JOIN pieces ON pieces.text = unrecognized
-        WHERE deleted IS NOT 1 ${FILTERS[view.known]}
-    ) ${searchOf(view) === '' ? '' : 'WHERE instr(search_key, :search) > 0'}
-`;
+/** The filters of a view, for the rows that it lists without them. */
+function filtersOf(view: WordView): string {
+    const conditions = [
+        ...(searchOf(view) === '' ? [] : ['instr(search_key, :search) > 0']),
+        ...(view.partOfSpeech === undefined
+            ? []
+            : [
+                  `word_id IN (
+                      SELECT word_id FROM parts_of_speech
+                      WHERE value IN (SELECT value FROM json_each(:partOfSpeech))
+                  )`
+              ]),
+        ...(view.kind === undefined ? [] : [`${KIND} IN (SELECT value FROM json_each(:kind))`])
+    ];
 
-/** The input of `matching`. */
-export const matchingInput = (view: WordView, gapWords: number) => ({
-    id: view.scope.id,
-    ...(view.known === 'gap' ? { gapWords } : {}),
-    ...(searchOf(view) === '' ? {} : { search: searchOf(view) })
-});
+    return conditions.length === 0 ? '' : `WHERE ${conditions.join(' AND ')}`;
+}
+
+/** Statements about the words of a view. The Gap words are chosen first, so no filter changes them. */
+export function createWordView(db: DatabaseSync) {
+    const partsOfSpeech = db.prepare('SELECT DISTINCT value FROM parts_of_speech');
+
+    return (view: WordView, gapWords: number) => {
+        const { scope, known, partOfSpeech, kind } = view;
+        const search = searchOf(view);
+
+        return {
+            matching: `
+                SELECT place, word_id, unrecognized, occurrences, sources, known, reading_key FROM (
+                    SELECT scoped.*, known, ifnull(reading_key, pieces.key) AS reading_key,
+                        ifnull(search_key, pieces.key) AS search_key
+                    FROM (${WORDS[scope.kind]}) AS scoped LEFT JOIN words ON words.id = word_id
+                    LEFT JOIN pieces ON pieces.text = unrecognized
+                    WHERE deleted IS NOT 1 ${FILTERS[known]}
+                ) ${filtersOf(view)}
+            `,
+            input: {
+                id: scope.id,
+                ...(known === 'gap' ? { gapWords } : {}),
+                ...(search === '' ? {} : { search }),
+                ...(partOfSpeech === undefined
+                    ? {}
+                    : {
+                          partOfSpeech: JSON.stringify(
+                              partsOfSpeech
+                                  .all()
+                                  .map(({ value }) => String(value))
+                                  .filter(value => partOfSpeech.includes(partOfSpeechOf(value)))
+                          )
+                      }),
+                ...(kind === undefined ? {} : { kind: JSON.stringify(kind) })
+            }
+        };
+    };
+}
+
+/** Counts the values of each filter among the words of a view. */
+export function createFilterValues(db: DatabaseSync) {
+    const viewOf = createWordView(db);
+
+    return (view: WordView, gapWords: number): FilterValues => {
+        const byKind = viewOf({ ...view, kind: undefined }, gapWords);
+        const byPartOfSpeech = viewOf({ ...view, partOfSpeech: undefined }, gapWords);
+        const kinds = db
+            .prepare(
+                `SELECT ${KIND} AS value, count(*) AS count FROM (${byKind.matching}) GROUP BY 1`
+            )
+            .all(byKind.input);
+        // The words with the same values together, because a word can have two values of one class.
+        const values = db
+            .prepare(
+                `SELECT value, count(*) AS count FROM (
+                    SELECT group_concat(value) AS value FROM (${byPartOfSpeech.matching})
+                    JOIN parts_of_speech USING (word_id) GROUP BY word_id
+                ) GROUP BY value`
+            )
+            .all(byPartOfSpeech.input);
+        const classes = new Map<PartOfSpeech, number>();
+
+        for (const { value, count } of values) {
+            for (const name of new Set(String(value).split(',').map(partOfSpeechOf))) {
+                classes.set(name, (classes.get(name) ?? 0) + Number(count));
+            }
+        }
+
+        return FilterValuesSchema.parse({
+            partOfSpeech: PartOfSpeechSchema.options
+                .map(value => ({ value, count: classes.get(value) ?? 0 }))
+                .filter(({ count }) => count > 0),
+            kind: WordKindSchema.options.flatMap(value =>
+                kinds.filter(row => row['value'] === value)
+            )
+        });
+    };
+}
 
 /** Reads a window of the words of a Scope, sorted and filtered. */
 export function createWordList(db: DatabaseSync) {
+    const viewOf = createWordView(db);
+
     return (query: WordQuery, gapWords: number): WordPage => {
         const { sort, offset, limit } = query;
+        const { matching, input } = viewOf(query, gapWords);
         const order = `ORDER BY ${SORTS[sort.by]} ${sort.desc ? 'DESC' : 'ASC'}, ${DEFAULT_ORDER}`;
         // One read of the words, because those of a long novel take a while to count.
         const rows = db
             .prepare(
-                `WITH matching AS MATERIALIZED (${matching(query)})
+                `WITH matching AS MATERIALIZED (${matching})
                 SELECT counts.*, page.*, text, reading FROM (
                     SELECT count(*) AS total,
                         count(*) FILTER (WHERE unrecognized <> '') AS total_unrecognized
@@ -92,7 +185,7 @@ export function createWordList(db: DatabaseSync) {
                 )
                 ${order}`
             )
-            .all({ ...matchingInput(query, gapWords), limit, offset });
+            .all({ ...input, limit, offset });
         const [first] = rows;
 
         return WordPageSchema.parse({

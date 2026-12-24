@@ -1,4 +1,4 @@
-import type { WordSelection as WordSelectionInput } from '@michigo/core/schemas';
+import type { WordSelection as WordSelectionInput, WordView } from '@michigo/core/schemas';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,7 @@ type Kind = WordSelectionInput['kind'];
 
 interface WordSelectionProps {
     /** What the table lists. */
-    view: Pick<WordSelectionInput, 'scope' | 'known'>;
+    view: WordView;
     selection: DataTableSelection;
     /** The rows of the view, on screen or not. */
     total: number;
@@ -77,7 +77,7 @@ export function WordSelection({
                 : { except: idsOf(selection.except) };
 
         preview.mutate(
-            { ...view, kind, words },
+            { kind, view, words },
             {
                 onSuccess: ids => {
                     if (ids.length === 0) {

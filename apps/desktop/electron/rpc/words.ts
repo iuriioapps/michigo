@@ -23,6 +23,9 @@ export const words = {
     setKnown: os.words.setKnown.handler(({ context, input }) =>
         context.stores(context.actionId).words.setKnown(input)
     ),
+    filterValues: os.words.filterValues.handler(({ context, input }) =>
+        context.stores(context.actionId).words.filterValues(input)
+    ),
     preview: os.words.preview.handler(({ context, input }) =>
         context.stores(context.actionId).words.select(input)
     ),

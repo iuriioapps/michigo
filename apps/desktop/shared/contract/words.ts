@@ -1,4 +1,5 @@
 import {
+    FilterValuesSchema,
     SetKnownInputSchema,
     SourceSchema,
     WordActionSchema,
@@ -7,7 +8,8 @@ import {
     WordQuerySchema,
     WordSchema,
     WordIdSchema,
-    WordSelectionSchema
+    WordSelectionSchema,
+    WordViewSchema
 } from '@michigo/core/schemas';
 import { eventIterator } from '@orpc/contract';
 import { z } from 'zod';
@@ -23,6 +25,7 @@ export const words = {
         .output(z.array(WordSchema.shape.id)),
     /** Marks words Known or not Known, in every Source. */
     setKnown: base.input(SetKnownInputSchema).output(z.void()),
+    filterValues: base.input(WordViewSchema).output(FilterValuesSchema),
     /** The words that an action changes, for the question before it. */
     preview: base.input(WordSelectionSchema).output(z.array(WordIdSchema)),
     change: base.input(WordActionSchema).output(eventIterator(WordActionStepSchema)),
