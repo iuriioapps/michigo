@@ -87,7 +87,7 @@ describe('createStorageClient', () => {
     });
 
     it('reaches every store method with its input', async ({ dataDir }) => {
-        const { projects, settings, sources } = setup(dataDir).client.stores();
+        const { projects, settings, sources, words } = setup(dataDir).client.stores();
         const renamed = await projects.create({ name: 'Starfall' });
         const deleted = await projects.create({ name: 'Lyrics' });
 
@@ -95,10 +95,12 @@ describe('createStorageClient', () => {
         await projects.delete(deleted.id);
         await settings.set({ theme: 'dark' });
         const source = await sources.create(market(renamed.id));
+        await words.setKnown({ ids: [1], known: true });
 
         await expect(projects.list()).resolves.toEqual([{ ...renamed, name: '星降る森' }]);
         await expect(settings.get()).resolves.toMatchObject({ theme: 'dark' });
         expect(source.projectId).toBe(renamed.id);
+        await expect(words.userWords()).resolves.toEqual([]);
     });
 
     it('answers the calls made just before close', async ({ dataDir }) => {

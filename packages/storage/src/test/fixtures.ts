@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import type { NewSource } from '@michigo/source';
+import type { NewSource, SourceWord } from '@michigo/source';
 import type { TestContext } from 'vitest';
 import type { Migration } from '../migrations';
 
@@ -34,6 +34,20 @@ export const history: readonly Migration[] = [
     }
 ];
 
+const lexeme = (
+    lexemeForm: string,
+    lexemeReading: string,
+    spelling: string,
+    partOfSpeech: string
+): SourceWord => ({
+    kind: 'lexeme',
+    lexeme: lexemeForm,
+    lexemeReading,
+    spelling,
+    spellingReading: lexemeReading,
+    partOfSpeech
+});
+
 /** A Source with a timed Line of two Sentences and a Line without a time. */
 export const market = (projectId: string): NewSource => ({
     projectId,
@@ -52,5 +66,17 @@ export const market = (projectId: string): NewSource => ({
             ]
         },
         { text: '静かだ', sentences: [{ offset: 0, text: '静かだ' }] }
-    ]
+    ],
+    words: [
+        lexeme('朝', 'アサ', '朝', '名詞-普通名詞-副詞可能'),
+        lexeme('だ', 'ダ', 'だ', '助動詞'),
+        lexeme('静か', 'シズカ', '静か', '形状詞-一般')
+    ],
+    // prettier-ignore
+    occurrences: Int32Array.of(
+        0, 0, 1, 0,
+        0, 1, 1, 1,
+        2, 0, 2, 2,
+        2, 2, 1, 1
+    )
 });
