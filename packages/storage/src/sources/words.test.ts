@@ -131,7 +131,7 @@ describe('the words of a Source', () => {
     }) => {
         using db = await openDatabase({ dataDir, now: () => 100 });
         db.exec(`
-            INSERT INTO words (created_at) VALUES (1);
+            INSERT INTO words (created_at, search_key, reading_key) VALUES (1, 'まほうつかい', 'まほうつかい');
             INSERT INTO spellings (word_id, text, reading) VALUES (1, '魔法使い', 'マホウツカイ');
             INSERT INTO user_words VALUES ('魔法使い', 1)
         `);
@@ -149,6 +149,7 @@ describe('the words of a Source', () => {
             [1, 1, null],
             [null, null, '気がする']
         ]);
+        expect(rows(db, 'SELECT * FROM pieces')).toEqual([['気がする', '気がする']]);
     });
 
     it.for([

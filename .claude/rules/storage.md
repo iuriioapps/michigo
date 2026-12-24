@@ -9,10 +9,10 @@ The storage worker holds the only connection to `michigo.db` (ADR 0002). The mea
 
 ## Search and sort
 
-- Every text column that is searched or sorted has a stored folded key, computed in JavaScript at write time by one `fold()`: NFKC, then `toLowerCase()`, then katakana to hiragana.
+- Every text column that is searched or sorted has a stored folded key, computed in JavaScript at write time by one `fold()` (`packages/storage/src/fold.ts`): NFKC, lower case, and katakana to hiragana.
 - A query folds the search text with the same `fold()` and matches with `instr(key, ?) > 0`. Never fold inside SQL with `db.function()`, which is about ten times slower and misses the 200 ms budget.
-- The word search key joins every Spelling, the reading, the gloss on display and the translation with `\n`, so a match cannot span two fields. The query fold drops `\n`.
-- Sort by the stored keys in SQLite's default `BINARY` order, with an index on `(key, id)`. With search text, write `ORDER BY +reading_key` so SQLite filters before it sorts. Do not sort with `Intl.Collator`.
+- The word search key joins every Spelling, the reading, the gloss on display and the translation with `\n`, so a match cannot span two fields. A query replaces `\n` with a space.
+- Sort by the stored keys in SQLite's default `BINARY` order. The rows of a Scope are materialized before the sort, so an index on a key would not help. Do not sort with `Intl.Collator`.
 - Sentence search stays literal, as #47 decided, and stops at the first page.
 - A change to `fold()` is a migration that recomputes every key.
 

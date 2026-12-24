@@ -2,12 +2,12 @@ import type { DatabaseSync } from 'node:sqlite';
 import { setImmediate } from 'node:timers/promises';
 
 import { type Logger, MichigoError } from '@michigo/core';
-import { type WordQuery, WordSchema } from '@michigo/core/schemas';
+import { WordSchema, type WordView } from '@michigo/core/schemas';
 import type { CoverageStore, WordStore } from '@michigo/vocab';
 
 import { createSourceCounter } from '../counts/count';
 import { inTransaction } from '../transaction';
-import { createWordList, matching } from './list';
+import { createWordList, matching, matchingInput } from './list';
 
 /** How long one step takes deleted words out of Sources. */
 const CLEAN_MS = 40;
@@ -23,7 +23,7 @@ export function createWordStore(
         group: async (id: string) => coverage.ofGroup(id),
         source: async (id: string) => coverage.ofSource(id)
     };
-    const gapWordsOf = async ({ scope, known }: Pick<WordQuery, 'scope' | 'known'>) =>
+    const gapWordsOf = async ({ scope, known }: WordView) =>
         known === 'gap' ? (await coverageOf[scope.kind](scope.id)).gapWords : 0;
     const get = db.prepare('SELECT id, known FROM words WHERE id = ? AND NOT deleted');
     const spellingsOf = db.prepare(
@@ -120,6 +120,7 @@ export function createWordStore(
         isCleaning = false;
     }
     void clean();
+    db.exec('DELETE FROM pieces WHERE text NOT IN (SELECT unrecognized FROM project_words)');
 
     return {
         async delete(ids) {
@@ -160,21 +161,16 @@ export function createWordStore(
             return list(query, await gapWordsOf(query));
         },
         knownIn: async sourceId => knownIn.all(sourceId).map(row => Number(row['id'])),
-        async select({ kind, scope, known, words }) {
+        async select({ kind, words, ...view }) {
             const changes = { known: 'NOT known', unknown: 'known', delete: 'true' }[kind];
             const [chosen, ids] = 'ids' in words ? ['IN', words.ids] : ['NOT IN', words.except];
 
             return db
                 .prepare(
-                    `SELECT word_id AS id FROM (${matching({ scope, known })})
-                    WHERE word_id <> 0 AND ${changes}
+                    `SELECT word_id AS id FROM (${matching(view)}) WHERE word_id <> 0 AND ${changes}
                         AND word_id ${chosen} (SELECT value FROM json_each(:ids))`
                 )
-                .all({
-                    id: scope.id,
-                    ids: JSON.stringify(ids),
-                    ...(known === 'gap' ? { gapWords: await gapWordsOf({ scope, known }) } : {})
-                })
+                .all({ ...matchingInput(view, await gapWordsOf(view)), ids: JSON.stringify(ids) })
                 .map(row => Number(row['id']));
         },
         async setKnown({ ids, known }) {
