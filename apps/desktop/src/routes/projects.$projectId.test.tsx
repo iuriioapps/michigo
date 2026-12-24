@@ -90,6 +90,7 @@ const openPaste = async (api: ApiStub, text = '雪の村\n二行目') => {
 
     expect(await screen.findByRole('heading', { name: 'No Sources yet' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.click(await screen.findByRole('button', { name: 'Paste text' }));
     await user.fill(await screen.findByRole('textbox', { name: 'Text' }), text);
 
     return user;
@@ -211,6 +212,195 @@ describe('the Sources of a stored Project', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
         expect(await screen.findByRole('heading', { name: 'No Sources yet' })).toBeVisible();
+    });
+});
+
+/** A stored Project whose Sources tab is open, with `addFile` to watch or to fail. */
+const openStored = async (addFile?: ApiStub['sources']['addFile']) => {
+    const api = createApiStub();
+    const add = vi.fn<ApiStub['sources']['addFile']>(addFile ?? api.sources.addFile);
+    const { id } = await api.projects.create({ name: 'Lantern Street' }, {});
+    renderRoute(`/projects/${id}/sources`, { ...api, sources: { ...api.sources, addFile: add } });
+    await screen.findByRole('heading', { name: 'No Sources yet' });
+
+    return { id, add, user: userEvent.setup() };
+};
+
+const filled = (...names: string[]) => {
+    const dataTransfer = new DataTransfer();
+    for (const name of names) {
+        dataTransfer.items.add(new File(['朝'], name));
+    }
+
+    return dataTransfer;
+};
+
+/** Whether nothing took the event, so that Chromium does what it always does. */
+const drag = (
+    type: 'dragover' | 'drop',
+    dataTransfer: DataTransfer,
+    on = screen.getByRole('region', { name: 'Sources' })
+) => fireEvent(on, new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+
+describe('a file for a stored Project', () => {
+    it('becomes a Source without a preview, once', async () => {
+        const saved = Promise.withResolvers<never>();
+        const { id, add, user } = await openStored(() => saved.promise);
+        await user.click(screen.getByRole('button', { name: 'Import' }));
+        const input = await screen.findByLabelText('Choose files');
+
+        await user.upload(input, new File(['朝'], '朝の市場.txt'));
+        expect(await screen.findByText('朝の市場.txt')).toHaveAttribute('lang', 'ja');
+        expect(screen.getByRole('button', { name: 'Choose files' })).toHaveAttribute(
+            'aria-disabled',
+            'true'
+        );
+        // Nothing closes the dialog or starts another file while this one is read.
+        await user.upload(input, new File(['夜'], '夜.txt'));
+        fireEvent.click(screen.getByRole('button', { name: 'Paste text' }));
+        await user.keyboard('{Escape}');
+        await new Promise(resolve => setTimeout(resolve, 400));
+        expect(screen.getByRole('dialog')).toBeVisible();
+        saved.reject(new ORPCError('source.noJapanese'));
+
+        expect(await screen.findByText(/found no Japanese in/)).toBeVisible();
+        expect(add).toHaveBeenCalledOnce();
+        expect(add.mock.calls[0]?.[0]).toEqual({ projectId: id, path: '/Texts/朝の市場.txt' });
+    });
+
+    it('can be dropped on the Project', async () => {
+        const { add } = await openStored();
+        const tab = screen.getByRole('region', { name: 'Sources' });
+
+        expect(drag('dragover', filled('朝の市場.txt'))).toBe(false);
+        expect(tab).toHaveAttribute('data-over');
+        drag('drop', filled('朝の市場.txt'));
+
+        expect(await screen.findByRole('link', { name: '朝の市場' })).toBeInTheDocument();
+        expect(tab).not.toHaveAttribute('data-over');
+        expect(await screen.findByText('Added the Source')).toBeInTheDocument();
+        // The toast is a dialog too.
+        await expect.poll(() => screen.queryByLabelText('Choose files')).toBeNull();
+        expect(add).toHaveBeenCalledOnce();
+    });
+
+    it('takes the next file only when the list shows the first one', async () => {
+        const api = createApiStub();
+        const { id } = await api.projects.create({ name: 'Lantern Street' }, {});
+        const refresh = Promise.withResolvers<undefined>();
+        const list = vi.fn<ApiStub['sources']['list']>(api.sources.list);
+        renderRoute(`/projects/${id}/sources`, { ...api, sources: { ...api.sources, list } });
+        await screen.findByRole('heading', { name: 'No Sources yet' });
+        list.mockImplementation(async (input, options) => {
+            await refresh.promise;
+
+            return api.sources.list(input, options);
+        });
+
+        drag('drop', filled('朝.txt'));
+        await expect.poll(() => list.mock.calls.length).toBeGreaterThan(1);
+
+        // The dialog stays, so nobody drops a file that is ignored.
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.queryByText('Added the Source')).toBeNull();
+        refresh.resolve(undefined);
+        expect(await screen.findByText('Added the Source')).toBeInTheDocument();
+        await expect.poll(() => screen.queryByLabelText('Choose files')).toBeNull();
+        drag('drop', filled('夜.txt'));
+        expect(await screen.findByRole('link', { name: '夜' })).toBeInTheDocument();
+    });
+
+    it('takes a drop in the dialog once, and none beside its zone', async () => {
+        const { add, user } = await openStored(() =>
+            Promise.reject(new ORPCError('source.noJapanese'))
+        );
+        await user.click(screen.getByRole('button', { name: 'Import' }));
+        const dialog = await screen.findByRole('dialog');
+
+        drag('dragover', filled('朝.txt'), dialog);
+        drag('drop', filled('朝.txt'), dialog);
+        expect(screen.getByRole('region', { name: 'Sources', hidden: true })).not.toHaveAttribute(
+            'data-over'
+        );
+        expect(add).not.toHaveBeenCalled();
+        drag('drop', filled('朝.txt'), screen.getByRole('button', { name: 'Choose files' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('found no Japanese in');
+        expect(add).toHaveBeenCalledOnce();
+    });
+
+    it('ends the highlight when the file leaves the Sources', async () => {
+        await openStored();
+        const tab = screen.getByRole('region', { name: 'Sources' });
+        const leave = (relatedTarget: Element) =>
+            fireEvent(tab, new DragEvent('dragleave', { bubbles: true, relatedTarget }));
+        drag('dragover', filled('朝.txt'));
+
+        leave(screen.getByRole('button', { name: 'Import' }));
+        expect(tab).toHaveAttribute('data-over');
+        leave(document.body);
+        expect(tab).not.toHaveAttribute('data-over');
+    });
+
+    it('refuses a file that is not on the disk', async () => {
+        const path = vi.spyOn(window.michigo, 'getPathForFile').mockReturnValue('');
+        const { add } = await openStored();
+
+        drag('drop', filled('朝.txt'));
+
+        expect(await screen.findByText(/could not read any text from/)).toBeInTheDocument();
+        expect(add).not.toHaveBeenCalled();
+        path.mockRestore();
+    });
+
+    it('leaves a dragged text alone', async () => {
+        const { add } = await openStored();
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add('朝', 'text/plain');
+        const tab = screen.getByRole('region', { name: 'Sources' });
+
+        expect(drag('dragover', dataTransfer)).toBe(true);
+        drag('drop', dataTransfer);
+
+        expect(tab).not.toHaveAttribute('data-over');
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(add).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        [['a.txt', 'b.txt'], /several files, folders or zip archives yet/],
+        [['Season 1.zip'], /several files, folders or zip archives yet/],
+        [['Season 1.rar'], /reads zip archives only/]
+    ])('refuses %s before main reads it', async (names, message) => {
+        const { add } = await openStored();
+
+        drag('drop', filled(...names));
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(add).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['source.format', /does not read the format of/],
+        ['source.unreadable', /could not read any text from/],
+        ['source.tooLong', /too long for one Source/],
+        ['source.fileTooLarge', /is over 20 MB/],
+        ['tokenizer.stopped', /tokenizer\.stopped/]
+    ])('says why main refused it with %s, and takes the next one', async (code, message) => {
+        const { user, add } = await openStored(() => Promise.reject(new ORPCError(code)));
+        drag('drop', filled('朝.txt'));
+        expect(await screen.findByText(message)).toBeInTheDocument();
+
+        await user.upload(screen.getByLabelText('Choose files'), new File(['夜'], '夜.txt'));
+
+        await expect.poll(() => add.mock.calls.length).toBe(2);
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+        await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
+        // The old failure says nothing about the next import.
+        await user.click(screen.getByRole('button', { name: 'Import' }));
+        await screen.findByRole('dialog');
+        expect(screen.queryByText(message)).toBeNull();
     });
 });
 

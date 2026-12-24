@@ -1,9 +1,9 @@
-import { ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 
 import { RPC_CONNECT, RPC_PORT_MESSAGE } from '../shared/ports';
 
 /**
- * The waiter between the renderer and main, with one job: the oRPC handshake.
+ * The waiter between the renderer and main: the oRPC handshake, and the path of a file.
  * It forwards the port the page posts to main, and every procedure goes through
  * that port, so adding one never touches this file. It never exposes
  * `ipcRenderer` itself, which would let any code in the page send any message
@@ -20,6 +20,12 @@ declare const window: {
         listener: (event: { source: unknown; data: unknown; ports: readonly Port[] }) => void
     ): void;
 };
+
+// It grants nothing: the page already holds the file, and main checks every path it gets.
+contextBridge.exposeInMainWorld('michigo', {
+    getPathForFile: (file: Parameters<typeof webUtils.getPathForFile>[0]) =>
+        webUtils.getPathForFile(file)
+});
 
 // Only a message from this window itself, never from a frame inside it.
 window.addEventListener('message', event => {

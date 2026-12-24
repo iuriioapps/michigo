@@ -186,9 +186,56 @@ export const screens: [name: string, render: () => Promise<void>][] = [
                 })
             );
             await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
+            await userEvent.click(await screen.findByRole('button', { name: /Paste text/ }));
             await userEvent.fill(await screen.findByRole('textbox', { name: /^\W*Text/ }), '魔法');
             await userEvent.click(screen.getByRole('button', { name: /Add Source/ }));
             await screen.findByRole('alert');
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'a file that is being read',
+        async () => {
+            const stub = createApiStub();
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            const { promise } = Promise.withResolvers<never>();
+            renderRoute(
+                `/projects/${id}/sources`,
+                createApiStub({
+                    projects: stub.projects,
+                    sources: { ...stub.sources, addFile: () => promise }
+                })
+            );
+            await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
+            await userEvent.upload(
+                await screen.findByLabelText(/Choose files/),
+                new File(['a'], '星降る森の旅人')
+            );
+            await screen.findByText('星降る森の旅人', { selector: 'output *' });
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
+        'a file without Japanese',
+        async () => {
+            const stub = createApiStub();
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            const addFile = vi
+                .fn<typeof stub.sources.addFile>()
+                .mockRejectedValue(new ORPCError('source.noJapanese'));
+            renderRoute(
+                `/projects/${id}/sources`,
+                createApiStub({
+                    projects: stub.projects,
+                    sources: { ...stub.sources, addFile }
+                })
+            );
+            await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
+            await userEvent.upload(
+                await screen.findByLabelText(/Choose files/),
+                new File(['a'], '星降る森の旅人')
+            );
+            await screen.findByText(/found no Japanese in/);
             await settled(await screen.findByRole('dialog'));
         }
     ],
