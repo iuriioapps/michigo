@@ -47,10 +47,7 @@ describe('the start of the app', () => {
         await page.getByRole('heading', { level: 1, name: 'Projects' }).waitFor();
         await app.close();
 
-        const db = new DatabaseSync(path.join(root, 'data/michigo.db'), { readOnly: true });
-        onTestFinished(() => {
-            db.close();
-        });
+        using db = new DatabaseSync(path.join(root, 'data/michigo.db'), { readOnly: true });
         expect(db.prepare('SELECT count(*) AS count FROM projects').get()).toEqual({ count: 0 });
         const log = await readFile(path.join(root, 'data/logs/michigo.log'), 'utf8');
         expect(log).toContain('"process":"storage"');
@@ -140,7 +137,7 @@ describe('the start of the app', () => {
         const { app, page } = await launch(root, 'one');
         await page.getByRole('heading', { level: 1, name: 'Projects' }).waitFor();
         await app.close();
-        const db = new DatabaseSync(path.join(root, 'data/michigo.db'));
+        using db = new DatabaseSync(path.join(root, 'data/michigo.db'));
         db.exec('PRAGMA user_version = 9999');
         db.close();
 

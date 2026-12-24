@@ -87,7 +87,7 @@ describe('createLogger', () => {
 
     it('logs the code and numeric errcode of a SQLite error, never its message', () => {
         const { lines, parsed, logger } = setup();
-        const db = new DatabaseSync(':memory:');
+        using db = new DatabaseSync(':memory:');
         db.exec('CREATE TABLE words (spelling TEXT UNIQUE)');
         db.exec("INSERT INTO words VALUES ('猫')");
         const error = caught(() => db.exec("INSERT INTO words VALUES ('猫')"));
