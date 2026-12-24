@@ -78,7 +78,7 @@ export function Dialog({
                     className={cn(popup, widths[width])}
                 >
                     <div className="flex items-start gap-2">
-                        <BaseDialog.Title className="flex-1">{title}</BaseDialog.Title>
+                        <BaseDialog.Title className="min-w-0 flex-1">{title}</BaseDialog.Title>
                         {closeLabel === undefined ? null : (
                             <BaseDialog.Close
                                 render={

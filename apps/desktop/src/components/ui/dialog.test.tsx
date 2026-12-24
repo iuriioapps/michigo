@@ -28,6 +28,18 @@ describe('Dialog', () => {
         expect(screen.getByRole('dialog', { name: 'New project' })).toBeVisible();
     });
 
+    it('keeps the close button inside with a long name in its title', () => {
+        render(
+            <Dialog open onClose={vi.fn<() => void>()} title={'a'.repeat(200)} closeLabel="Close">
+                Text
+            </Dialog>
+        );
+        const dialog = screen.getByRole('dialog').getBoundingClientRect();
+        const close = screen.getByRole('button', { name: 'Close' }).getBoundingClientRect();
+
+        expect(close.right).toBeLessThan(dialog.right);
+    });
+
     it('reports Escape and the close button as a close request', async () => {
         const onClose = vi.fn<() => void>();
 

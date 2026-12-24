@@ -268,7 +268,7 @@ function AddSource({
                     {step === 'preview' ? (
                         <>
                             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                                <h3 className="flex-1">
+                                <h3 className="min-w-0 flex-1">
                                     <Trans
                                         i18nKey="addSource.previewHeading"
                                         values={{ name, count: total }}
