@@ -119,6 +119,8 @@ export const SOURCE_TITLE_MAX_LENGTH = 200;
 export const SourceSchema = z.object({
     id: z.uuid(),
     projectId: ProjectSchema.shape.id,
+    /** Missing for an Ungrouped one. */
+    groupId: z.uuid().optional(),
     title: z.string().min(1).max(SOURCE_TITLE_MAX_LENGTH),
     format: SourceFormatSchema,
     /** Missing for pasted text. */
@@ -138,6 +140,14 @@ export const CreateSourceInputSchema = z.object({
     title: z.string().trim().regex(VISIBLE).max(SOURCE_TITLE_MAX_LENGTH),
     text: z.string().max(SOURCE_TEXT_MAX_LENGTH)
 });
+
+/** A named part of a Project, such as a season. It holds Sources and no other group. */
+export const SourceGroupSchema = z.object({
+    id: z.uuid(),
+    name: z.string().min(1).max(SOURCE_TITLE_MAX_LENGTH),
+    collapsed: z.boolean()
+});
+export type SourceGroup = z.infer<typeof SourceGroupSchema>;
 
 /** Whether a title leaves something to see. */
 export const isTitle = (text: string): boolean =>

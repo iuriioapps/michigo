@@ -29,12 +29,12 @@ const SOURCES = `
     FROM sources JOIN source_counts ON source_key = key
 `;
 
-const PROJECT_WORDS = (weight: 'count' | 'share') => `
+const GAP_WORDS = (weight: 'count' | 'share', of: 'project' | 'group') => `
     WITH ranked AS (
         SELECT word_id, ifnull(known, 0) AS known, sum(iif(known, 0, ${weight})) OVER (
-            ORDER BY count DESC, project_words.id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+            ORDER BY count DESC, ${of}_words.id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
         ) AS before
-        FROM project_words LEFT JOIN words ON words.id = word_id WHERE project_id = :id
+        FROM ${of}_words LEFT JOIN words ON words.id = word_id WHERE ${of}_id = :id
     )
     SELECT count(*) AS words, ifnull(sum(known), 0) AS knownWords,
         count(*) FILTER (WHERE word_id = 0) AS unrecognized,
@@ -44,6 +44,8 @@ const PROJECT_WORDS = (weight: 'count' | 'share') => `
 
 // The sum of the shares is not exact, so a target that is reached to this point is reached.
 const DIGITS = 1e9;
+
+type Row = Record<string, SQLOutputValue>;
 
 export function createCoverageStore(db: DatabaseSync): CoverageStore {
     const settings = createSettingsStore(db);
@@ -56,23 +58,58 @@ export function createCoverageStore(db: DatabaseSync): CoverageStore {
     `);
     const source = db.prepare(`${SOURCES} WHERE sources.id = :id`);
     const sourcesOfProject = db.prepare(`${SOURCES} WHERE project_id = :id`);
+    const SUMS = `count(total) AS sources, ifnull(sum(total), 0) AS total,
+        ifnull(sum(known), 0) AS known, ifnull(sum(1.0 * known / total), 0) AS shares`;
     const countsOfProject = db.prepare(`
-        SELECT count(*) AS sources, ifnull(sum(total), 0) AS total, ifnull(sum(known), 0) AS known,
-            ifnull(sum(1.0 * known / total), 0) AS shares
-        FROM sources JOIN source_counts ON source_key = key WHERE project_id = ?
+        SELECT ${SUMS} FROM sources JOIN source_counts ON source_key = key WHERE project_id = ?
     `);
-    const pooled = db.prepare(PROJECT_WORDS('count'));
-    const average = db.prepare(PROJECT_WORDS('share'));
+    // With the groups that have no Source.
+    const countsOfGroups = db.prepare(`
+        SELECT id, ${SUMS} FROM source_groups
+            LEFT JOIN source_places ON group_id = id
+            LEFT JOIN source_counts ON source_counts.source_key = source_places.source_key
+        WHERE project_id = ? GROUP BY id
+    `);
+    const gapWords = {
+        project: {
+            pooled: db.prepare(GAP_WORDS('count', 'project')),
+            average: db.prepare(GAP_WORDS('share', 'project'))
+        },
+        group: {
+            pooled: db.prepare(GAP_WORDS('count', 'group')),
+            average: db.prepare(GAP_WORDS('share', 'group'))
+        }
+    };
     const setCounting = db.prepare('UPDATE projects SET counting = ? WHERE id = ?');
     const setTarget = db.prepare('UPDATE projects SET target = ? WHERE id = ?');
 
     /** The nearest target that is set: on the Project, or for all of Michigo. */
-    async function targetOf(project: Record<string, SQLOutputValue> | undefined) {
+    async function targetOf(project: Row | undefined) {
         const own = project?.['target'];
 
         return typeof own === 'number'
             ? { target: own, targetSetOn: 'project' }
             : { target: (await settings.get()).coverageTarget, targetSetOn: 'global' };
+    }
+
+    /** Of several Sources together. */
+    function coverageOf(
+        of: 'project' | 'group',
+        id: string,
+        project: Row | undefined,
+        target: number,
+        counts: Row | undefined
+    ) {
+        const isAverage = project?.['counting'] === 'average';
+        // Every Source counts as 1 in the average, and as its number of words in the pool.
+        const whole = Number(counts?.[isAverage ? 'sources' : 'total']);
+        const known = Number(counts?.[isAverage ? 'shares' : 'known']);
+        const missing = (target * whole) / 100 - known - 1 / DIGITS;
+
+        return {
+            ...gapWords[of][isAverage ? 'average' : 'pooled'].get({ id, missing }),
+            percent: Math.round(((100 * known) / (whole || 1)) * DIGITS) / DIGITS
+        };
     }
 
     return {
@@ -84,18 +121,11 @@ export function createCoverageStore(db: DatabaseSync): CoverageStore {
             }
             const target = await targetOf(project);
             const counts = countsOfProject.get(id);
-            const sources = Number(counts?.['sources']);
-            const isAverage = project['counting'] === 'average';
-            // Every Source counts as 1 in the average, and as its number of words in the pool.
-            const whole = isAverage ? sources : Number(counts?.['total']);
-            const known = Number(counts?.[isAverage ? 'shares' : 'known']);
-            const missing = (target.target * whole) / 100 - known - 1 / DIGITS;
 
             return ProjectCoverageSchema.parse({
-                ...(isAverage ? average : pooled).get({ id, missing }),
+                ...coverageOf('project', id, project, target.target, counts),
                 ...target,
-                percent: Math.round(((100 * known) / (whole || 1)) * DIGITS) / DIGITS,
-                sources,
+                sources: counts?.['sources'],
                 counting: project['counting']
             });
         },
@@ -113,11 +143,16 @@ export function createCoverageStore(db: DatabaseSync): CoverageStore {
             });
         },
         async inProject(id) {
-            const target = await targetOf(findProject.get(id));
+            const project = findProject.get(id);
+            const target = await targetOf(project);
+            const groups = countsOfGroups.all(id).map(counts => ({
+                id: counts['id'],
+                ...coverageOf('group', String(counts['id']), project, target.target, counts)
+            }));
 
-            return sourcesOfProject
-                .all({ id, target: target.target })
-                .map(row => SourceCoverageSchema.parse({ ...row, ...target }));
+            return [...sourcesOfProject.all({ id, target: target.target }), ...groups].map(row =>
+                SourceCoverageSchema.parse({ ...row, ...target })
+            );
         },
         async setOptions({ projectId, counting, target }) {
             if (counting !== undefined) {

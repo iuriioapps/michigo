@@ -9,10 +9,24 @@ const OCCURRENCES = `
     WHERE source_key = :key
 `;
 
-/** Adds the counts of a Source that was just saved. It belongs in the transaction that saves it. */
-export function createSourceCounter(
-    db: DatabaseSync
-): (source: { key: number | bigint; projectId: string }) => void {
+type Key = number | bigint;
+
+/** The Project and the group whose words a Source counts in. */
+export interface SourceOwners {
+    readonly projectId: string;
+    readonly groupId: string | null;
+}
+
+export interface SourceCounter {
+    /** Counts a Source that was just saved, for itself and its owners. */
+    count(key: Key, owners: SourceOwners): void;
+    add(key: Key, owners: Partial<SourceOwners>): void;
+    /** Takes the words of a Source away, before its Lines or its owners change. */
+    subtract(key: Key, owners: Partial<SourceOwners>): void;
+}
+
+/** Keeps the counts. Each call belongs in the transaction that changes the Source. */
+export function createSourceCounter(db: DatabaseSync): SourceCounter {
     const countSource = db.prepare(`
         INSERT INTO source_counts (source_key, total, known, words, known_words, unrecognized)
         SELECT :key, count(*), ifnull(sum(known), 0),
@@ -32,19 +46,67 @@ export function createSourceCounter(
         INSERT INTO source_words (word_id, source_key, count)
         SELECT word_id, :key, count(*) FROM (${OCCURRENCES}) WHERE word_id IS NOT NULL GROUP BY word_id
     `);
-    const countProject = db.prepare(`
-        INSERT INTO project_words (project_id, word_id, unrecognized, count, share)
-        SELECT :projectId, ifnull(word_id, 0), ifnull(unrecognized, ''), count(*),
-            count(*) * 1.0 / (SELECT total FROM source_counts WHERE source_key = :key)
-        FROM (${OCCURRENCES}) WHERE true
-        GROUP BY word_id, unrecognized ORDER BY min(place)
+    const project = ownerCounts(db, 'project_words', 'project_id');
+    const group = ownerCounts(db, 'group_words', 'group_id');
+    const counter: Pick<SourceCounter, 'add' | 'subtract'> = {
+        add(key, { projectId, groupId }) {
+            project.add(key, projectId);
+            group.add(key, groupId);
+        },
+        subtract(key, { projectId, groupId }) {
+            project.subtract(key, projectId);
+            group.subtract(key, groupId);
+        }
+    };
+
+    return {
+        ...counter,
+        count(key, owners) {
+            countSource.run({ key });
+            countUnknown.run({ key });
+            countWords.run({ key });
+            counter.add(key, owners);
+        }
+    };
+}
+
+function ownerCounts(
+    db: DatabaseSync,
+    table: 'project_words' | 'group_words',
+    column: 'project_id' | 'group_id'
+) {
+    const wordsOfSource = `
+        SELECT ifnull(word_id, 0) AS word_id, ifnull(unrecognized, '') AS unrecognized,
+            count(*) AS count,
+            count(*) * 1.0 / (SELECT total FROM source_counts WHERE source_key = :key) AS share,
+            min(place) AS place
+        FROM (${OCCURRENCES}) GROUP BY 1, 2
+    `;
+    const add = db.prepare(`
+        INSERT INTO ${table} (${column}, word_id, unrecognized, count, share)
+        SELECT :owner, word_id, unrecognized, count, share FROM (${wordsOfSource}) WHERE true
+        ORDER BY place
         ON CONFLICT DO UPDATE SET count = count + excluded.count, share = share + excluded.share
     `);
+    const subtract = db.prepare(`
+        UPDATE ${table} SET count = ${table}.count - gone.count, share = ${table}.share - gone.share
+        FROM (${wordsOfSource}) AS gone
+        WHERE ${column} = :owner AND ${table}.word_id = gone.word_id
+            AND ${table}.unrecognized = gone.unrecognized
+    `);
+    const removeEmpty = db.prepare(`DELETE FROM ${table} WHERE ${column} = ? AND count = 0`);
 
-    return ({ key, projectId }) => {
-        countSource.run({ key });
-        countUnknown.run({ key });
-        countWords.run({ key });
-        countProject.run({ key, projectId });
+    return {
+        add(key: Key, owner: string | null | undefined) {
+            if (typeof owner === 'string') {
+                add.run({ key, owner });
+            }
+        },
+        subtract(key: Key, owner: string | null | undefined) {
+            if (typeof owner === 'string') {
+                subtract.run({ key, owner });
+                removeEmpty.run(owner);
+            }
+        }
     };
 }

@@ -116,6 +116,37 @@ describe('createStorageClient', () => {
         await expect(projects.untouchedWords(renamed.id)).resolves.toBe(2);
     });
 
+    it('reaches every method that arranges Sources', async ({ dataDir }) => {
+        const { groups, projects, sources } = setup(dataDir).client.stores();
+        const { id: projectId } = await projects.create({ name: 'Starfall' });
+        const other = await projects.create({ name: 'Lyrics' });
+        const spring = await groups.create({ projectId, name: '春' });
+        const summer = await groups.create({ projectId, name: '夏' });
+        const { id } = await sources.create(market(projectId));
+
+        await groups.rename({ id: spring.id, name: '秋' });
+        await groups.setCollapsed({ id: summer.id, collapsed: true });
+        await groups.move({ id: summer.id, index: 0 });
+        await sources.rename({ id, title: '夜の市場' });
+        await sources.move({ id, groupId: spring.id, index: 0 });
+
+        await expect(groups.list(projectId)).resolves.toEqual([
+            { ...summer, collapsed: true },
+            { ...spring, name: '秋' }
+        ]);
+        await expect(sources.list(projectId)).resolves.toMatchObject([
+            { id, title: '夜の市場', groupId: spring.id }
+        ]);
+        await expect(sources.untouchedWords(id)).resolves.toBe(3);
+
+        await groups.delete(spring.id);
+        await sources.moveToProject({ id, projectId: other.id });
+        await expect(sources.list(other.id)).resolves.toHaveLength(1);
+        await sources.delete({ id, untouchedWords: true });
+        await expect(sources.list(other.id)).resolves.toEqual([]);
+        await expect(groups.list(projectId)).resolves.toHaveLength(1);
+    });
+
     it('answers the calls made just before close', async ({ dataDir }) => {
         const { client } = setup(dataDir);
         const calls = [

@@ -7,9 +7,10 @@ import type { Migration } from './index';
  * `share` adds up what the word takes of each Source, from 0 to 1. It gives the Gap words of a Project
  * that shows the average of its Sources. `source_unknown` has how many unknown words occur once, twice
  * and so on, from which the Gap words of a Source follow without a look at its words. The ids of
- * `project_words` are in the order of the first appearance in the Project.
+ * `project_words` are in the order of the first appearance in the Project. A word that left the Project and
+ * came back appears where it came back.
  *
- * No release has saved a Source yet, so none is counted here. Versions 3 to 5 go out together.
+ * No release has saved a Source yet, so none is counted here. Versions 3 to 6 go out together.
  */
 export const coverage: Migration = {
     version: 5,
@@ -67,7 +68,7 @@ export const coverage: Migration = {
                 ON CONFLICT DO UPDATE SET words = words + excluded.words;
             END;
 
-            -- shortcut: project_words stays as it is, until a Source can go without its Project (#175).
+            -- The store takes a Source out of project_words. With a Project, those rows go too.
             CREATE TRIGGER forget_source BEFORE DELETE ON sources BEGIN
                 DELETE FROM source_words WHERE source_key = old.key AND word_id IN (
                     SELECT word_id FROM lines

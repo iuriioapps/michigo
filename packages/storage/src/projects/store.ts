@@ -8,12 +8,14 @@ import type { ProjectStore } from '@michigo/source';
 
 import { inTransaction } from '../transaction';
 
-// The words of a Project that the learner did nothing with.
+// A word that the learner did nothing with.
 // shortcut: Known and a word that the learner added are all there is so far. A translation, a note, a
 // corrected Part of speech (#181) and a global Word List (#185) keep a word too, once they are stored.
-const UNTOUCHED = `
-    FROM project_words JOIN words ON words.id = word_id
-    WHERE NOT known AND NOT EXISTS (SELECT 1 FROM user_words WHERE user_words.word_id = words.id)
+export const UNTOUCHED = `
+    NOT known AND NOT EXISTS (SELECT 1 FROM user_words WHERE user_words.word_id = words.id)
+`;
+const UNTOUCHED_IN_PROJECT = `
+    FROM project_words JOIN words ON words.id = word_id WHERE ${UNTOUCHED}
 `;
 
 export function createProjectStore(
@@ -44,7 +46,7 @@ export function createProjectStore(
     // Only after `removeSource` finds nothing more, so each Source that is left counts.
     const removeWords = db.prepare(`
         DELETE FROM words WHERE id IN (
-            SELECT words.id ${UNTOUCHED}
+            SELECT words.id ${UNTOUCHED_IN_PROJECT}
                 AND project_id IN (SELECT id FROM projects WHERE deleted = 2)
                 AND NOT EXISTS (SELECT 1 FROM source_words WHERE source_words.word_id = words.id)
             LIMIT 500
@@ -52,7 +54,7 @@ export function createProjectStore(
     `);
     // Not as a lookup for each word: SQLite then reads the words of every Project each time.
     const countUntouched = db.prepare(`
-        SELECT count(*) AS count ${UNTOUCHED} AND project_id = :id AND words.id NOT IN (
+        SELECT count(*) AS count ${UNTOUCHED_IN_PROJECT} AND project_id = :id AND words.id NOT IN (
             SELECT word_id FROM project_words
             WHERE project_id IN (SELECT id FROM projects WHERE id <> :id AND NOT deleted)
         )
