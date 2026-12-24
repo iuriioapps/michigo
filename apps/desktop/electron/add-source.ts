@@ -1,4 +1,5 @@
-import type { Source } from '@michigo/core/schemas';
+import type { SourceWord } from '@michigo/core';
+import { JAPANESE, type Source } from '@michigo/core/schemas';
 import type { NewSource, SourceInput, SourceReading } from '@michigo/source';
 import { PIPELINE_VERSION } from '@michigo/source';
 
@@ -61,6 +62,22 @@ async function readAgain(context: Context, id: string): Promise<void> {
 
         await sources.readAgain({ id, reading: await read(context, input) });
     }
+}
+
+const keyOf = (word: SourceWord) =>
+    word.kind === 'lexeme' ? `${word.lexeme}\t${word.lexemeReading}` : word.text;
+
+/** The words of a short text, as a Source would have them. A word in two Spellings comes once, in its first. */
+export async function readWords(context: Context, content: string): Promise<readonly SourceWord[]> {
+    // The tokenizer process would log it as an error, with each letter that the learner types.
+    if (!JAPANESE.test(content)) {
+        return [];
+    }
+    // By its name, because a text can start like a subtitle file.
+    const { words } = await read(context, { content, fileName: 'text.txt' });
+    const first = new Map(words.toReversed().map(word => [keyOf(word), word]));
+
+    return words.filter(word => first.get(keyOf(word)) === word);
 }
 
 async function read(

@@ -394,6 +394,29 @@ export const kanaOf = ({
               String.fromCodePoint(kana.codePointAt(0)! - 0x60)
           );
 
+/** A text that Michigo splits into its words, so that the learner can add some of them. */
+export const SplitTextInputSchema = z.object({
+    text: z.string().trim().min(1).max(MAKE_WORD_MAX_LENGTH)
+});
+export type SplitTextInput = z.infer<typeof SplitTextInputSchema>;
+
+/** A word that Michigo found in a text, in its dictionary form. Each one once. */
+export const TextPartSchema = z.object({
+    /** `userWord` is a Compound or a promoted word. */
+    kind: z.enum(['word', 'userWord', 'unrecognized']),
+    text: z.string().min(1),
+    /** Empty when nothing gives one. */
+    reading: z.string(),
+    partOfSpeech: PartOfSpeechSchema.optional()
+});
+export type TextPart = z.infer<typeof TextPartSchema>;
+
+/** The parts of a text that go into the Word Bank, by their place in what the split gave. */
+export const AddWordsInputSchema = SplitTextInputSchema.extend({
+    parts: z.array(z.int().nonnegative()).min(1).max(MAKE_WORD_MAX_LENGTH)
+});
+export type AddWordsInput = z.infer<typeof AddWordsInputSchema>;
+
 /** One transaction. An action over more words is `WordActionSchema`. */
 export const SetKnownInputSchema = z.object({
     ids: z.array(WordIdSchema).min(1).max(50),

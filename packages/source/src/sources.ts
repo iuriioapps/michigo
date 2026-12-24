@@ -1,3 +1,4 @@
+import type { SourceWord } from '@michigo/core';
 import type {
     CreateGroupInput,
     DeleteSourceInput,
@@ -11,22 +12,7 @@ import type {
 
 import type { ReadSource, SourceInput } from './text/read';
 
-/** One word of a Source in one Spelling, or one text that nothing knows. */
-export type SourceWord =
-    | {
-          readonly kind: 'lexeme';
-          /** With `lexemeReading`, the key of the word. */
-          readonly lexeme: string;
-          readonly lexemeReading: string;
-          readonly spelling: string;
-          readonly spellingReading: string;
-          /** The levels of UniDic, joined: 名詞-普通名詞-一般. */
-          readonly partOfSpeech: string;
-      }
-    /** A Compound or a promoted piece, which its text finds. */
-    | { readonly kind: 'userWord'; readonly text: string }
-    /** `joined` means that the katakana join made it, which mostly finds names. */
-    | { readonly kind: 'unrecognized'; readonly text: string; readonly joined: boolean };
+export type { SourceWord } from '@michigo/core';
 
 /** The words of a Source. Numbers, because a novel has some 500,000 occurrences to copy between threads. */
 export interface SourceWords {

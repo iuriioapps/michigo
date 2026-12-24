@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-import { MichigoError } from '@michigo/core';
+import { MichigoError, type SourceWord } from '@michigo/core';
 import {
     type EditWordInput,
     PartOfSpeechSchema,
@@ -11,6 +11,7 @@ import {
 import { partOfSpeechOf } from '@michigo/vocab';
 
 import { fold } from '../fold';
+import { createWordFinder } from '../sources/words';
 import { inTransaction } from '../transaction';
 
 /** The classes in the order in which the app lists them. */
@@ -77,24 +78,43 @@ export function createWordEditor(db: DatabaseSync, now: () => number) {
         'INSERT INTO user_words (text, word_id, promoted) VALUES (?, ?, ?)'
     );
 
+    const findWord = createWordFinder(db, now);
+    const lastId = db.prepare('SELECT ifnull(max(id), 0) AS id FROM words');
+    const keep = db.prepare('UPDATE words SET added = 1 WHERE id = ?');
+
+    function make({ kind, text, reading }: MakeWordInput): number {
+        const found = findUserWord.get(text)?.['id'];
+
+        if (found !== undefined) {
+            return Number(found);
+        }
+        const id = Number(addWord.run(...keysOf(text, reading), now()).lastInsertRowid);
+
+        addSpelling.run(id, text, reading);
+        addNoun.run(id);
+        addUserWord.run(text, id, kind === 'promoted' ? 1 : 0);
+
+        return id;
+    }
+
     return {
         get,
-        make({ kind, text, reading }: MakeWordInput): number {
-            return inTransaction(db, () => {
-                const found = findUserWord.get(text)?.['id'];
+        make: (input: MakeWordInput) => inTransaction(db, () => make(input)),
+        add: (words: readonly SourceWord[]) =>
+            inTransaction(db, () => {
+                const before = Number(lastId.get()?.['id']);
+                const ids = words.map(word =>
+                    word.kind === 'unrecognized'
+                        ? make({ kind: 'promoted', text: word.text, reading: '' })
+                        : findWord(word).wordId
+                );
 
-                if (found !== undefined) {
-                    return Number(found);
+                for (const id of ids) {
+                    keep.run(id);
                 }
-                const id = Number(addWord.run(...keysOf(text, reading), now()).lastInsertRowid);
 
-                addSpelling.run(id, text, reading);
-                addNoun.run(id);
-                addUserWord.run(text, id, kind === 'promoted' ? 1 : 0);
-
-                return id;
-            });
-        },
+                return new Set(ids.filter(id => Number(id) > before)).size;
+            }),
         edit({ id, partsOfSpeech, translation, note, reading }: EditWordInput): void {
             inTransaction(db, () => {
                 const word = get(id);

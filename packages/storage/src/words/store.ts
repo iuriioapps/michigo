@@ -167,6 +167,7 @@ export function createWordStore(
             editor.edit(input);
         },
         make: async input => editor.make(input),
+        add: async words => editor.add(words),
         async list(query) {
             return list(query, await gapWordsOf(query));
         },

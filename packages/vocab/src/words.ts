@@ -1,3 +1,4 @@
+import type { SourceWord } from '@michigo/core';
 import type {
     EditWordInput,
     FilterValues,
@@ -36,6 +37,11 @@ export interface WordStore {
      * counts the word once it is read again. A text that is such a word already stays as it is.
      */
     make(input: MakeWordInput): Promise<number>;
+    /**
+     * Adds words that the learner chose, and gives how many of them are new. They stay when the last
+     * Source that has them goes. An Unrecognized one is promoted.
+     */
+    add(words: readonly SourceWord[]): Promise<number>;
     /** One word. Fails with `word.notFound`, because the learner can delete it at any time. */
     get(id: number): Promise<Word>;
     /** A window of the words of a Scope. One that is gone has none, and fails like its Coverage for `gap`. */

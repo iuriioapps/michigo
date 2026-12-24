@@ -1,9 +1,12 @@
 import {
+    AddWordsInputSchema,
     EditWordInputSchema,
     FilterValuesSchema,
     MakeWordInputSchema,
     SetKnownInputSchema,
     SourceSchema,
+    SplitTextInputSchema,
+    TextPartSchema,
     WordActionSchema,
     WordActionStepSchema,
     WordBankCountSchema,
@@ -34,6 +37,10 @@ export const words = {
     /** Writes in the Personal Dictionary, or corrects the Part of speech. */
     edit: base.input(EditWordInputSchema).output(z.void()),
     make: base.input(MakeWordInputSchema).output(WordIdSchema),
+    /** The words of a text, for the learner to choose from. */
+    split: base.input(SplitTextInputSchema).output(z.array(TextPartSchema)),
+    /** Adds some of those words. Gives how many of them are new in the Word Bank. */
+    add: base.input(AddWordsInputSchema).output(z.int().nonnegative()),
     filterValues: base.input(WordViewSchema).output(FilterValuesSchema),
     /** Asks where to save the words of a view as a CSV file, and writes them. Null when the learner cancels. */
     export: base
