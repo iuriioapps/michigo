@@ -229,6 +229,36 @@ const openStored = async (api: ApiStub, tab = 'reader') => {
 const words = async (name: string) => screen.findAllByRole('button', { name });
 
 describe('a stored Source', () => {
+    it('shows subtitles as numbered Lines that keep their line breaks', async () => {
+        const api = createApiStub();
+        const { id } = await api.projects.create({ name: 'Lantern Street' }, {});
+        const { id: sourceId } = await api.sources.addFile(
+            { projectId: id, path: '/Texts/朝の市場.srt' },
+            {}
+        );
+        const read: ApiStub['sources']['read'] = async (input, options) => ({
+            ...(await api.sources.read(input, options)),
+            lines: JSON.stringify([
+                [
+                    ['朝だ。\n', []],
+                    ['行こう。', []]
+                ],
+                [['はい。', []]]
+            ])
+        });
+        renderRoute(`/projects/${id}/sources/${sourceId}/reader`, {
+            ...api,
+            sources: { ...api.sources, read }
+        });
+
+        const first = await screen.findByText(/朝だ。/);
+
+        // Chromium lays the block out a moment later, and only then its text has the break.
+        await expect.poll(() => first.innerText).toBe('朝だ。\n行こう。');
+        expect(screen.getByText('2')).toBeVisible();
+        expect(screen.getByText('Subtitles (SRT)')).toBeVisible();
+    });
+
     it('marks a word Known in the Word detail, wherever the word stands', async () => {
         const user = userEvent.setup();
         await openStored(createApiStub());

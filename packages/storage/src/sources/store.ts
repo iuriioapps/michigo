@@ -26,7 +26,7 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
         WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE NOT deleted)
     `);
     const sentencesOf = db.prepare(`
-        SELECT line_id AS line, text, (
+        SELECT line_id AS line, s.offset, text, (
             SELECT group_concat(
                 offset || ',' || length || ',' || ifnull(word_id, 0) || ',' || ifnull(spelling_id, 0)
                 ORDER BY offset
@@ -134,6 +134,15 @@ type Row = Record<string, SQLOutputValue>;
 const sourceOf = (row: Row): Source =>
     SourceSchema.parse({ ...row, fileName: row['fileName'] ?? undefined });
 
+/** With its line break, which is what stands between two Sentences that do not touch. */
+const textOf = (row: Row, next: Row | undefined) => {
+    const text = String(row['text']);
+
+    return next !== undefined && Number(next['offset']) > Number(row['offset']) + text.length
+        ? `${text}\n`
+        : text;
+};
+
 /** The JSON of `SourceLine[]`, from the Sentences in their order. */
 function linesOf(sentences: readonly Row[]): string {
     const lines = Map.groupBy(sentences, row => row['line']);
@@ -142,7 +151,10 @@ function linesOf(sentences: readonly Row[]): string {
         lines.values(),
         line =>
             `[${line
-                .map(row => `[${JSON.stringify(row['text'])},[${String(row['words'] ?? '')}]]`)
+                .map(
+                    (row, at) =>
+                        `[${JSON.stringify(textOf(row, line[at + 1]))},[${String(row['words'] ?? '')}]]`
+                )
                 .join()}]`
     ).join()}]`;
 }

@@ -151,6 +151,19 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'stored subtitles in the Reader',
+        async () => {
+            const stub = createApiStub();
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            const source = await stub.sources.addFile(
+                { projectId: id, path: '/Texts/星降る森の旅人.srt' },
+                {}
+            );
+            renderRoute(`/projects/${id}/sources/${source.id}/reader`, stub);
+            await screen.findByRole('button', { name: '魔法使い' });
+        }
+    ],
+    [
         'the Coverage of a stored Source in its Project',
         async () => {
             const stub = createApiStub();
