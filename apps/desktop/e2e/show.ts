@@ -6,10 +6,13 @@ import type { Screen } from './screens';
 export async function show(window: Page, screen: Screen): Promise<void> {
     // A fresh load per screen, so one screen's view state and popups never leak into the next.
     await window.goto(`${window.url().split('#')[0] ?? ''}#${screen.path}`);
+    await window.evaluate('localStorage.clear()');
     // Playwright's reload, not location.reload(): after the page's own reload it waits for a navigation that never ends.
     await window.reload();
     await window.getByRole('heading', { level: 1, name: screen.heading }).waitFor();
     await screen.open?.(window);
+    // Away from what it clicked last, which may have moved, so nothing shows its hover color.
+    await window.mouse.move(0, 0);
     await settled(window);
 }
 
