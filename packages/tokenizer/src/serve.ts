@@ -1,9 +1,11 @@
 import { type Logger, MichigoError } from '@michigo/core';
-import { Mode, Tokenizer } from 'lindera';
+import { type Dictionary, Mode, Tokenizer } from 'lindera';
 
 import { TOKENIZER_BUILD, type TokenizerBuild } from './build';
 import { openDictionary } from './dictionary';
 import type { FromTokenizer, ToTokenizer } from './messages';
+import { readPieces } from './pieces';
+import { openUserDictionary } from './user-dictionary';
 
 export interface ServeTokenizerOptions {
     /** The folder of the build that this Michigo reads. */
@@ -24,27 +26,46 @@ export function serveTokenizer({
     log,
     build = TOKENIZER_BUILD
 }: ServeTokenizerOptions): (message: ToTokenizer) => void {
+    let dictionary: Dictionary | undefined;
+    let userWords: readonly string[] = [];
     let tokenizer: Tokenizer | undefined;
 
     function open(): Tokenizer {
         const started = performance.now();
-        const opened = new Tokenizer(openDictionary(dictionaryDir, build), Mode.normal());
 
-        log.info('tokenizer', 'tokenizer.ready', { build: build.name, durationMs: since(started) });
+        dictionary ??= openDictionary(dictionaryDir, build);
+        const opened = new Tokenizer(
+            dictionary,
+            Mode.normal(),
+            openUserDictionary(userWords, dictionary)
+        );
+
+        log.info('tokenizer', 'tokenizer.ready', {
+            build: build.name,
+            userWords: userWords.length,
+            durationMs: since(started)
+        });
 
         return opened;
     }
 
-    return ({ id, actionId, texts }) => {
+    return message => {
+        if (message.kind === 'userWords') {
+            userWords = message.words;
+            tokenizer = undefined;
+
+            return;
+        }
+        const { id, actionId, texts } = message;
         const started = performance.now();
         const fields = () => ({ actionId, texts: texts.length, durationMs: since(started) });
 
         try {
             const opened = (tokenizer ??= open());
-            const tokens = texts.map(text => opened.tokenize(text));
+            const pieces = texts.map(text => readPieces(text, phrase => opened.tokenize(phrase)));
 
             log.info('tokenizer', 'tokenizer.call.done', fields());
-            post({ kind: 'result', id, tokens });
+            post({ kind: 'result', id, pieces });
         } catch (error) {
             const code = error instanceof MichigoError ? error.message : 'tokenizer.failed';
 

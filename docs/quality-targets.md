@@ -27,7 +27,7 @@ The main-thread rules in `CLAUDE.md` (no synchronous I/O, no step over about 50 
 
 A budget is a target, not a CI gate, because CI machines vary too much. **Each implementation issue measures the budgets that it touches on the reference machine** and records the result in its PR.
 
-The memory budget is the least certain: the resident memory of the native Lindera binding with UniDic 2025.12 is not measured yet. The issue that adds the tokenizer measures it and revises this budget.
+The memory budget stays at 1 GB with the tokenizer measured. Its process takes 56 MB after the dictionary opens, 136 MB after 400 lines and 437 MB after 20,000 lines of rare words. Most of that growth is the dictionary file that the system maps into memory, which it can take back when another program needs the space.
 
 ## Accessibility
 

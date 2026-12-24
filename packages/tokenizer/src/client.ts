@@ -1,7 +1,7 @@
 import { MichigoError } from '@michigo/core';
 
-import type { Token } from './dictionary';
 import type { FromTokenizer, ToTokenizer } from './messages';
+import type { Piece } from './pieces';
 
 /** The part of Electron's `UtilityProcess` that the client uses. */
 export interface TokenizerProcess {
@@ -21,8 +21,10 @@ export interface TokenizerClientOptions {
 }
 
 export interface TokenizerClient {
-    /** The tokens of each text. The first call starts the process. */
-    tokenize(texts: readonly string[], actionId?: string): Promise<readonly Token[][]>;
+    /** The pieces of each text. The first call starts the process. */
+    tokenize(texts: readonly string[], actionId?: string): Promise<readonly Piece[][]>;
+    /** Replaces the Compounds and promoted words, for every call after this one. */
+    setUserWords(words: readonly string[]): void;
     /**
      * Ends the process for good. It holds no data that a stop could lose. Replacing the dictionary
      * needs this first, and a new client after: Windows deletes no file that the process maps.
@@ -30,8 +32,12 @@ export interface TokenizerClient {
     close(): void;
 }
 
+// Main reads an answer in one step, so a long Source comes back in several.
+const BATCH_CHARACTERS = 5000;
+
 export function createTokenizerClient(options: TokenizerClientOptions): TokenizerClient {
-    const calls = new Map<number, PromiseWithResolvers<readonly Token[][]>>();
+    const calls = new Map<number, PromiseWithResolvers<readonly Piece[][]>>();
+    let userWords: readonly string[] = [];
     let child: TokenizerProcess | undefined;
     let closed = false;
     let nextId = 0;
@@ -46,7 +52,7 @@ export function createTokenizerClient(options: TokenizerClientOptions): Tokenize
 
         calls.delete(message.id);
         if (message.kind === 'result') {
-            call?.resolve(message.tokens);
+            call?.resolve(message.pieces);
         } else {
             // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the process sends only codes.
             call?.reject(new MichigoError(message.code as `${string}.${string}`));
@@ -61,7 +67,12 @@ export function createTokenizerClient(options: TokenizerClientOptions): Tokenize
         calls.clear();
     }
 
-    function start(): TokenizerProcess {
+    function post(message: ToTokenizer) {
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a process, not a window.
+        child?.postMessage(message);
+    }
+
+    function start() {
         const started = options.start();
 
         started.on('message', receive);
@@ -73,7 +84,21 @@ export function createTokenizerClient(options: TokenizerClientOptions): Tokenize
             }
         });
 
-        return started;
+        child = started;
+        if (userWords.length > 0) {
+            post({ kind: 'userWords', words: userWords });
+        }
+    }
+
+    async function send(texts: readonly string[], actionId: string | undefined) {
+        const call = Promise.withResolvers<readonly Piece[][]>();
+        const id = nextId;
+
+        nextId += 1;
+        calls.set(id, call);
+        post({ kind: 'tokenize', id, actionId, texts });
+
+        return call.promise;
     }
 
     return {
@@ -81,16 +106,18 @@ export function createTokenizerClient(options: TokenizerClientOptions): Tokenize
             if (closed) {
                 throw new MichigoError('tokenizer.stopped');
             }
-            child ??= start();
-            const call = Promise.withResolvers<readonly Token[][]>();
-            const id = nextId;
+            if (child === undefined) {
+                start();
+            }
+            const answers = await Promise.all(
+                batches(texts).map(async batch => send(batch, actionId))
+            );
 
-            nextId += 1;
-            calls.set(id, call);
-            // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a process, not a window.
-            child.postMessage({ id, actionId, texts });
-
-            return call.promise;
+            return answers.flat();
+        },
+        setUserWords(words) {
+            userWords = words;
+            post({ kind: 'userWords', words });
         },
         close() {
             closed = true;
@@ -98,4 +125,20 @@ export function createTokenizerClient(options: TokenizerClientOptions): Tokenize
             stop();
         }
     };
+}
+
+function batches(texts: readonly string[]): string[][] {
+    const all: string[][] = [];
+    let size = Infinity;
+
+    for (const text of texts) {
+        if (size + text.length > BATCH_CHARACTERS) {
+            all.push([]);
+            size = 0;
+        }
+        all.at(-1)?.push(text);
+        size += text.length;
+    }
+
+    return all;
 }
