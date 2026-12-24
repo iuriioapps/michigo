@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { type Server, createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -17,6 +18,29 @@ let app: ElectronApplication;
 let window: Page;
 let dataDir: string;
 let axeScript: string;
+let manifestHost: Server;
+
+const manifestEntry = (id: string, title: string, kind: string, schema: string) => ({
+    id,
+    kind,
+    schema,
+    title,
+    version: '1',
+    urls: [`https://example.org/${id}`],
+    size: 3_600_000,
+    sha256: 'a'.repeat(64),
+    license: 'CC BY-SA 4.0',
+    credit: 'EDRDG'
+});
+
+// What the first start lists.
+const manifest = {
+    schemaVersion: 1,
+    entries: [
+        manifestEntry('jmdict', 'JMdict (English)', 'dictionary', 'yomitan-zip'),
+        manifestEntry('pitch', 'UniDic Pitch dictionary', 'pitch', 'michigo-pitch-tsv')
+    ]
+};
 
 interface Screen {
     /** The capture's file name. */
@@ -114,7 +138,14 @@ const screens: Screen[] = [
     { name: 'settings-audio', path: '/settings/audio', heading: /^Settings$/u },
     { name: 'settings-anki', path: '/settings/anki', heading: /^Settings$/u },
     { name: 'settings-about', path: '/settings/about', heading: /^Settings$/u },
-    { name: 'setup', path: '/setup', heading: /Set up Michigo/u },
+    {
+        name: 'setup',
+        path: '/setup',
+        heading: /Set up Michigo/u,
+        open: async page => {
+            await page.getByText('JMdict (English)').waitFor();
+        }
+    },
     { name: 'not-found', path: '/no-such-page', heading: /Page not found/u }
 ];
 
@@ -123,10 +154,21 @@ beforeAll(async () => {
         throw new Error('Run `pnpm build` before the end-to-end tests.');
     }
     dataDir = await realpath(await mkdtemp(path.join(tmpdir(), 'michigo-e2e-')));
+    manifestHost = createServer((_request, response) => {
+        response.end(JSON.stringify(manifest));
+    });
+    await new Promise<void>(resolve => {
+        manifestHost.listen(0, '127.0.0.1', resolve);
+    });
+    const { port } = Object(manifestHost.address());
     app = await electron.launch({
         args: [desktopDir, `--user-data-dir=${dataDir}`],
         cwd: desktopDir,
-        env: { ...process.env, MICHIGO_DATA_DIR: dataDir }
+        env: {
+            ...process.env,
+            MICHIGO_DATA_DIR: dataDir,
+            MICHIGO_MANIFEST_URL: `http://127.0.0.1:${String(port)}/`
+        }
     });
     window = await app.firstWindow();
     axeScript = await readFile(axeSource, 'utf8');
@@ -137,6 +179,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
     await app?.close();
+    manifestHost?.close();
     await rm(dataDir, { recursive: true, force: true });
 });
 

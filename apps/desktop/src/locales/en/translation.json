@@ -1342,6 +1342,9 @@
         "optional": "Optional",
         "referenceNote": "Downloads in the background after the Tokenizer dictionary.",
         "manifest": "Manifest:",
+        "resetManifest": "Reset to Michigo’s Manifest",
+        "noItems": "This Manifest lists no Reference data.",
+        "licenseAndCredit": "{{license}}, {{credit}}",
         "anotherManifest": "Use another Manifest",
         "manifestChosen": "Michigo will read the other Manifest",
         "download": "Download",
@@ -1353,8 +1356,6 @@
         "notListed": "not listed",
         "kinds": {
             "dictionary": "Dictionary",
-            "names": "Dictionary (names)",
-            "kanji": "Dictionary (kanji)",
             "jlpt": "JLPT list (unofficial)",
             "frequency": "Frequency list",
             "pitch": "Pitch dictionary"
@@ -1372,15 +1373,15 @@
             "other": "Michigo could not install the Tokenizer dictionary.",
             "retry": "Retry",
             "checkAgain": "Check again",
-            "resetManifest": "Reset to Michigo’s Manifest",
             "downloadAgain": "Download again"
         },
         "manifestUnreachable": "Michigo could not read the Manifest. It uses the copy that came with the app. The download continues with the built-in addresses.",
         "manifestNewer": "This Manifest needs a newer Michigo. Update Michigo to use it. Until then Michigo uses its built-in copy.",
-        "notAvailable": "Not available",
-        "retryItem": "Retry {{name}}",
-        "retrying": "Trying {{name}} again",
         "otherManifest": {
+            "address": "Address",
+            "addressNote": "The address of a Manifest file. It starts with https://.",
+            "addressError": "Enter an address that starts with https://.",
+            "continue": "Continue",
             "title": "Use a Manifest from {{host}}?",
             "body": "Michigo will download Reference data from addresses that this Manifest lists. Michigo does not control these files.",
             "confirm": "Use this Manifest",

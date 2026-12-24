@@ -1,6 +1,6 @@
 import type { TokenizerState } from '@michigo/core/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -8,23 +8,11 @@ import {
     megabytes,
     useTokenizer
 } from '@/components/features/tokenizer-download';
-import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { ConfirmDialog } from '@/components/ui/dialog';
 import { Meta } from '@/components/ui/meta';
 import { Progress } from '@/components/ui/progress';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeaderCell,
-    TableRow,
-    numericClasses
-} from '@/components/ui/table';
-import { useToastManager } from '@/components/ui/toast';
-import { manifestUrl, otherManifestHost, setupItems, useSetupProblems } from '@/fake/setup';
+
+import { SetupReference } from './-components/setup-reference';
 
 export const Route = createFileRoute('/setup')({ component: Setup });
 
@@ -37,15 +25,8 @@ function Setup() {
     const titleId = useId();
     const titleRef = useRef<HTMLHeadingElement>(null);
     const openNoteId = useId();
-    const referenceId = useId();
-    const toasts = useToastManager();
     const navigate = useNavigate();
     const tokenizer = useTokenizer().data ?? { state: 'checking' };
-    const [chosen, setChosen] = useState<ReadonlySet<string>>(
-        new Set(setupItems.map(item => item.id))
-    );
-    const problems = useSetupProblems();
-    const [otherOpen, setOtherOpen] = useState(false);
     const installed = tokenizer.state === 'ready';
 
     return (
@@ -98,123 +79,7 @@ function Setup() {
                     <output className="sr-only">{installed ? t('setup.ready') : ''}</output>
                 </div>
             </section>
-            <section
-                aria-labelledby={referenceId}
-                className="flex flex-col gap-4 overflow-y-auto border-l border-base bg-surface px-12 pb-10"
-            >
-                <div className="titlebar-drag sticky top-0 z-1 h-(--titlebar-inset) shrink-0 bg-surface" />
-                <div className="mt-8 flex items-baseline gap-2">
-                    <h2 id={referenceId}>{t('setup.reference')}</h2>
-                    <Meta>{t('setup.optional')}</Meta>
-                </div>
-                <p className="text-sm text-muted">{t('setup.referenceNote')}</p>
-                {problems.manifest === 'unreachable' ? (
-                    <Banner tone="warn">{t('setup.manifestUnreachable')}</Banner>
-                ) : null}
-                {problems.manifest === 'newer' ? (
-                    <Banner tone="warn">{t('setup.manifestNewer')}</Banner>
-                ) : null}
-                <div className="flex items-center gap-3 text-sm">
-                    <span className="text-muted">{t('setup.manifest')}</span>
-                    <code className="min-w-0 flex-1 truncate font-mono">{manifestUrl}</code>
-                    <Button
-                        size="sm"
-                        onClick={() => {
-                            setOtherOpen(true);
-                        }}
-                    >
-                        {t('setup.anotherManifest')}
-                    </Button>
-                </div>
-                <Table density="compact">
-                    <TableHead>
-                        <TableRow>
-                            <TableHeaderCell className="w-10">
-                                <span className="sr-only">{t('setup.download')}</span>
-                            </TableHeaderCell>
-                            <TableHeaderCell>{t('setup.item')}</TableHeaderCell>
-                            <TableHeaderCell>{t('setup.kind')}</TableHeaderCell>
-                            <TableHeaderCell className={numericClasses}>
-                                {t('setup.size')}
-                            </TableHeaderCell>
-                            <TableHeaderCell>{t('setup.license')}</TableHeaderCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {setupItems.map(item => (
-                            <TableRow key={item.id}>
-                                <TableCell>
-                                    <Checkbox
-                                        aria-label={t('setup.downloadItem', { name: item.name })}
-                                        checked={chosen.has(item.id)}
-                                        onCheckedChange={checked => {
-                                            setChosen(current => {
-                                                const next = new Set(current);
-
-                                                if (checked) {
-                                                    next.add(item.id);
-                                                } else {
-                                                    next.delete(item.id);
-                                                }
-
-                                                return next;
-                                            });
-                                        }}
-                                    />
-                                </TableCell>
-                                <TableCell>{item.name}</TableCell>
-                                <TableCell className="text-muted">
-                                    {t(`setup.kinds.${item.kind}`)}
-                                </TableCell>
-                                <TableCell className={numericClasses}>
-                                    {problems.failedItems.includes(item.id) ? (
-                                        <span className="inline-flex items-center gap-2">
-                                            <span className="text-error">
-                                                {t('setup.notAvailable')}
-                                            </span>
-                                            <Button
-                                                size="sm"
-                                                aria-label={t('setup.retryItem', {
-                                                    name: item.name
-                                                })}
-                                                onClick={() => {
-                                                    toasts.add({
-                                                        title: t('setup.retrying', {
-                                                            name: item.name
-                                                        })
-                                                    });
-                                                }}
-                                            >
-                                                {t('setup.failure.retry')}
-                                            </Button>
-                                        </span>
-                                    ) : item.sizeMb === undefined ? (
-                                        <span className="text-muted">{t('setup.notListed')}</span>
-                                    ) : (
-                                        t('setup.megabytes', { value: item.sizeMb })
-                                    )}
-                                </TableCell>
-                                <TableCell className="text-sm">{item.license}</TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </section>
-            <ConfirmDialog
-                open={otherOpen}
-                onClose={() => {
-                    setOtherOpen(false);
-                }}
-                title={t('setup.otherManifest.title', { host: otherManifestHost })}
-                confirmLabel={t('setup.otherManifest.confirm')}
-                cancelLabel={t('setup.otherManifest.cancel')}
-                onConfirm={() => {
-                    setOtherOpen(false);
-                    toasts.add({ title: t('setup.manifestChosen') });
-                }}
-            >
-                <p>{t('setup.otherManifest.body')}</p>
-            </ConfirmDialog>
+            <SetupReference />
         </div>
     );
 }

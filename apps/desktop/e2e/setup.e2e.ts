@@ -52,6 +52,8 @@ async function launch(dataDir: string, port: number) {
         env: {
             ...process.env,
             MICHIGO_DATA_DIR: dataDir,
+            // It sends no Manifest, so the copy that came with the app is in use.
+            MICHIGO_MANIFEST_URL: `http://127.0.0.1:${String(port)}/`,
             MICHIGO_TOKENIZER_ARCHIVE: JSON.stringify({
                 url: `http://127.0.0.1:${String(port)}/dictionary`,
                 size: content.length,

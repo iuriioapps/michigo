@@ -1,4 +1,4 @@
-import type { TokenizerState } from '@michigo/core/schemas';
+import type { ManifestInfo, TokenizerState } from '@michigo/core/schemas';
 import { EventPublisher, ORPCError } from '@orpc/client';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
@@ -10,13 +10,13 @@ import {
     renderRoute,
     runtimeInfo,
     startupStates,
-    tokenizerStates
+    tokenizerStates,
+    manifestInfo
 } from './render';
 import { settled } from './settled';
 
 import { readingOptionsKeys } from '../components/patterns/reading-options';
 import { setAnkiStatus } from '../fake/anki-status';
-import { setSetupProblems } from '../fake/setup';
 import { emitBackground, setSystem } from '../fake/system';
 import { setUpdateStatus } from '../fake/update';
 import { projects } from '../fake/projects';
@@ -68,7 +68,6 @@ async function show(path: string, heading: RegExp) {
     // Each row starts with Anki connected and Michigo up to date; a row about another state sets it after.
     setAnkiStatus('connected');
     setUpdateStatus('upToDate');
-    setSetupProblems('none');
     setSystem('reset');
     renderRoute(path, api());
     await screen.findByRole('heading', { name: heading, level: 1 });
@@ -615,28 +614,42 @@ export const screens: [name: string, render: () => Promise<void>][] = [
     ]),
     ...(
         [
-            ['an unreachable Manifest', { manifest: 'unreachable' }, /could not read the Manifest/],
-            [
-                'a newer Manifest and a failed item',
-                { manifest: 'newer', failedItems: ['jiten'] },
-                /needs a newer Michigo/
-            ]
-        ] as const
-    ).map(([state, problems, text]): [name: string, render: () => Promise<void>] => [
+            ['an unreachable Manifest', { problem: 'manifest.unreachable' }, /could not read/],
+            ['a newer Manifest', { problem: 'manifest.newer' }, /needs a newer Michigo/],
+            ['an empty Manifest', { items: [] }, /lists no Reference data/],
+            ['another Manifest', { own: false }, /Reset to Michigo/]
+        ] satisfies [string, Partial<ManifestInfo>, RegExp][]
+    ).map(([state, changes, text]): [name: string, render: () => Promise<void>] => [
         `First start with ${state}`,
         async () => {
-            await show('/setup', /Set up Michigo/);
-            act(() => {
-                setSetupProblems(problems);
-            });
+            renderRoute(
+                '/setup',
+                createApiStub({
+                    manifest: { get: () => Promise.resolve({ ...manifestInfo, ...changes }) }
+                })
+            );
             await screen.findByText(text);
         }
     ]),
+    [
+        'First start, the address of another Manifest',
+        async () => {
+            await show('/setup', /Set up Michigo/);
+            await userEvent.click(screen.getByRole('button', { name: /Use another Manifest/ }));
+            const dialog = await screen.findByRole('dialog');
+            await userEvent.type(within(dialog).getByRole('textbox'), 'http://example.org');
+            await userEvent.keyboard('{Enter}');
+            await within(dialog).findByText(/Enter an address/);
+            await settled(dialog);
+        }
+    ],
     [
         'First start, the warning for another Manifest',
         async () => {
             await show('/setup', /Set up Michigo/);
             await userEvent.click(screen.getByRole('button', { name: /Use another Manifest/ }));
+            await userEvent.type(await screen.findByRole('textbox'), manifestInfo.url);
+            await userEvent.keyboard('{Enter}');
             await settled(await screen.findByRole('alertdialog'));
         }
     ],
