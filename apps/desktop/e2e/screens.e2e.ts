@@ -10,6 +10,7 @@ import type AxeCore from 'axe-core';
 import { type ElectronApplication, type Page, _electron as electron } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { skipSetup } from './dictionary';
 import { screens } from './screens';
 import { settled, show } from './show';
 
@@ -57,6 +58,7 @@ beforeAll(async () => {
         manifestHost.listen(0, '127.0.0.1', resolve);
     });
     const { port } = Object(manifestHost.address());
+    await skipSetup(dataDir);
     app = await electron.launch({
         args: [desktopDir, `--user-data-dir=${dataDir}`],
         cwd: desktopDir,

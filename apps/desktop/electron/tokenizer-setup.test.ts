@@ -108,14 +108,7 @@ describe('createTokenizerSetup', () => {
         expect(events[0]?.['actionId']).toEqual(expect.any(String));
     });
 
-    it('asks for nothing when the build is there, or when no archive is known', async ({
-        dataDir
-    }) => {
-        const unknown = setup(dataDir, { build: { name: 'new' } });
-        await unknown.start();
-        expect(unknown.installed()).toBeUndefined();
-        await expect.poll(() => unknown.states.at(-1)).toEqual({ state: 'ready' });
-
+    it('asks for nothing when the build is there', async ({ dataDir }) => {
         await mkdir(path.join(dataDir, 'tokenizer/new'), { recursive: true });
         const there = setup(dataDir);
         await there.start();

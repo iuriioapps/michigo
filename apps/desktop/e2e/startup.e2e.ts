@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { type ElectronApplication, type Page, _electron as electron } from 'playwright';
 import { describe, expect, it as base, onTestFinished } from 'vitest';
 
+import { skipSetup } from './dictionary';
+
 const desktopDir = fileURLToPath(new URL('..', import.meta.url));
 
 // oxlint-disable-next-line no-empty-pattern -- Vitest reads the fixtures a fixture needs from this pattern.
@@ -23,6 +25,7 @@ async function launch(
     root: string,
     instance: string
 ): Promise<{ app: ElectronApplication; page: Page }> {
+    await skipSetup(path.join(root, 'data'));
     const app = await electron.launch({
         args: [desktopDir, `--user-data-dir=${path.join(root, instance)}`],
         cwd: desktopDir,

@@ -1,6 +1,6 @@
 import type { ModuleInfo } from '@michigo/core/schemas';
 
-export { TOKENIZER_BUILD, type TokenizerArchive, type TokenizerBuild } from './build';
+export { TOKENIZER_BUILD, type PublishedBuild, type TokenizerArchive } from './build';
 export * from './client';
 export { type InstallOptions, installDictionary, removeLeftovers } from './install';
 export type { LexemePiece, Piece, UnrecognizedPiece, UserWordPiece } from './pieces';

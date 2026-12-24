@@ -14,19 +14,25 @@ export interface TokenizerBuild {
     readonly lindera: string;
     /** The hash of every detail of the tokens of `SAMPLE_TEXT`. */
     readonly tokenHash: string;
-    /**
-     * shortcut: missing until the build is published, and Michigo then asks for no download. Copy the
-     * values from that release, never from a local build.
-     */
-    readonly archive?: TokenizerArchive;
+}
+
+/** A build that Michigo can download. */
+export interface PublishedBuild extends TokenizerBuild {
+    /** The values of the published release, never of a local build, whose archive has another hash. */
+    readonly archive: TokenizerArchive;
 }
 
 /** Holds a current spoken form and a new word, which an older UniDic cuts. */
 export const SAMPLE_TEXT = 'やべぇ、推し活の2人が古い本を読んでた。';
 
 /** The only build that Michigo reads. Another one gives other words, so a change is a migration. */
-export const TOKENIZER_BUILD: TokenizerBuild = {
+export const TOKENIZER_BUILD: PublishedBuild = {
     name: 'unidic-2025.12-lindera-7.4.2',
     lindera: '7.4.2',
-    tokenHash: 'd7fc8cbd0b2c9a96c8a59043ce19fe62d4a8e6cf71ee4670e7906137b5ba8a7b'
+    tokenHash: 'd7fc8cbd0b2c9a96c8a59043ce19fe62d4a8e6cf71ee4670e7906137b5ba8a7b',
+    archive: {
+        size: 383_794_730,
+        unpackedSize: 1_026_935_659,
+        sha256: '367fe418b6fecfb971af955b5a4fab552fd2d63d1e25185bf00f0f1dbb32742e'
+    }
 };

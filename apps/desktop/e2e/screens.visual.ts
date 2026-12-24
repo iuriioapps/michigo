@@ -11,6 +11,7 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import desktopPackage from '../package.json';
+import { skipSetup } from './dictionary';
 import { screens } from './screens';
 import { settled, show } from './show';
 
@@ -78,6 +79,7 @@ async function closeLeftover(): Promise<void> {
 async function start(scale: number): Promise<void> {
     await closeLeftover();
     await rm(dataDir, { recursive: true, force: true });
+    await skipSetup(dataDir);
     app = spawn(
         binary,
         [

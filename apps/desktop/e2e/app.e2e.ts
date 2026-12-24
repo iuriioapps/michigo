@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { type ElectronApplication, type Page, _electron as electron } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { skipSetup } from './dictionary';
+
 const desktopDir = fileURLToPath(new URL('..', import.meta.url));
 // In Node, the electron package exports the path of its binary.
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the package's main export is that path.
@@ -28,6 +30,7 @@ beforeAll(async () => {
     // --user-data-dir moves userData and the single-instance lock, so a running copy of
     // the app does not block the test.
     // MICHIGO_DATA_DIR moves the log folder, which --user-data-dir does not.
+    await skipSetup(dataDir);
     app = await electron.launch({
         args: [desktopDir, `--user-data-dir=${dataDir}`],
         cwd: desktopDir,
