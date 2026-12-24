@@ -23,6 +23,7 @@ These rules cover the Vitest tests that run in Node: `packages/*` and `apps/desk
 
 - A temp folder is a `test.extend` fixture that removes itself with `onCleanup`, as in `packages/log/src/log-file.test.ts`. On macOS the temp folder is behind the `/var` symlink, so wrap it in `realpath` when the code compares paths. When the test keeps a file in it open, such as a database, the fixture removes the folder with `onTestFinished`, as `dataDir` in `packages/storage` does. `onCleanup` runs before the hooks of the test that close the file, and Windows then refuses the delete.
 - Anything a test opens (a port, a subscription, a watch) closes with `onTestFinished`, so a failing test does not leak it into the next one. A database that one test opens is a `using` declaration instead: `using db = await openDatabase(…)`.
+- A test of the app that needs stores gets the real ones on a database in memory, from `createTestStores` in `@michigo/storage/testing`. Do not write a fake store: it would repeat the queries and drift from them. For a failure that is hard to cause, replace that one method in the test.
 - Inject the clock (`now`) rather than fake it. A test that fakes timers names its `toFake` list.
 - HTTP code takes `fetch` as an argument. Tests run it against a `node:http` server on port 0 (`docs/research/archives-and-downloads.md`).
 - A budget from `docs/quality-targets.md` is measured and recorded in the PR, never asserted in a unit test.
