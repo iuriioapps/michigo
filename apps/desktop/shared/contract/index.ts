@@ -6,6 +6,7 @@ import { projects } from './projects';
 import { settings } from './settings';
 import { sources } from './sources';
 import { tokenizer } from './tokenizer';
+import { words } from './words';
 
 /**
  * The IPC contract: every procedure the renderer can call, with its input and
@@ -16,6 +17,16 @@ import { tokenizer } from './tokenizer';
  * The renderer imports this file, so it and its domain files import schemas only
  * from the pure entry points `@michigo/core/schemas` and `@michigo/log/renderer`.
  */
-export const contract = { app, projects, sources, settings, log, folders, tokenizer, manifest };
+export const contract = {
+    app,
+    projects,
+    sources,
+    words,
+    settings,
+    log,
+    folders,
+    tokenizer,
+    manifest
+};
 
 export type { RpcMeta } from './base';

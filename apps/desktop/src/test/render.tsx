@@ -5,8 +5,10 @@ import {
     type RuntimeInfo,
     type Settings,
     type Source,
+    type SourceLine,
     type StartupState,
-    type TokenizerState
+    type TokenizerState,
+    type Word
 } from '@michigo/core/schemas';
 import {
     type Client,
@@ -127,6 +129,15 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
     }));
 
     const sources: Source[] = [];
+    // Every stored Source reads as this text of two words, whatever was pasted.
+    const lines: SourceLine[] = [
+        [['魔法使いの旅。', [0, 4, 1, 1, 4, 1, 0, 0, 5, 1, 2, 2]]],
+        [['旅の途中。', [0, 1, 2, 2]]]
+    ];
+    const words: Word[] = [
+        { id: 1, known: false, spellings: [{ id: 1, text: '魔法使い', reading: 'マホウツカイ' }] },
+        { id: 2, known: false, spellings: [{ id: 2, text: '旅', reading: 'タビ' }] }
+    ];
 
     const add = (name: string): Project => {
         const project: Project = {
@@ -160,6 +171,13 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
         sources: {
             list: ({ projectId }) =>
                 Promise.resolve(sources.filter(source => source.projectId === projectId)),
+            read: ({ id }) => {
+                const source = sources.find(candidate => candidate.id === id);
+
+                return source === undefined
+                    ? Promise.reject(new ORPCError('source.notFound'))
+                    : Promise.resolve({ source, lines: JSON.stringify(lines) });
+            },
             create: ({ projectId, title }) => {
                 const source: Source = {
                     id: crypto.randomUUID(),
@@ -172,6 +190,23 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 sources.push(source);
 
                 return Promise.resolve(source);
+            }
+        },
+        words: {
+            get: ({ id }) => {
+                const word = words.find(candidate => candidate.id === id);
+
+                return word === undefined
+                    ? Promise.reject(new ORPCError('word.notFound'))
+                    : Promise.resolve({ ...word });
+            },
+            knownIn: () => Promise.resolve(words.filter(word => word.known).map(({ id }) => id)),
+            setKnown: ({ ids, known }) => {
+                for (const word of words.filter(({ id }) => ids.includes(id))) {
+                    word.known = known;
+                }
+
+                return Promise.resolve();
             }
         },
         settings: {

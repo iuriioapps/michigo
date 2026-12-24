@@ -12,10 +12,19 @@ import { projects } from './projects';
 import { settings } from './settings';
 import { sources } from './sources';
 import { tokenizer } from './tokenizer';
+import { words } from './words';
 
-export const router = os
-    .use(logCalls)
-    .router({ app, projects, sources, settings, log: logRouter, folders, tokenizer, manifest });
+export const router = os.use(logCalls).router({
+    app,
+    projects,
+    sources,
+    words,
+    settings,
+    log: logRouter,
+    folders,
+    tokenizer,
+    manifest
+});
 
 export function createRpcContext(
     services: Omit<RpcContext, 'rendererLines' | 'actionId'>

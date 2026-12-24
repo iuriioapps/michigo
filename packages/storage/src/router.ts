@@ -34,9 +34,18 @@ export function createStorageRouter({ projects, settings, sources, words }: Stor
                 .handler(async ({ input }) => sources.create(input)),
             list: os
                 .input(type<Input<typeof sources.list>>())
-                .handler(async ({ input }) => sources.list(input))
+                .handler(async ({ input }) => sources.list(input)),
+            read: os
+                .input(type<Input<typeof sources.read>>())
+                .handler(async ({ input }) => sources.read(input))
         },
         words: {
+            get: os
+                .input(type<Input<typeof words.get>>())
+                .handler(async ({ input }) => words.get(input)),
+            knownIn: os
+                .input(type<Input<typeof words.knownIn>>())
+                .handler(async ({ input }) => words.knownIn(input)),
             setKnown: os
                 .input(type<Input<typeof words.setKnown>>())
                 .handler(async ({ input }) => words.setKnown(input)),

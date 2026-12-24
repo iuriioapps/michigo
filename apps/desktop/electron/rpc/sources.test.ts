@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { MichigoError } from '@michigo/core';
-import { PASTED_TEXT_MAX_LENGTH } from '@michigo/core/schemas';
+import { PASTED_TEXT_MAX_LENGTH, parseLines } from '@michigo/core/schemas';
 import { createRouterClient } from '@orpc/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -50,6 +50,38 @@ describe('sources.create', () => {
             })
         );
         await expect(rpc.sources.list({ projectId: project.id })).resolves.toEqual([source]);
+    });
+
+    it('reads a Source back, and marks its words Known in main', async () => {
+        const { rpc, context } = setup();
+        const { projects, sources } = context.stores();
+        const project = await projects.create({ name: 'Starfall' });
+        const { id } = await sources.create({
+            projectId: project.id,
+            title: '朝',
+            input: { content: '朝' },
+            pipelineVersion: 1,
+            format: 'text',
+            lines: [{ text: '朝', sentences: [{ offset: 0, text: '朝' }] }],
+            words: [
+                {
+                    kind: 'lexeme',
+                    lexeme: '朝',
+                    lexemeReading: 'アサ',
+                    spelling: '朝',
+                    spellingReading: 'アサ',
+                    partOfSpeech: '名詞'
+                }
+            ],
+            occurrences: Int32Array.of(0, 0, 1, 0)
+        });
+
+        const read = await rpc.sources.read({ id });
+        await rpc.words.setKnown({ ids: [1], known: true });
+
+        expect(parseLines(read)).toEqual([[['朝', [0, 1, 1, 1]]]]);
+        await expect(rpc.words.knownIn({ sourceId: id })).resolves.toEqual([1]);
+        await expect(rpc.words.get({ id: 1 })).resolves.toMatchObject({ known: true });
     });
 
     it('hands on the code when the text holds no Japanese', async () => {
