@@ -40,6 +40,9 @@ export interface UnrecognizedPiece extends Span {
 /** A part of a text that counts in Coverage. The text between two pieces is ignored. */
 export type Piece = LexemePiece | UserWordPiece | UnrecognizedPiece;
 
+/** Finds the pieces of one text. */
+export type ReadText = (text: string) => Piece[];
+
 const PHRASE = /[^ \u3000]+/gu;
 const KATAKANA = /^[ァ-ヺー]+$/u;
 /** Unicode counts 〆 as a symbol, and Japanese uses it as a kanji. */

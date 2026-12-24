@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { type Logger, MichigoError } from '@michigo/core';
 import type { Theme } from '@michigo/core/schemas';
 import type { Stores } from '@michigo/storage';
+import type { TokenizerClient } from '@michigo/tokenizer';
 import { mapEventIterator } from '@orpc/client';
 import { ORPCError, ValidationError, implement } from '@orpc/server';
 import { ZodRealError } from 'zod';
@@ -24,6 +25,7 @@ export interface RpcContext {
     readonly rendererLines: RendererLineLimit;
     readonly startup: Startup;
     readonly tokenizerSetup: TokenizerSetup;
+    readonly tokenizer: Pick<TokenizerClient, 'run' | 'setUserWords'>;
     readonly manifest: ManifestSource;
     /** The stores, whose log lines carry the `actionId` of the call that uses them. */
     readonly stores: (actionId?: string) => Stores;

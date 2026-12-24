@@ -4,7 +4,7 @@ import { Mode, Tokenizer } from 'lindera';
 import { TOKENIZER_BUILD, type TokenizerBuild } from './build';
 import { openDictionary } from './dictionary';
 import type { FromTokenizer, ToTokenizer } from './messages';
-import { readPieces } from './pieces';
+import { type ReadText, readPieces } from './pieces';
 import { indexUserWords } from './user-words';
 
 export interface ServeTokenizerOptions {
@@ -13,6 +13,8 @@ export interface ServeTokenizerOptions {
     readonly post: (message: FromTokenizer) => void;
     readonly log: Logger;
     readonly build?: TokenizerBuild;
+    /** Work of the app on the pieces. It runs here, so that only its result crosses to main. */
+    readonly run?: (input: unknown, readText: ReadText) => unknown;
 }
 
 /**
@@ -24,7 +26,8 @@ export function serveTokenizer({
     dictionaryDir,
     post,
     log,
-    build = TOKENIZER_BUILD
+    build = TOKENIZER_BUILD,
+    run = () => undefined
 }: ServeTokenizerOptions): (message: ToTokenizer) => void {
     let userWords = indexUserWords([]);
     let tokenizer: Tokenizer | undefined;
@@ -44,18 +47,21 @@ export function serveTokenizer({
 
             return;
         }
-        const { id, actionId, texts } = message;
+        const { id, actionId, kind } = message;
         const started = performance.now();
-        const fields = () => ({ actionId, texts: texts.length, durationMs: since(started) });
+        const fields = () => ({ actionId, call: kind, durationMs: since(started) });
 
         try {
             const opened = (tokenizer ??= open());
-            const pieces = texts.map(text =>
-                readPieces(text, userWords, part => opened.tokenize(part))
-            );
+            const readText: ReadText = text =>
+                readPieces(text, userWords, part => opened.tokenize(part));
+            const value =
+                message.kind === 'run'
+                    ? run(message.input, readText)
+                    : message.texts.map(text => readText(text));
 
             log.info('tokenizer', 'tokenizer.call.done', fields());
-            post({ kind: 'result', id, pieces });
+            post({ kind: 'result', id, value });
         } catch (error) {
             const code = error instanceof MichigoError ? error.message : 'tokenizer.failed';
 

@@ -123,6 +123,15 @@ export const SourceSchema = z.object({
 });
 export type Source = z.infer<typeof SourceSchema>;
 
+/** Many novels. It keeps one paste from filling the memory. */
+export const PASTED_TEXT_MAX_LENGTH = 5_000_000;
+
+export const CreateSourceInputSchema = z.object({
+    projectId: SourceSchema.shape.projectId,
+    title: z.string().trim().min(1).max(SOURCE_TITLE_MAX_LENGTH),
+    text: z.string().max(PASTED_TEXT_MAX_LENGTH)
+});
+
 /**
  * Text for the learner. The cap keeps a foreign Manifest from filling a screen. A character that turns
  * the text direction could make one name look like another, so it is left out.

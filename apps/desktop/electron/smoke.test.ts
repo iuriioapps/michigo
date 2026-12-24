@@ -18,6 +18,7 @@ const it = base.extend('dir', async ({}, { onCleanup }) => {
 
 const client = (tokenize: TokenizerClient['tokenize']): TokenizerClient => ({
     tokenize,
+    run: async () => undefined,
     setUserWords: () => undefined,
     close: () => undefined
 });
