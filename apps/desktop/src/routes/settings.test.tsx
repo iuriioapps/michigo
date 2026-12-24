@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { RuntimeInfo } from '@michigo/core/schemas';
+import { DEFAULT_SETTINGS, type RuntimeInfo, type Settings } from '@michigo/core/schemas';
 import { ORPCError } from '@orpc/client';
 
 import { latestRelease, setUpdateStatus } from '../fake/update';
@@ -50,7 +50,7 @@ describe('settings route', () => {
     it('marks no theme until the saved one is known, and a new choice at once', async () => {
         const user = userEvent.setup();
         const stub = createApiStub();
-        const saved = Promise.withResolvers<{ theme: 'dark' }>();
+        const saved = Promise.withResolvers<Settings>();
         const settings = {
             get: () => saved.promise,
             set: () => new Promise<never>(() => undefined)
@@ -60,7 +60,7 @@ describe('settings route', () => {
         await screen.findByRole('button', { name: 'Reading options' });
         expect(screen.queryByRole('radio', { name: 'System' })).not.toBeInTheDocument();
 
-        saved.resolve({ theme: 'dark' });
+        saved.resolve({ ...DEFAULT_SETTINGS, theme: 'dark' });
         expect(await screen.findByRole('radio', { name: 'Dark' })).toBeChecked();
 
         await user.click(screen.getByText('Light'));

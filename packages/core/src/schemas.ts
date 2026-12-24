@@ -63,10 +63,6 @@ export type TokenizerState = z.infer<typeof TokenizerStateSchema>;
 export const ThemeSchema = z.enum(['light', 'dark', 'system']);
 export type Theme = z.infer<typeof ThemeSchema>;
 
-/** The settings that hold for the whole app. */
-export const SettingsSchema = z.object({ theme: ThemeSchema });
-export type Settings = z.infer<typeof SettingsSchema>;
-
 /** What the desktop UI renders. */
 export const RuntimeInfoSchema = z.object({
     app: z.string().min(1),
@@ -165,3 +161,38 @@ export const ManifestSchema = z.object({
         })
 });
 export type Manifest = z.infer<typeof ManifestSchema>;
+
+const { id, kind, title, size, license, credit } = ManifestEntrySchema.shape;
+
+/** The Reference data that the Manifest offers, as the learner sees it. */
+export const ManifestInfoSchema = z.object({
+    url: z.string(),
+    /** Whether it is Michigo's own Manifest. */
+    own: z.boolean(),
+    /** Why the copy that came with the app is in use. */
+    problem: z.enum(['manifest.unreachable', 'manifest.invalid', 'manifest.newer']).optional(),
+    items: z.array(
+        z.object({ id, title, size, license, credit, kind: kind.exclude(['tokenizer']) })
+    )
+});
+export type ManifestInfo = z.infer<typeof ManifestInfoSchema>;
+
+/** The settings that hold for the whole app. */
+export const SettingsSchema = z.object({
+    theme: ThemeSchema,
+    /** The Manifest that the learner chose, or null for Michigo's own. */
+    manifestUrl: z
+        .url({ protocol: /^https$/ })
+        .max(2000)
+        .nullable(),
+    /** Ids of the Reference data that the learner does not want. A new item is wanted. */
+    skippedReferenceData: z.array(id).max(200)
+});
+export type Settings = z.infer<typeof SettingsSchema>;
+
+/** What a new install starts with. */
+export const DEFAULT_SETTINGS: Settings = {
+    theme: 'system',
+    manifestUrl: null,
+    skippedReferenceData: []
+};

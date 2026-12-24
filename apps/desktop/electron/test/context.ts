@@ -1,4 +1,9 @@
-import type { Project, Settings, TokenizerState } from '@michigo/core/schemas';
+import {
+    DEFAULT_SETTINGS,
+    type Project,
+    type Settings,
+    type TokenizerState
+} from '@michigo/core/schemas';
 
 import { createRpcContext } from '../rpc';
 import { createMainErrors } from '../rpc/app';
@@ -10,7 +15,7 @@ import { captureLogs } from './logs';
 /** A context for the router, with stores that keep their data in memory. */
 export function createTestContext(overrides: Partial<RpcContext> = {}): RpcContext {
     const projects: Project[] = [];
-    let settings: Settings = { theme: 'system' };
+    let settings: Settings = DEFAULT_SETTINGS;
 
     return createRpcContext({
         log: captureLogs(),
@@ -22,6 +27,10 @@ export function createTestContext(overrides: Partial<RpcContext> = {}): RpcConte
             start: async () => undefined,
             stop: async () => undefined,
             installed: () => undefined
+        },
+        manifest: {
+            info: async () => ({ url: 'https://example.org/', own: true, items: [] }),
+            archiveUrls: async () => []
         },
         applyTheme: () => undefined,
         dataDir: '/data',

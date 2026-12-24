@@ -1,9 +1,11 @@
-import type {
-    Project,
-    RuntimeInfo,
-    Settings,
-    StartupState,
-    TokenizerState
+import {
+    DEFAULT_SETTINGS,
+    type ManifestInfo,
+    type Project,
+    type RuntimeInfo,
+    type Settings,
+    type StartupState,
+    type TokenizerState
 } from '@michigo/core/schemas';
 import {
     type Client,
@@ -40,6 +42,36 @@ export const runtimeInfo: RuntimeInfo = {
     modules: [
         { name: '@michigo/vocab', version: '1.0.0', status: 'scaffold' },
         { name: '@michigo/anki', version: '1.0.0', status: 'scaffold' }
+    ]
+};
+
+export const manifestInfo: ManifestInfo = {
+    url: 'https://raw.githubusercontent.com/iuriioapps/michigo/main/manifest.json',
+    own: true,
+    items: [
+        {
+            id: 'jmdict',
+            title: 'JMdict (English)',
+            kind: 'dictionary',
+            size: 15_600_000,
+            license: 'CC BY-SA 4.0',
+            credit: 'EDRDG'
+        },
+        {
+            id: 'jiten',
+            title: 'Jiten global list',
+            kind: 'frequency',
+            license: 'CC BY-SA 4.0',
+            credit: 'Jiten'
+        },
+        {
+            id: 'unidic-pitch',
+            title: 'UniDic Pitch dictionary',
+            kind: 'pitch',
+            size: 3_600_000,
+            license: 'BSD 3-clause',
+            credit: 'NINJAL'
+        }
     ]
 };
 
@@ -86,7 +118,7 @@ export function tokenizerStates(
  * keeps a real array, so `create` affects the next `list`.
  */
 export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
-    let settings: Settings = { theme: 'system' };
+    let settings: Settings = DEFAULT_SETTINGS;
     const projects: Project[] = fixtureProjects.map(({ uuid, name }) => ({
         id: uuid,
         name,
@@ -149,6 +181,7 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
             }
         },
         log: { write: () => Promise.resolve() },
+        manifest: { get: () => Promise.resolve(manifestInfo) },
         tokenizer: {
             state: tokenizerStates({ state: 'ready' }),
             retry: () => Promise.resolve()

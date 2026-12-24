@@ -1,6 +1,7 @@
 import { app } from './app';
 import { folders } from './folders';
 import { log } from './log';
+import { manifest } from './manifest';
 import { projects } from './projects';
 import { settings } from './settings';
 import { tokenizer } from './tokenizer';
@@ -14,6 +15,6 @@ import { tokenizer } from './tokenizer';
  * The renderer imports this file, so it and its domain files import schemas only
  * from the pure entry points `@michigo/core/schemas` and `@michigo/log/renderer`.
  */
-export const contract = { app, projects, settings, log, folders, tokenizer };
+export const contract = { app, projects, settings, log, folders, tokenizer, manifest };
 
 export type { RpcMeta } from './base';

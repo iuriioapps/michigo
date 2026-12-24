@@ -22,7 +22,9 @@ import {
 } from 'electron';
 
 import { resolveDataDir } from './data-dir';
+import { developmentBuild, developmentManifest } from './development';
 import { watchMainThread } from './main-thread-watch';
+import { createManifestSource } from './manifest-source';
 import { createRpcContext, registerRpc } from './rpc';
 import { createMainErrors } from './rpc/app';
 import { runSmoke } from './smoke';
@@ -30,7 +32,6 @@ import { createStartup } from './startup';
 import type { StorageWorkerData } from './storage-worker';
 import { createTokenizer } from './tokenizer';
 import { createTokenizerSetup } from './tokenizer-setup';
-import { archiveUrls, developmentBuild } from './tokenizer-source';
 
 // import.meta.dirname is unavailable once bundled; derive it from the URL.
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -267,12 +268,16 @@ if (app.commandLine.hasSwitch('smoke-tokenize')) {
         }
     });
 
+    const manifest = createManifestSource({
+        savedUrl: async () => (await storage.stores().settings.get()).manifestUrl,
+        fetch,
+        ...(app.isPackaged ? {} : developmentManifest(process.env))
+    });
     const tokenizerSetup = createTokenizerSetup({
         dataDir,
         ...((app.isPackaged ? undefined : developmentBuild(process.env)) ?? {
             build: TOKENIZER_BUILD,
-            urls: async (archive, manifestLog, signal) =>
-                archiveUrls(archive, fetch, manifestLog, signal)
+            urls: manifest.archiveUrls
         }),
         fetch,
         log: log.main
@@ -312,6 +317,7 @@ if (app.commandLine.hasSwitch('smoke-tokenize')) {
                 mainErrors,
                 startup,
                 tokenizerSetup,
+                manifest,
                 stores: actionId => storage.stores(actionId),
                 applyTheme,
                 dataDir

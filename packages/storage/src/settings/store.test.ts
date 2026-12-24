@@ -1,5 +1,7 @@
 import { describe, expect, it as base, onTestFinished } from 'vitest';
 
+import { DEFAULT_SETTINGS } from '@michigo/core/schemas';
+
 import { openDatabase } from '../open';
 import { dataDir as dataDirFixture } from '../test/fixtures';
 import { createSettingsStore } from './store';
@@ -12,9 +14,14 @@ describe('createSettingsStore', () => {
     }) => {
         const first = await openDatabase({ dataDir, now: () => 0 });
         const store = createSettingsStore(first);
-        expect(await store.get()).toEqual({ theme: 'system' });
+        expect(await store.get()).toEqual(DEFAULT_SETTINGS);
 
-        await store.set({ theme: 'dark' });
+        const chosen = {
+            theme: 'dark',
+            manifestUrl: 'https://example.org/m.json',
+            skippedReferenceData: ['jiten']
+        } as const;
+        await store.set({ ...chosen, skippedReferenceData: ['jiten'] });
         await store.set({});
         first.close();
 
@@ -22,10 +29,21 @@ describe('createSettingsStore', () => {
         onTestFinished(() => {
             second.close();
         });
-        expect(await createSettingsStore(second).get()).toEqual({ theme: 'dark' });
+        expect(await createSettingsStore(second).get()).toEqual(chosen);
+
+        await createSettingsStore(second).set({ manifestUrl: null, skippedReferenceData: [] });
+        expect(await createSettingsStore(second).get()).toEqual({
+            ...DEFAULT_SETTINGS,
+            theme: 'dark'
+        });
 
         // A value that this version does not know.
-        second.exec(`UPDATE settings SET value = '{"theme":"sepia"}'`);
-        expect(await createSettingsStore(second).get()).toEqual({ theme: 'system' });
+        second.exec(
+            `UPDATE settings SET value = '{"theme":"sepia","manifestUrl":"file:///x","skippedReferenceData":["jiten"]}'`
+        );
+        expect(await createSettingsStore(second).get()).toEqual({
+            ...DEFAULT_SETTINGS,
+            skippedReferenceData: ['jiten']
+        });
     });
 });
