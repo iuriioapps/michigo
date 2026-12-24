@@ -179,7 +179,9 @@ describe('createSourceStore', () => {
         const sentence = String(db.prepare('SELECT text FROM sentences').get()?.['text']);
         const add = (text: string) => {
             const { lastInsertRowid } = db
-                .prepare('INSERT INTO words (lexeme, lexeme_reading, created_at) VALUES (?, ?, 0)')
+                .prepare(
+                    "INSERT INTO words (lexeme, lexeme_reading, search_key, reading_key, created_at) VALUES (?, ?, '', '', 0)"
+                )
                 .run(null, text);
             db.prepare('INSERT INTO user_words VALUES (?, ?)').run(text, lastInsertRowid);
 

@@ -52,6 +52,17 @@ const source = (projectId: string, text: string, groupId?: string): NewSource =>
     };
 };
 
+/** A word whose Spelling can be read another way. */
+const readAs = (spelling: string, lexemeReading: string, spellingReading: string) =>
+    ({
+        kind: 'lexeme',
+        lexeme: spelling,
+        lexemeReading,
+        spelling,
+        spellingReading,
+        partOfSpeech: '名詞'
+    }) as const;
+
 /** A Project with 夜 5, 朝 4 (Known), ア1 2, 皆 3 as みんな and 皆, 海 1 and 山 1. */
 const open = async (dataDir: string) => {
     const db = await openDatabase({ dataDir, now: () => 100 });
@@ -139,6 +150,75 @@ describe('the list of words', () => {
         using _ = db;
 
         await expect(texts({ sort: { by, desc } })).resolves.toBe(expected);
+    });
+
+    it.for([
+        ['アサ', '朝'],
+        ['ａ1', ''],
+        ['あ', '朝 ア1'],
+        ['ﾖﾙ', '夜'],
+        // Every Spelling of a word, not only the one on display.
+        ['皆', 'みんな'],
+        [' 夜\n', '夜'],
+        // The end of a Spelling and the start of its reading.
+        ['夜よ', ''],
+        ['夜\nよ', ''],
+        ['%', ''],
+        ['  ', '夜 朝 みんな ア1 山 海']
+    ] as const)('finds %j', async ([search, expected], { dataDir }) => {
+        const { db, texts, words, id } = await open(dataDir);
+        using _ = db;
+
+        await expect(texts({ search })).resolves.toBe(expected);
+        const ids = await words.select({
+            kind: 'delete',
+            scope: { kind: 'project', id },
+            known: 'all',
+            search,
+            words: { except: [] }
+        });
+        expect(ids).toHaveLength(
+            expected.split(' ').filter(text => !['', 'ア1'].includes(text)).length
+        );
+    });
+
+    it('searches the Gap words without changing which they are', async ({ dataDir }) => {
+        const { db, id, coverage, texts } = await open(dataDir);
+        using _ = db;
+        await coverage.setOptions({ projectId: id, target: 80 });
+
+        await expect(texts({ known: 'gap', search: 'みんな' })).resolves.toBe('みんな');
+        await expect(texts({ known: 'gap', search: '海' })).resolves.toBe('');
+    });
+
+    it('goes by the reading of the word too, in any kana', async ({ dataDir }) => {
+        const { db, id, sources, texts } = await open(dataDir);
+        using _ = db;
+        await sources.create({
+            ...source(id, '日本 庭'),
+            words: [readAs('日本', 'ニッポン', 'ニホン'), readAs('庭', 'にわ', 'にわ')]
+        });
+
+        await expect(texts({ search: 'にっぽん' })).resolves.toBe('日本');
+        await expect(texts({ search: 'にほん' })).resolves.toBe('日本');
+        await expect(texts({ sort: { by: 'reading', desc: false } })).resolves.toBe(
+            'ア1 朝 海 日本 庭 みんな 山 夜'
+        );
+    });
+
+    it('forgets a piece that no Source has any more', async ({ dataDir }) => {
+        const { db, id, sources } = await open(dataDir);
+        const pieces = 'SELECT count(*) AS count FROM pieces';
+        expect(db.prepare(pieces).get()).toEqual({ count: 1 });
+        for (const { id: sourceId } of await sources.list(id)) {
+            await sources.delete({ id: sourceId });
+        }
+        db.close();
+
+        using again = await openDatabase({ dataDir, now: () => 100 });
+        createStores(again, () => 100);
+
+        expect(again.prepare(pieces).get()).toEqual({ count: 0 });
     });
 
     it('gives one window, and sorts the Gap words without changing which they are', async ({

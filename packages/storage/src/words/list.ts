@@ -1,6 +1,13 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 
-import { type WordPage, WordPageSchema, type WordQuery } from '@michigo/core/schemas';
+import {
+    type WordPage,
+    WordPageSchema,
+    type WordQuery,
+    type WordView
+} from '@michigo/core/schemas';
+
+import { fold } from '../fold';
 
 type Scope = WordQuery['scope']['kind'];
 
@@ -33,28 +40,39 @@ const FILTERS: Record<WordQuery['known'], string> = {
     gap: `AND NOT ifnull(known, 0) ORDER BY ${DEFAULT_ORDER} LIMIT :gapWords`
 };
 
-// shortcut: the reading of the word and not of its Spelling, in code point order. A piece goes by its
-// text, and a word that the learner added comes first, until the words have a search key (#180).
-const READING = 'ifnull(lexeme_reading, ifnull(lexeme, unrecognized))';
+// shortcut: the reading of the word, which can differ from the one of its Spelling on display (日本).
 const SORTS: Record<WordQuery['sort']['by'], string> = {
     occurrences: 'occurrences',
     sources: 'sources',
-    word: READING,
-    reading: READING,
+    word: 'reading_key',
+    reading: 'reading_key',
     known: 'ifnull(known, 0)'
 };
 
-export const matching = ({ scope, known }: Pick<WordQuery, 'scope' | 'known'>) => `
-    SELECT scoped.*, known, lexeme, lexeme_reading
-    FROM (${WORDS[scope.kind]}) AS scoped LEFT JOIN words ON words.id = word_id
-    WHERE deleted IS NOT 1 ${FILTERS[known]}
+/** The search text as the keys have it. It is one line, so it cannot span two fields. */
+const searchOf = ({ search = '' }: WordView) => fold(search.replaceAll('\n', ' ')).trim();
+
+export const matching = (view: WordView) => `
+    SELECT * FROM (
+        SELECT scoped.*, known, ifnull(reading_key, pieces.key) AS reading_key,
+            ifnull(search_key, pieces.key) AS search_key
+        FROM (${WORDS[view.scope.kind]}) AS scoped LEFT JOIN words ON words.id = word_id
+        LEFT JOIN pieces ON pieces.text = unrecognized
+        WHERE deleted IS NOT 1 ${FILTERS[view.known]}
+    ) ${searchOf(view) === '' ? '' : 'WHERE instr(search_key, :search) > 0'}
 `;
+
+/** The input of `matching`. */
+export const matchingInput = (view: WordView, gapWords: number) => ({
+    id: view.scope.id,
+    ...(view.known === 'gap' ? { gapWords } : {}),
+    ...(searchOf(view) === '' ? {} : { search: searchOf(view) })
+});
 
 /** Reads a window of the words of a Scope, sorted and filtered. */
 export function createWordList(db: DatabaseSync) {
     return (query: WordQuery, gapWords: number): WordPage => {
-        const { scope, sort, offset, limit } = query;
-        const input = { id: scope.id, ...(query.known === 'gap' ? { gapWords } : {}) };
+        const { sort, offset, limit } = query;
         const order = `ORDER BY ${SORTS[sort.by]} ${sort.desc ? 'DESC' : 'ASC'}, ${DEFAULT_ORDER}`;
         // One read of the words, because those of a long novel take a while to count.
         const rows = db
@@ -74,7 +92,7 @@ export function createWordList(db: DatabaseSync) {
                 )
                 ${order}`
             )
-            .all({ ...input, limit, offset });
+            .all({ ...matchingInput(query, gapWords), limit, offset });
         const [first] = rows;
 
         return WordPageSchema.parse({

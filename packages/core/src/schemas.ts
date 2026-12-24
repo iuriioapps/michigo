@@ -378,16 +378,28 @@ export type WordScope = z.infer<typeof WordScopeSchema>;
 
 const KnownFilterSchema = z.enum(['unknown', 'gap', 'known', 'all']);
 
+/** The longest text to search words for. */
+export const WORD_SEARCH_MAX_LENGTH = 200;
+
+/** Which words a view lists. */
+const WordViewSchema = z.object({
+    scope: WordScopeSchema,
+    known: KnownFilterSchema,
+    /** A part of a Spelling, a reading or an Unrecognized piece. Gap words stay the same words, whatever it is. */
+    search: z.string().max(WORD_SEARCH_MAX_LENGTH).optional()
+});
+export type WordView = z.infer<typeof WordViewSchema>;
+
 /** The most words of one action. The main thread checks them in less than 50 ms. */
 const ACTION_MAX_WORDS = 200_000;
 const WordActionKindSchema = z.enum(['known', 'unknown', 'delete']);
 
-/** Rows that the learner selected in a view, for an action on them. `known` and `unknown` mark them. */
-export const WordSelectionSchema = z.object({
+/**
+ * Rows that the learner selected in a view, for an action on them. A row that has left the view is not
+ * selected any more. `known` and `unknown` mark the words.
+ */
+export const WordSelectionSchema = WordViewSchema.extend({
     kind: WordActionKindSchema,
-    /** What the view lists. A row that has left it is not selected any more. */
-    scope: WordScopeSchema,
-    known: KnownFilterSchema,
     /** Some rows, or all but some, also those that the page never read. */
     words: z.union([
         z.strictObject({ ids: z.array(WordIdSchema).max(ACTION_MAX_WORDS) }),
@@ -415,9 +427,7 @@ export type WordActionStep = z.infer<typeof WordActionStepSchema>;
 export const WORD_PAGE_MAX_ROWS = 200;
 
 /** A window of the words of a Scope. */
-export const WordQuerySchema = z.object({
-    scope: WordScopeSchema,
-    known: KnownFilterSchema,
+export const WordQuerySchema = WordViewSchema.extend({
     /** Words that are equal in it go by Occurrences, and then by their first appearance. */
     sort: z.object({
         by: z.enum(['word', 'reading', 'occurrences', 'sources', 'known']),

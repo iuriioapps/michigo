@@ -2,6 +2,8 @@ import type { DatabaseSync } from 'node:sqlite';
 
 import type { SourceWord } from '@michigo/source';
 
+import { fold } from '../fold';
+
 /** What an occurrence refers to. */
 export interface SavedWord {
     readonly wordId: number | null;
@@ -16,7 +18,12 @@ export function createWordFinder(
     now: () => number
 ): (word: SourceWord) => SavedWord {
     const addWord = db.prepare(
-        'INSERT INTO words (lexeme, lexeme_reading, created_at) VALUES (?, ?, ?)'
+        `INSERT INTO words (lexeme, lexeme_reading, reading_key, search_key, created_at)
+        VALUES (:lexeme, :reading, :key, :key || char(10), :now)`
+    );
+    const addKey = db.prepare('UPDATE words SET search_key = search_key || ? WHERE id = ?');
+    const addPiece = db.prepare(
+        'INSERT INTO pieces (text, key) VALUES (?, ?) ON CONFLICT DO NOTHING'
     );
     const findWord = db.prepare('SELECT id FROM words WHERE lexeme = ? AND lexeme_reading = ?');
     const addSpelling = db.prepare(
@@ -35,27 +42,42 @@ export function createWordFinder(
 
     return word => {
         if (word.kind === 'unrecognized') {
+            addPiece.run(word.text, fold(word.text));
+
             return unrecognized(word.text, word.joined);
         }
         if (word.kind === 'userWord') {
             const found = findUserWord.get(word.text);
 
             // The learner can delete a Compound while a Source that holds it is read.
-            return found === undefined
-                ? unrecognized(word.text, false)
-                : saved(Number(found['wordId']), Number(found['spellingId']));
+            if (found === undefined) {
+                addPiece.run(word.text, fold(word.text));
+
+                return unrecognized(word.text, false);
+            }
+
+            return saved(Number(found['wordId']), Number(found['spellingId']));
         }
         const { lexeme, lexemeReading, spelling, spellingReading, partOfSpeech } = word;
 
         // An insert that finds the word there would still use up an id.
         const wordId = Number(
             findWord.get(lexeme, lexemeReading)?.['id'] ??
-                addWord.run(lexeme, lexemeReading, now()).lastInsertRowid
+                addWord.run({
+                    lexeme,
+                    reading: lexemeReading,
+                    key: fold(lexemeReading),
+                    now: now()
+                }).lastInsertRowid
         );
+        const found = findSpelling.get(wordId, spelling, spellingReading)?.['id'];
         const spellingId = Number(
-            findSpelling.get(wordId, spelling, spellingReading)?.['id'] ??
-                addSpelling.run(wordId, spelling, spellingReading).lastInsertRowid
+            found ?? addSpelling.run(wordId, spelling, spellingReading).lastInsertRowid
         );
+
+        if (found === undefined) {
+            addKey.run(`${fold(spelling)}\n${fold(spellingReading)}\n`, wordId);
+        }
 
         addPartOfSpeech.run(wordId, partOfSpeech);
 

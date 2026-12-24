@@ -101,6 +101,11 @@ const WORDS = `
         -- A deleted word has no lexeme, so the next Source that has it adds a new one. The row goes
         -- once no Source has it.
         deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+        -- Folded in code, for the search and the sort: each Spelling and reading on a line of its own,
+        -- and the reading.
+        -- shortcut: a gloss and a translation have to join the search key once they are stored (#181).
+        search_key TEXT NOT NULL,
+        reading_key TEXT NOT NULL,
         UNIQUE (lexeme, lexeme_reading)
     ) STRICT;
     CREATE INDEX words_deleted ON words (id) WHERE deleted;
@@ -119,6 +124,12 @@ const WORDS = `
         word_id INTEGER NOT NULL REFERENCES words (id) ON DELETE CASCADE,
         value TEXT NOT NULL,
         PRIMARY KEY (word_id, value)
+    ) STRICT, WITHOUT ROWID;
+
+    -- The folded text of each Unrecognized piece. One that no Source has any more goes at the next start.
+    CREATE TABLE pieces (
+        text TEXT PRIMARY KEY,
+        key TEXT NOT NULL
     ) STRICT, WITHOUT ROWID;
 
     CREATE TABLE user_words (
