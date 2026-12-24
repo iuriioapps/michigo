@@ -5,6 +5,9 @@ directories:
 files:
   - dist/**
   - dist-electron/**
+# The license of the fonts asks for its text in every copy of the app.
+extraResources:
+  - licenses/**
 # Everything is bundled by Vite, so there are no runtime deps to rebuild.
 npmRebuild: false
 # Turn off Node-style entry points into the packaged binary and make it load

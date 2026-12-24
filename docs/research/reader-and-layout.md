@@ -23,7 +23,7 @@ Ship both Japanese faces from `@fontsource` and stop relying on system fonts for
 | `@fontsource/noto-serif-jp`, weight 400 | 125         | 5.46 MB | 700 adds 5.60 MB       |
 | `@fontsource/noto-sans-jp`, weight 400  | 125         | 4.07 MB | 700 adds 4.15 MB       |
 
-Measured with `ls` and `wc -c` on the installed packages. The npm tarballs are much larger (84 MB and 100 MB unpacked for the static packages) because they carry every weight in woff and woff2, but Vite copies only the files that the imported CSS names. Of each family's 124 Japanese files, 120 are numbered slices of the Japanese set and 4 are Latin, Latin Extended, Cyrillic and Vietnamese. The fonts are under the SIL Open Font License 1.1 (`metadata.json` and `LICENSE` in the package), which allows bundling. For scale: the local macOS build in `apps/desktop/release` is a 126 MB dmg today.
+Measured with `ls` and `wc -c` on the installed packages. Later correction: of the 125 static files, the CSS names 124. The last one holds the whole Japanese set and is never loaded, so the two static fonts add 6.9 MB to the app and not 9.5 MB. The CSS also names a `.woff` copy of each file, which `apps/desktop/vite.config.ts` drops. The npm tarballs are much larger (84 MB and 100 MB unpacked for the static packages) because they carry every weight in woff and woff2, but Vite copies only the files that the imported CSS names. Of each family's 124 Japanese files, 120 are numbered slices of the Japanese set and 4 are Latin, Latin Extended, Cyrillic and Vietnamese. The fonts are under the SIL Open Font License 1.1 (`metadata.json` and `LICENSE` in the package), which allows bundling. For scale: the local macOS build in `apps/desktop/release` is a 126 MB dmg today.
 
 ### Coverage
 
@@ -329,7 +329,7 @@ All timings come from an Intel Core i9 Mac, the reference machine. #157 measured
 
 ### Font weights and ADR 0008
 
-ADR 0008 names Noto Serif JP only and does not say static or variable. This note adds Noto Sans JP for the Gothic choice and recommends static weight 400. The owner decides, in #161 or the theme issue (#143), and the ADR changes to match. If the canvas draws Japanese in bold anywhere, that weight is added per family (about 4 to 5.6 MB each).
+The owner decided on 2026-12-22 to ship both fonts in the static weight 400, and ADR 0008 says so. If the canvas draws Japanese in bold anywhere, that weight is added per family (about 4 to 5.6 MB each).
 
 ### Memory of loaded faces
 

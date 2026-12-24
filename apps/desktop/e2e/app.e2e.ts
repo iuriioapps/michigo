@@ -58,6 +58,7 @@ describe('the built app', () => {
             }
         };
 
+        let loaded: unknown;
         window.on('console', listen);
         try {
             await window.reload();
@@ -66,18 +67,23 @@ describe('the built app', () => {
             // A string: the e2e project has no DOM types.
             await window.evaluate(`(async () => {
                 const probe = document.createElement('div');
-                probe.innerHTML = ['font-sans', 'font-display', 'font-mono']
-                    .map(font => '<span class="' + font + '">Ѡ Ꙁ ₴ ẞ Ā</span>')
+                probe.innerHTML = ['font-sans', 'font-display', 'font-mono', 'font-read', 'font-gothic']
+                    .map(font => '<span class="' + font + '">Ѡ Ꙁ ₴ ẞ Ā 灯</span>')
                     .join('');
                 document.body.append(probe);
                 await document.fonts.ready;
                 probe.remove();
             })()`);
+            // The reader must not fall back to a font of this computer.
+            loaded = await window.evaluate(
+                `[...document.fonts].filter(font => font.status === 'loaded').map(font => font.family)`
+            );
         } finally {
             window.off('console', listen);
         }
 
         expect(refused).toEqual([]);
+        expect(loaded).toEqual(expect.arrayContaining(['Noto Serif JP', 'Noto Sans JP']));
     });
 
     it('keeps its user data in the folder the test chose', async () => {
