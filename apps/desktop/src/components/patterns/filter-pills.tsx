@@ -46,7 +46,12 @@ export interface RankRange {
 }
 
 export type FilterPill = { open: boolean } & (
-    | { property: Exclude<FilterProperty, 'frequency'>; values: FilterValue[] }
+    | {
+          property: Exclude<FilterProperty, 'frequency'>;
+          values: FilterValue[];
+          /** Says why there are no values yet. */
+          state?: 'loading' | 'failed';
+      }
     | { property: 'frequency'; range: RankRange }
 );
 
@@ -116,6 +121,7 @@ export function FilterPills({
                                 name={name}
                                 single={single.has(item.property)}
                                 values={item.values}
+                                state={item.state}
                                 open={item.open}
                                 onOpenChange={open}
                                 onChange={values => onValuesChange(item.property, values)}
@@ -247,12 +253,14 @@ function ValuesMenu({
     name,
     single: one,
     values,
+    state,
     open,
     onOpenChange,
     onChange
 }: PopupState & {
     single: boolean;
     values: FilterValue[];
+    state?: 'loading' | 'failed';
     onChange: (values: string[]) => void;
 }) {
     const { t, i18n } = useTranslation();
@@ -300,7 +308,11 @@ function ValuesMenu({
                 </PillLabel>
             </Menu.Trigger>
             <Menu.Popup aria-label={name} className="w-60">
-                {one ? (
+                {values.length === 0 ? (
+                    <Menu.Item disabled>
+                        {t(`patterns.filterPills.noValues.${state ?? 'none'}`)}
+                    </Menu.Item>
+                ) : one ? (
                     <Menu.RadioGroup
                         value={checked[0]?.value ?? null}
                         onValueChange={(value: string) => onChange([value])}

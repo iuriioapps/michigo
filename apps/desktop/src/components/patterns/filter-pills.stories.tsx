@@ -97,6 +97,12 @@ export const KindOpen = meta.story({ ...light, args: { pills: [kind] } });
 
 export const KindOpenDark = meta.story({ ...dark, args: { pills: [kind] } });
 
+const failed: FilterPill = { property: 'kind', open: true, values: [], state: 'failed' };
+
+export const ValuesFailed = meta.story({ ...light, args: { pills: [failed] } });
+
+export const ValuesFailedDark = meta.story({ ...dark, args: { pills: [failed] } });
+
 /** Names open: one value at a time. */
 export const NamesOpen = meta.story({ ...light, args: { pills: [{ ...names, open: true }] } });
 

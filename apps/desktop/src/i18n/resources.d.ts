@@ -345,6 +345,11 @@ export default interface Resources {
         },
         "includeUnranked": "Include words with no rank",
         "label": "Active filters",
+        "noValues": {
+          "failed": "The values did not load. Close this and try again.",
+          "loading": "Loading…",
+          "none": "No word here has a value."
+        },
         "properties": {
           "frequency": "Frequency rank",
           "jlpt": "JLPT level",
@@ -613,7 +618,7 @@ export default interface Resources {
           "emptyListHint": "Add words from any word table or the Word detail.",
           "gapWords": "Coverage already reaches the target",
           "noMatch": "No words match these filters",
-          "noMatchHint": "Remove a pill or clear them all.",
+          "noMatchHint": "Change the search or clear the filters.",
           "noWords": "No words",
           "noWordsHint": "Michigo found no word in this Scope.",
           "noneKnown": "No Known words",
@@ -640,8 +645,8 @@ export default interface Resources {
         "count": "{{count, number}}",
         "export": "Export CSV",
         "filter": "Filter",
-        "filterActive_one": "Filter, {{count, number}} active",
-        "filterActive_other": "Filter, {{count, number}} active",
+        "filterActive_one": "{{count, number}} active",
+        "filterActive_other": "{{count, number}} active",
         "known": "Known",
         "knownValues": {
           "all": "All",
@@ -1465,11 +1470,20 @@ export default interface Resources {
       },
       "noLevel": "No level",
       "partOfSpeech": {
-        "adjective": "Adjective",
+        "adjective": "I-adjective",
         "adverb": "Adverb",
+        "affix": "Prefix or suffix",
+        "auxiliary": "Auxiliary verb",
+        "conjunction": "Conjunction",
         "expression": "Expression",
+        "interjection": "Interjection",
+        "naAdjective": "Na-adjective",
         "name": "Proper noun",
         "noun": "Noun",
+        "other": "Other",
+        "particle": "Particle",
+        "prenominal": "Pre-noun adjectival",
+        "pronoun": "Pronoun",
         "verb": "Verb"
       },
       "selectAll_one": "Select {{count, number}}",
@@ -1478,13 +1492,13 @@ export default interface Resources {
       "sortDesc": "{{column}}, highest first",
       "sortedBy": "Sorted by {{order}}",
       "summary": {
-        "all_one": "{{count, number}} of {{total, number}} word match",
+        "all_one": "{{count, number}} of {{total, number}} words matches",
         "all_other": "{{count, number}} of {{total, number}} words match",
-        "gap_one": "{{count, number}} of {{total, number}} Gap word match",
+        "gap_one": "{{count, number}} of {{total, number}} Gap words matches",
         "gap_other": "{{count, number}} of {{total, number}} Gap words match",
-        "known_one": "{{count, number}} of {{total, number}} Known word match",
+        "known_one": "{{count, number}} of {{total, number}} Known words matches",
         "known_other": "{{count, number}} of {{total, number}} Known words match",
-        "unknown_one": "{{count, number}} of {{total, number}} unknown word match",
+        "unknown_one": "{{count, number}} of {{total, number}} unknown words matches",
         "unknown_other": "{{count, number}} of {{total, number}} unknown words match"
       },
       "total": {

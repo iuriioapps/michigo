@@ -1,4 +1,4 @@
-import type { WordPage, WordScope } from '@michigo/core/schemas';
+import type { WordPage, WordScope, WordView } from '@michigo/core/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,7 @@ import { orpc } from '@/lib/rpc';
 import { useWidth } from '@/lib/use-width';
 
 import { useIsWordActionPending } from './use-word-action';
+import { filterInput, useWordFilters } from './use-word-filters';
 import { useWordWindow } from './use-word-window';
 import { WordSelection } from './word-selection';
 import { type WordViewState, changeWordView, useWordViewState } from './word-view-state';
@@ -25,11 +26,11 @@ const narrowWidth = 960;
 const sortable = ['word', 'occurrences', 'sources', 'known'] as const;
 const emptyOf = { unknown: 'allKnown', gap: 'gapWords', known: 'noneKnown' } as const;
 const noSelection: DataTableSelection = { kind: 'ids', ids: new Set() };
-const noPills = () => undefined;
+const noRange = () => undefined;
 
 /**
  * The stored words of a Project or of one Source.
- * shortcut: no search, no filters and no Word detail, until #180 and #181.
+ * shortcut: no Word detail, until #181.
  */
 export function StoredWords({ projectId, sourceId }: { projectId: string; sourceId?: string }) {
     const { t } = useTranslation();
@@ -56,13 +57,16 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
     const counted = { project: ofProject, group: ofGroup, source: ofSource }[scope.kind];
     const coverage = counted.data;
 
-    const words = useWordWindow({ scope, known, sort });
+    const listed: WordView = { scope, known, ...filterInput(view) };
+    const listedKey = JSON.stringify(listed);
+    const filters = useWordFilters(viewId, listed);
+    const words = useWordWindow({ ...listed, sort });
     const root = useRef<HTMLDivElement>(null);
     const width = useWidth(root);
     const { setKnown, keepFocus } = useSetKnown(root, words.total);
     const [selection, setSelection] = useSelection(
         // The rows change when an action ends, so what was selected meanwhile goes too.
-        `${scope.id} ${known} ${String(useIsWordActionPending())}`,
+        `${listedKey} ${String(useIsWordActionPending())}`,
         words.isCurrent
     );
     const clearSelection = () => {
@@ -81,7 +85,7 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
     useEffect(() => {
         root.current?.querySelector('table')?.parentElement?.scrollTo({ top: 0 });
         // oxlint-disable-next-line react/exhaustive-effect-dependencies -- each of them lists other words.
-    }, [scope.id, known, sort]);
+    }, [listedKey, sort]);
 
     const isDefault = sort.by === 'occurrences' && sort.desc;
     const columns = {
@@ -94,9 +98,31 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
     const order = t(sort.desc ? 'wordView.sortDesc' : 'wordView.sortAsc', {
         column: columns[sort.by]
     });
-    const total = t(`wordView.total.${known}`, { count: words.total ?? 0 });
+    const knownCounts = coverage && {
+        unknown: coverage.words - coverage.knownWords,
+        gap: coverage.gapWords,
+        known: coverage.knownWords,
+        all: coverage.words
+    };
+    const isUnknownInOrder = known === 'unknown' && isDefault;
+    // The line follows the last Gap word that the filters leave.
+    const shownGap = useQuery(
+        orpc.words.list.queryOptions({
+            input: { ...listed, known: 'gap', sort, offset: 0, limit: 1 },
+            enabled: filters.isFiltered && isUnknownInOrder
+        })
+    );
+    const gapAfter = filters.isFiltered ? shownGap.data?.total : coverage?.gapWords;
+    const total = filters.isFiltered
+        ? t(`wordView.summary.${known}`, {
+              count: words.total ?? 0,
+              total: knownCounts?.[known] ?? 0
+          })
+        : t(`wordView.total.${known}`, { count: words.total ?? 0 });
     const summary =
-        words.total === undefined || !words.isCurrent
+        words.total === undefined ||
+        !words.isCurrent ||
+        (filters.isFiltered && knownCounts === undefined)
             ? undefined
             : words.unrecognized === 0
               ? total
@@ -120,39 +146,27 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
                     });
                 }}
                 known={known}
-                knownCounts={
-                    coverage === undefined
-                        ? undefined
-                        : {
-                              unknown: coverage.words - coverage.knownWords,
-                              gap: coverage.gapWords,
-                              known: coverage.knownWords,
-                              all: coverage.words
-                          }
-                }
+                knownCounts={knownCounts}
                 onKnownChange={value => {
                     change({ known: value });
                 }}
+                {...filters.bar}
             />
-            {isDefault ? null : (
+            {isDefault && filters.pills.pills.length === 0 ? null : (
                 <FilterPills
-                    pills={[]}
-                    addable={[]}
-                    sort={{ label: order, defaultLabel: columns.occurrences }}
-                    onAdd={noPills}
-                    onOpenChange={noPills}
-                    onValuesChange={noPills}
-                    onRangeChange={noPills}
-                    onRemove={noPills}
-                    onClear={noPills}
+                    {...filters.pills}
+                    sort={
+                        isDefault ? undefined : { label: order, defaultLabel: columns.occurrences }
+                    }
+                    onRangeChange={noRange}
                     onResetSort={() => {
                         change({ sort: { by: 'occurrences', desc: true } });
                     }}
                 />
             )}
-            <LoadError query={[words.read, counted]} />
+            <LoadError query={[words.read, counted, shownGap]} />
             <WordSelection
-                view={{ scope, known }}
+                view={listed}
                 selection={selection}
                 total={words.total ?? 0}
                 onClear={clearSelection}
@@ -200,8 +214,13 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
                 selection={selection}
                 onSelectionChange={setSelection}
                 gap={
-                    coverage !== undefined && words.isCurrent && known === 'unknown' && isDefault
-                        ? { after: coverage.gapWords, target: coverage.target }
+                    coverage !== undefined &&
+                    gapAfter !== undefined &&
+                    words.isCurrent &&
+                    isUnknownInOrder &&
+                    // Without a visible Gap word there is none to end after.
+                    !(filters.isFiltered && gapAfter === 0)
+                        ? { after: gapAfter, target: coverage.target }
                         : undefined
                 }
                 onKnownChange={(id, value) => {
@@ -216,11 +235,14 @@ export function StoredWords({ projectId, sourceId }: { projectId: string; source
                 }}
                 empty={
                     words.isCurrent
-                        ? known === 'all' || coverage?.words === 0
-                            ? 'noWords'
-                            : emptyOf[known]
+                        ? filters.isFiltered
+                            ? 'noMatch'
+                            : known === 'all' || coverage?.words === 0
+                              ? 'noWords'
+                              : emptyOf[known]
                         : undefined
                 }
+                onClearFilters={filters.clear}
                 summary={summary}
             />
         </div>

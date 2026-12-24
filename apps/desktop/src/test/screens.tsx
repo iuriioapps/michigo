@@ -264,6 +264,25 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'the values of a filter on the stored words',
+        async () => {
+            await showStoredWords(api());
+            await userEvent.click(screen.getByRole('button', { name: /^\W*Filter\W*$/ }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /Part of speech/ }));
+            await screen.findByRole('menuitemcheckbox', { name: /Noun/ });
+            await settled(screen.getByRole('menu', { name: /Part of speech/ }));
+        }
+    ],
+    [
+        'a search of the stored words that finds nothing',
+        async () => {
+            await showStoredWords(api());
+            await userEvent.click(screen.getByRole('button', { name: /Search this table/ }));
+            await userEvent.fill(await screen.findByRole('textbox'), 'ぬるぽ');
+            await screen.findByText(/No words match/);
+        }
+    ],
+    [
         'the question before the stored words are marked',
         async () => {
             await showStoredWords(api());
