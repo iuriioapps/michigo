@@ -1216,15 +1216,6 @@
         "word": "Word",
         "reading": "Reading",
         "partOfSpeechLabel": "Part of speech",
-        "partOfSpeech": {
-            "noun": "Noun",
-            "verb": "Verb",
-            "adjective": "Adjective",
-            "adverb": "Adverb",
-            "expression": "Expression",
-            "name": "Proper noun",
-            "particle": "Particle"
-        },
         "parts_one": "Michigo found {{count, number}} part. Tick the ones to add.",
         "parts_other": "Michigo found {{count, number}} parts. Tick the ones to add.",
         "unrecognized": "Michigo does not recognize this text. Promote it to a word?",
@@ -1236,7 +1227,14 @@
         "addWords_other": "Add {{count, number}} words",
         "promote": "Promote and add",
         "added_one": "Added {{count, number}} word",
-        "added_other": "Added {{count, number}} words"
+        "added_other": "Added {{count, number}} words",
+        "noJapanese": "Michigo found no Japanese text.",
+        "found": "Michigo found one word.",
+        "yours": "Your own word",
+        "known": "Already in the Word Bank",
+        "looking": "Looking for words",
+        "longest_one": "The text can have {{count, number}} character.",
+        "longest_other": "The text can have {{count, number}} characters."
     },
     "csvImport": {
         "title": "Import words from a CSV file",

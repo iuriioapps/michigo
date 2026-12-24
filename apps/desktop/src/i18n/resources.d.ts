@@ -102,16 +102,13 @@ export default interface Resources {
       "alsoList_one": "The word also goes into the Word List {{list}}.",
       "alsoList_other": "The words also go into the Word List {{list}}.",
       "cancel": "Cancel",
+      "found": "Michigo found one word.",
       "hint": "Michigo splits the text into words and shows what it found.",
-      "partOfSpeech": {
-        "adjective": "Adjective",
-        "adverb": "Adverb",
-        "expression": "Expression",
-        "name": "Proper noun",
-        "noun": "Noun",
-        "particle": "Particle",
-        "verb": "Verb"
-      },
+      "known": "Already in the Word Bank",
+      "longest_one": "The text can have {{count, number}} character.",
+      "longest_other": "The text can have {{count, number}} characters.",
+      "looking": "Looking for words",
+      "noJapanese": "Michigo found no Japanese text.",
       "partOfSpeechLabel": "Part of speech",
       "parts_one": "Michigo found {{count, number}} part. Tick the ones to add.",
       "parts_other": "Michigo found {{count, number}} parts. Tick the ones to add.",
@@ -121,7 +118,8 @@ export default interface Resources {
       "text": "Word or text",
       "title": "Add word",
       "unrecognized": "Michigo does not recognize this text. Promote it to a word?",
-      "word": "Word"
+      "word": "Word",
+      "yours": "Your own word"
     },
     "ankiUpdate": {
       "allDecks": "All decks",

@@ -1,8 +1,9 @@
+import { ORPCError } from '@orpc/client';
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createApiStub, renderRoute } from '../test/render';
+import { type ApiStub, createApiStub, renderRoute } from '../test/render';
 
 // A file a person picks in the system dialog.
 const csv = new File(['expression,kana\n食べる,たべる'], 'known-words.csv');
@@ -72,6 +73,116 @@ describe('Word Bank', () => {
         await screen.findByText(/add a Source to a Project/);
         await userEvent.click(screen.getAllByRole('button', { name: 'Add word' }).at(-1)!);
         expect(await screen.findByRole('dialog', { name: 'Add word' })).toBeInTheDocument();
+    });
+
+    it('adds the ticked parts of a text, without the particle', async () => {
+        const api = createApiStub();
+        const add = vi.spyOn(api.words, 'add');
+        add.mockRejectedValueOnce(new ORPCError('storage.failed'));
+        renderRoute('/words', api);
+        await userEvent.click(await screen.findByRole('button', { name: 'Add word' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Add word' });
+        const field = within(dialog).getByRole('textbox', { name: 'Word or text' });
+
+        await userEvent.fill(field, '冒険がぬるぽ');
+        await within(dialog).findAllByText('Michigo found 3 parts. Tick the ones to add.');
+        await userEvent.click(within(dialog).getByRole('checkbox', { name: /が/ }));
+        await userEvent.click(
+            within(dialog).getByRole('checkbox', { name: /ぬるぽ.*Unrecognized/ })
+        );
+        await userEvent.click(within(dialog).getByRole('checkbox', { name: /が/ }));
+        const submit = within(dialog).getByRole('button', { name: 'Add 2 words' });
+        await userEvent.click(submit);
+        expect(await within(dialog).findByText(/storage\.failed/)).toBeInTheDocument();
+        await userEvent.click(submit);
+
+        expect(await screen.findByText('Added 2 words')).toBeInTheDocument();
+        expect(add.mock.lastCall?.[0]).toEqual({ text: '冒険がぬるぽ', parts: [0, 2] });
+        expect(await screen.findByText('4 words, 0 Known')).toBeInTheDocument();
+        await expect.poll(() => screen.queryByRole('dialog', { name: 'Add word' })).toBeNull();
+    });
+
+    it('adds only what it found in the text that is there now', async () => {
+        const api = createApiStub();
+        const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
+        const add = vi.spyOn(api.words, 'add');
+        renderRoute('/words', {
+            ...api,
+            words: {
+                ...api.words,
+                split: async (input, options) => {
+                    if (input.text === '旅') {
+                        await held;
+                    }
+
+                    return api.words.split(input, options);
+                }
+            }
+        });
+        await userEvent.click(await screen.findByRole('button', { name: 'Add word' }));
+        const field = await screen.findByRole('textbox', { name: 'Word or text' });
+
+        await userEvent.fill(field, 'magic');
+        expect((await screen.findAllByText('Michigo found no Japanese text.'))[0]).toBeVisible();
+        await userEvent.fill(field, '冒険');
+        await screen.findByText('ぼうけん');
+        await userEvent.fill(field, '旅');
+        await screen.findByRole('button', { name: 'Add word', busy: true });
+        await userEvent.keyboard('{Enter}');
+        expect(add).not.toHaveBeenCalled();
+        release(undefined);
+        await screen.findByText('たび');
+        await userEvent.keyboard('{Enter}');
+
+        expect(await screen.findByText('Already in the Word Bank')).toBeInTheDocument();
+        expect(add.mock.lastCall?.[0]).toEqual({ text: '旅', parts: [0] });
+    });
+
+    it('adds once, and stays open until that is done', async () => {
+        const api = createApiStub();
+        const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
+        const add = vi.fn<ApiStub['words']['add']>(async (input, options) => {
+            await held;
+
+            return api.words.add(input, options);
+        });
+        const split = vi.spyOn(api.words, 'split');
+        renderRoute('/words', { ...api, words: { ...api.words, add } });
+        await userEvent.click(await screen.findByRole('button', { name: 'Add word' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Add word' });
+        const field = within(dialog).getByRole('textbox', { name: 'Word or text' });
+
+        // A tick belongs to its text.
+        await userEvent.fill(field, '冒険が旅');
+        await userEvent.click(await within(dialog).findByRole('checkbox', { name: /冒険/ }));
+        await userEvent.fill(field, '旅が冒険');
+        await within(dialog).findByRole('button', { name: 'Add 2 words' });
+        const asked = split.mock.calls.length;
+        field.focus();
+        await userEvent.keyboard('{Enter}{Enter}');
+        await within(dialog).findByRole('button', { busy: true });
+        await userEvent.keyboard('{Escape}');
+        expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled();
+        release(undefined);
+
+        expect(await screen.findByText('Added 1 word')).toBeInTheDocument();
+        expect(add).toHaveBeenCalledOnce();
+        expect(split).toHaveBeenCalledTimes(asked);
+        await expect.poll(() => screen.queryByRole('dialog', { name: 'Add word' })).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Add word' }));
+        expect(await screen.findByRole('textbox', { name: 'Word or text' })).toHaveValue('');
+    });
+
+    it('asks before it promotes a text that it does not recognize', async () => {
+        renderRoute('/words');
+        await userEvent.click(await screen.findByRole('button', { name: 'Add word' }));
+        await userEvent.fill(
+            await screen.findByRole('textbox', { name: 'Word or text' }),
+            'ぬるぽ'
+        );
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Promote and add' }));
+        expect(await screen.findByText('Added 1 word')).toBeInTheDocument();
     });
 
     it('walks a CSV import from the file to the result', async () => {
