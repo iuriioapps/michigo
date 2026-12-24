@@ -8,8 +8,22 @@ type Input<Method extends (input: never) => unknown> = Parameters<Method>[0];
  * One procedure per store method. The inputs have a type and no schema: main has checked them, and
  * only main can reach this worker.
  */
-export function createStorageRouter({ projects, settings, sources, words }: Stores) {
+export function createStorageRouter({ coverage, projects, settings, sources, words }: Stores) {
     return {
+        coverage: {
+            ofProject: os
+                .input(type<Input<typeof coverage.ofProject>>())
+                .handler(async ({ input }) => coverage.ofProject(input)),
+            ofSource: os
+                .input(type<Input<typeof coverage.ofSource>>())
+                .handler(async ({ input }) => coverage.ofSource(input)),
+            inProject: os
+                .input(type<Input<typeof coverage.inProject>>())
+                .handler(async ({ input }) => coverage.inProject(input)),
+            setOptions: os
+                .input(type<Input<typeof coverage.setOptions>>())
+                .handler(async ({ input }) => coverage.setOptions(input))
+        },
         projects: {
             list: os.handler(async () => projects.list()),
             create: os

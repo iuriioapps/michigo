@@ -2,8 +2,9 @@ import type { DatabaseSync } from 'node:sqlite';
 
 import type { SettingsStore } from '@michigo/core';
 import type { ProjectStore, SourceStore } from '@michigo/source';
-import type { WordStore } from '@michigo/vocab';
+import type { CoverageStore, WordStore } from '@michigo/vocab';
 
+import { createCoverageStore } from './counts/store';
 import { createProjectStore } from './projects/store';
 import { createSettingsStore } from './settings/store';
 import { createSourceStore } from './sources/store';
@@ -11,6 +12,7 @@ import { createWordStore } from './words/store';
 
 /** Every store that `michigo.db` serves, under the name a call reaches it by. */
 export interface Stores {
+    readonly coverage: CoverageStore;
     readonly projects: ProjectStore;
     readonly settings: SettingsStore;
     readonly sources: SourceStore;
@@ -19,6 +21,7 @@ export interface Stores {
 
 export function createStores(db: DatabaseSync, now: () => number): Stores {
     return {
+        coverage: createCoverageStore(db),
         projects: createProjectStore(db, now),
         settings: createSettingsStore(db),
         sources: createSourceStore(db, now),
