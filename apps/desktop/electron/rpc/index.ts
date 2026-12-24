@@ -5,6 +5,7 @@ import { RPC_CONNECT } from '../../shared/ports';
 import { trustedSender } from '../trusted-sender';
 import { app } from './app';
 import { type RpcContext, logCalls, os } from './base';
+import { coverage } from './coverage';
 import { folders } from './folders';
 import { createRendererLineLimit, log as logRouter } from './log';
 import { manifest } from './manifest';
@@ -19,6 +20,7 @@ export const router = os.use(logCalls).router({
     projects,
     sources,
     words,
+    coverage,
     settings,
     log: logRouter,
     folders,

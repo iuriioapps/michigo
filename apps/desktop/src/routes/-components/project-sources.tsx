@@ -25,6 +25,8 @@ export function ProjectSources() {
     const { id: projectId, name, target } = project.useLoaderData();
     const [addOpen, setAddOpen] = useState(false);
     const list = useQuery(orpc.sources.list.queryOptions({ input: { projectId } }));
+    const counted = useQuery(orpc.coverage.inProject.queryOptions({ input: { projectId } }));
+    const counts = new Map(counted.data?.map(count => [count.id, count]));
     const create = useMutation(orpc.sources.create.mutationOptions());
 
     return (
@@ -43,7 +45,7 @@ export function ProjectSources() {
                     {t('sources.import')}
                 </Button>
             </div>
-            <LoadError query={list} />
+            <LoadError query={[list, counted]} />
             {/* A list that could not be read again is not empty. */}
             {list.isError && !list.data?.length ? null : (
                 <SourcesTable
@@ -51,12 +53,26 @@ export function ProjectSources() {
                     className="min-h-60 flex-1"
                     loading={list.isPending}
                     groups={[]}
-                    ungrouped={(list.data ?? []).map(source => ({
-                        id: source.id,
-                        title: source.title,
-                        format: t(`sources.format.${formatKey(source)}`),
-                        target
-                    }))}
+                    ungrouped={(list.data ?? []).map(source => {
+                        const count = counts.get(source.id);
+                        const row = {
+                            id: source.id,
+                            title: source.title,
+                            format: t(`sources.format.${formatKey(source)}`),
+                            target
+                        };
+
+                        return count === undefined
+                            ? row
+                            : {
+                                  ...row,
+                                  target: count.target,
+                                  words: count.words,
+                                  unknown: count.words - count.knownWords,
+                                  coverage: count.percent,
+                                  gapWords: count.gapWords
+                              };
+                    })}
                     empty={<NoSources />}
                     renderSourceLink={(sourceId, props) => (
                         <Link

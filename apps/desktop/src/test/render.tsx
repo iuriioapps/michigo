@@ -1,4 +1,5 @@
 import {
+    type Coverage,
     DEFAULT_SETTINGS,
     type ManifestInfo,
     type Project,
@@ -139,6 +140,22 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
         { id: 2, known: false, spellings: [{ id: 2, text: '旅', reading: 'タビ' }] }
     ];
 
+    // The text has 魔法使い and の once and 旅 twice, and の is Unrecognized.
+    const coverageOf = (): Coverage => {
+        const [wizard, travel] = words.map(({ known }) => known);
+        const knownWords = words.filter(({ known }) => known).length;
+
+        return {
+            percent: 25 * ((wizard ? 1 : 0) + (travel ? 2 : 0)),
+            words: 3,
+            knownWords,
+            unrecognized: 1,
+            gapWords: 3 - knownWords,
+            target: settings.coverageTarget,
+            targetSetOn: 'global'
+        };
+    };
+
     const add = (name: string): Project => {
         const project: Project = {
             id: crypto.randomUUID(),
@@ -191,6 +208,33 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
 
                 return Promise.resolve(source);
             }
+        },
+        coverage: {
+            ofProject: ({ id }) => {
+                const count = sources.filter(({ projectId }) => projectId === id).length;
+
+                return Promise.resolve({
+                    ...(count === 0
+                        ? {
+                              ...coverageOf(),
+                              percent: 0,
+                              words: 0,
+                              knownWords: 0,
+                              unrecognized: 0,
+                              gapWords: 0
+                          }
+                        : coverageOf()),
+                    sources: count,
+                    counting: 'pooled'
+                });
+            },
+            ofSource: () => Promise.resolve(coverageOf()),
+            inProject: ({ projectId }) =>
+                Promise.resolve(
+                    sources
+                        .filter(source => source.projectId === projectId)
+                        .map(({ id }) => ({ id, ...coverageOf() }))
+                )
         },
         words: {
             get: ({ id }) => {

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { Plus, X } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -10,11 +10,12 @@ import { PageHeader } from '@/components/patterns/page-header';
 import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { emptyProject, fakeProject } from '@/fake/projects';
+import { emptyProject, fakeProject, withCoverage } from '@/fake/projects';
 import { orpc } from '@/lib/rpc';
 import { cn } from '@/lib/utils';
 
 import { ProjectCard } from './-components/project-card';
+import { projectCoverage } from './-components/project-coverage';
 
 export const Route = createFileRoute('/')({ component: ProjectsPage });
 
@@ -66,8 +67,19 @@ function ProjectsPage() {
     // shortcut: dismissed for this window only, until settings persist it.
     const [showGetStarted, setShowGetStarted] = useState(true);
     const list = useQuery(orpc.projects.list.queryOptions());
-    const projects = list.data?.map(project => fakeProject(project.id) ?? emptyProject(project));
-    const sources = (projects ?? []).reduce((sum, project) => sum + project.sourceCount, 0);
+    const counts = useQueries({
+        queries: (list.data ?? []).map(({ id }) => projectCoverage(id))
+    });
+    const projects = list.data?.map(
+        (project, at) =>
+            fakeProject(project.id) ?? withCoverage(emptyProject(project), counts[at]?.data)
+    );
+    // Missing until every Project is counted.
+    const sources = projects?.reduce<number | undefined>(
+        (sum, { sourceCount }) =>
+            sum === undefined || sourceCount === undefined ? undefined : sum + sourceCount,
+        0
+    );
     const newProject = (
         <Button variant="primary" onClick={openNewProject}>
             <Plus />
@@ -84,16 +96,18 @@ function ProjectsPage() {
                         ? undefined
                         : projects.length === 0
                           ? t('projects.none')
-                          : t('projects.summary', {
-                                projects: t('projects.count', { count: projects.length }),
-                                sources: t('projects.sources', { count: sources })
-                            })
+                          : sources === undefined
+                            ? t('projects.count', { count: projects.length })
+                            : t('projects.summary', {
+                                  projects: t('projects.count', { count: projects.length }),
+                                  sources: t('projects.sources', { count: sources })
+                              })
                 }
                 actions={newProject}
             />
 
             <div className="flex flex-col gap-6 px-8 pb-8">
-                <LoadError query={list} />
+                <LoadError query={[list, ...counts]} />
                 {projects === undefined ? (
                     list.isError ? null : (
                         <p className="text-sm text-muted">{t('common.loading')}</p>

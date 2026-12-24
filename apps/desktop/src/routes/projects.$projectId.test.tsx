@@ -780,3 +780,114 @@ describe('project tabs', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 });
+
+/** A stored Project with one Source, whose word 旅 is Known. */
+const withSource = async () => {
+    const api = createApiStub();
+    const project = await api.projects.create({ name: 'Lantern Street' }, {});
+    await api.sources.create({ projectId: project.id, title: '旅の本', text: '旅' }, {});
+    await api.words.setKnown({ ids: [2], known: true }, {});
+
+    return { api, project };
+};
+
+describe('the Coverage of a stored Project', () => {
+    it('stands in the header and in the row of each Source', async () => {
+        const { api, project } = await withSource();
+        renderRoute(`/projects/${project.id}/sources`, api);
+
+        expect(await screen.findByRole('button', { name: /^50\.0% Coverage/ })).toBeVisible();
+        const row = (await screen.findByRole('link', { name: '旅の本' })).closest('tr')!;
+        const cells = () =>
+            within(row)
+                .getAllByRole('cell')
+                .map(cell => cell.textContent);
+        await expect.poll(cells).toEqual(['旅の本', expect.stringContaining('50%'), '3', '2', '2']);
+    });
+
+    it('names one error for the rows, and Try again counts them', async () => {
+        const user = userEvent.setup();
+        const { api, project } = await withSource();
+        const inProject = vi
+            .fn<ApiStub['coverage']['inProject']>(api.coverage.inProject)
+            .mockRejectedValueOnce(new ORPCError('storage.failed'));
+        renderRoute(`/projects/${project.id}/sources`, {
+            ...api,
+            coverage: { ...api.coverage, inProject }
+        });
+
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('storage.failed');
+        await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+        const row = (await screen.findByRole('link', { name: '旅の本' })).closest('tr')!;
+        expect(await within(row).findByText('50%')).toBeVisible();
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('stands on the card of the Project', async () => {
+        const { api } = await withSource();
+        renderRoute('/', api);
+
+        const card = await within(await screen.findByRole('main')).findByRole('link', {
+            name: /Lantern Street/
+        });
+        await expect.poll(() => card.textContent).toContain('50.0%');
+        expect(card).toHaveTextContent('1 Source');
+    });
+
+    it('names the error when Coverage cannot be counted', async () => {
+        const { api, project } = await withSource();
+        renderRoute(`/projects/${project.id}/words`, {
+            ...api,
+            coverage: {
+                ...api.coverage,
+                ofProject: () => Promise.reject(new ORPCError('storage.failed'))
+            }
+        });
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('storage.failed');
+    });
+
+    it('counts no Sources in a sentence when it does not know how many there are', async () => {
+        const { api, project } = await withSource();
+        const coverage = {
+            ...api.coverage,
+            ofProject: () => Promise.reject(new ORPCError('storage.failed'))
+        };
+        renderRoute(`/projects/${project.id}/settings`, { ...api, coverage });
+        expect(await screen.findByText(/^This deletes all Sources and/)).toBeVisible();
+    });
+
+    it('names one error on the Projects page, and Try again counts every Project', async () => {
+        const user = userEvent.setup();
+        const { api } = await withSource();
+        await api.projects.create({ name: 'Lyrics' }, {});
+        const ofProject = vi
+            .fn<ApiStub['coverage']['ofProject']>(api.coverage.ofProject)
+            .mockRejectedValueOnce(new ORPCError('storage.failed'))
+            .mockRejectedValueOnce(new ORPCError('storage.failed'));
+        renderRoute('/', { ...api, coverage: { ...api.coverage, ofProject } });
+
+        const alert = await screen.findByRole('alert');
+        const main = within(screen.getByRole('main'));
+        // A part of the Sources is no total.
+        expect(main.getByText('5 Projects')).toBeVisible();
+        await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+        await expect
+            .poll(() => main.getByRole('link', { name: /Lyrics/ }).textContent)
+            .toContain('0 Sources');
+        const card = main.getByRole('link', { name: /Lantern Street/ });
+        expect(card).toHaveTextContent('1 Source');
+        expect(card).toHaveTextContent('3 words, 2 unknown (1 Unrecognized)');
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it.each(['words', 'grammar'])('says that the %s tab has no list yet', async tab => {
+        const { api, project } = await withSource();
+        renderRoute(`/projects/${project.id}/${tab}`, api);
+
+        expect(await screen.findByRole('heading', { name: 'Not available yet' })).toBeVisible();
+    });
+});

@@ -8,7 +8,7 @@ import { projectSources, sourcesOf } from '@/fake/sources';
 import { textLang } from '@/lib/lang';
 
 import { GrammarTab } from './-components/grammar-tab';
-import { NoSources } from './-components/no-sources';
+import { NothingToList } from './-components/no-sources';
 
 export const Route = createFileRoute('/projects/$projectId/grammar')({ component: ProjectGrammar });
 
@@ -48,7 +48,7 @@ function ProjectGrammar() {
     if (all.length === 0) {
         return (
             <div className="px-8 pt-4">
-                <NoSources />
+                <NothingToList />
             </div>
         );
     }

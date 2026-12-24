@@ -35,6 +35,8 @@ export interface CoverageMeterProps {
     coverage: number;
     knownWords: number;
     totalWords: number;
+    /** The Unrecognized pieces among the unknown words. */
+    unrecognized?: number | undefined;
     /** The Coverage target in percent, and where the nearest set value comes from. */
     target: number;
     targetSetOn: 'global' | 'project';
@@ -42,7 +44,8 @@ export interface CoverageMeterProps {
     wordsLeft: number;
     /** One row per level; left out while the JLPT setting is off or no list is active. */
     jlpt?: readonly JlptLevelRow[];
-    onShowGapWords: () => void;
+    /** Left out where no list can show them. */
+    onShowGapWords?: (() => void) | undefined;
     onChangeTarget: () => void;
 }
 
@@ -131,6 +134,7 @@ export function CoverageMeter({
     coverage,
     knownWords,
     totalWords,
+    unrecognized = 0,
     target,
     targetSetOn,
     wordsLeft,
@@ -224,10 +228,17 @@ export function CoverageMeter({
                         label={t('patterns.coverageMeter.known')}
                         value={knownText}
                     >
-                        {t('patterns.coverageMeter.knownWords', {
-                            known: knownWords,
-                            count: totalWords
-                        })}
+                        {unrecognized > 0
+                            ? t('patterns.coverageMeter.knownWordsUnrecognized', {
+                                  known: knownWords,
+                                  count: totalWords,
+                                  unknown: totalWords - knownWords,
+                                  unrecognized
+                              })
+                            : t('patterns.coverageMeter.knownWords', {
+                                  known: knownWords,
+                                  count: totalWords
+                              })}
                     </Stat>
                     <Stat
                         measure="goal"
@@ -298,7 +309,7 @@ export function CoverageMeter({
                 )}
                 <Separator />
                 <div className="flex items-center gap-2">
-                    {reached ? null : (
+                    {reached || onShowGapWords === undefined ? null : (
                         <Popover.Close render={<Button size="sm" />} onClick={onShowGapWords}>
                             {t('patterns.coverageMeter.showGapWords')}
                         </Popover.Close>

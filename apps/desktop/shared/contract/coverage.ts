@@ -1,0 +1,19 @@
+import {
+    CoverageSchema,
+    ProjectCoverageSchema,
+    ProjectSchema,
+    SourceCoverageSchema,
+    SourceSchema
+} from '@michigo/core/schemas';
+import { z } from 'zod';
+
+import { base } from './base';
+
+export const coverage = {
+    ofProject: base.input(ProjectSchema.pick({ id: true })).output(ProjectCoverageSchema),
+    ofSource: base.input(SourceSchema.pick({ id: true })).output(CoverageSchema),
+    /** The Coverage of each Source of a Project. */
+    inProject: base
+        .input(z.object({ projectId: ProjectSchema.shape.id }))
+        .output(z.array(SourceCoverageSchema))
+};

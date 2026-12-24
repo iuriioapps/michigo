@@ -10,6 +10,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { LoadError } from '@/components/features/load-error';
 import { CoverageMeter } from '@/components/patterns/coverage-meter';
 import { PageHeader } from '@/components/patterns/page-header';
 import { buttonClasses } from '@/components/ui/button';
@@ -17,6 +18,8 @@ import { Tabs, tabClasses } from '@/components/ui/tabs';
 import { emptyProject, fakeProject } from '@/fake/projects';
 import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
+
+import { useProjectCoverage } from './-components/project-coverage';
 
 export const Route = createFileRoute('/projects/$projectId')({
     // The loader decides whether the page exists, so the component never sees a missing Project.
@@ -35,6 +38,11 @@ export const Route = createFileRoute('/projects/$projectId')({
         if (project === undefined) {
             throw notFound();
         }
+
+        // The header is higher with the rings, so the page waits for them. It names a failure itself.
+        await queryClient
+            .query(orpc.coverage.ofProject.queryOptions({ input: { id: projectId } }))
+            .catch(() => undefined);
 
         return emptyProject(project);
     },
@@ -70,7 +78,7 @@ function ProjectNotFound() {
 /** The Project header and its tabs over the open tab, which fills the rest of the pane. */
 function ProjectLayout() {
     const { t } = useTranslation();
-    const project = Route.useLoaderData();
+    const { project, query } = useProjectCoverage(Route.useLoaderData());
     const navigate = useNavigate();
     const onWords =
         useMatch({ from: '/projects/$projectId/words', shouldThrow: false }) !== undefined;
@@ -94,25 +102,31 @@ function ProjectLayout() {
                             onOpenChange={setCoverageOpen}
                             scope={{
                                 kind: 'project',
-                                sources: project.sourceCount,
+                                sources: project.sourceCount ?? 0,
                                 average: project.counting === 'average'
                             }}
                             coverage={project.coverage}
                             knownWords={project.knownWords}
+                            unrecognized={project.unrecognized}
                             totalWords={project.totalWords}
                             target={project.target}
                             targetSetOn={project.targetSetOn}
                             wordsLeft={project.wordsLeft}
-                            onShowGapWords={() => {
-                                setCoverageOpen(false);
-                                void navigate({
-                                    to: '/projects/$projectId/words',
-                                    params: { projectId: project.id },
-                                    state: { known: 'gap', presetAt: Date.now() },
-                                    // From the Words tab itself, so Back does not apply the preset again.
-                                    replace: onWords
-                                });
-                            }}
+                            onShowGapWords={
+                                // shortcut: the Words tab lists no stored words, until #181.
+                                fakeProject(project.id) === undefined
+                                    ? undefined
+                                    : () => {
+                                          setCoverageOpen(false);
+                                          void navigate({
+                                              to: '/projects/$projectId/words',
+                                              params: { projectId: project.id },
+                                              state: { known: 'gap', presetAt: Date.now() },
+                                              // From the Words tab itself, so Back does not apply the preset again.
+                                              replace: onWords
+                                          });
+                                      }
+                            }
                             onChangeTarget={() => {
                                 setCoverageOpen(false);
                                 void navigate({
@@ -136,6 +150,9 @@ function ProjectLayout() {
                     </Link>
                 ))}
             </Tabs>
+            <div className="px-8 not-empty:pt-4">
+                <LoadError query={query} />
+            </div>
             {/* Keyed by the Project, so a tab's state starts over when another Project opens. The least height
                 keeps a tab usable in a small or zoomed window, where the page then scrolls too. */}
             <div key={project.id} className="flex min-h-90 flex-1 flex-col px-8 pt-4 pb-8">

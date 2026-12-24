@@ -252,6 +252,42 @@ describe('a stored Source', () => {
         expect(within(detail).queryByRole('button', { name: 'More' })).toBeNull();
     });
 
+    it('follows a word that is marked Known in the rings of the Source', async () => {
+        const user = userEvent.setup();
+        await openStored(createApiStub());
+        const rings = await screen.findByRole('button', { name: /^0\.0% Coverage/ });
+        await expect.poll(async () => (await words('旅'))[0]?.ariaDescription).toBe('Unknown');
+
+        (await words('旅'))[0]?.focus();
+        await user.keyboard('k');
+
+        await expect.poll(() => rings.getAttribute('aria-label')).toMatch(/^50\.0% Coverage/);
+        await user.click(rings);
+        const details = await screen.findByRole('dialog', { name: 'Coverage of this Source' });
+        expect(
+            within(details).getByText('1 of 3 words, 2 unknown (1 Unrecognized)')
+        ).toBeInTheDocument();
+        // No list can show them yet.
+        expect(within(details).queryByRole('button', { name: /Gap words/ })).toBeNull();
+
+        await user.click(within(details).getByRole('button', { name: 'Change the target' }));
+        expect(await screen.findByRole('textbox', { name: 'Coverage target' })).toBeVisible();
+    });
+
+    it('names the error when the Coverage of the Source cannot be read', async () => {
+        const api = createApiStub();
+        await openStored({
+            ...api,
+            coverage: {
+                ...api.coverage,
+                ofSource: () => Promise.reject(new ORPCError('storage.failed'))
+            }
+        });
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('storage.failed');
+        expect(await words('旅')).toHaveLength(2);
+    });
+
     it('toggles Known on the focused word with K, and says so', async () => {
         const user = userEvent.setup();
         await openStored(createApiStub());
