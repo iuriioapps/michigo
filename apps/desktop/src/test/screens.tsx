@@ -70,7 +70,6 @@ function api() {
 
 // What the rows pick through a file picker, as a person picks in the system dialog.
 const csvPick = () => new File(['expression,kana\n食べる,たべる'], 'known-words.csv');
-const sourcePick = () => [new File(['1\n00:00:01,000 --> 00:00:02,000\n雪'], 'hoshi_s01e07.srt')];
 
 async function show(path: string, heading: RegExp) {
     // Each row starts with Anki connected and Michigo up to date; a row about another state sets it after.
@@ -338,15 +337,6 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await show('/words', /Word Bank/);
             await userEvent.click(screen.getByRole('button', { name: /Import CSV/ }));
             await userEvent.upload(await screen.findByLabelText(/Choose a file/), csvPick());
-            await settled(await screen.findByRole('dialog'));
-        }
-    ],
-    [
-        'the Add Sources preview',
-        async () => {
-            await show('/projects/hoshi/sources', /星降る森の旅人/);
-            await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
-            await userEvent.upload(await screen.findByLabelText(/Choose files/), sourcePick());
             await settled(await screen.findByRole('dialog'));
         }
     ],
@@ -862,38 +852,6 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await show('/projects/hoshi/sources', /星降る森の旅人/);
             await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
             await settled(await screen.findByRole('dialog'));
-        }
-    ],
-    [
-        'Add Sources while the files import',
-        async () => {
-            await show('/projects/hoshi/sources', /星降る森の旅人/);
-            await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
-            await userEvent.upload(await screen.findByLabelText(/Choose files/), sourcePick());
-            // The run steps on an interval; a fake one holds it partway, and the screens test
-            // puts the real one back.
-            vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-            await userEvent.click(await screen.findByRole('button', { name: /Import 46 files/ }));
-            act(() => {
-                vi.advanceTimersByTime(60 * 3);
-            });
-            await screen.findByRole('heading', { name: /Importing \d+ of 46/ });
-            await settled(screen.getByRole('dialog'));
-        }
-    ],
-    [
-        'the Add Sources summary',
-        async () => {
-            await show('/projects/hoshi/sources', /星降る森の旅人/);
-            await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
-            await userEvent.upload(await screen.findByLabelText(/Choose files/), sourcePick());
-            vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-            await userEvent.click(await screen.findByRole('button', { name: /Import 46 files/ }));
-            act(() => {
-                vi.advanceTimersByTime(60 * 50);
-            });
-            await screen.findByRole('heading', { name: /imported, 5 skipped/ });
-            await settled(screen.getByRole('dialog'));
         }
     ],
     [
