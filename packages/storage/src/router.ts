@@ -8,7 +8,14 @@ type Input<Method extends (input: never) => unknown> = Parameters<Method>[0];
  * One procedure per store method. The inputs have a type and no schema: main has checked them, and
  * only main can reach this worker.
  */
-export function createStorageRouter({ coverage, projects, settings, sources, words }: Stores) {
+export function createStorageRouter({
+    coverage,
+    groups,
+    projects,
+    settings,
+    sources,
+    words
+}: Stores) {
     return {
         coverage: {
             ofProject: os
@@ -23,6 +30,26 @@ export function createStorageRouter({ coverage, projects, settings, sources, wor
             setOptions: os
                 .input(type<Input<typeof coverage.setOptions>>())
                 .handler(async ({ input }) => coverage.setOptions(input))
+        },
+        groups: {
+            list: os
+                .input(type<Input<typeof groups.list>>())
+                .handler(async ({ input }) => groups.list(input)),
+            create: os
+                .input(type<Input<typeof groups.create>>())
+                .handler(async ({ input }) => groups.create(input)),
+            rename: os
+                .input(type<Input<typeof groups.rename>>())
+                .handler(async ({ input }) => groups.rename(input)),
+            setCollapsed: os
+                .input(type<Input<typeof groups.setCollapsed>>())
+                .handler(async ({ input }) => groups.setCollapsed(input)),
+            move: os
+                .input(type<Input<typeof groups.move>>())
+                .handler(async ({ input }) => groups.move(input)),
+            delete: os
+                .input(type<Input<typeof groups.delete>>())
+                .handler(async ({ input }) => groups.delete(input))
         },
         projects: {
             list: os.handler(async () => projects.list()),
@@ -54,7 +81,22 @@ export function createStorageRouter({ coverage, projects, settings, sources, wor
                 .handler(async ({ input }) => sources.list(input)),
             read: os
                 .input(type<Input<typeof sources.read>>())
-                .handler(async ({ input }) => sources.read(input))
+                .handler(async ({ input }) => sources.read(input)),
+            rename: os
+                .input(type<Input<typeof sources.rename>>())
+                .handler(async ({ input }) => sources.rename(input)),
+            move: os
+                .input(type<Input<typeof sources.move>>())
+                .handler(async ({ input }) => sources.move(input)),
+            moveToProject: os
+                .input(type<Input<typeof sources.moveToProject>>())
+                .handler(async ({ input }) => sources.moveToProject(input)),
+            delete: os
+                .input(type<Input<typeof sources.delete>>())
+                .handler(async ({ input }) => sources.delete(input)),
+            untouchedWords: os
+                .input(type<Input<typeof sources.untouchedWords>>())
+                .handler(async ({ input }) => sources.untouchedWords(input))
         },
         words: {
             get: os

@@ -5,7 +5,8 @@ import { MichigoError } from '@michigo/core';
 import { type Source, SourceSchema } from '@michigo/core/schemas';
 import type { SourceStore } from '@michigo/source';
 
-import { createSourceCounter } from '../counts/count';
+import { type SourceOwners, createSourceCounter } from '../counts/count';
+import { UNTOUCHED } from '../projects/store';
 import { inTransaction } from '../transaction';
 import { createWordFinder } from './words';
 
@@ -16,13 +17,14 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
             (id, project_id, title, created_at, format, pipeline_version, file_name, content)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    const columns = `id, project_id AS projectId, title, format, file_name AS fileName,
-        created_at AS createdAt`;
-    const list = db.prepare(
-        `SELECT ${columns} FROM sources WHERE project_id = ? ORDER BY created_at, key`
-    );
+    const columns = `id, project_id AS projectId, group_id AS groupId, title, format,
+        file_name AS fileName, created_at AS createdAt`;
+    const list = db.prepare(`
+        SELECT ${columns} FROM sources JOIN source_places ON source_key = key
+        WHERE project_id = ? ORDER BY position, key
+    `);
     const find = db.prepare(`
-        SELECT key, ${columns} FROM sources
+        SELECT key, ${columns} FROM sources JOIN source_places ON source_key = key
         WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE NOT deleted)
     `);
     const sentencesOf = db.prepare(`
@@ -48,10 +50,71 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
         VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
     const findWord = createWordFinder(db, now);
-    const count = createSourceCounter(db);
+    const counter = createSourceCounter(db);
+    // `IS`, because Ungrouped is NULL. The Sources of a group are all in one Project.
+    const append = db.prepare(`
+        INSERT INTO source_places (source_key, group_id, position)
+        SELECT :key, :groupId, ifnull(max(position) + 1, 0)
+        FROM sources JOIN source_places ON source_key = key
+        WHERE project_id = :projectId AND group_id IS :groupId
+        ON CONFLICT DO UPDATE SET group_id = excluded.group_id, position = excluded.position
+    `);
+    const others = db.prepare(`
+        SELECT key FROM sources JOIN source_places ON source_key = key
+        WHERE project_id = :projectId AND group_id IS :groupId AND key <> :key
+        ORDER BY position, key
+    `);
+    const place = db.prepare(
+        'UPDATE source_places SET group_id = ?, position = ? WHERE source_key = ?'
+    );
+    const groupIn = db.prepare('SELECT 1 FROM source_groups WHERE id = ? AND project_id = ?');
+    const rename = db.prepare('UPDATE sources SET title = ? WHERE id = ?');
+    const setProject = db.prepare('UPDATE sources SET project_id = ? WHERE key = ?');
+    const remove = db.prepare('DELETE FROM sources WHERE key = ?');
+    // The words of the Source through its Lines, because `source_words` finds them only by the word.
+    const ONLY_HERE = `
+        FROM words WHERE ${UNTOUCHED} AND id IN (
+            SELECT word_id FROM lines
+            JOIN sentences ON line_id = lines.id
+            JOIN occurrences ON sentence_id = sentences.id
+            WHERE source_key = :key
+        ) AND NOT EXISTS (SELECT 1 FROM source_words WHERE word_id = words.id AND source_key <> :key)
+    `;
+    const countOnlyHere = db.prepare(`SELECT count(*) AS count ${ONLY_HERE}`);
+    const listOnlyHere = db.prepare(`SELECT id ${ONLY_HERE}`);
+    // The clean-up of a Project that takes its words along must not find these occurring nowhere.
+    const spareWords = db.prepare(`
+        DELETE FROM project_words
+        WHERE project_id IN (SELECT id FROM projects WHERE deleted = 2) AND word_id IN (
+            SELECT word_id FROM lines
+            JOIN sentences ON line_id = lines.id
+            JOIN occurrences ON sentence_id = sentences.id
+            WHERE source_key = :key
+        )
+    `);
+    const removeWord = db.prepare('DELETE FROM words WHERE id = ?');
+
+    const found = (id: string) => {
+        const row = find.get(id);
+
+        if (row === undefined) {
+            throw new MichigoError('source.notFound');
+        }
+
+        return row;
+    };
 
     return {
-        async create({ projectId, title, input, format, pipelineVersion, lines, ...found }) {
+        async create({
+            projectId,
+            title,
+            input,
+            format,
+            pipelineVersion,
+            lines,
+            words: texts,
+            occurrences
+        }) {
             const source = SourceSchema.parse({
                 id: randomUUID(),
                 projectId,
@@ -86,8 +149,7 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
                     }
                 }
 
-                const words = found.words.map(findWord);
-                const { occurrences } = found;
+                const words = texts.map(findWord);
                 for (let at = 0; at < occurrences.length; at += 4) {
                     const [sentence = -1, offset = 0, length = 0, word = -1] = occurrences.subarray(
                         at,
@@ -111,20 +173,82 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
                         saved.joined
                     );
                 }
-                count({ key, projectId });
+                append.run({ key, projectId, groupId: null });
+                counter.count(key, { projectId, groupId: null });
             });
 
             return source;
         },
         list: async projectId => list.all(projectId).map(sourceOf),
         async read(id) {
+            const row = found(id);
+
+            return { source: sourceOf(row), lines: linesOf(sentencesOf.all(Number(row['key']))) };
+        },
+        async rename({ id, title }) {
+            rename.run(title, id);
+        },
+        async move({ id, groupId, index }) {
+            inTransaction(db, () => {
+                const { key, projectId, groupId: from } = placeOf(found(id));
+
+                if (groupId !== null && groupIn.get(groupId, projectId) === undefined) {
+                    throw new MichigoError('source.groupGone');
+                }
+                if (groupId !== from) {
+                    counter.subtract(key, { groupId: from });
+                    counter.add(key, { groupId });
+                }
+                const keys = others
+                    .all({ key, projectId, groupId })
+                    .map(row => Number(row['key']))
+                    .toSpliced(index, 0, key);
+
+                for (const [position, source] of keys.entries()) {
+                    place.run(groupId, position, source);
+                }
+            });
+        },
+        async moveToProject({ id, projectId }) {
+            inTransaction(db, () => {
+                const { key, ...from } = placeOf(found(id));
+
+                if (findProject.get(projectId) === undefined) {
+                    throw new MichigoError('source.projectGone');
+                }
+                if (projectId === from.projectId) {
+                    return;
+                }
+                counter.subtract(key, from);
+                setProject.run(projectId, key);
+                append.run({ key, projectId, groupId: null });
+                counter.add(key, { projectId });
+            });
+        },
+        async delete({ id, untouchedWords }) {
             const row = find.get(id);
 
             if (row === undefined) {
-                throw new MichigoError('source.notFound');
+                return;
             }
+            const { key, ...owners } = placeOf(row);
 
-            return { source: sourceOf(row), lines: linesOf(sentencesOf.all(Number(row['key']))) };
+            inTransaction(db, () => {
+                const words = untouchedWords === true ? listOnlyHere.all({ key }) : [];
+
+                if (untouchedWords !== true) {
+                    spareWords.run({ key });
+                }
+
+                counter.subtract(key, owners);
+                remove.run(key);
+                for (const { id: word = null } of words) {
+                    removeWord.run(word);
+                }
+            });
+        },
+        async untouchedWords(id) {
+            return Number(countOnlyHere.get({ key: placeOf(found(id)).key })?.['count']);
         }
     };
 }
@@ -132,7 +256,17 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
 type Row = Record<string, SQLOutputValue>;
 
 const sourceOf = (row: Row): Source =>
-    SourceSchema.parse({ ...row, fileName: row['fileName'] ?? undefined });
+    SourceSchema.parse({
+        ...row,
+        groupId: row['groupId'] ?? undefined,
+        fileName: row['fileName'] ?? undefined
+    });
+
+const placeOf = ({ key, projectId, groupId }: Row): SourceOwners & { key: number } => ({
+    key: Number(key),
+    projectId: String(projectId),
+    groupId: typeof groupId === 'string' ? groupId : null
+});
 
 /** With its line break, which is what stands between two Sentences that do not touch. */
 const textOf = (row: Row, next: Row | undefined) => {

@@ -1,4 +1,4 @@
-import type { Source, SourceText } from '@michigo/core/schemas';
+import type { Source, SourceGroup, SourceText } from '@michigo/core/schemas';
 
 import type { ReadSource, SourceInput } from './text/read';
 
@@ -41,8 +41,38 @@ export interface NewSource extends ReadSource, SourceWords {
 export interface SourceStore {
     /** Saves the whole Source or nothing of it. A word that the Word Bank has stays as it is. */
     create(source: NewSource): Promise<Source>;
-    /** The Sources of a Project, oldest first. */
+    /** The Sources of a Project, each group in its own order. A new one comes last. */
     list(projectId: string): Promise<Source[]>;
     /** A Source with its text. Fails with `source.notFound`. */
     read(id: string): Promise<SourceText>;
+    rename(input: { readonly id: string; readonly title: string }): Promise<void>;
+    /** Puts a Source at `index` among the others of a group, or of Ungrouped for `null`. */
+    move(input: {
+        readonly id: string;
+        readonly groupId: string | null;
+        readonly index: number;
+    }): Promise<void>;
+    /** To the end of its Ungrouped Sources. */
+    moveToProject(input: { readonly id: string; readonly projectId: string }): Promise<void>;
+    /** Deletes a Source for good. One that is already gone counts as deleted. */
+    delete(input: { readonly id: string; readonly untouchedWords?: boolean }): Promise<void>;
+    /** How many words occur in no other Source, are not Known and were never touched. */
+    untouchedWords(id: string): Promise<number>;
+}
+
+/**
+ * Keeps the groups of the Projects. `@michigo/storage` implements it. A change to a group that is
+ * already gone changes nothing, and that is no error.
+ */
+export interface GroupStore {
+    /** In the order of the learner. */
+    list(projectId: string): Promise<SourceGroup[]>;
+    /** A new one comes last. */
+    create(input: { readonly projectId: string; readonly name: string }): Promise<SourceGroup>;
+    rename(input: { readonly id: string; readonly name: string }): Promise<void>;
+    setCollapsed(input: { readonly id: string; readonly collapsed: boolean }): Promise<void>;
+    /** Puts a group at `index` among the others. */
+    move(input: { readonly id: string; readonly index: number }): Promise<void>;
+    /** Its Sources go to the end of Ungrouped. */
+    delete(id: string): Promise<void>;
 }
