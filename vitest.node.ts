@@ -10,6 +10,9 @@ export default defineProject({
         // Node 24 has no Temporal; Electron 45, where this code runs, does.
         setupFiles: ['temporal-polyfill/global'],
         env: { TZ: 'UTC' },
+        // A storage test commits dozens of times, and each takes up to 100 ms on the Windows runner.
+        testTimeout: 20_000,
+        expect: { poll: { timeout: 10_000 } },
         // Undo every spy, stubbed env value and stubbed global after each test.
         restoreMocks: true,
         unstubEnvs: true,

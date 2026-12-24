@@ -270,7 +270,8 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await userEvent.click(screen.getByRole('button', { name: /^\W*Filter\W*$/ }));
             await userEvent.click(await screen.findByRole('menuitem', { name: /Part of speech/ }));
             await screen.findByRole('menuitemcheckbox', { name: /Noun/ });
-            await settled(screen.getByRole('menu', { name: /Part of speech/ }));
+            // The page, because the menu that opened this one fades out meanwhile.
+            await settled(document.body);
         }
     ],
     [
