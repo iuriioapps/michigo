@@ -30,10 +30,10 @@ function Setup() {
     const installed = tokenizer.state === 'ready';
 
     return (
-        <div className="grid h-screen grid-cols-[minmax(22.5rem,3fr)_5fr] overflow-hidden">
+        <div className="grid h-screen grid-cols-[minmax(22.5rem,3fr)_5fr] overflow-hidden max-[40rem]:block max-[40rem]:overflow-y-auto">
             <section
                 aria-labelledby={titleId}
-                className="flex flex-col gap-6 overflow-y-auto px-14 pb-10"
+                className="flex flex-col gap-6 overflow-y-auto px-14 pb-10 max-[40rem]:overflow-visible"
             >
                 {/* The window drag band, which a page header carries elsewhere. */}
                 <div className="titlebar-drag sticky top-0 z-1 h-(--titlebar-inset) shrink-0 bg-base" />
@@ -44,7 +44,7 @@ function Setup() {
                     <p className="text-muted">{t('setup.intro')}</p>
                 </div>
                 <div className="flex flex-col gap-3">
-                    <div className="flex items-baseline gap-2">
+                    <div className="flex flex-wrap items-baseline gap-x-2">
                         <h2>{t('setup.tokenizer')}</h2>
                         <Meta>{t('setup.required')}</Meta>
                     </div>

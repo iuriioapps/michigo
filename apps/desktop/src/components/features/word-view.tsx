@@ -22,6 +22,7 @@ import { useToastManager } from '@/components/ui/toast';
 import { fakeWordDetail, wordLists, type FakeWordRow } from '@/fake/words';
 import { textLang } from '@/lib/lang';
 import { useWidth } from '@/lib/use-width';
+import { cn } from '@/lib/utils';
 
 import {
     byKnown,
@@ -290,7 +291,7 @@ export function WordView({
     };
 
     return (
-        <div ref={root} className={className ?? 'flex min-h-100 flex-1'}>
+        <div ref={root} className={cn('relative', className ?? 'flex min-h-100 flex-1')}>
             <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <WordViewBar
                     scope={scope}
@@ -535,6 +536,8 @@ export function WordView({
                 />
             </div>
             <SidePanel
+                // Zoomed in, the table has no room left beside the panel.
+                mode={width !== undefined && width < 560 ? 'over' : 'docked'}
                 open={openRow !== undefined}
                 onClose={() => {
                     openWordButton.current =

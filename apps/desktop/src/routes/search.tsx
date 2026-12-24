@@ -24,6 +24,7 @@ import { useToastManager } from '@/components/ui/toast';
 import { searchFixtures, type SearchScope } from '@/fake/search';
 import { fakeWordDetail } from '@/fake/words';
 import { textLang } from '@/lib/lang';
+import { useMediaQuery } from '@/lib/use-media-query';
 import type { DataTableSort } from '@/components/ui/data-table';
 import { sorted } from '@/components/features/word-view-rows';
 
@@ -95,10 +96,12 @@ function SearchPage() {
     );
     const open = words.find(word => word.id === openId);
     const shown = allSentences ? found.sentences : found.sentences.slice(0, firstSentences);
+    // Zoomed in, the page has no room left beside the panel.
+    const wide = useMediaQuery('(min-width: 56.25rem)');
     const nothing = found.words.length === 0 && found.sentences.length === 0;
 
     return (
-        <div className="flex h-full min-h-0">
+        <div className="relative flex h-full min-h-0">
             <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
                 <PageHeader
                     // Only the query is Japanese, so a screen reader keeps its voice for "Search".
@@ -183,7 +186,7 @@ function SearchPage() {
                     <div className="flex flex-col gap-8 px-8 pb-8">
                         {found.words.length === 0 ? null : (
                             <section aria-labelledby={wordsId} className="flex flex-col gap-2">
-                                <div className="flex items-baseline justify-between gap-4">
+                                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                                     <h2 id={wordsId}>{t('search.wordsHeading')}</h2>
                                     <span className="text-sm text-muted">
                                         {t('search.openHint')}
@@ -266,6 +269,7 @@ function SearchPage() {
                 )}
             </div>
             <SidePanel
+                mode={wide ? 'docked' : 'over'}
                 open={open !== undefined}
                 onClose={() => {
                     setOpenId(undefined);

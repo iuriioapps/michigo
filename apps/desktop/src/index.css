@@ -269,8 +269,9 @@
     h1,
     h2,
     h3 {
-        @apply min-w-0 text-heading;
+        @apply text-heading;
         text-wrap: balance;
+        /* In a row, a heading takes the width of its longest word. */
         overflow-wrap: break-word;
     }
 

@@ -62,7 +62,7 @@ function Section({
 
     return (
         <section aria-labelledby={headingId} className="flex flex-col gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
                 <h2 id={headingId}>{heading}</h2>
                 <Meta>{t('patterns.grammarList.number', { value: count })}</Meta>
                 {action === undefined ? null : <div className="ml-auto">{action}</div>}
