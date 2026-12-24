@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 
 // Each occurrence of one Source, with its place in the reading order. A Sentence is shorter than the factor.
 const OCCURRENCES = `
-    SELECT word_id, unrecognized, sentence_id * 1000000 + occurrences.offset AS place
+    SELECT word_id, spelling_id, unrecognized, sentence_id * 1000000 + occurrences.offset AS place
     FROM lines
     JOIN sentences ON line_id = lines.id
     JOIN occurrences ON sentence_id = sentences.id
@@ -48,6 +48,13 @@ export function createSourceCounter(db: DatabaseSync): SourceCounter {
         INSERT INTO source_words (word_id, source_key, count)
         SELECT word_id, :key, count(*) FROM (${OCCURRENCES}) WHERE word_id IS NOT NULL GROUP BY word_id
     `);
+    const countSpellings = (sign: '+' | '-') =>
+        db.prepare(`
+            UPDATE spellings SET count = spellings.count ${sign} own.count
+            FROM (SELECT spelling_id, count(*) AS count FROM (${OCCURRENCES}) GROUP BY 1) AS own
+            WHERE id = spelling_id
+        `);
+    const addSpellings = countSpellings('+');
     const project = ownerCounts(db, 'project_words', 'project_id');
     const group = ownerCounts(db, 'group_words', 'group_id');
     const own = [
@@ -57,7 +64,9 @@ export function createSourceCounter(db: DatabaseSync): SourceCounter {
         `DELETE FROM source_words WHERE source_key = :key AND word_id IN (
             SELECT word_id FROM (${OCCURRENCES})
         )`
-    ].map(sql => db.prepare(sql));
+    ]
+        .map(sql => db.prepare(sql))
+        .concat(countSpellings('-'));
     const counter: Omit<SourceCounter, 'count'> = {
         add(key, { projectId, groupId }) {
             project.add(key, projectId);
@@ -80,6 +89,7 @@ export function createSourceCounter(db: DatabaseSync): SourceCounter {
             countSource.run({ key });
             countUnknown.run({ key });
             countWords.run({ key });
+            addSpellings.run({ key });
             counter.add(key, owners);
         }
     };
@@ -98,13 +108,15 @@ function ownerCounts(
         FROM (${OCCURRENCES}) GROUP BY 1, 2
     `;
     const add = db.prepare(`
-        INSERT INTO ${table} (${column}, word_id, unrecognized, count, share)
-        SELECT :owner, word_id, unrecognized, count, share FROM (${wordsOfSource}) WHERE true
+        INSERT INTO ${table} (${column}, word_id, unrecognized, count, share, sources)
+        SELECT :owner, word_id, unrecognized, count, share, 1 FROM (${wordsOfSource}) WHERE true
         ORDER BY place
-        ON CONFLICT DO UPDATE SET count = count + excluded.count, share = share + excluded.share
+        ON CONFLICT DO UPDATE SET count = count + excluded.count, share = share + excluded.share,
+            sources = sources + 1
     `);
     const subtract = db.prepare(`
-        UPDATE ${table} SET count = ${table}.count - gone.count, share = ${table}.share - gone.share
+        UPDATE ${table} SET count = ${table}.count - gone.count, share = ${table}.share - gone.share,
+            sources = sources - 1
         FROM (${wordsOfSource}) AS gone
         WHERE ${column} = :owner AND ${table}.word_id = gone.word_id
             AND ${table}.unrecognized = gone.unrecognized

@@ -64,12 +64,13 @@ const open = async (dataDir: string, ...texts: string[]) => {
 /** The kept counts of each owner next to what its Sources hold. */
 function countsOf(db: DatabaseSync, owner: 'project' | 'group') {
     const kept = `
-        SELECT ${owner}_id AS owner, word_id, unrecognized, count, round(share, 9) AS share
+        SELECT ${owner}_id AS owner, word_id, unrecognized, count, round(share, 9) AS share, sources
         FROM ${owner}_words ORDER BY 1, 2, 3
     `;
     const counted = `
         SELECT owner, ifnull(word_id, 0) AS word_id, ifnull(occurrences.unrecognized, '') AS unrecognized,
-            count(*) AS count, round(sum(1.0 / total), 9) AS share
+            count(*) AS count, round(sum(1.0 / total), 9) AS share,
+            count(DISTINCT key) AS sources
         FROM (SELECT ${owner}_id AS owner, key FROM sources JOIN source_places ON source_key = key)
         JOIN source_counts ON source_counts.source_key = key JOIN lines ON lines.source_key = key
         JOIN sentences ON line_id = lines.id JOIN occurrences ON sentence_id = sentences.id

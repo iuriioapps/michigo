@@ -82,7 +82,7 @@ describe('the words of a Source', () => {
         ]);
 
         expect(rows(db, 'SELECT lexeme, lexeme_reading FROM words')).toEqual([['凄い', 'スゴイ']]);
-        expect(rows(db, 'SELECT word_id, text, reading FROM spellings')).toEqual([
+        expect(rows(db, 'SELECT word_id, text, reading FROM spellings ORDER BY id')).toEqual([
             [1, '凄い', 'スゴイ'],
             [1, 'すごい', 'スゴイ'],
             [1, '凄い', 'スゲー']
