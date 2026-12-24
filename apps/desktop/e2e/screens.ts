@@ -81,6 +81,19 @@ export const screens: Screen[] = [
             await page.getByRole('dialog').waitFor();
         }
     },
+    {
+        name: 'project-sources-paste',
+        path: '/projects/hoshi/sources',
+        heading: hoshi,
+        open: async page => {
+            await page
+                .getByRole('main')
+                .getByRole('button', { name: 'Import', exact: true })
+                .click();
+            await page.getByRole('button', { name: 'Paste text' }).click();
+            await page.getByRole('textbox', { name: 'Text', exact: true }).waitFor();
+        }
+    },
     { name: 'project-words', path: '/projects/hoshi/words', heading: hoshi },
     {
         name: 'project-words-detail',

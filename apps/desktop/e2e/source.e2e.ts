@@ -1,0 +1,73 @@
+import { mkdtemp, readdir, rm, symlink } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { TOKENIZER_BUILD } from '@michigo/tokenizer';
+import { _electron as electron } from 'playwright';
+import { expect, it } from 'vitest';
+
+import { skipSetup } from './dictionary';
+
+const desktopDir = fileURLToPath(new URL('..', import.meta.url));
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the package's main export is the path of its binary.
+const electronPath = createRequire(import.meta.url)('electron') as string;
+const dictionary = process.env['MICHIGO_TOKENIZER_DICT'] ?? '';
+if (process.env['CI'] !== undefined && dictionary === '') {
+    throw new Error('CI must run this with the real dictionary: set MICHIGO_TOKENIZER_DICT.');
+}
+
+const launch = (dir: string) =>
+    electron.launch({
+        executablePath: electronPath,
+        args: [desktopDir, `--user-data-dir=${path.join(dir, 'user')}`],
+        env: { ...process.env, MICHIGO_DATA_DIR: dir }
+    });
+
+// The one test of the whole way: the window, main, the tokenizer process and the storage worker.
+it.skipIf(dictionary === '')('keeps a pasted Source after a restart', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'michigo-source-'));
+    // Setup takes only a real folder for installed, so the files are linked, not the folder.
+    await skipSetup(dir);
+    for (const name of await readdir(dictionary)) {
+        await symlink(
+            path.join(dictionary, name),
+            path.join(dir, 'tokenizer', TOKENIZER_BUILD.name, name)
+        );
+    }
+    let app = await launch(dir);
+
+    try {
+        let page = await app.firstWindow();
+        await page.getByRole('main').getByRole('button', { name: 'New Project' }).first().click();
+        await page.getByRole('textbox', { name: 'Name' }).fill('Lantern Street');
+        await page.keyboard.press('Enter');
+        const project = () => page.getByRole('main').getByRole('link', { name: /Lantern Street/u });
+        await project().click();
+        await page.getByRole('heading', { name: 'No Sources yet' }).waitFor();
+
+        const paste = async (text: string) => {
+            await page.getByRole('button', { name: 'Import', exact: true }).click();
+            await page.getByRole('textbox', { name: 'Text', exact: true }).fill(text);
+            await page.getByRole('button', { name: 'Add Source' }).click();
+        };
+        await paste('Only English');
+        await page.getByText('Michigo found no Japanese in this text.').waitFor();
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        await paste('朝の市場\nリンゴを買った。');
+        await page.getByRole('link', { name: '朝の市場' }).waitFor();
+
+        await app.close();
+        app = await launch(dir);
+        page = await app.firstWindow();
+        await project().click();
+
+        const source = page.getByRole('link', { name: '朝の市場' });
+        await expect(source.waitFor()).resolves.toBeUndefined();
+        await expect(page.getByRole('link', { name: 'Only English' }).count()).resolves.toBe(0);
+    } finally {
+        await app.close();
+        await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    }
+});

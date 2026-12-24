@@ -124,6 +124,38 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'a stored Project with a Source',
+        async () => {
+            const stub = createApiStub();
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            await stub.sources.create({ projectId: id, title: '星降る森の旅人', text: '魔法' }, {});
+            renderRoute(`/projects/${id}/sources`, stub);
+            await screen.findByRole('link', { name: '星降る森の旅人', current: false });
+        }
+    ],
+    [
+        'a pasted text without Japanese',
+        async () => {
+            const stub = createApiStub();
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            const create = vi
+                .fn<typeof stub.sources.create>()
+                .mockRejectedValue(new ORPCError('source.noJapanese'));
+            renderRoute(
+                `/projects/${id}/sources`,
+                createApiStub({
+                    projects: stub.projects,
+                    sources: { ...stub.sources, create }
+                })
+            );
+            await userEvent.click(await screen.findByRole('button', { name: /^\W*Import\W*$/ }));
+            await userEvent.fill(await screen.findByRole('textbox', { name: /^\W*Text/ }), '魔法');
+            await userEvent.click(screen.getByRole('button', { name: /Add Source/ }));
+            await screen.findByRole('alert');
+            await settled(await screen.findByRole('dialog'));
+        }
+    ],
+    [
         'the New Project dialog',
         async () => {
             await show('/', /Projects/);
