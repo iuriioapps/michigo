@@ -153,6 +153,22 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'the Source menu of a stored Source',
+        async () => {
+            const stub = createApiStub();
+            const { id: projectId } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            await stub.groups.create({ projectId, name: '第1期' }, {});
+            const { id } = await stub.sources.create(
+                { projectId, title: '森の歌', text: '魔法' },
+                {}
+            );
+            renderRoute(`/projects/${projectId}/sources/${id}/reader`, stub);
+            await userEvent.click(await screen.findByRole('button', { name: /Source menu/ }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /Move to group/ }));
+            await settled(await screen.findByRole('menu', { name: /Move to group/ }));
+        }
+    ],
+    [
         'stored subtitles in the Reader',
         async () => {
             const stub = createApiStub();

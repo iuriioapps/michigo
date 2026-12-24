@@ -226,6 +226,14 @@ const openStored = async (api: ApiStub, tab = 'reader') => {
 
     return renderRoute(`/projects/${project.id}/sources/${source.id}/${tab}`, api);
 };
+/** The Sources of the Project that `openStored` made. */
+const storedIn = async (api: ApiStub) => {
+    const made = (await api.projects.list(undefined, {})).find(
+        ({ name }) => name === 'Lantern Street'
+    );
+
+    return api.sources.list({ projectId: made!.id }, {});
+};
 const words = async (name: string) => screen.findAllByRole('button', { name });
 
 describe('a stored Source', () => {
@@ -511,4 +519,110 @@ describe('a stored Source', () => {
             expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeVisible();
         }
     );
+});
+
+const choose = async (...items: string[]) => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Source menu' }));
+    for (const name of items) {
+        const all = await screen.findAllByRole('menuitem', { name });
+        await userEvent.click(all.at(-1)!);
+    }
+};
+const trail = () =>
+    within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+        .getAllByRole('listitem')
+        .map(item => item.textContent);
+
+describe('the menu of a stored Source', () => {
+    it('gives the Source a new title and a group', async () => {
+        const api = createApiStub();
+        await openStored(api);
+        const [source] = await storedIn(api);
+        await api.groups.create({ projectId: source!.projectId, name: '春' }, {});
+
+        await choose('Rename');
+        const field = await screen.findByRole('textbox', { name: 'Name' });
+        expect(field).toHaveValue('旅の本');
+        await userEvent.fill(field, '夜の本');
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+        expect(await screen.findByRole('heading', { name: '夜の本', level: 1 })).toBeVisible();
+        await expect.poll(() => screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+        await choose('Move to group', '春');
+
+        await expect.poll(trail).toEqual(expect.arrayContaining([expect.stringContaining('春')]));
+        await expect.poll(async () => (await storedIn(api))[0]?.groupId).toBeDefined();
+        expect(await screen.findByText('Moved the Source')).toBeInTheDocument();
+    });
+
+    it('moves the Source to another Project and stays on it', async () => {
+        const api = createApiStub();
+        const other = await api.projects.create({ name: 'Moonrise' }, {});
+        const { router } = await openStored(api);
+        const [source] = await storedIn(api);
+
+        await choose('Move to another Project', 'Moonrise');
+
+        expect(await screen.findByText('Moved the Source')).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe(
+            `/projects/${other.id}/sources/${source!.id}/reader`
+        );
+        expect(trail().join(' ')).toContain('Moonrise');
+        expect(await words('旅')).toHaveLength(2);
+        await expect(storedIn(api)).resolves.toEqual([]);
+    });
+
+    it('leaves the learner on the page that they opened during the move', async () => {
+        const api = createApiStub();
+        const moved = Promise.withResolvers<undefined>();
+        const { router } = await openStored({
+            ...api,
+            sources: {
+                ...api.sources,
+                moveToProject: async (input, options) => {
+                    await moved.promise;
+                    await api.sources.moveToProject(input, options);
+                }
+            }
+        });
+
+        await choose('Move to another Project', 'J-pop lyrics');
+        await router.navigate({ to: '/' });
+        moved.resolve(undefined);
+
+        expect(await screen.findByText('Moved the Source')).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/');
+    });
+
+    it('says why the Source stays in its Project', async () => {
+        const api = createApiStub();
+        const moveToProject = vi
+            .fn<ApiStub['sources']['moveToProject']>()
+            .mockRejectedValue(new ORPCError('source.projectGone'));
+        await openStored({ ...api, sources: { ...api.sources, moveToProject } });
+
+        await choose('Move to another Project', 'J-pop lyrics');
+
+        expect(await screen.findByText(/source\.projectGone/)).toBeInTheDocument();
+        expect(trail().join(' ')).toContain('Lantern Street');
+    });
+
+    it('deletes the Source and returns to the Sources of its Project', async () => {
+        const api = createApiStub();
+        // The refresh after the delete fails, and the Source is not listed all the same.
+        const list = vi.fn<ApiStub['sources']['list']>(api.sources.list);
+        const { router } = await openStored({ ...api, sources: { ...api.sources, list } });
+        const address = router.state.location.pathname;
+
+        await choose('Delete Source');
+        await screen.findByRole('checkbox', { name: /Also delete 2 words/ });
+        list.mockRejectedValue(new ORPCError('storage.failed'));
+        await userEvent.click(screen.getByRole('button', { name: 'Delete Source' }));
+
+        expect(await screen.findByRole('heading', { name: 'Sources', level: 2 })).toBeVisible();
+        await expect.poll(() => screen.queryByRole('link', { name: '旅の本' })).toBeNull();
+        await expect.poll(() => document.activeElement?.textContent).toBe('New group');
+        list.mockImplementation(api.sources.list);
+        await router.navigate({ to: address });
+        expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeVisible();
+    });
 });

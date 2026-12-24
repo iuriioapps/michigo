@@ -19,8 +19,8 @@ interface SourceDialogProps {
 }
 
 interface DeletedProps {
-    /** Runs after the lists are read again. */
-    onDeleted: () => void;
+    /** Runs before the lists are read again and the dialog closes. */
+    onDeleted: () => void | Promise<void>;
     finalFocus?: ConfirmDialogProps['finalFocus'];
 }
 
@@ -51,7 +51,7 @@ export function DeleteSourceDialog({
     finalFocus
 }: SourceDialogProps & DeletedProps) {
     const { t } = useTranslation();
-    const remove = useMutation(orpc.sources.delete.mutationOptions());
+    const remove = useMutation(orpc.sources.delete.mutationOptions({ onSuccess: onDeleted }));
     const untouched = useQuery(
         orpc.sources.untouchedWords.queryOptions({
             input: { id: source.id },
@@ -87,15 +87,7 @@ export function DeleteSourceDialog({
             pending={remove.isPending}
             pendingLabel={t('sources.deleting')}
             onConfirm={() => {
-                remove.mutate(
-                    { id: source.id, untouchedWords: alsoWords },
-                    {
-                        onSuccess: () => {
-                            onDeleted();
-                            close();
-                        }
-                    }
-                );
+                remove.mutate({ id: source.id, untouchedWords: alsoWords }, { onSuccess: close });
             }}
         >
             <p>
@@ -136,7 +128,7 @@ export function DeleteGroupDialog({
         group: { id: string; title: string; size: number };
     }) {
     const { t } = useTranslation();
-    const remove = useMutation(orpc.groups.delete.mutationOptions());
+    const remove = useMutation(orpc.groups.delete.mutationOptions({ onSuccess: onDeleted }));
     const close = () => {
         remove.reset();
         onClose();
@@ -160,15 +152,7 @@ export function DeleteGroupDialog({
             pending={remove.isPending}
             pendingLabel={t('sources.deleting')}
             onConfirm={() => {
-                remove.mutate(
-                    { id: group.id },
-                    {
-                        onSuccess: () => {
-                            onDeleted();
-                            close();
-                        }
-                    }
-                );
+                remove.mutate({ id: group.id }, { onSuccess: close });
             }}
         >
             <p>
