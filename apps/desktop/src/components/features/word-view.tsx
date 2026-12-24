@@ -485,7 +485,8 @@ export function WordView({
                     ) : null}
                 </div>
                 <WordTable
-                    className="min-h-0 flex-1"
+                    // Room for a few words at 200% zoom, where the page then scrolls too.
+                    className="min-h-60 flex-1"
                     view={view}
                     // A narrow window keeps the key columns, as the panel does.
                     columnSet={

@@ -52,16 +52,18 @@ axe runs in three places, and a serious or critical violation fails the test in 
 
 ### Screenshot baselines
 
-A Playwright script drives the packaged app through every route with a fixture library. It takes a screenshot of every route and every open popover, dialog and popup of the canvas, at the smallest window size of the canvas.
+A Playwright script drives the packaged app through every route with the fixture data of the app. It takes a screenshot of every route and every open popover, dialog and popup of the canvas, at the smallest window size of the canvas.
 
 | Theme | Zoom levels            |
 | ----- | ---------------------- |
 | Light | 100%, 125%, 150%, 200% |
 | Dark  | 100%                   |
 
-The screenshots are Playwright `toHaveScreenshot` baselines, committed for macOS only. Font rendering differs between machines, so only the macOS CI runner makes them. A local run reports differences but proves nothing.
+The baselines are in `apps/desktop/e2e/baselines/`, committed for macOS only, and `e2e/screens.visual.ts` compares them pixel by pixel. Font rendering differs between machines, so only the macOS CI runner makes them. A local run reports differences but proves nothing.
 
 The visual test runs on every PR on the macOS runner, and a difference fails the PR. A change that alters the look runs the "Update screenshots" workflow on its PR branch, which commits the new baselines. The human reviewer approves them in the image diff of the PR, and merging is the approval.
+
+A new route or popup adds a row to `apps/desktop/e2e/screens.ts`. The same row gives it an axe check, a capture for the reviewer and its baselines.
 
 ## Language
 

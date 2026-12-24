@@ -162,3 +162,4 @@ storybook-static
 
 # End-to-end screen captures, for review
 apps/desktop/e2e/captures/
+apps/desktop/e2e/visual-output/

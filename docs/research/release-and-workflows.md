@@ -141,7 +141,7 @@ Do not gate it on `app.isPackaged`. The gate adds no protection and makes the sw
 
 Measured with `zoom.mjs`, `zoom2.mjs` and `zoom3.mjs`, diffed with pixelmatch at threshold 0.1. Playwright's `_electron.launch` has no `deviceScaleFactor` or `viewport` option, and `page.setViewportSize` over CDP resets the DPR to 1. The View menu's zoomIn role steps through 1.095, 1.2 and 1.315 (measured), so 125%, 150% and 200% are test points, not menu steps.
 
-Recommended for the packaged app: connect over CDP, set the device metrics to the window size divided by the zoom with `deviceScaleFactor` equal to the zoom, capture with raw `Page.captureScreenshot`, and compare with `expect(png).toMatchSnapshot()`. Baseline and test use the same method, so the 0.18% gap to real zoom does not matter. Launch every run with `--force-device-scale-factor=1`, so the DPR of the macOS runner's virtual display cannot change the 100% baseline. If the owner accepts the built app instead of the packaged one for #163, `setZoomFactor` plus `capturePage()` through `app.evaluate` is exact.
+Recommended for the packaged app: connect over CDP, set the device metrics to the window size divided by the zoom with `deviceScaleFactor` equal to the zoom, capture with raw `Page.captureScreenshot`, and compare with `expect(png).toMatchSnapshot()`. Baseline and test use the same method, so the 0.18% gap to real zoom does not matter. Launch the app once per zoom with `--force-device-scale-factor` equal to the zoom. With a factor of 1 under an emulated 1.25 or 1.5, a page sometimes stays blurred. With the same factor, `--disable-gpu` and `--disable-partial-raster`, five starts of one build gave the same pixels. If the owner accepts the built app instead of the packaged one for #163, `setZoomFactor` plus `capturePage()` through `app.evaluate` is exact.
 
 ### Sources
 
@@ -237,8 +237,6 @@ Put the user docs in `docs/user/` (one page per topic: import schemas, the custo
 - `windows-11-arm`: the first arm64 token hash. Owned by #141. A trial run on 2026-12-23 built the NSIS installer, installed pnpm 12 and loaded `lindera` 7.4.2 there.
 - Whether the AppArmor restriction is on for `ubuntu-24.04`, `ubuntu-24.04-arm` and 26.04 today, and whether the sysctl lets the sandboxed app start. Owned by #141.
 - `macos-15-intel` or `macos-26-intel` for the x64 build. The owner decides, on #118 and #141.
-- The DPR of the virtual display on `macos-latest`, and whether `--force-device-scale-factor=1` gives stable baselines. Owned by #163.
-- Whether #163 accepts the built app for zoom screenshots, or keeps the packaged app with CDP emulation. The owner decides.
 - Turning on "Allow GitHub Actions to create and approve pull requests", or choosing a GitHub App. The owner decides, for #200 and #163.
 - The 404 case of the update check ("no newer release" against "Failed to check"). The owner decides on #225.
 - `--latest=false` on every data release, and the tag scheme above. Owned by #139 and #200.
