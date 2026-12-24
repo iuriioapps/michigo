@@ -19,7 +19,7 @@ The pnpm catalog pins `lindera`. The root `package.json` lists it for `scripts/t
 
 ## Packages that move together
 
-The four `@orpc/*` packages share one version, and `@orpc/tanstack-query` requires the exact same `@orpc/client`. Dependabot bumps them in one group, and a manual bump changes all four. The same holds for `vitest` and `@vitest/coverage-v8`, which peers on the exact `vitest` version.
+The four `@orpc/*` packages share one version, which the pnpm catalog holds, and `@orpc/tanstack-query` requires the exact same `@orpc/client`. Dependabot bumps them in one group, and a manual bump changes all four. The same holds for `vitest` and `@vitest/coverage-v8`, which peers on the exact `vitest` version.
 
 ## Dependabot
 

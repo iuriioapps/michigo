@@ -27,6 +27,17 @@ The storage worker holds the only connection to `michigo.db` (ADR 0002). The mea
 - A Snapshot is `backup()` from `node:sqlite` on the worker's own connection. Not `VACUUM INTO`, which blocks the worker.
 - The worker sets `PRAGMA locking_mode = EXCLUSIVE` before `journal_mode = WAL`, then runs `BEGIN IMMEDIATE; COMMIT` to take the lock. A second process gets `SQLITE_BUSY`, which is the "database in use" case. No lock file.
 
+## Calls to the worker
+
+Main calls the stores over oRPC (ADR 0010). A new store method is one method in its interface and one procedure in `src/router.ts`, with `type<…>()` for its input. A method takes one input, because a procedure does.
+
+- `copyWhole` in `src/rpc.ts` keeps a large value cheap. Never replace it with the default serializer, and keep the tests that guard it when oRPC changes.
+- One call costs about 0.1 ms, so an action over many items is one call with all of them, never one call per item.
+- A Source goes to the worker in parts when it is long: copying 50,000 words blocks main for 27 ms, and the limit is 50 ms.
+- A method that streams progress or can be canceled awaits `setImmediate` between items. SQLite blocks the thread, so without that pause the worker never reads the message that cancels.
+- A stream fails after its call has returned, so the log and the error codes of `serve.ts` and `client.ts` miss it. The first store method that streams adds both: the worker logs the error and maps it to its code with `mapEventIterator`, as `logCalls` does, and the client turns the `AbortError` of a dead worker into `storage.stopped`.
+- Stream progress, never rows. A stream does not wait for its reader, so main holds every item that is not read yet.
+
 ## Workers in the bundle
 
 - Each worker is its own entry in the `main.entry` object of `vite-plugin-electron/simple` in `apps/desktop/vite.config.ts`. Main starts it by a path from its own folder, as it finds `preload.cjs`.

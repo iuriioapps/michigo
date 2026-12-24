@@ -1,10 +1,14 @@
 import type { MessagePort } from 'node:worker_threads';
 
 import { type Logger, MichigoError } from '@michigo/core';
+import { ORPCError } from '@orpc/server';
+import { RPCHandler } from '@orpc/server/message-port';
 
 import type { FromWorker, StorageState, ToWorker } from './messages';
 import type { Migration } from './migrations';
 import { openDatabase } from './open';
+import { createStorageRouter } from './router';
+import { ACTION_ID, copyWhole, createCallPort } from './rpc';
 import { type Stores, createStores } from './stores';
 
 export interface ServeOptions {
@@ -38,7 +42,11 @@ export async function serveStorage(options: ServeOptions): Promise<void> {
                 setState({ state: 'migrating', percent: Math.round((done / total) * 100) });
             }
         });
-        const stores = createStores(db, now);
+        const calls = createCallPort(data => {
+            post({ kind: 'call', data });
+        });
+
+        createHandler(createStores(db, now), log).upgrade(calls.port, { context: {} });
 
         // The other side can go away without a `close`, and an open file cannot be deleted on Windows.
         port.on('close', () => {
@@ -48,10 +56,12 @@ export async function serveStorage(options: ServeOptions): Promise<void> {
         });
         port.on('message', (message: ToWorker) => {
             if (message.kind === 'close') {
+                // Aborts the streams first, because each would keep the worker alive to its end.
+                calls.close();
                 db.close();
                 port.close();
             } else {
-                void answer(stores, message, log).then(post);
+                calls.receive(message.data);
             }
         });
         log.info('storage', 'storage.ready', { durationMs: since(started) });
@@ -63,30 +73,42 @@ export async function serveStorage(options: ServeOptions): Promise<void> {
     }
 }
 
-async function answer(
-    stores: Stores,
-    { id, actionId, store, method, args }: ToWorker & { kind: 'call' },
-    log: Logger
-): Promise<FromWorker> {
-    const started = performance.now();
-    const fields = () => ({ actionId, call: `${store}.${method}`, durationMs: since(started) });
+interface CallContext {
+    readonly actionId?: string | undefined;
+}
 
-    try {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only createStorageClient sends calls, and its types allow no other name.
-        const methods = stores[store as keyof Stores] as unknown as Record<
-            string,
-            (...values: readonly unknown[]) => Promise<unknown>
-        >;
-        const value = await methods[method]?.(...args);
+function createHandler(stores: Stores, log: Logger): RPCHandler<CallContext> {
+    return new RPCHandler<CallContext>(createStorageRouter(stores), {
+        ...copyWhole,
+        interceptors: [
+            async options => {
+                const actionId = options.request.headers[ACTION_ID]?.toString();
 
-        log.info('storage', 'storage.call.done', fields());
+                return options.next({ ...options, context: { actionId } });
+            }
+        ],
+        clientInterceptors: [
+            async options => {
+                const started = performance.now();
+                const fields = () => ({
+                    actionId: options.context.actionId,
+                    call: options.path.join('.'),
+                    durationMs: since(started)
+                });
 
-        return { kind: 'result', id, value };
-    } catch (error) {
-        log.error('storage', 'storage.call.failed', fields(), error);
+                try {
+                    const value = await options.next();
 
-        return { kind: 'failed', id, code: codeOf(error) };
-    }
+                    log.info('storage', 'storage.call.done', fields());
+
+                    return value;
+                } catch (error) {
+                    log.error('storage', 'storage.call.failed', fields(), error);
+                    throw new ORPCError(codeOf(error));
+                }
+            }
+        ]
+    });
 }
 
 // Any other error can hold a path or a value in its message, so it stays in the log.

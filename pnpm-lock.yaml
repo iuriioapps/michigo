@@ -183,6 +183,18 @@ settings:
 
 catalogs:
   default:
+    '@orpc/client':
+      specifier: ^1.17.4
+      version: 1.17.4
+    '@orpc/contract':
+      specifier: ^1.17.4
+      version: 1.17.4
+    '@orpc/server':
+      specifier: ^1.17.4
+      version: 1.17.4
+    '@orpc/tanstack-query':
+      specifier: ^1.17.4
+      version: 1.17.4
     '@types/node':
       specifier: ^24.19.5
       version: 24.19.5
@@ -307,16 +319,16 @@ importers:
         specifier: workspace:*
         version: link:../../packages/vocab
       '@orpc/client':
-        specifier: ^1.17.4
+        specifier: 'catalog:'
         version: 1.17.4
       '@orpc/contract':
-        specifier: ^1.17.4
+        specifier: 'catalog:'
         version: 1.17.4
       '@orpc/server':
-        specifier: ^1.17.4
+        specifier: 'catalog:'
         version: 1.17.4(ws@8.23.1)
       '@orpc/tanstack-query':
-        specifier: ^1.17.4
+        specifier: 'catalog:'
         version: 1.17.4(@orpc/client@1.17.4)(@tanstack/query-core@5.108.9)
       '@storybook/addon-a11y':
         specifier: ^11.0.7
@@ -615,6 +627,12 @@ importers:
       '@michigo/source':
         specifier: workspace:*
         version: link:../source
+      '@orpc/client':
+        specifier: 'catalog:'
+        version: 1.17.4
+      '@orpc/server':
+        specifier: 'catalog:'
+        version: 1.17.4(ws@8.23.1)
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

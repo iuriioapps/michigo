@@ -1,0 +1,34 @@
+import { type RouterClient, os, type } from '@orpc/server';
+
+import type { Stores } from './stores';
+
+type Input<Method extends (input: never) => unknown> = Parameters<Method>[0];
+
+/**
+ * One procedure per store method. The inputs have a type and no schema: main has checked them, and
+ * only main can reach this worker.
+ */
+export function createStorageRouter({ projects, settings }: Stores) {
+    return {
+        projects: {
+            list: os.handler(async () => projects.list()),
+            create: os
+                .input(type<Input<typeof projects.create>>())
+                .handler(async ({ input }) => projects.create(input)),
+            rename: os
+                .input(type<Input<typeof projects.rename>>())
+                .handler(async ({ input }) => projects.rename(input)),
+            delete: os
+                .input(type<Input<typeof projects.delete>>())
+                .handler(async ({ input }) => projects.delete(input))
+        },
+        settings: {
+            get: os.handler(async () => settings.get()),
+            set: os
+                .input(type<Input<typeof settings.set>>())
+                .handler(async ({ input }) => settings.set(input))
+        }
+    };
+}
+
+export type StorageRouterClient = RouterClient<ReturnType<typeof createStorageRouter>>;

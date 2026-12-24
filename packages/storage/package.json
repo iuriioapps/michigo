@@ -12,7 +12,9 @@
     },
     "dependencies": {
         "@michigo/core": "workspace:*",
-        "@michigo/source": "workspace:*"
+        "@michigo/source": "workspace:*",
+        "@orpc/client": "catalog:",
+        "@orpc/server": "catalog:"
     },
     "devDependencies": {
         "@types/node": "catalog:",
