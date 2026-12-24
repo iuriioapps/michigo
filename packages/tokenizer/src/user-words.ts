@@ -33,9 +33,12 @@ export function findUserWords(phrase: string, words: UserWords): Match[] {
         }
     }
     const found: Match[] = [];
+    const taken = new Uint8Array(phrase.length);
 
     for (const match of all.toSorted((a, b) => b.end - b.start - (a.end - a.start))) {
-        if (found.every(({ start, end }) => match.end <= start || match.start >= end)) {
+        // The longest come first, so one that overlaps this match covers its first or its last character.
+        if (taken[match.start] === 0 && taken[match.end - 1] === 0) {
+            taken.fill(1, match.start, match.end);
             found.push(match);
         }
     }
