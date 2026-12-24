@@ -9,8 +9,11 @@ import { folders } from './folders';
 import { createRendererLineLimit, log as logRouter } from './log';
 import { projects } from './projects';
 import { settings } from './settings';
+import { tokenizer } from './tokenizer';
 
-export const router = os.use(logCalls).router({ app, projects, settings, log: logRouter, folders });
+export const router = os
+    .use(logCalls)
+    .router({ app, projects, settings, log: logRouter, folders, tokenizer });
 
 export function createRpcContext(
     services: Omit<RpcContext, 'rendererLines' | 'actionId'>
