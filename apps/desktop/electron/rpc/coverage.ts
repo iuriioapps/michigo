@@ -9,5 +9,8 @@ export const coverage = {
     ),
     inProject: os.coverage.inProject.handler(({ context, input }) =>
         context.stores(context.actionId).coverage.inProject(input.projectId)
+    ),
+    setOptions: os.coverage.setOptions.handler(({ context, input }) =>
+        context.stores(context.actionId).coverage.setOptions(input)
     )
 };

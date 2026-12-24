@@ -1,5 +1,6 @@
 import {
     type Coverage,
+    type CoverageOptions,
     DEFAULT_SETTINGS,
     type ManifestInfo,
     type Project,
@@ -141,7 +142,9 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
     ];
 
     // The text has 魔法使い and の once and 旅 twice, and の is Unrecognized.
-    const coverageOf = (): Coverage => {
+    const options = new Map<string, Omit<CoverageOptions, 'projectId'>>();
+    const coverageOf = (projectId: string | undefined): Coverage => {
+        const own = projectId === undefined ? undefined : options.get(projectId)?.target;
         const [wizard, travel] = words.map(({ known }) => known);
         const knownWords = words.filter(({ known }) => known).length;
 
@@ -151,8 +154,8 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
             knownWords,
             unrecognized: 1,
             gapWords: 3 - knownWords,
-            target: settings.coverageTarget,
-            targetSetOn: 'global'
+            target: own ?? settings.coverageTarget,
+            targetSetOn: typeof own === 'number' ? 'project' : 'global'
         };
     };
 
@@ -216,25 +219,31 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 return Promise.resolve({
                     ...(count === 0
                         ? {
-                              ...coverageOf(),
+                              ...coverageOf(id),
                               percent: 0,
                               words: 0,
                               knownWords: 0,
                               unrecognized: 0,
                               gapWords: 0
                           }
-                        : coverageOf()),
+                        : coverageOf(id)),
                     sources: count,
-                    counting: 'pooled'
+                    counting: options.get(id)?.counting ?? 'pooled'
                 });
             },
-            ofSource: () => Promise.resolve(coverageOf()),
+            ofSource: ({ id }) =>
+                Promise.resolve(coverageOf(sources.find(source => source.id === id)?.projectId)),
             inProject: ({ projectId }) =>
                 Promise.resolve(
                     sources
                         .filter(source => source.projectId === projectId)
-                        .map(({ id }) => ({ id, ...coverageOf() }))
-                )
+                        .map(({ id }) => ({ id, ...coverageOf(projectId) }))
+                ),
+            setOptions: ({ projectId, ...changes }) => {
+                options.set(projectId, { ...options.get(projectId), ...changes });
+
+                return Promise.resolve();
+            }
         },
         words: {
             get: ({ id }) => {

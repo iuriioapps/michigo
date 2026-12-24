@@ -5,6 +5,16 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { type ApiStub, createApiStub, renderRoute } from '../test/render';
 
+/** A stored Project with one Source, whose word 旅 is Known. */
+const withSource = async () => {
+    const api = createApiStub();
+    const project = await api.projects.create({ name: 'Lantern Street' }, {});
+    await api.sources.create({ projectId: project.id, title: '旅の本', text: '旅' }, {});
+    await api.words.setKnown({ ids: [2], known: true }, {});
+
+    return { api, project };
+};
+
 /** Pastes as a key press does: the event comes first, and the page can take it over. */
 const paste = (field: HTMLElement, text: string) => {
     const clipboardData = new DataTransfer();
@@ -646,16 +656,129 @@ describe('project tabs', () => {
         await expect.poll(() => rename.mock.calls.map(([input]) => input.name)).toEqual(['赤']);
     });
 
-    it('locks the Coverage options of a stored Project, which nothing saves yet', async () => {
-        const stub = createApiStub();
-        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
-        renderRoute(`/projects/${id}/settings`, stub);
+    it('saves how a stored Project counts and its own target', async () => {
+        const user = userEvent.setup();
+        const { api, project } = await withSource();
+        renderRoute(`/projects/${project.id}/settings`, api);
+        const target = await screen.findByRole('textbox', { name: 'Coverage target' });
+        await expect.poll(() => target.hasAttribute('disabled')).toBe(false);
+        const saved = async () => api.coverage.ofProject({ id: project.id }, {});
 
-        expect(await screen.findByText('You cannot change these options yet.')).toBeVisible();
-        expect(screen.getByRole('textbox', { name: 'Coverage target' })).toBeDisabled();
-        for (const radio of screen.getAllByRole('radio')) {
-            expect(radio).toHaveAttribute('aria-disabled', 'true');
-        }
+        await user.click(screen.getByRole('radio', { name: /Average/ }));
+        await expect.poll(saved).toMatchObject({ counting: 'average' });
+
+        await user.fill(target, '８０%');
+        await user.keyboard('{Enter}');
+        await expect.poll(saved).toMatchObject({ target: 80, targetSetOn: 'project' });
+        await expect.poll(() => target).toHaveValue('80');
+        // The rings of the header follow.
+        expect(
+            await screen.findByRole('button', { name: /The target is 80%/ })
+        ).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Use the global target' }));
+        await expect.poll(saved).toMatchObject({ target: 95, targetSetOn: 'global' });
+        expect(screen.getByRole('radio', { name: /Average/ })).toBeChecked();
+    });
+
+    it.each(['0', '101', '9.5', 'many'])('refuses the Coverage target %s', async text => {
+        const user = userEvent.setup();
+        const { api, project } = await withSource();
+        const setOptions = vi.fn<ApiStub['coverage']['setOptions']>(api.coverage.setOptions);
+        renderRoute(`/projects/${project.id}/settings`, {
+            ...api,
+            coverage: { ...api.coverage, setOptions }
+        });
+        const target = await screen.findByRole('textbox', { name: 'Coverage target' });
+        await expect.poll(() => target.hasAttribute('disabled')).toBe(false);
+
+        await user.fill(target, text);
+        await user.tab();
+
+        expect(await screen.findByText('Enter a whole number from 1 to 100')).toBeVisible();
+        expect(target).toHaveAttribute('aria-invalid', 'true');
+        expect(setOptions).not.toHaveBeenCalled();
+    });
+
+    it('saves a target when the field loses the focus, and keeps it while another save runs', async () => {
+        const user = userEvent.setup();
+        const { api, project } = await withSource();
+        const waiting: (() => void)[] = [];
+        const setOptions = vi.fn<ApiStub['coverage']['setOptions']>(async (...call) => {
+            await new Promise<void>(resolve => {
+                waiting.push(resolve);
+            });
+
+            return api.coverage.setOptions(...call);
+        });
+        renderRoute(`/projects/${project.id}/settings`, {
+            ...api,
+            coverage: { ...api.coverage, setOptions }
+        });
+        const target = await screen.findByRole('textbox', { name: 'Coverage target' });
+        await user.fill(target, '80');
+        // Enter picks a candidate of the IME here.
+        fireEvent.keyDown(target, { key: 'Enter', isComposing: true });
+        expect(setOptions).not.toHaveBeenCalled();
+
+        await user.click(screen.getByRole('radio', { name: /Average/ }));
+        await expect.poll(() => waiting.length).toBe(1);
+        const shown: unknown[] = [];
+        const observer = new MutationObserver(() => {
+            shown.push(target.getAttribute('value'));
+        });
+        observer.observe(document.body, { subtree: true, attributes: true, childList: true });
+        waiting[0]?.();
+        await expect.poll(() => waiting.length).toBe(2);
+        expect(target).toHaveValue('80');
+        expect(screen.getByRole('radio', { name: /Average/ })).toBeChecked();
+        waiting[1]?.();
+
+        await expect
+            .poll(async () => api.coverage.ofProject({ id: project.id }, {}))
+            .toMatchObject({ target: 80, counting: 'average' });
+        observer.disconnect();
+        expect(new Set(shown)).toEqual(new Set(['80']));
+        expect(setOptions).toHaveBeenCalledTimes(2);
+    });
+
+    it('goes back to the saved target when a save fails', async () => {
+        const user = userEvent.setup();
+        const { api, project } = await withSource();
+        await api.coverage.setOptions({ projectId: project.id, target: 80 }, {});
+        renderRoute(`/projects/${project.id}/settings`, {
+            ...api,
+            coverage: {
+                ...api.coverage,
+                setOptions: () => Promise.reject(new ORPCError('storage.failed'))
+            }
+        });
+        const target = await screen.findByRole('textbox', { name: 'Coverage target' });
+
+        await user.click(screen.getByRole('button', { name: 'Use the global target' }));
+
+        expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
+        await expect.poll(() => target).toHaveValue('80');
+        expect(screen.getByRole('button', { name: 'Use the global target' })).toBeEnabled();
+    });
+
+    it('goes back to the saved way of counting when a save fails', async () => {
+        const user = userEvent.setup();
+        const { api, project } = await withSource();
+        renderRoute(`/projects/${project.id}/settings`, {
+            ...api,
+            coverage: {
+                ...api.coverage,
+                setOptions: () => Promise.reject(new ORPCError('storage.failed'))
+            }
+        });
+        const average = await screen.findByRole('radio', { name: /Average/ });
+        await expect.poll(() => average.getAttribute('aria-disabled')).not.toBe('true');
+
+        await user.click(average);
+
+        expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
+        await expect.poll(() => screen.getByRole('radio', { name: /Pooled/ })).toBeChecked();
     });
 
     it('names what Delete Project takes along, and Cancel keeps it', async () => {
@@ -780,16 +903,6 @@ describe('project tabs', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 });
-
-/** A stored Project with one Source, whose word 旅 is Known. */
-const withSource = async () => {
-    const api = createApiStub();
-    const project = await api.projects.create({ name: 'Lantern Street' }, {});
-    await api.sources.create({ projectId: project.id, title: '旅の本', text: '旅' }, {});
-    await api.words.setKnown({ ids: [2], known: true }, {});
-
-    return { api, project };
-};
 
 describe('the Coverage of a stored Project', () => {
     it('stands in the header and in the row of each Source', async () => {

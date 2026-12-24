@@ -408,7 +408,12 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             const stub = createApiStub();
             const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
             renderRoute(`/projects/${id}/settings`, stub);
-            await screen.findByText(/cannot change these options yet/);
+            const target = await waitFor(() =>
+                screen.getByRole<HTMLInputElement>('textbox', { name: /Coverage target/ })
+            );
+            await userEvent.fill(target, '0');
+            await userEvent.tab();
+            await screen.findByText(/Enter a whole number/);
         }
     ],
     [

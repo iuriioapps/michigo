@@ -1,4 +1,5 @@
 import {
+    CoverageOptionsSchema,
     CoverageSchema,
     ProjectCoverageSchema,
     ProjectSchema,
@@ -15,5 +16,7 @@ export const coverage = {
     /** The Coverage of each Source of a Project. */
     inProject: base
         .input(z.object({ projectId: ProjectSchema.shape.id }))
-        .output(z.array(SourceCoverageSchema))
+        .output(z.array(SourceCoverageSchema)),
+    /** How a Project counts, and its target. What is left out stays. */
+    setOptions: base.input(CoverageOptionsSchema).output(z.void())
 };
