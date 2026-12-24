@@ -9,6 +9,7 @@ paths:
 Decided in `docs/adr/0005-unidic-2025-12-with-the-native-lindera-binding.md`. The rules for code:
 
 - Only `packages/tokenizer` and `scripts/tokenizer`, which builds the dictionary, import `lindera`. The package names the binding as a peer dependency, and the desktop app carries it in `dependencies`.
+- Main imports `@michigo/tokenizer`, which loads no native code. Only the tokenizer process imports `@michigo/tokenizer/serve`.
 - Use the native `lindera` binding. `lindera-wasm` needs a 2 GB heap for this dictionary, and Lindera's filters do nothing in it.
 - The tokenizer dictionary downloads on first start into one folder per build in the shared data folder. It is never in the repo, the installer or a bundle.
 - `scripts/tokenizer/build.sh` builds the dictionary, and the `Tokenizer release` workflow publishes it. A published release never changes, because installed apps point at its files.

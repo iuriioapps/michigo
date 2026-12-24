@@ -20,6 +20,8 @@ electronFuses:
   enableNodeCliInspectArguments: false
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
+  # Setting a fuse breaks the signature of Electron, and Apple silicon starts no app with a broken one.
+  resetAdHocDarwinSignature: true
 mac:
   target: [dmg, zip]
   category: public.app-category.education
@@ -43,3 +45,6 @@ publish:
   provider: github
   owner: iuriioapps
   repo: michigo
+  # No update file until the app can update itself. Two builds of one system would also replace
+  # each other's file at the same moment, which fails one of them.
+  publishAutoUpdate: false
