@@ -1,0 +1,12 @@
+name: Packaged smoke test
+description: Packages the app, and tokenizes a fixed text with the published dictionary in it.
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/package
+    - uses: ./.github/actions/tokenizer-dictionary
+    # A Linux runner has no display.
+    - run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} pnpm --filter @michigo/desktop exec vitest run --config vitest.e2e.config.ts e2e/smoke.e2e.ts
+      shell: bash
+      env:
+        MICHIGO_PACKAGED: 1

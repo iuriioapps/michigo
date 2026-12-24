@@ -1,0 +1,45 @@
+# Packages the app on each system that a release has, and compares the words that it finds in a fixed
+# text with the expected ones. The two Macs are in mac.yml, which runs by hand.
+name: Packaged app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # What can change the package or the binding. Every push to main runs it anyway.
+    paths:
+      - .github/actions/**
+      - .github/workflows/packaged.yml
+      - .nvmrc
+      - apps/desktop/e2e/packaged.ts
+      - apps/desktop/e2e/smoke.e2e.ts
+      - apps/desktop/electron/**
+      - apps/desktop/electron-builder.yml
+      - apps/desktop/package.json
+      - apps/desktop/vite.config.ts
+      - manifest.json
+      - packages/tokenizer/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packaged-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    # Linux never blocks a release: its failure is on the run, and the run still passes.
+    continue-on-error: ${{ startsWith(matrix.os, 'ubuntu') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/packaged-smoke

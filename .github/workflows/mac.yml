@@ -30,6 +30,18 @@ jobs:
       - name: Test
         run: pnpm exec vitest run --project '@michigo/*'
 
+  # The Macs of "Packaged app".
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/packaged-smoke
+
   # Compares every screen of the packaged app with its baseline. Only this runner makes the baselines:
   # run "Update screenshots" on the branch of a change that alters the look.
   visual:
@@ -38,7 +50,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/package-for-screenshots
+      - uses: ./.github/actions/package
       # Until the first baselines are committed, this only takes the pictures. Remove this step then.
       - name: Look for baselines
         run: test -d apps/desktop/e2e/baselines || echo "UPDATE_SCREENSHOTS=1" >> "$GITHUB_ENV"

@@ -9,9 +9,16 @@ import { fileURLToPath } from 'node:url';
 import { TOKENIZER_BUILD } from '@michigo/tokenizer';
 import { describe, expect, it as base, onTestFinished } from 'vitest';
 
+import { packagedApp } from './packaged';
+
 const desktopDir = fileURLToPath(new URL('..', import.meta.url));
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the package's main export is the path of its binary.
 const electronPath = createRequire(import.meta.url)('electron') as string;
+// The built app, or in "Packaged app" of CI the packaged one.
+const [program, ...app] =
+    process.env['MICHIGO_PACKAGED'] === '1' ? [packagedApp] : [electronPath, desktopDir];
+// Of the tokens of the fixed text, on every system. A change of it means that Michigo finds other words.
+const HASH = '0a5088acb37038413ef38b7ce6448ab93ee0de5a83fa8800dd1d73923dafb289';
 // As Playwright does: the sandbox helper of an unpacked Electron is not set up on Linux.
 const sandbox = process.platform === 'linux' ? ['--no-sandbox'] : [];
 const dictionary = process.env['MICHIGO_TOKENIZER_DICT'] ?? '';
@@ -28,19 +35,19 @@ const it = base.extend('dir', async ({}, { onCleanup }) => {
 });
 
 async function smoke(dir: string): Promise<{ exit: unknown; result: unknown; stderr: string }> {
-    const app = spawn(
-        electronPath,
-        [...sandbox, desktopDir, `--user-data-dir=${path.join(dir, 'user')}`, '--smoke-tokenize'],
+    const child = spawn(
+        program,
+        [...sandbox, ...app, `--user-data-dir=${path.join(dir, 'user')}`, '--smoke-tokenize'],
         { env: { ...process.env, MICHIGO_DATA_DIR: dir }, stdio: ['ignore', 'ignore', 'pipe'] }
     );
     onTestFinished(() => {
-        app.kill();
+        child.kill();
     });
     let stderr = '';
-    app.stderr.on('data', (chunk: Buffer) => {
+    child.stderr.on('data', (chunk: Buffer) => {
         stderr += chunk.toString();
     });
-    const [exit] = await once(app, 'exit');
+    const [exit] = await once(child, 'exit');
     // No file means that the app did not start, and stderr then says why.
     const text = await readFile(path.join(dir, 'smoke.json'), 'utf8').catch(() => 'null');
 
@@ -61,7 +68,7 @@ describe('--smoke-tokenize', () => {
 
         await expect(smoke(dir)).resolves.toMatchObject({
             exit: 0,
-            result: { hash: expect.stringMatching(/^[\da-f]{64}$/) }
+            result: { hash: HASH }
         });
     });
 });

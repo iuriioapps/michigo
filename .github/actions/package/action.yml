@@ -1,5 +1,5 @@
-name: Package for screenshots
-description: Packages the app for the Mac that runs this, as the visual test needs it.
+name: Package
+description: Packages the app for the system and processor that run this, without an installer.
 runs:
   using: composite
   steps:
@@ -12,5 +12,5 @@ runs:
       shell: bash
     - run: pnpm build
       shell: bash
-    - run: pnpm --filter @michigo/desktop exec electron-builder --mac --dir --publish never
+    - run: pnpm --filter @michigo/desktop exec electron-builder --dir --publish never
       shell: bash

@@ -10,8 +10,8 @@ import { type Browser, type CDPSession, type Page, chromium } from 'playwright';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import desktopPackage from '../package.json';
 import { skipSetup } from './dictionary';
+import { packagedApp } from './packaged';
 import { screens } from './screens';
 import { settled, show } from './show';
 
@@ -24,11 +24,6 @@ const update = process.env['UPDATE_SCREENSHOTS'] === '1';
 
 // One place, because the settings show it.
 const dataDir = '/tmp/michigo-visual';
-const macFolder = process.arch === 'arm64' ? 'mac-arm64' : 'mac';
-const binary = path.join(
-    desktopDir,
-    `release/${desktopPackage.version}/${macFolder}/Michigo.app/Contents/MacOS/Michigo`
-);
 
 // The smallest window that the screens are drawn for. Page zoom makes it smaller in CSS pixels.
 const WIDTH = 900;
@@ -44,7 +39,7 @@ let page: Page;
 let cdp: CDPSession;
 
 beforeAll(async () => {
-    if (!existsSync(binary)) {
+    if (!existsSync(packagedApp)) {
         throw new Error('Package the app for this Mac before the visual test.');
     }
     await rm(outputDir, { recursive: true, force: true });
@@ -81,7 +76,7 @@ async function start(scale: number): Promise<void> {
     await rm(dataDir, { recursive: true, force: true });
     await skipSetup(dataDir);
     app = spawn(
-        binary,
+        packagedApp,
         [
             `--user-data-dir=${dataDir}/user`,
             '--remote-debugging-port=0',
