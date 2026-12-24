@@ -1,6 +1,6 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { type KeyboardEvent, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,8 @@ export interface SidePanelProps {
     'finalFocus'?: BaseDialog.Popup.Props['finalFocus'];
     /** Where focus goes on open, when the first control would trap keys, as a frame does. */
     'initialFocus'?: BaseDialog.Popup.Props['initialFocus'];
+    /** For keys that act on what the panel shows, such as Up and Down for the next word. */
+    'onKeyDown'?: (event: KeyboardEvent<HTMLElement>) => void;
     'className'?: string;
     'children': ReactNode;
 }
@@ -51,6 +53,7 @@ export function SidePanel({
     'aria-label': label,
     finalFocus,
     initialFocus,
+    onKeyDown,
     className,
     children
 }: SidePanelProps) {
@@ -85,6 +88,7 @@ export function SidePanel({
                     aria-label={label}
                     finalFocus={finalFocus}
                     initialFocus={initialFocus}
+                    onKeyDown={onKeyDown}
                     className="flex flex-col p-5 pr-14 outline-none"
                 >
                     <div>{children}</div>

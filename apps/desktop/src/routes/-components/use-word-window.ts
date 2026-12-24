@@ -68,6 +68,12 @@ export function useWordWindow(query: Omit<WordQuery, 'offset' | 'limit'>) {
         total: shown?.page.total,
         unrecognized: shown?.page.unrecognized ?? 0,
         getRow: useCallback((index: number) => shown?.rows[index - shown.offset], [shown]),
+        /** Where a row stands in the view, if it is one of the rows that are read. */
+        indexOf: (id: string) => {
+            const at = shown?.rows.findIndex(row => row.id === id) ?? -1;
+
+            return shown === undefined || at < 0 ? undefined : shown.offset + at;
+        },
         onRangeChange: setFrom
     };
 }

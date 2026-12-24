@@ -2,7 +2,7 @@ import type { WordRow } from '@michigo/core/schemas';
 import { ORPCError } from '@orpc/client';
 import { cleanup, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page as browser, userEvent } from 'vitest/browser';
 
 import { orpc } from '@/lib/rpc';
 import { type ApiStub, createApiStub, renderRoute } from '@/test/render';
@@ -52,6 +52,11 @@ const many: List = ({ offset, limit }) =>
         unrecognized: 0
     });
 
+/** Reads each word of `many`, which the stub does not have. */
+const anyWord =
+    (api: ApiStub): ApiStub['words']['get'] =>
+    async ({ id }, options) => ({ ...(await api.words.get({ id: 1 }, options)), id });
+
 /** The place of the Gap words line, with the header at 0. */
 const lineAt = () =>
     screen
@@ -61,6 +66,14 @@ const piece = (count: number) =>
     screen.findByRole('menuitemcheckbox', {
         name: new RegExp(`^Unrecognized\\s*${String(count)}`)
     });
+
+/** What gives way to the panel in a wide window. */
+const sources = () => screen.queryByRole('columnheader', { name: /Sources/ });
+const exporting = () => screen.queryByRole('button', { name: 'Export CSV' });
+
+/** The row of the word in the panel. */
+const current = () =>
+    screen.getAllByRole('row').find(row => row.hasAttribute('aria-current'))?.textContent;
 
 describe('the words of a stored Project', () => {
     it('open with the unknown ones and their counts', async () => {
@@ -628,6 +641,171 @@ describe('the words of a stored Project', () => {
         await userEvent.keyboard('{Escape}');
         await vi.waitFor(async () => expect(await button('Search this table')).toHaveFocus());
         await expect.poll(rows).toHaveLength(3);
+    });
+
+    it('open a word beside the table, and move through the rows from there', async () => {
+        const { api, projectId } = await setup(stub => ({ list: many, get: anyWord(stub) }));
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('語1'));
+        const panel = await screen.findByRole('dialog', { name: 'Word detail' });
+        const known = async () => within(panel).findByRole('switch', { name: 'Known' });
+
+        await expect.poll(async () => document.activeElement === (await known())).toBe(true);
+        expect(current()).toContain('語1');
+
+        await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+        expect(within(panel).getByRole('heading', { name: '語3' })).toBeVisible();
+        expect(current()).toContain('語3');
+        expect(await known()).toHaveFocus();
+
+        // The table scrolls along, past the last row on the screen.
+        screen.getByRole('table').parentElement?.scrollTo({ top: 45 * 100 });
+        await userEvent.click(await button('語105'));
+        await userEvent.keyboard('{ArrowDown}'.repeat(20));
+        await expect.poll(current).toContain('語125');
+        expect(panel.contains(document.activeElement)).toBe(true);
+
+        await userEvent.keyboard('{Escape}');
+        await expect
+            .poll(() => document.activeElement?.closest('tr')?.hasAttribute('aria-current') ?? null)
+            .toBe(false);
+        expect(document.activeElement?.textContent).toBe('語125');
+    });
+
+    it('stop at the first and at the last row', async () => {
+        const { api, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+        const order = await expect.poll(rows).toHaveLength(3).then(rows);
+        await userEvent.click(await button(order[0]!));
+        const panel = await screen.findByRole('dialog', { name: 'Word detail' });
+
+        await userEvent.keyboard('{ArrowUp}');
+        expect(within(panel).getByRole('heading', { name: order[0]! })).toBeVisible();
+        await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+        expect(within(panel).getByRole('heading', { name: order[2]! })).toBeVisible();
+        expect(panel.contains(document.activeElement)).toBe(true);
+    });
+
+    it('keep a word open that leaves the view, and go on from its place', async () => {
+        const { api, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+        await expect.poll(rows).toHaveLength(3);
+        await userEvent.click(await button('魔法使い'));
+        const panel = await screen.findByRole('dialog', { name: 'Word detail' });
+        const at = rows().indexOf('魔法使い');
+
+        await userEvent.click(await within(panel).findByRole('switch', { name: 'Known' }));
+        await expect.poll(rows).toHaveLength(2);
+        expect(within(panel).getByRole('switch', { name: 'Known' })).toBeChecked();
+
+        const next = rows()[at]!;
+        await userEvent.keyboard('{ArrowDown}');
+        expect(within(panel).getByRole('heading', { name: next })).toBeVisible();
+    });
+
+    it('go on from where the open row stands now', async () => {
+        const { api, projectId } = await setup();
+        let left = Array.from({ length: 9 }, (_, index) => word(index + 1));
+        const list: List = async () => ({ rows: left, total: left.length, unrecognized: 0 });
+        const setKnown: ApiStub['words']['setKnown'] = async ({ ids }) => {
+            left = left.filter(({ wordId }) => !ids.includes(wordId ?? 0));
+        };
+        renderRoute(`/projects/${projectId}/words`, {
+            ...api,
+            words: { ...api.words, list, setKnown, get: anyWord(api) }
+        });
+        await userEvent.click(await button('語0'));
+        const panel = await screen.findByRole('dialog', { name: 'Word detail' });
+        const opened = () => within(panel).getByRole('heading', { level: 2 }).textContent;
+
+        // Known and Down at once: the row still stands when the next one opens.
+        await expect
+            .poll(() => document.activeElement === within(panel).queryByRole('switch'))
+            .toBe(true);
+        await userEvent.keyboard(' {ArrowDown} ');
+        await expect.poll(() => rows()[0]).toBe('語2');
+        expect(opened()).toBe('語1');
+        await userEvent.keyboard('{ArrowDown}');
+        expect(opened()).toBe('語2');
+
+        // The same rows in another order.
+        left = left.toReversed();
+        await userEvent.click(screen.getByRole('button', { name: /^Word/ }));
+        await expect.poll(() => rows()[0]).toBe('語8');
+        await userEvent.click(within(panel).getByRole('switch', { name: 'Known' }));
+        await expect.poll(rows).toHaveLength(6);
+        await userEvent.keyboard('{ArrowUp}');
+        expect(opened()).toBe('語3');
+    });
+
+    it('close the panel of a word that is deleted', async () => {
+        const { api, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('旅'));
+        await screen.findByRole('dialog', { name: 'Word detail' });
+        await userEvent.click(await box('Select 旅'));
+        await userEvent.click(await button('Delete'));
+        await userEvent.click(await button('Delete 1 word'));
+
+        await expect.poll(() => screen.queryByRole('dialog', { name: 'Word detail' })).toBeNull();
+        expect(screen.queryByText(/word\.notFound/)).toBeNull();
+    });
+
+    it('open the menu of a word with Down, and stay on the word', async () => {
+        const { api, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('旅'));
+        const panel = await screen.findByRole('dialog', { name: 'Word detail' });
+
+        (await within(panel).findByRole('button', { name: 'Add a Part of speech' })).focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await screen.findByRole('menuitem', { name: 'Verb' });
+        await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+        expect(within(panel).getByRole('heading', { name: '旅', hidden: true })).toBeVisible();
+    });
+
+    it('make room for the panel in a wide window only', async ({ onTestFinished }) => {
+        const { api, projectId } = await setup();
+        const { innerWidth, innerHeight } = window;
+        onTestFinished(() => browser.viewport(innerWidth, innerHeight));
+        await browser.viewport(1400, 750);
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('旅'));
+        await screen.findByRole('dialog', { name: 'Word detail' });
+
+        expect([sources(), exporting()]).toEqual([null, null]);
+        expect(screen.getByRole('columnheader', { name: 'Known' })).toBeVisible();
+
+        // The panel lies over the table, which keeps the columns of a narrow window.
+        await browser.viewport(900, 750);
+        await expect.poll(exporting).not.toBeNull();
+        expect(sources()).toBeNull();
+    });
+
+    it('leave the arrow keys to a field', async () => {
+        const { api, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('旅'));
+        const panel = await screen.findByRole('dialog', { name: 'Word detail' });
+
+        await userEvent.click(await within(panel).findByRole('textbox', { name: 'My note' }));
+        await userEvent.keyboard('{ArrowDown}{ArrowUp}');
+        expect(within(panel).getByRole('heading', { name: '旅' })).toBeVisible();
+    });
+
+    it('read the Sources again once a piece is a word', async () => {
+        const { api, projectId } = await setup();
+        const refresh = vi.spyOn(api.sources, 'refresh');
+        renderRoute(`/projects/${projectId}/words`, api);
+        await userEvent.click(await button('の'));
+        await userEvent.click(await button('Promote to word'));
+        const dialog = await screen.findByRole('dialog', { name: 'Promote の to a word?' });
+        const before = refresh.mock.calls.length;
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Promote to word' }));
+
+        expect(await screen.findByText('Promoted word')).toBeInTheDocument();
+        await expect.poll(() => refresh.mock.calls.length).toBe(before + 1);
+        expect(refresh.mock.lastCall?.[0]).toMatchObject({ projectId });
     });
 
     it('end the Gap words with a line', async () => {

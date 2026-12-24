@@ -280,6 +280,15 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'a stored word beside the table',
+        async () => {
+            await showStoredWords(api());
+            await userEvent.click(await screen.findByRole('button', { name: '魔法使い' }));
+            await screen.findByRole('textbox', { name: /note/ });
+            await settled(await screen.findByRole('dialog', { name: /Word detail/ }));
+        }
+    ],
+    [
         'the values of a filter on the stored words',
         async () => {
             await showStoredWords(api());
