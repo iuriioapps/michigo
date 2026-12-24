@@ -189,10 +189,13 @@ Measured with HEAD and ranged GET on `KANJIDIC_english.zip` of `yomidevs/jmdict-
 
 ### Resume rule
 
-- Keep the partial file and a small JSON beside it with the ETag and the expected size. Never store the signed URL: it expires.
-- To resume, request the Manifest URL again with `Range: bytes=<n>-` and `If-Match: <etag>`. Accept 206 only when `content-range` starts at `n` and its total equals the Manifest `size`.
-- 412: the file changed, so start over. 200: the server ignored the range, so truncate and start over. 416 with a full partial file: go to the hash check.
+- Only a pinned file resumes. Its partial file has the SHA-256 as its name, and nothing is stored beside it. The first version of this rule kept the ETag for `If-Match`, but the hash check already refuses a file that changed, and an ETag of one host would block a resume from the next one.
+- To resume, request the Manifest URL again with `Range: bytes=<n>-`. Accept 206 only when `content-range` starts at `n` and its total equals the Manifest `size`.
+- 200: the server ignored the range, so truncate and start over. 416, or a 206 for another part: ask again without a range. A partial file that is already whole goes to the hash check with no request.
+- A wrong hash after a resume starts over once, because a crash can leave a bad end in the partial file. A wrong hash of a full download tries the next host.
 - Node's `Hash` cannot be saved, so a resume hashes the partial bytes from disk first (about 1 s for 400 MiB here), then continues on the stream.
+- Send `cache: 'no-store'`. By default `net.fetch` keeps the file in Chromium's HTTP cache as well, which doubles the disk use, and a retry after a wrong hash gets the same bad bytes from there. Send `accept-encoding: identity` too, or a host may pack the file once more.
+- Refuse a 200 whose `content-length` is not the Manifest `size` before the partial file is touched. It is a page of the host or of the network, not the file.
 - Before the first byte, check `fs.statfs(dataDir)`: free bytes must cover the rest of the download plus the unpacked size.
 
 `CLAUDE.md` lists `fetch` as async I/O that the main thread may use, and both the hash updates and the zstd callbacks stay under 50 ms. The downloader can therefore run in the main process with `net.fetch`. A move to a utility process later works too, with `app.setProxy` for a learner proxy setting.
