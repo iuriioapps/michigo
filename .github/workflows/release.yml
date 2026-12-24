@@ -37,6 +37,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Install Chromium
+        timeout-minutes: 5
+        run: pnpm setup:browsers
+
+      - uses: ./.github/actions/tokenizer-dictionary
+
       - run: pnpm check
 
   # electron-builder creates a draft when it finds none, so six builds at once could make several.

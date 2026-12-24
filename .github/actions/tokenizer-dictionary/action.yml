@@ -1,0 +1,39 @@
+name: Tokenizer dictionary
+description: Unpacks the published Tokenizer dictionary and names its folder in MICHIGO_TOKENIZER_DICT.
+runs:
+  using: composite
+  steps:
+    # The one entry that the app accepts too: a test compares its hash with the hash in the app.
+    - name: Read the Manifest
+      id: archive
+      shell: bash
+      run: |
+        jq -r '.entries[] | select(.kind == "tokenizer") | "url=\(.urls[0])", "sha256=\(.sha256)"' \
+          manifest.json | tr -d '\r' >> "$GITHUB_OUTPUT"
+    # One cache for every system. The path is relative, because each system has its own temp folder.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: cache
+      with:
+        path: .tokenizer-dictionary.tar.zst
+        key: tokenizer-dictionary-${{ steps.archive.outputs.sha256 }}
+        enableCrossOsArchive: true
+    - name: Download
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: curl -fsSL --retry 3 -o .tokenizer-dictionary.tar.zst "$URL"
+      env:
+        URL: ${{ steps.archive.outputs.url }}
+    - name: Check and unpack
+      shell: bash
+      run: |
+        node -e '
+          const hash = crypto.createHash("sha256");
+          fs.createReadStream(".tokenizer-dictionary.tar.zst")
+            .on("data", chunk => hash.update(chunk))
+            .on("end", () => process.exit(hash.digest("hex") === process.env.SHA256 ? 0 : 1));
+        ' || { echo "::error::The Tokenizer dictionary has another hash than manifest.json"; exit 1; }
+        mkdir "$RUNNER_TEMP/tokenizer-dictionary"
+        zstd -dc .tokenizer-dictionary.tar.zst | (cd "$RUNNER_TEMP/tokenizer-dictionary" && tar -xf -)
+        echo "MICHIGO_TOKENIZER_DICT=$RUNNER_TEMP/tokenizer-dictionary" >> "$GITHUB_ENV"
+      env:
+        SHA256: ${{ steps.archive.outputs.sha256 }}

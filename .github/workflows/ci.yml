@@ -46,6 +46,7 @@ jobs:
       - name: Install Chromium
         timeout-minutes: 5
         run: pnpm setup:browsers
+      - uses: ./.github/actions/tokenizer-dictionary
       - name: Test
         run: pnpm test --coverage
       - name: Build
@@ -84,6 +85,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - uses: ./.github/actions/tokenizer-dictionary
       - name: Test
         run: pnpm exec vitest run --project '@michigo/*'
         shell: bash

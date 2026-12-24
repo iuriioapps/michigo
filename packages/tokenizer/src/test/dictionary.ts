@@ -7,12 +7,12 @@ import { Metadata, Mode, Tokenizer, buildDictionary, loadDictionary } from 'lind
 import { SAMPLE_TEXT, type TokenizerBuild } from '../build';
 import { hashTokens } from '../dictionary';
 
-/**
- * The folder of the real Tokenizer dictionary, for the suites that read it.
- * shortcut: CI has no copy yet. Throw here when `CI` is set and it is missing, once the Tokenizer
- * release exists and CI caches it.
- */
+/** The folder of the real Tokenizer dictionary. The suites that read it are skipped without one. */
 export const realDictionary = process.env['MICHIGO_TOKENIZER_DICT'] ?? '';
+
+if (process.env['CI'] !== undefined && realDictionary === '') {
+    throw new Error('CI must run the tests with the real dictionary: set MICHIGO_TOKENIZER_DICT.');
+}
 
 /** The surface of each word, and the details that differ from `*`, by their place. */
 const words: [surface: string, details: Record<number, string>][] = [

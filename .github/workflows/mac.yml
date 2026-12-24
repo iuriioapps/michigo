@@ -26,6 +26,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - uses: ./.github/actions/tokenizer-dictionary
       - name: Test
         run: pnpm exec vitest run --project '@michigo/*'
 
