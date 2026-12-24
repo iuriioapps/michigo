@@ -5,7 +5,7 @@ import path from 'node:path';
 import { BatchPlanSchema } from '@michigo/core/schemas';
 import { describe, expect, it as base, vi } from 'vitest';
 
-import { BATCH_MAX_FILES, planBatch } from './batch';
+import { BATCH_MAX_FILES, planBatch, readBatch } from './batch';
 import { SOURCE_FILE_MAX_BYTES } from './file';
 import { centralRecord, renamed, writeZip } from './test/zip';
 
@@ -347,5 +347,62 @@ describe('planBatch', () => {
         await expect(packed('bomb.zip', Buffer.alloc(1_100_000))).resolves.toHaveProperty(
             'refused'
         );
+    });
+});
+
+const collect = async (files: ReturnType<typeof readBatch>) => {
+    const all = [];
+    for await (const file of files) {
+        all.push(file);
+    }
+
+    return all;
+};
+
+describe('readBatch', () => {
+    it('reads the chosen files of a plan again', async ({ dir }) => {
+        await writeFiles(dir, { 'Show/春/1.txt': '朝', '2.txt': '昼' });
+        const zip = await writeZip(path.join(dir, 'a.zip'), { '4.txt': '雪' });
+        const selection = [path.join(dir, 'Show'), path.join(dir, '2.txt'), zip];
+        const { files } = await planBatch(selection);
+        const chosen = files.filter(({ title }) => title !== '2');
+
+        await expect(collect(readBatch(selection, chosen))).resolves.toEqual([
+            {
+                id: files.find(({ title }) => title === '4')?.id,
+                title: '4',
+                group: 'a',
+                input: { fileName: '4.txt', content: Buffer.from('雪') }
+            },
+            {
+                id: files.find(({ title }) => title === '1')?.id,
+                title: '1',
+                group: 'Show',
+                input: { fileName: '1.txt', content: Buffer.from('朝') }
+            }
+        ]);
+    });
+
+    it('says when a file is not what the learner saw', async ({ dir }) => {
+        await writeFiles(dir, { '1.txt': '朝', '2.txt': '昼' });
+        const { files } = await planBatch([dir]);
+        await writeFile(path.join(dir, '1.txt'), '夜');
+        await rm(path.join(dir, '2.txt'));
+
+        await expect(
+            collect(readBatch([dir], [...files, { id: 'none', hash: '' }]))
+        ).resolves.toEqual([
+            { id: files[0]?.id, code: 'source.changed' },
+            { id: files[1]?.id, code: 'source.unreadable' },
+            { id: 'none', code: 'source.unreadable' }
+        ]);
+    });
+
+    it('fails when the selection grew over a limit', async ({ dir }) => {
+        await writeFiles(dir, { '1.txt': '朝' });
+        const { files } = await planBatch([dir]);
+        await truncate(path.join(dir, '1.txt'), SOURCE_FILE_MAX_BYTES + 1);
+
+        await expect(collect(readBatch([dir], files))).rejects.toThrow('source.changed');
     });
 });

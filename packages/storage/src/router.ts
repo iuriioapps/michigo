@@ -13,6 +13,7 @@ export function createStorageRouter({
     groups,
     projects,
     settings,
+    snapshots,
     sources,
     words
 }: Stores) {
@@ -72,6 +73,11 @@ export function createStorageRouter({
                 .input(type<Input<typeof settings.set>>())
                 .handler(async ({ input }) => settings.set(input))
         },
+        snapshots: {
+            create: os
+                .input(type<Input<typeof snapshots.create>>())
+                .handler(async ({ input }) => snapshots.create(input))
+        },
         sources: {
             create: os
                 .input(type<Input<typeof sources.create>>())
@@ -82,6 +88,9 @@ export function createStorageRouter({
             read: os
                 .input(type<Input<typeof sources.read>>())
                 .handler(async ({ input }) => sources.read(input)),
+            imported: os
+                .input(type<Input<typeof sources.imported>>())
+                .handler(async ({ input }) => sources.imported(input)),
             rename: os
                 .input(type<Input<typeof sources.rename>>())
                 .handler(async ({ input }) => sources.rename(input)),
