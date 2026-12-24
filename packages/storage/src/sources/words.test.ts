@@ -98,6 +98,19 @@ describe('the words of a Source', () => {
         ]);
     });
 
+    it('never gives the id of a deleted Spelling to another word', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        await save(db, [sugoi('凄い', 'スゴイ')]);
+        db.exec('DELETE FROM words');
+
+        await save(db, [sugoi('すごい', 'スゴイ')]);
+
+        expect(rows(db, 'SELECT word_id, spelling_id FROM occurrences')).toEqual([
+            [null, 1],
+            [2, 2]
+        ]);
+    });
+
     it('keeps an Unrecognized piece out of the Word Bank, with its text', async ({ dataDir }) => {
         using db = await openDatabase({ dataDir, now: () => 100 });
 
