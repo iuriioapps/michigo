@@ -5,17 +5,12 @@ import { TOKENIZER_BUILD } from './build';
 import { openDictionary } from './dictionary';
 import { type LexemePiece, readPieces } from './pieces';
 import { realDictionary } from './test/dictionary';
-import { openUserDictionary } from './user-dictionary';
+import { indexUserWords } from './user-words';
 
 const read = (text: string, userWords: string[] = []) => {
-    const dictionary = openDictionary(realDictionary, TOKENIZER_BUILD);
-    const tokenizer = new Tokenizer(
-        dictionary,
-        Mode.normal(),
-        openUserDictionary(userWords, dictionary)
-    );
+    const tokenizer = new Tokenizer(openDictionary(realDictionary, TOKENIZER_BUILD), Mode.normal());
 
-    return readPieces(text, phrase => tokenizer.tokenize(phrase));
+    return readPieces(text, indexUserWords(userWords), part => tokenizer.tokenize(part));
 };
 
 const words = (text: string) =>
