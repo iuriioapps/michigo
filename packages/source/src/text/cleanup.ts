@@ -1,5 +1,6 @@
 import type { SourceFormat } from '@michigo/core/schemas';
 
+import { dropAozoraFrame, dropAozoraNotation } from './aozora';
 import type { Line } from './line';
 
 /** One change to the Lines of a Source. A new cleanup behavior is one more of these in `rules`. */
@@ -32,7 +33,12 @@ const dropBlankLines: CleanupRule = {
 };
 
 /** In the order they run. */
-const rules: readonly CleanupRule[] = [widenKatakana, dropBlankLines];
+const rules: readonly CleanupRule[] = [
+    dropAozoraFrame,
+    dropAozoraNotation,
+    widenKatakana,
+    dropBlankLines
+];
 
 export function cleanUp(
     lines: readonly Line[],

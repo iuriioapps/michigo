@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 import { MichigoError } from '@michigo/core';
-import type { SourceFormat } from '@michigo/core/schemas';
+import { SOURCE_TEXT_MAX_LENGTH, type SourceFormat } from '@michigo/core/schemas';
 
 import { cleanUp } from './cleanup';
 import { decode } from './decode';
@@ -10,7 +10,7 @@ import type { Line } from './line';
 import { type Sentence, splitSentences } from './sentences';
 
 /** Raise it with every change to what a Source reads as. An older Source is then read again. */
-export const PIPELINE_VERSION = 1;
+export const PIPELINE_VERSION = 2;
 
 const JAPANESE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 
@@ -34,16 +34,24 @@ export interface ReadSource {
 
 /**
  * The text that Michigo keeps for a Source. Fails with `source.unreadable` when the bytes are no
- * text, and with `source.noJapanese` when there is nothing in it to learn from.
+ * text, with `source.noJapanese` when there is nothing in it to learn from, and with `source.tooLong`
+ * when the text that is left would hold up every other Source.
  */
 export function readSource({ content, fileName = '' }: SourceInput): ReadSource {
     const decoded = typeof content === 'string' ? content.replace(/^\uFEFF/u, '') : decode(content);
     const text = decoded.replaceAll(/\r\n?|[\u2028\u2029]/gu, '\n');
     const importer = findImporter(text, path.extname(fileName).toLowerCase());
+    // Each Line costs memory and time before cleanup can tell how much text there is.
+    if (text.split('\n', SOURCE_TEXT_MAX_LENGTH + 1).length > SOURCE_TEXT_MAX_LENGTH) {
+        throw new MichigoError('source.tooLong');
+    }
     const lines = cleanUp(importer.parse(text), importer.id);
 
     if (!lines.some(line => JAPANESE.test(line.text))) {
         throw new MichigoError('source.noJapanese');
+    }
+    if (lines.reduce((sum, line) => sum + line.text.length, 0) > SOURCE_TEXT_MAX_LENGTH) {
+        throw new MichigoError('source.tooLong');
     }
 
     return {

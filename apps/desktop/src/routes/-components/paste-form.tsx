@@ -1,6 +1,6 @@
 import {
     CreateSourceInputSchema,
-    PASTED_TEXT_MAX_LENGTH,
+    SOURCE_TEXT_MAX_LENGTH,
     SOURCE_TITLE_MAX_LENGTH
 } from '@michigo/core/schemas';
 import { useState } from 'react';
@@ -60,8 +60,8 @@ export function PasteForm({
         if (pending) {
             return;
         }
-        if (text.length > PASTED_TEXT_MAX_LENGTH) {
-            setFailure(t('addSource.tooLong', { count: PASTED_TEXT_MAX_LENGTH }));
+        if (text.length > SOURCE_TEXT_MAX_LENGTH) {
+            setFailure(t('addSource.tooLong', { count: SOURCE_TEXT_MAX_LENGTH }));
 
             return;
         }
