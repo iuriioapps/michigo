@@ -34,6 +34,29 @@ function schemeOf(hex: string): 'light' | 'dark' {
     return luminance < 0.179 ? 'dark' : 'light';
 }
 
+const lengths = (blocks: ReaderTextProps['blocks']) =>
+    blocks.flatMap(({ sentences }) =>
+        sentences.flatMap(({ tokens }) => tokens.map(({ text }) => text.length))
+    );
+
+/** The position in `to` of what stands at a position in `from`: the same text, cut into other words. */
+function samePlace(
+    from: ReaderTextProps['blocks'],
+    to: ReaderTextProps['blocks'],
+    position: number
+) {
+    let left = lengths(from)
+        .slice(0, position)
+        .reduce((sum, length) => sum + length, 0);
+    const found = lengths(to).findIndex(length => {
+        left -= length;
+
+        return left < 0;
+    });
+
+    return found === -1 ? null : found;
+}
+
 /** The text of a Source as Reading options draw it, with the Word detail beside it. */
 export function ReaderView({
     layout,
@@ -49,6 +72,8 @@ export function ReaderView({
     | 'layout'
     | 'blocks'
     | 'popover'
+    | 'selection'
+    | 'onSelectRange'
     | 'onOpenWord'
     | 'onOpenPattern'
     | 'onClosePopover'
@@ -65,6 +90,12 @@ export function ReaderView({
     const { t } = useTranslation();
     const [options, setOptions] = useReadingOptions();
     const [focused, setFocused] = useState<number | null>(null);
+    const [placed, setPlaced] = useState(text.blocks);
+    // A Compound that comes or goes moves the words after it.
+    if (placed !== text.blocks) {
+        setPlaced(text.blocks);
+        setFocused(focused === null ? null : samePlace(placed, text.blocks, focused));
+    }
     const [playing, setPlaying] = useState<string | null>(null);
     const root = useRef<HTMLDivElement>(null);
     const width = useWidth(root);
