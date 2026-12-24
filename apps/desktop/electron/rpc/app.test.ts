@@ -4,9 +4,10 @@ import { createRouterClient } from '@orpc/server';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { captureLogs } from '../test/logs';
+import { createStartup } from '../startup';
+import { createTestContext } from '../test/context';
 import { createMainErrors } from './app';
-import { createRpcContext, router } from './index';
+import { router } from './index';
 
 const quit = vi.hoisted(() => vi.fn<() => void>());
 
@@ -21,7 +22,7 @@ const PackageSchema = z.object({ name: z.string(), version: z.string() });
 describe('app.info', () => {
     it('reports every domain package with the name and version of its package.json', async () => {
         const rpc = createRouterClient(router, {
-            context: createRpcContext(captureLogs(), createMainErrors())
+            context: createTestContext()
         });
         // core and log are not modules: every app has them.
         const expected = readdirSync(packages)
@@ -46,12 +47,35 @@ describe('app.info', () => {
 describe('app.quit', () => {
     it('quits the app, not only the window', async () => {
         const rpc = createRouterClient(router, {
-            context: createRpcContext(captureLogs(), createMainErrors())
+            context: createTestContext()
         });
 
         await rpc.app.quit();
 
         expect(quit).toHaveBeenCalledOnce();
+    });
+});
+
+describe('app.startup', () => {
+    it('hands a page the state now and each later one, and passes a retry on', async () => {
+        const retry = vi.fn<() => void>();
+        const startup = createStartup(retry);
+        const rpc = createRouterClient(router, { context: createTestContext({ startup }) });
+        startup.set({ state: 'failed', code: 'storage.inUse' });
+
+        const states = await rpc.app.startup();
+        await expect(states.next()).resolves.toMatchObject({
+            value: { state: 'failed', code: 'storage.inUse' }
+        });
+
+        await rpc.app.retryStartup();
+        expect(retry).toHaveBeenCalledOnce();
+
+        startup.set({ state: 'opening' });
+        startup.set({ state: 'ready' });
+        await expect(states.next()).resolves.toMatchObject({ value: { state: 'opening' } });
+        await expect(states.next()).resolves.toMatchObject({ value: { state: 'ready' } });
+        await states.return(undefined);
     });
 });
 

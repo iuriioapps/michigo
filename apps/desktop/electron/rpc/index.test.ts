@@ -10,9 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { contract } from '../../shared/contract';
 import { RPC_CONNECT } from '../../shared/ports';
+import { createTestContext } from '../test/context';
 import { captureLogs } from '../test/logs';
 import { type MainErrors, createMainErrors } from './app';
-import { createRpcContext, registerRpc, router } from './index';
+import { registerRpc, router } from './index';
 
 type Listener = (event: unknown) => void;
 
@@ -33,7 +34,7 @@ const evilFrame = { url: 'https://evil.example/' };
 
 function setup(mainErrors: MainErrors = createMainErrors()) {
     const { lines, ...log } = captureLogs();
-    const context = createRpcContext(log, mainErrors);
+    const context = createTestContext({ log, mainErrors });
 
     listeners.clear();
     registerRpc(rendererUrl, context);
@@ -101,6 +102,29 @@ describe('the oRPC router', () => {
         expect(JSON.stringify(rpc.lines)).not.toContain('Starfall');
     });
 
+    it('hands the stores the actionId of the call, so their log lines join its own', async () => {
+        const { lines, ...log } = captureLogs();
+        const used: (string | undefined)[] = [];
+        const context = createTestContext({ log });
+        const client = createRouterClient(router, {
+            context: {
+                ...context,
+                stores: actionId => {
+                    used.push(actionId);
+
+                    return context.stores(actionId);
+                }
+            }
+        });
+
+        await client.projects.create({ name: 'Starfall' });
+        await client.projects.list();
+
+        const started = lines.filter(line => line['event'] === 'ipc.start');
+        expect(used).toEqual(started.map(line => line['actionId']));
+        expect(new Set(used).size).toBe(2);
+    });
+
     it('logs input that fails the schema at error with the zod issues, and still rejects', async () => {
         // @ts-expect-error: the renderer is untrusted, so the input may be anything.
         await expect(rpc.client.projects.create({ name: 42 })).rejects.toMatchObject({
@@ -144,8 +168,7 @@ describe('the oRPC router', () => {
     it("serves the app's own page on the port it sends", async () => {
         const client = connectPage(rpc, ports);
 
-        // The store lives as long as the module, so earlier tests may have added to it.
-        await expect(client.projects.list()).resolves.toBeInstanceOf(Array);
+        await expect(client.projects.list()).resolves.toEqual([]);
         expect(rpc.lines).toContainEqual(
             expect.objectContaining({ event: 'ipc.end', channel: 'projects.list' })
         );

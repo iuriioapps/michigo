@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 
 import { type Logger, MichigoError } from '@michigo/core';
+import type { Stores } from '@michigo/storage';
 import { mapEventIterator } from '@orpc/client';
 import { ORPCError, ValidationError, implement } from '@orpc/server';
 import { ZodRealError } from 'zod';
 import type { $ZodIssue } from 'zod/v4/core';
 
 import { contract } from '../../shared/contract';
+import type { Startup } from '../startup';
 import type { MainErrors } from './app';
 import type { RendererLineLimit } from './log';
 
@@ -15,6 +17,12 @@ export interface RpcContext {
     readonly log: { readonly main: Logger; readonly renderer: Logger };
     readonly mainErrors: MainErrors;
     readonly rendererLines: RendererLineLimit;
+    readonly startup: Startup;
+    /** The stores, whose log lines carry the `actionId` of the call that uses them. */
+    readonly stores: (actionId?: string) => Stores;
+    readonly dataDir: string;
+    /** Set by `logCalls` for each call. */
+    readonly actionId?: string;
 }
 
 /** Each domain file implements its part of the contract from here. */
@@ -66,7 +74,7 @@ export const logCalls = os.middleware(async ({ context, next, path, procedure })
         log.info('ipc', 'ipc.start', { actionId, channel });
     }
     try {
-        const result = await next();
+        const result = await next({ context: { actionId } });
 
         if (!quiet) {
             log.info('ipc', 'ipc.end', { actionId, channel, durationMs: durationMs() });

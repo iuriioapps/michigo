@@ -13,8 +13,8 @@ async function open(path: string): Promise<void> {
 }
 
 export const folders = {
-    data: os.folders.data.handler(() => ({ path: app.getPath('userData') })),
-    showData: os.folders.showData.handler(() => open(app.getPath('userData'))),
+    data: os.folders.data.handler(({ context }) => ({ path: context.dataDir })),
+    showData: os.folders.showData.handler(({ context }) => open(context.dataDir)),
     showLogs: os.folders.showLogs.handler(() => open(app.getPath('logs'))),
     choose: os.folders.choose.handler(async () => {
         const window = BrowserWindow.getFocusedWindow();

@@ -19,6 +19,17 @@ export const ModuleInfoSchema = z.object({
 });
 export type ModuleInfo = z.infer<typeof ModuleInfoSchema>;
 
+/** What the start-up check found before the app can open. */
+export const StartupStateSchema = z.discriminatedUnion('state', [
+    z.object({ state: z.literal('opening') }),
+    /** The saved data is moving to this version's schema. */
+    z.object({ state: z.literal('migrating'), percent: z.number().min(0).max(100) }),
+    z.object({ state: z.literal('ready') }),
+    /** `code` is a Michigo error code, such as `storage.inUse`. */
+    z.object({ state: z.literal('failed'), code: z.string() })
+]);
+export type StartupState = z.infer<typeof StartupStateSchema>;
+
 /** What the desktop UI renders. */
 export const RuntimeInfoSchema = z.object({
     app: z.string().min(1),

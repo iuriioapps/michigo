@@ -33,6 +33,18 @@ Run every command from the repository root. Turbo runs it in each workspace that
 
 Run `pnpm fmt` to apply formatting; `pnpm check` only verifies it.
 
+## Development data
+
+`pnpm dev` keeps its data in a `Michigo Dev` folder, apart from the installed app. Every branch shares that folder. A branch that changes the database schema migrates `michigo.db`, and an older branch then refuses to open it, because there is no downgrade. The data stays, and `backups/` in the same folder holds a Snapshot from before each migration.
+
+To keep a branch apart, give it a folder of its own:
+
+```sh
+MICHIGO_DATA_DIR=/tmp/michigo-settings pnpm dev
+```
+
+Only one development build runs at a time, whichever folder it uses.
+
 ## Layout
 
 ```text
@@ -40,7 +52,7 @@ apps/
   desktop/   Electron + React + Tailwind, with hand-written UI components
 packages/
   core/      shared primitives and zod schemas
-  storage/   every store, Snapshot and Backup                    (scaffold)
+  storage/   michigo.db, its migrations, Snapshots and stores
   tokenizer/ Japanese tokenization with the Lindera binding      (scaffold)
   source/    Source formats and their cleanup into Lines         (scaffold)
   grammar/   Grammar Patterns and the labels of inflected forms  (scaffold)

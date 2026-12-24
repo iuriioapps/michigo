@@ -1,15 +1,15 @@
 import { createRouterClient } from '@orpc/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { createTestContext } from '../test/context';
 import { captureLogs } from '../test/logs';
-import { createMainErrors } from './app';
-import { createRpcContext, router } from './index';
+import { router } from './index';
 
 vi.mock('electron', () => ({ app: {}, ipcMain: { on: () => undefined } }));
 
 function setup() {
     const { lines, ...log } = captureLogs();
-    const context = createRpcContext(log, createMainErrors());
+    const context = createTestContext({ log });
     // Method syntax takes any argument here: the renderer is untrusted, so a test
     // sends lines the schema refuses too.
     const client: { log: { write(raw: unknown): Promise<void> } } = createRouterClient(router, {

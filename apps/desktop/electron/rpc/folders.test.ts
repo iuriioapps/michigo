@@ -1,9 +1,8 @@
 import { createRouterClient } from '@orpc/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { captureLogs } from '../test/logs';
-import { createMainErrors } from './app';
-import { createRpcContext, router } from './index';
+import { createTestContext } from '../test/context';
+import { router } from './index';
 
 const electron = vi.hoisted(() => ({
     getPath: vi.fn<(name: string) => string>(name => `/paths/${name}`),
@@ -22,7 +21,7 @@ vi.mock('electron', () => ({
 
 function client() {
     return createRouterClient(router, {
-        context: createRpcContext(captureLogs(), createMainErrors())
+        context: createTestContext()
     });
 }
 
@@ -31,11 +30,11 @@ describe('folders', () => {
         electron.openPath.mockResolvedValue('');
         const rpc = client();
 
-        await expect(rpc.folders.data()).resolves.toEqual({ path: '/paths/userData' });
+        await expect(rpc.folders.data()).resolves.toEqual({ path: '/data' });
         await rpc.folders.showData();
         await rpc.folders.showLogs();
 
-        expect(electron.openPath.mock.calls).toEqual([['/paths/userData'], ['/paths/logs']]);
+        expect(electron.openPath.mock.calls).toEqual([['/data'], ['/paths/logs']]);
     });
 
     it('fails with a code when the file manager cannot open the folder', async () => {
