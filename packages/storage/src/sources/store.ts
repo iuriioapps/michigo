@@ -3,7 +3,7 @@ import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 
 import { MichigoError } from '@michigo/core';
 import { type Source, SourceSchema } from '@michigo/core/schemas';
-import type { SourceStore } from '@michigo/source';
+import type { SourceReading, SourceStore } from '@michigo/source';
 
 import { type SourceOwners, createSourceCounter } from '../counts/count';
 import { UNTOUCHED } from '../projects/store';
@@ -73,6 +73,33 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
         SELECT content FROM sources WHERE project_id = ? AND typeof(content) = 'blob'
             AND length(content) IN (SELECT value FROM json_each(?))
     `);
+    const setUserWords = db.prepare('UPDATE source_places SET user_words = ? WHERE source_key = ?');
+    // One of the two is given.
+    const outdated = db.prepare(`
+        SELECT id FROM sources JOIN source_places ON source_key = key
+        WHERE (project_id = :projectId OR id = :id) AND (
+            pipeline_version < :pipelineVersion OR EXISTS (
+                SELECT 1 FROM user_word_changes AS change
+                JOIN lines ON lines.source_key = key
+                JOIN sentences ON line_id = lines.id
+                WHERE change.id > user_words AND instr(sentences.text, change.text)
+            )
+        ) ORDER BY key
+    `);
+    // So each change is searched for once, and not again at every visit.
+    const upToDate = db.prepare(`
+        UPDATE source_places SET user_words = (SELECT max(id) FROM user_word_changes)
+        WHERE user_words < (SELECT max(id) FROM user_word_changes) AND source_key IN (
+            SELECT key FROM sources WHERE (project_id = :projectId OR id = :id)
+                AND pipeline_version >= :pipelineVersion
+                AND id NOT IN (SELECT value FROM json_each(:outdated))
+        )
+    `);
+    const inputOf = db.prepare('SELECT content, file_name FROM sources WHERE id = ?');
+    const removeLines = db.prepare('DELETE FROM lines WHERE source_key = ?');
+    const setReading = db.prepare(
+        'UPDATE sources SET format = ?, pipeline_version = ? WHERE key = ?'
+    );
     const rename = db.prepare('UPDATE sources SET title = ? WHERE id = ?');
     const setProject = db.prepare('UPDATE sources SET project_id = ? WHERE key = ?');
     const remove = db.prepare('DELETE FROM sources WHERE key = ?');
@@ -114,24 +141,52 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
         return row;
     };
 
+    /** The Lines, the Sentences and the words. */
+    const saveText = (
+        key: number | bigint,
+        { lines, words: texts, occurrences }: SourceReading
+    ) => {
+        const sentenceIds: (number | bigint)[] = [];
+        for (const { start, end, sentences } of lines) {
+            const line = insertLine.run(key, start ?? null, end ?? null).lastInsertRowid;
+
+            for (const { offset, text } of sentences) {
+                sentenceIds.push(insertSentence.run(line, offset, text).lastInsertRowid);
+            }
+        }
+
+        const words = texts.map(findWord);
+        for (let at = 0; at < occurrences.length; at += 4) {
+            const [sentence = -1, offset = 0, length = 0, word = -1] = occurrences.subarray(
+                at,
+                at + 4
+            );
+            const id = sentenceIds[sentence];
+            const saved = words[word];
+
+            if (id === undefined || saved === undefined) {
+                throw new RangeError('An occurrence names a Sentence or a word that is missing');
+            }
+            insertOccurrence.run(
+                id,
+                offset,
+                length,
+                saved.wordId,
+                saved.spellingId,
+                saved.unrecognized,
+                saved.joined
+            );
+        }
+    };
+
     return {
-        async create({
-            projectId,
-            groupId,
-            title,
-            input,
-            format,
-            pipelineVersion,
-            lines,
-            words: texts,
-            occurrences
-        }) {
+        async create({ projectId, groupId, title, input, ...reading }) {
             const source = SourceSchema.parse({
                 id: randomUUID(),
                 projectId,
                 groupId,
                 title,
-                format,
+                format: reading.format,
                 fileName: input.fileName,
                 createdAt: now()
             });
@@ -147,46 +202,15 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
                     projectId,
                     title,
                     source.createdAt,
-                    format,
-                    pipelineVersion,
+                    reading.format,
+                    reading.pipelineVersion,
                     input.fileName ?? null,
                     input.content
                 );
 
-                const sentenceIds: (number | bigint)[] = [];
-                for (const { start, end, sentences } of lines) {
-                    const line = insertLine.run(key, start ?? null, end ?? null).lastInsertRowid;
-
-                    for (const { offset, text } of sentences) {
-                        sentenceIds.push(insertSentence.run(line, offset, text).lastInsertRowid);
-                    }
-                }
-
-                const words = texts.map(findWord);
-                for (let at = 0; at < occurrences.length; at += 4) {
-                    const [sentence = -1, offset = 0, length = 0, word = -1] = occurrences.subarray(
-                        at,
-                        at + 4
-                    );
-                    const id = sentenceIds[sentence];
-                    const saved = words[word];
-
-                    if (id === undefined || saved === undefined) {
-                        throw new RangeError(
-                            'An occurrence names a Sentence or a word that is missing'
-                        );
-                    }
-                    insertOccurrence.run(
-                        id,
-                        offset,
-                        length,
-                        saved.wordId,
-                        saved.spellingId,
-                        saved.unrecognized,
-                        saved.joined
-                    );
-                }
+                saveText(key, reading);
                 append.run({ key, projectId, groupId: groupId ?? null });
+                setUserWords.run(reading.userWordsRevision, key);
                 counter.count(key, { projectId, groupId: groupId ?? null });
             });
 
@@ -215,6 +239,46 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
             }
 
             return [...imported];
+        },
+        async outdated({ pipelineVersion, ...of }) {
+            const input = { projectId: null, id: null, ...of, pipelineVersion };
+
+            return inTransaction(db, () => {
+                const ids = outdated.all(input).map(row => String(row['id']));
+                upToDate.run({ ...input, outdated: JSON.stringify(ids) });
+
+                return ids;
+            });
+        },
+        async input(id) {
+            const row = inputOf.get(id);
+            const content = row?.['content'];
+
+            if (typeof content !== 'string' && !(content instanceof Uint8Array)) {
+                throw new MichigoError('source.notFound');
+            }
+            const fileName = row?.['file_name'];
+
+            return { content, fileName: typeof fileName === 'string' ? fileName : undefined };
+        },
+        async readAgain({ id, reading }) {
+            inTransaction(db, () => {
+                const row = find.get(id);
+
+                // The learner can delete it while it is read.
+                if (row === undefined) {
+                    return;
+                }
+                const { key, ...owners } = placeOf(row);
+
+                counter.subtract(key, owners);
+                counter.forget(key);
+                removeLines.run(key);
+                saveText(key, reading);
+                setReading.run(reading.format, reading.pipelineVersion, key);
+                setUserWords.run(reading.userWordsRevision, key);
+                counter.count(key, owners);
+            });
         },
         async rename({ id, title }) {
             rename.run(title, id);

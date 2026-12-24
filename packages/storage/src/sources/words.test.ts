@@ -141,7 +141,10 @@ describe('the words of a Source', () => {
             { kind: 'userWord', text: '気がする' }
         ]);
 
-        await expect(createStores(db, () => 100).words.userWords()).resolves.toEqual(['魔法使い']);
+        await expect(createStores(db, () => 100).words.userWords()).resolves.toEqual({
+            texts: ['魔法使い'],
+            revision: 1
+        });
         expect(rows(db, 'SELECT word_id, spelling_id, unrecognized FROM occurrences')).toEqual([
             [1, 1, null],
             [null, null, '気がする']

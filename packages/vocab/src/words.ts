@@ -1,5 +1,12 @@
 import type { Word } from '@michigo/core/schemas';
 
+/** The words that only the learner made. */
+export interface UserWords {
+    readonly texts: readonly string[];
+    /** Changes with them. A Source keeps the one that it was read with. */
+    readonly revision: number;
+}
+
 /** Keeps the Word Bank. `@michigo/storage` implements it. */
 export interface WordStore {
     /** Marks words Known or not Known. A word that is already gone stays gone, and that is no error. */
@@ -9,5 +16,5 @@ export interface WordStore {
     /** The ids of the Known words of a Source. */
     knownIn(sourceId: string): Promise<number[]>;
     /** The text of each Compound and promoted piece, which the tokenizer looks for. */
-    userWords(): Promise<string[]>;
+    userWords(): Promise<UserWords>;
 }

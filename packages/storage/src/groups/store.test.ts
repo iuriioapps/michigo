@@ -20,6 +20,7 @@ const source = (projectId: string, text: string): NewSource => {
         title: text,
         input: { content: text },
         pipelineVersion: 1,
+        userWordsRevision: 0,
         format: 'text',
         lines: [{ text, sentences: [{ offset: 0, text }] }],
         words: texts.map((piece): SourceWord =>

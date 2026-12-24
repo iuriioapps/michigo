@@ -96,6 +96,7 @@ export async function seedLibrary(
             input: { content: sentences.join('\n') },
             format: 'text',
             pipelineVersion: 1,
+            userWordsRevision: 0,
             lines: sentences.map(line => ({ text: line, sentences: [{ offset: 0, text: line }] })),
             words: [...places.keys()].flatMap(index => lexicon[index] ?? []),
             occurrences: Int32Array.from(occurrences)

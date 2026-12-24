@@ -91,6 +91,15 @@ export function createStorageRouter({
             imported: os
                 .input(type<Input<typeof sources.imported>>())
                 .handler(async ({ input }) => sources.imported(input)),
+            outdated: os
+                .input(type<Input<typeof sources.outdated>>())
+                .handler(async ({ input }) => sources.outdated(input)),
+            input: os
+                .input(type<Input<typeof sources.input>>())
+                .handler(async ({ input }) => sources.input(input)),
+            readAgain: os
+                .input(type<Input<typeof sources.readAgain>>())
+                .handler(async ({ input }) => sources.readAgain(input)),
             rename: os
                 .input(type<Input<typeof sources.rename>>())
                 .handler(async ({ input }) => sources.rename(input)),
