@@ -58,7 +58,7 @@ describe('the built app', () => {
             }
         };
 
-        let loaded: unknown;
+        let bundled: unknown;
         window.on('console', listen);
         try {
             await window.reload();
@@ -74,16 +74,26 @@ describe('the built app', () => {
                 await document.fonts.ready;
                 probe.remove();
             })()`);
-            // The reader must not fall back to a font of this computer.
-            loaded = await window.evaluate(
-                `[...document.fonts].filter(font => font.status === 'loaded').map(font => font.family)`
-            );
+            // The bundled font comes first in the reader and in titles, and its file loads.
+            bundled =
+                await window.evaluate(`['font-read', 'font-gothic', 'font-display'].map(font => {
+                const probe = document.createElement('span');
+                probe.className = font;
+                document.body.append(probe);
+                const [first] = getComputedStyle(probe).fontFamily.split(', ');
+                probe.remove();
+                const name = first.replaceAll('"', '');
+                const loaded = [...document.fonts].some(
+                    face => face.status === 'loaded' && face.family.replaceAll('"', '') === name
+                );
+                return name + (loaded ? '' : ' (not loaded)');
+            })`);
         } finally {
             window.off('console', listen);
         }
 
         expect(refused).toEqual([]);
-        expect(loaded).toEqual(expect.arrayContaining(['Noto Serif JP', 'Noto Sans JP']));
+        expect(bundled).toEqual(['Noto Serif JP', 'Noto Sans JP', 'Lora']);
     });
 
     it('keeps its user data in the folder the test chose', async () => {

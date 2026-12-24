@@ -1,10 +1,21 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
-@import '@fontsource-variable/lora';
 @import '@fontsource-variable/jetbrains-mono';
 /* The fonts of the reader, in one static weight: the variable files double the layout time of a Source. */
 @import '@fontsource/noto-serif-jp/400.css';
 @import '@fontsource/noto-sans-jp/400.css';
+
+/*
+ * The complete file of the author (github.com/cyrealtype/Lora-Cyrillic, commit 2d53b449), unchanged.
+ * The license reserves the name Lora for unmodified files, and the subsets of @fontsource are modified.
+ */
+@font-face {
+    font-family: 'Lora';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400 700;
+    src: url('./assets/fonts/lora.woff2') format('woff2');
+}
 
 /*
  * The IO tokens of the canvas (kit.css). The values live as plain custom properties
@@ -94,10 +105,9 @@
     /* Labels are also medium and semibold, and the bundled Japanese font has neither, so a system
        font with real weights comes first. */
     --font-sans:
-        'Inter Variable', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', ui-sans-serif, system-ui,
-        sans-serif;
-    --font-display:
-        'Lora Variable', 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', ui-serif, serif;
+        'Inter Variable', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans CJK JP', 'Noto Sans JP',
+        ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Lora', 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', ui-serif, serif;
     --font-read: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', ui-serif, serif;
     /* The Gothic choice of Reading options. */
     --font-gothic: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', ui-sans-serif, sans-serif;

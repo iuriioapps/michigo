@@ -4,25 +4,38 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const app = path.join(import.meta.dirname, '..');
+const read = (...parts: string[]) => readFile(path.join(app, ...parts), 'utf8');
 
 describe('the font licenses', () => {
-    it('ship with the app and name every bundled font', async () => {
-        const licenses = await readFile(path.join(app, 'licenses', 'fonts.txt'), 'utf8');
-        const css = await readFile(path.join(app, 'src', 'index.css'), 'utf8');
-        const packages = [...css.matchAll(/@import '(@fontsource[^/]*\/[^/']+)/g)].map(
-            ([, name = '']) => name
+    it('hold the copyright notice of every bundled font', async () => {
+        const css = await read('src', 'index.css');
+        const licenses = await read('licenses', 'fonts.txt');
+        const packages = await Promise.all(
+            [...css.matchAll(/@import '(@fontsource[^/]*\/[^/']+)/g)].map(async ([, name = '']) => {
+                const metadata: unknown = JSON.parse(
+                    await read('node_modules', name, 'metadata.json')
+                );
+                return String(Object(metadata).family);
+            })
+        );
+        const files = [...css.matchAll(/@font-face \{\s*font-family: '([^']+)'/g)].map(
+            ([, family = '']) => family
+        );
+        const missing = [...packages, ...files].filter(
+            family => !new RegExp(`\n${family}\n(Copyright|\\(c\\)) `).test(licenses)
         );
 
+        expect(files).toEqual(['Lora']);
         expect(packages.length).toBeGreaterThan(0);
-        for (const name of packages) {
-            const metadata: unknown = JSON.parse(
-                await readFile(path.join(app, 'node_modules', name, 'metadata.json'), 'utf8')
-            );
-            const { family } = Object(metadata);
-            expect(licenses).toContain(`\n${String(family)}\n`);
-        }
-        expect(await readFile(path.join(app, 'electron-builder.yml'), 'utf8')).toMatch(
-            /extraResources:\n {2}- licenses\/\*\*/
-        );
+        expect(missing).toEqual([]);
+    });
+
+    it('hold the whole license and ship with the app', async () => {
+        const licenses = await read('licenses', 'fonts.txt');
+
+        expect(licenses).toContain('SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007');
+        expect(licenses).toContain('PERMISSION & CONDITIONS');
+        expect(licenses.trimEnd()).toMatch(/OTHER DEALINGS IN THE FONT SOFTWARE\.$/);
+        expect(await read('electron-builder.yml')).toMatch(/extraResources:\n {2}- licenses\/\*\*/);
     });
 });

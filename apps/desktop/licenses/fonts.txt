@@ -3,6 +3,7 @@ The license text follows the list.
 
 Inter
 Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
 
 Lora
 Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
@@ -12,6 +13,7 @@ Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/
 
 Noto Serif JP
 (c) 2017-2024 Adobe (http://www.adobe.com/).
+Copyright 2012 Google Inc. All Rights Reserved.
 
 Noto Sans JP
 (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.

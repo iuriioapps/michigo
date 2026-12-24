@@ -6,9 +6,9 @@ The spike scripts ran in a local scratch folder, written `<scratch>` below, and 
 
 The machine for every measurement here is a Mac with an Intel Core i9 (macOS x86_64, 32 GB of RAM), not Apple Silicon. The installed Electron is the x64 build, and every `lindera` run used the `lindera-darwin-x64` prebuilt package (6.2.0 and 7.3.0), which is the one npm and pnpm install on this host. No arm64 binary ran. Scripts and raw output are in `<scratch>/lindera/`. "Electron 45" means the repo's Electron 45.5.0 binary run with `ELECTRON_RUN_AS_NODE=1` (Node 24.22.3), unless a section says it ran a packaged app.
 
-## Move to Lindera 7.3.0 before v1 ships
+## Move to Lindera 7 before v1 ships
 
-Move to `lindera` 7.3.0 now, while no Word Bank exists. Pin it exactly. Rebuild UniDic 2025.12 with it. Change the ADR 0005 sentence that says a new Lindera version keeps the lexeme keys: it is false for 6 to 7, as measured below.
+Move to `lindera` 7.4.2 now, while no Word Bank exists. Pin it exactly. Rebuild UniDic 2025.12 with it. Change the ADR 0005 sentence that says a new Lindera version keeps the lexeme keys: it is false for 6 to 7, as measured below.
 
 The reasons, in order of weight:
 
@@ -194,7 +194,7 @@ The last row matters. Electron's `archive.cc` returns early for a header entry w
 ### Notes for #140 and #142
 
 - Keep `lindera` out of the Vite bundle: `rolldownOptions.external` of the main build, and of the utility process entry if Vite builds it separately.
-- Pin `"lindera": "7.3.0"` exactly. The napi-rs loader checks the platform package version only when `NAPI_RS_ENFORCE_VERSION_CHECK` is set, so a range could install a mismatched pair silently.
+- Pin `"lindera": "7.4.2"` exactly. The napi-rs loader checks the platform package version only when `NAPI_RS_ENFORCE_VERSION_CHECK` is set, so a range could install a mismatched pair silently.
 - A cross-build (macOS x64 on an arm64 runner, after August 2027 per #118) needs the x64 package on disk. pnpm installs it with `supportedArchitectures` in `pnpm-workspace.yaml` (`cpu: [current, x64]`). Each runner building its own arch, as #142 plans, needs nothing.
 
 ## CI: cache the dictionary by its hash, skip the real-tokenizer tests without it
@@ -253,11 +253,11 @@ Replace these sentences, and keep the rest:
 | --- | --- |
 | "A new Lindera version means a rebuild of the same UniDic version and a new download. The lexeme keys stay the same." | "The Lindera version is pinned exactly. A new Lindera version means a rebuild of the same UniDic version and a new download. It can change lexeme keys (Lindera 6 to 7 changed them for about 1% of content tokens), so a bump within v1 needs a measured key comparison and, where keys move, a migration." |
 | "It peaks at 13.3 GB of RAM, which fits a standard GitHub runner with 15 GB usable, but with a thin margin." | "It peaks at about 2.7 GB of RAM (the compaction step; the Lindera 7 build itself takes 2.4 GB), which fits any standard GitHub runner." |
-| "the tokens are identical on macOS x64, macOS arm64, Linux x64 and Windows x64" | Keep, with "with Lindera 6.2.0" added, until #141 reruns it with 7.3.0 |
+| "the tokens are identical on macOS x64, macOS arm64, Linux x64 and Windows x64" | Keep, with "with Lindera 6.2.0" added, until #141 reruns it with 7.4.2 |
 | "A script in the repo builds the dictionary: download from NINJAL, compact, build with Lindera, pack." | Keep. The build metadata sets `connection_id_mapping: false`, or Lindera 7 renumbers the context IDs and the archive grows from 384 MB to 501 MB |
 | "The native binding is the first entry in `dependencies` of the desktop app and loads from `app.asar.unpacked`." | Keep. Add: "asar integrity does not cover `app.asar.unpacked`; only a code signature does." |
 
-Also update: `.claude/rules/tokenizer.md` (the constant names UniDic version, Lindera version and archive hash), #139 (build with 7.3.0, `connection_id_mapping: false`, the RAM note, the archive stays about 384 MB), #140 (`setMode(Mode.normal())`, no `allowBuilds` entry, record the 7.3.0 hash) and the "Measured with Lindera 6.2.0" lines of the research docs, which stay true as history.
+Also update: `.claude/rules/tokenizer.md` (the constant names UniDic version, Lindera version and archive hash), #139 (build with 7.4.2, `connection_id_mapping: false`, the RAM note, the archive stays about 384 MB), #140 (`setMode(Mode.normal())`, no `allowBuilds` entry, record the 7.3.0 hash) and the "Measured with Lindera 6.2.0" lines of the research docs, which stay true as history.
 
 ## Sources
 
@@ -279,9 +279,9 @@ Also update: `.claude/rules/tokenizer.md` (the constant names UniDic version, Li
 
 ## Open points
 
-- Windows x64 and arm64, Linux x64 and arm64, and macOS arm64 with 7.3.0: same tokens and a packaged app that loads the binding. Only CI runners can settle this (#141).
+- Windows x64 and arm64, Linux x64 and arm64, and macOS arm64 with 7.4.2: same tokens and a packaged app that loads the binding. Only CI runners can settle this (#141).
 - The packaged spike ran on macOS x64 only, unsigned. Windows asar integrity and the NSIS layout need the #141 job.
 - Whether lexeme keys stay the same between 7.x minor versions. Nothing promises it. Every bump reruns the key comparison (owner: #140, then each Dependabot bump of `lindera`).
 - Whether Michigo builds its own archive (compacted, smaller) or repacks Lindera's official `lindera-unidic-cwj` build. The owner decides in #139.
-- The memory budget in `docs/quality-targets.md` with 7.3.0 on the reference machine (#140).
+- The memory budget in `docs/quality-targets.md` with 7.4.2 on the reference machine (#140).
 - Where the real-tokenizer tests of `packages/grammar` live, given ADR 0007 (#202).
