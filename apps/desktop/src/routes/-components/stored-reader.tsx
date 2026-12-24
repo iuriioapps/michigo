@@ -1,16 +1,17 @@
-import { type SourceText, kanaOf, parseLines } from '@michigo/core/schemas';
+import { type SourceText, parseLines } from '@michigo/core/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { LoadError } from '@/components/features/load-error';
-import { WordDetail } from '@/components/patterns/word-detail';
 import { useToastManager } from '@/components/ui/toast';
 import { errorCode } from '@/lib/error-code';
 import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
 
 import { ReaderView } from './reader-view';
+import { StoredWord } from './stored-word';
 import { blocksOf, markKnown } from './stored-text';
 
 /** The text of a stored Source. Its Known switch and the K key change the marks at once. */
@@ -24,6 +25,8 @@ export function StoredReader({ text }: { text: SourceText }) {
         blocks: markKnown(plain, known.data)
     }));
     const [open, setOpen] = useState<OpenWord>();
+    const queryClient = useQueryClient();
+    const router = useRouter();
     // What the last K did, for a screen reader: the mark in the text is silent.
     const [said, setSaid] = useState<{
         key: `reader.${'nowKnown' | 'notKnown' | 'noKnown'}`;
@@ -71,7 +74,8 @@ export function StoredReader({ text }: { text: SourceText }) {
                     setOpen({
                         wordId,
                         text: token?.text ?? '',
-                        spellingId: token?.spellingId
+                        spellingId: token?.spellingId,
+                        position
                     });
                 }}
                 shortcuts={{
@@ -102,11 +106,19 @@ export function StoredReader({ text }: { text: SourceText }) {
                 detail={
                     open === undefined ? null : (
                         <StoredWord
-                            key={open.wordId}
-                            {...open}
+                            key={open.position}
+                            wordId={isPiece(open) ? undefined : Number(open.wordId)}
+                            text={open.text}
+                            spellingId={open.spellingId}
                             known={known.data === undefined ? undefined : isKnown(open.wordId)}
                             onKnownChange={next => {
                                 setKnown(open.wordId, next);
+                            }}
+                            onPromoted={id => {
+                                setOpen({ ...open, wordId: String(id) });
+                                // The text is kept for good. The loader reads the Source again.
+                                queryClient.removeQueries({ queryKey: orpc.sources.read.key() });
+                                void router.invalidate();
                             }}
                         />
                     )
@@ -120,50 +132,17 @@ export function StoredReader({ text }: { text: SourceText }) {
 }
 
 interface OpenWord {
+    /** The id of the word, or one that `blocksOf` makes for an Unrecognized piece. */
     wordId: string;
     /** As the Source writes it. */
     text: string;
     /** The Spelling that `text` is a form of. */
     spellingId: number | undefined;
+    /** The place in the text. A piece that becomes a word stays the same one. */
+    position: number;
 }
 
-/**
- * The Word detail with what Michigo knows of a word without a Dictionary.
- * shortcut: nothing to edit but Known, until the Words features store it (#179 to #184).
- */
-function StoredWord({
-    wordId,
-    text,
-    spellingId,
-    known,
-    onKnownChange
-}: OpenWord & {
-    known: boolean | undefined;
-    onKnownChange: (known: boolean) => void;
-}) {
-    const id = Number(wordId);
-    const recognized = !Number.isNaN(id);
-    const word = useQuery(orpc.words.get.queryOptions({ input: { id }, enabled: recognized }));
-    const spelling = word.data?.spellings.find(({ id: at }) => at === spellingId);
-
-    if (!recognized) {
-        return <WordDetail readOnly kind="unrecognized" spelling={text} />;
-    }
-
-    return (
-        <>
-            <LoadError query={word} />
-            <WordDetail
-                readOnly
-                spelling={text}
-                lemma={spelling?.text}
-                readings={spelling === undefined ? undefined : [{ kana: kanaOf(spelling) }]}
-                known={known}
-                onKnownChange={onKnownChange}
-            />
-        </>
-    );
-}
+const isPiece = ({ wordId }: OpenWord) => Number.isNaN(Number(wordId));
 
 /** Marks one word Known or not. The page shows it before main has saved it. */
 function useSetKnown(sourceId: string, onFailed: () => void) {

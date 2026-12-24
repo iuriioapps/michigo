@@ -511,6 +511,7 @@ export default interface Resources {
       },
       "wordDetail": {
         "addPartOfSpeech": "Add",
+        "addPartOfSpeechLabel": "Add a Part of speech",
         "addToCardQueue": "Add to Card Queue",
         "addToNames": "Add to Names",
         "addToStopwords": "Add to Stopwords",
@@ -595,7 +596,6 @@ export default interface Resources {
         "times_other": "×{{count, number}}",
         "translation": "My translation",
         "unrecognizedHint": "Michigo did not identify this text as a word. It counts as unknown until you act.",
-        "unrecognizedReadOnly": "Michigo did not identify this text as a word. It counts as unknown.",
         "useAsTranslation": "Use “{{sense}}” as my translation"
       },
       "wordTable": {
@@ -747,6 +747,11 @@ export default interface Resources {
       "sources_other": "{{count, number}} Sources",
       "summary": "{{projects}}, {{sources}}",
       "title": "Projects"
+    },
+    "promote": {
+      "reading": "Reading (optional)",
+      "submit": "Promote to word",
+      "title": "Promote <text>{{text}}</text> to a word?"
     },
     "queue": {
       "anki": {

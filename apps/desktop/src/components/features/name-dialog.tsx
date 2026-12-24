@@ -12,7 +12,11 @@ import { useOpening } from '@/lib/use-opening';
 export interface NameDialogProps {
     open: boolean;
     onClose: () => void;
-    title: string;
+    title: DialogProps['title'];
+    /** What the field asks for, when that is not a name. */
+    label?: string;
+    /** Whether the learner can leave the field empty. */
+    optional?: boolean;
     /** The name the field starts with, such as the current one for Rename. */
     initialName?: string;
     submitLabel: string;
@@ -52,6 +56,8 @@ export function NameDialog({ open, onClose, title, finalFocus, ...props }: NameD
 function NameForm({
     open,
     onClose,
+    label,
+    optional = false,
     initialName = '',
     submitLabel,
     maxLength,
@@ -92,7 +98,7 @@ function NameForm({
                 void submit();
             }}
         >
-            <Field label={t('nameDialog.name')}>
+            <Field label={label ?? t('nameDialog.name')}>
                 <Input
                     lang={textLang(name)}
                     maxLength={maxLength}
@@ -115,7 +121,7 @@ function NameForm({
                 <Button
                     variant="primary"
                     type="submit"
-                    disabled={trimmed === ''}
+                    disabled={trimmed === '' && !optional}
                     aria-disabled={pending || undefined}
                     aria-busy={pending || undefined}
                 >

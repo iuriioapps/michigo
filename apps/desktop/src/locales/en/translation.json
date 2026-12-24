@@ -652,7 +652,6 @@
             "addPartOfSpeech": "Add",
             "resetPartsOfSpeech": "Reset to tokenizer value",
             "unrecognizedHint": "Michigo did not identify this text as a word. It counts as unknown until you act.",
-            "unrecognizedReadOnly": "Michigo did not identify this text as a word. It counts as unknown.",
             "promotedHint": "Matches this exact text in every Source.",
             "stopwordHint": "Dimmed in the reader and still clickable.",
             "addToNames": "Add to Names",
@@ -709,7 +708,8 @@
             "showAll_one": "Show all {{count, number}}",
             "showAll_other": "Show all {{count, number}}",
             "deleteCompound": "Delete Compound",
-            "deleteWord": "Delete word"
+            "deleteWord": "Delete word",
+            "addPartOfSpeechLabel": "Add a Part of speech"
         },
         "filterPills": {
             "label": "Active filters",
@@ -1515,5 +1515,10 @@
             "confirm": "Use this Manifest",
             "cancel": "Cancel"
         }
+    },
+    "promote": {
+        "title": "Promote <text>{{text}}</text> to a word?",
+        "reading": "Reading (optional)",
+        "submit": "Promote to word"
     }
 }
