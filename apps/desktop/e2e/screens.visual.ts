@@ -29,8 +29,8 @@ const dataDir = '/tmp/michigo-visual';
 const WIDTH = 900;
 const HEIGHT = 600;
 const variants = [
-    ...[1, 1.25, 1.5, 2].map(zoom => ({ theme: 'light', zoom })),
-    { theme: 'dark', zoom: 1 }
+    ...[1, 1.25, 1.5, 2].map(zoom => ({ theme: 'light' as const, zoom })),
+    { theme: 'dark' as const, zoom: 1 }
 ] as const;
 
 let app: ChildProcess;
@@ -199,13 +199,9 @@ describe.each(variants)('every screen in $theme at $zoom', ({ theme, zoom }) => 
         });
         // Their style is a setting of the system, and one style takes room from the page.
         await cdp.send('Emulation.setScrollbarsHidden', { hidden: true });
-        await cdp.send('Emulation.setEmulatedMedia', {
-            features: [
-                { name: 'prefers-color-scheme', value: theme },
-                // A finished transition can leave an edge drawn in another way.
-                { name: 'prefers-reduced-motion', value: 'reduce' }
-            ]
-        });
+        // Not over CDP, which leaves the frame of the card preview in the light theme. With reduced
+        // motion, because a finished transition can leave an edge drawn in another way.
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
     });
 
     afterAll(stop);
