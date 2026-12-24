@@ -1,5 +1,7 @@
 import type { ModuleInfo } from '@michigo/core/schemas';
 
+export * from './load';
+
 /**
  * Fetch, check and install of the files the Manifest lists.
  *

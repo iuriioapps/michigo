@@ -79,3 +79,59 @@ export const RenameProjectInputSchema = CreateProjectInputSchema.extend({
 export type RenameProjectInput = z.infer<typeof RenameProjectInputSchema>;
 
 export const DeleteProjectInputSchema = ProjectSchema.pick({ id: true });
+
+/** Text for the learner. The cap keeps a foreign Manifest from filling a screen. */
+const ManifestTextSchema = z.string().trim().min(1).max(2000);
+
+/** One download that the Manifest offers. */
+export const ManifestEntrySchema = z
+    .object({
+        /** Stable across versions. It names files on disk and stands in log lines, so it is plain ASCII. */
+        id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
+        kind: z.enum(['tokenizer', 'dictionary', 'pitch', 'frequency', 'jlpt']),
+        /** The format of the file, which names the reader that takes it. */
+        schema: z.enum(['lindera-tar-zst', 'yomitan-zip', 'michigo-pitch-tsv', 'michigo-jlpt-csv']),
+        title: ManifestTextSchema.max(200),
+        version: ManifestTextSchema.max(100),
+        /** Tried in this order. */
+        urls: z
+            .array(z.url({ protocol: /^https$/ }))
+            .min(1)
+            .max(10),
+        /** Bytes, at most 4 GB. An entry of a live publisher has neither a size nor a hash. */
+        size: z
+            .int()
+            .positive()
+            .max(4 * 1024 ** 3)
+            .optional(),
+        sha256: z
+            .string()
+            .regex(/^[0-9a-f]{64}$/)
+            .optional(),
+        license: ManifestTextSchema,
+        credit: ManifestTextSchema
+    })
+    .refine(entry => (entry.size === undefined) === (entry.sha256 === undefined), {
+        error: 'size and sha256 go together',
+        path: ['sha256']
+    })
+    .refine(entry => entry.kind !== 'tokenizer' || entry.sha256 !== undefined, {
+        error: 'the Tokenizer dictionary is always pinned',
+        path: ['sha256']
+    });
+export type ManifestEntry = z.infer<typeof ManifestEntrySchema>;
+
+/** The version this Michigo reads. A higher one asks the learner to update Michigo. */
+export const MANIFEST_SCHEMA_VERSION = 1;
+
+/** The list of the downloads that Michigo offers. */
+export const ManifestSchema = z.object({
+    schemaVersion: z.literal(MANIFEST_SCHEMA_VERSION),
+    entries: z
+        .array(ManifestEntrySchema)
+        .max(200)
+        .refine(entries => new Set(entries.map(entry => entry.id)).size === entries.length, {
+            error: 'two entries share an id'
+        })
+});
+export type Manifest = z.infer<typeof ManifestSchema>;

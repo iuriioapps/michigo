@@ -11,12 +11,12 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@michigo/core": "workspace:*"
+        "@michigo/core": "workspace:*",
+        "zod": "catalog:"
     },
     "devDependencies": {
         "@types/node": "catalog:",
         "typescript": "catalog:",
-        "vitest": "catalog:",
-        "zod": "catalog:"
+        "vitest": "catalog:"
     }
 }
