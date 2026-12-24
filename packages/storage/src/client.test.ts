@@ -144,6 +144,7 @@ describe('createStorageClient', () => {
                 sort: { by: 'word', desc: false }
             })
         ).resolves.toMatchObject({ count: 1 });
+        await expect(words.count()).resolves.toMatchObject({ known: 1 });
         await expect(words.knownIn(source.id)).resolves.toEqual([1]);
         await expect(words.delete([3])).resolves.toBe(1);
         await expect.poll(() => words.deletedLeft()).toBe(0);

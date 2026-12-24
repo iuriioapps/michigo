@@ -171,7 +171,7 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
     const promoted = () => words.find(({ spellings }) => spellings[0]?.text === 'の');
 
     /** The rows of a view. Each word is a noun, and every unknown word is a Gap word. */
-    const wordRows = ({ known, search = '', partOfSpeech, kind }: WordView): WordRow[] =>
+    const wordRows = ({ scope, known, search = '', partOfSpeech, kind }: WordView): WordRow[] =>
         [
             ...words.map(word => ({
                 wordId: word.id,
@@ -179,7 +179,9 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 reading: word.spellings[0]?.reading,
                 known: word.known
             })),
-            ...(promoted() === undefined ? [{ text: 'の', known: false }] : [])
+            ...(promoted() === undefined && scope.kind !== 'wordBank'
+                ? [{ text: 'の', known: false }]
+                : [])
         ]
             .map(row => ({ wordId: undefined, reading: undefined, ...row }))
             .filter(
@@ -409,6 +411,11 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                     unrecognized: rows.filter(({ wordId }) => wordId === undefined).length
                 });
             },
+            count: () =>
+                Promise.resolve({
+                    words: words.length,
+                    known: words.filter(({ known }) => known).length
+                }),
             knownIn: () => Promise.resolve(words.filter(word => word.known).map(({ id }) => id)),
             filterValues: view => {
                 const nouns = wordRows({ ...view, partOfSpeech: ['noun'] });

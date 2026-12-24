@@ -298,12 +298,6 @@ export const screens: Screen[] = [
         open: opens('dialog', 'Import CSV')
     },
     {
-        name: 'word-bank-delete',
-        path: '/words',
-        heading: /^Word Bank$/u,
-        open: opens('alertdialog', /^Select all/u, 'Delete')
-    },
-    {
         name: 'word-lists-new',
         path: '/lists/cooking',
         heading: /^Word Lists$/u,

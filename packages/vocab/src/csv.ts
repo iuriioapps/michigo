@@ -9,7 +9,8 @@ export interface ExportedWord {
     readonly note: string;
     /** As the tokenizer gives them. */
     readonly partOfSpeech: string;
-    readonly occurrences: number;
+    /** In the Scope of the view. The Word Bank has none. */
+    readonly occurrences?: number;
 }
 
 /**
@@ -27,7 +28,7 @@ const COLUMNS: Record<string, (word: ExportedWord) => string> = {
     'Part of speech': ({ partOfSpeech }) => partOfSpeech,
     'JLPT level': () => '',
     'Frequency rank': () => '',
-    'Occurrences': ({ occurrences }) => String(occurrences)
+    'Occurrences': ({ occurrences = '' }) => String(occurrences)
 };
 
 // The import takes a line that starts with # as a comment.
@@ -35,11 +36,11 @@ const lineOf = (fields: readonly string[]) =>
     `${fields.map(field => (/^#|[",\r\n]/.test(field) ? `"${field.replaceAll('"', '""')}"` : field)).join(',')}\r\n`;
 
 /** The text of a CSV file with a header row. It starts with a BOM, so a spreadsheet reads it as UTF-8. */
-export function csvOf(words: readonly ExportedWord[]): string {
-    const columns = Object.values(COLUMNS);
+export function csvOf(words: readonly ExportedWord[], hasOccurrences = true): string {
+    const names = Object.keys(COLUMNS).filter(name => hasOccurrences || name !== 'Occurrences');
 
     return [
-        `\uFEFF${lineOf(Object.keys(COLUMNS))}`,
-        ...words.map(word => lineOf(columns.map(column => column(word))))
+        `\uFEFF${lineOf(names)}`,
+        ...words.map(word => lineOf(names.map(name => COLUMNS[name]?.(word) ?? '')))
     ].join('');
 }

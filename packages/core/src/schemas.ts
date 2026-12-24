@@ -441,10 +441,11 @@ export const CoverageOptionsSchema = z.object({
 export type CoverageOptions = z.infer<typeof CoverageOptionsSchema>;
 
 /** Where a list of words looks. */
-export const WordScopeSchema = z.object({
-    kind: z.enum(['project', 'group', 'source']),
-    id: z.uuid()
-});
+export const WordScopeSchema = z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.enum(['project', 'group', 'source']), id: z.uuid() }),
+    /** Every word that Michigo has recorded. No Gap words, and no Unrecognized pieces. */
+    z.strictObject({ kind: z.literal('wordBank') })
+]);
 export type WordScope = z.infer<typeof WordScopeSchema>;
 
 const KnownFilterSchema = z.enum(['unknown', 'gap', 'known', 'all']);
@@ -469,6 +470,13 @@ export const WordViewSchema = z.object({
     kind: z.array(WordKindSchema).min(1).max(WordKindSchema.options.length).optional()
 });
 export type WordView = z.infer<typeof WordViewSchema>;
+
+/** How many words the Word Bank has. */
+export const WordBankCountSchema = z.object({
+    words: z.int().nonnegative(),
+    known: z.int().nonnegative()
+});
+export type WordBankCount = z.infer<typeof WordBankCountSchema>;
 
 /** The values of one filter that the words of a view have, each with the number of its words. */
 export const FilterValuesSchema = z.object({

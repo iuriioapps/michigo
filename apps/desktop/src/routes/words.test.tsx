@@ -1,13 +1,79 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { renderRoute } from '../test/render';
+import { createApiStub, renderRoute } from '../test/render';
 
 // A file a person picks in the system dialog.
 const csv = new File(['expression,kana\n食べる,たべる'], 'known-words.csv');
 
 describe('Word Bank', () => {
+    it('lists every word by its number of Sources, and follows a change', async () => {
+        const api = createApiStub();
+        const list = vi.spyOn(api.words, 'list');
+        renderRoute('/words', api);
+        expect(await screen.findByText('2 words, 0 Known')).toBeInTheDocument();
+        const table = await screen.findByRole('table', { name: 'Words' });
+
+        // No Unrecognized piece, and nothing about the Gap words.
+        await expect
+            .poll(() =>
+                within(table)
+                    .getAllByRole('switch')
+                    .map(row => row.ariaLabel)
+            )
+            .toEqual(['Known: 魔法使い', 'Known: 旅']);
+        expect(within(table).queryByRole('columnheader', { name: /Occurrences/ })).toBeNull();
+        expect(screen.queryByRole('radio', { name: /Gap words/ })).toBeNull();
+        expect(screen.getByText('Sorted by Sources, highest first')).toBeInTheDocument();
+        expect(list.mock.calls[0]?.[0]).toMatchObject({
+            scope: { kind: 'wordBank' },
+            known: 'all',
+            sort: { by: 'sources', desc: true }
+        });
+
+        await userEvent.click(within(table).getByRole('switch', { name: 'Known: 旅' }));
+        expect(await screen.findByText('2 words, 1 Known')).toBeInTheDocument();
+        await userEvent.click(within(table).getByRole('button', { name: '旅' }));
+        await screen.findByRole('dialog', { name: 'Word detail' });
+    });
+
+    it('keeps its view, and exports the words of it', async () => {
+        const api = createApiStub();
+        const save = vi.spyOn(api.words, 'export');
+        const { router } = renderRoute('/words', api);
+        await userEvent.click(await screen.findByText(/^Unknown/));
+        await userEvent.click(screen.getByRole('button', { name: /^Word$/ }));
+        await screen.findByRole('button', { name: 'Sort by Sources again' });
+        await router.navigate({ to: '/' });
+        await router.navigate({ to: '/words' });
+
+        expect(await screen.findByRole('radio', { name: /Unknown/ })).toBeChecked();
+        await userEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+        await waitFor(() => {
+            expect(save.mock.lastCall?.[0]).toMatchObject({
+                scope: { kind: 'wordBank' },
+                known: 'unknown',
+                sort: { by: 'word' },
+                name: 'Word Bank'
+            });
+        });
+        expect(await screen.findByText('Exported 2 words as CSV')).toBeInTheDocument();
+    });
+
+    it('offers to add a word while it is empty', async () => {
+        const api = createApiStub();
+        const run = crypto.randomUUID();
+        for await (const _ of await api.words.change({ run, kind: 'delete', ids: [1, 2] }, {})) {
+            // Until both words are gone.
+        }
+        renderRoute('/words', api);
+
+        await screen.findByText(/add a Source to a Project/);
+        await userEvent.click(screen.getAllByRole('button', { name: 'Add word' }).at(-1)!);
+        expect(await screen.findByRole('dialog', { name: 'Add word' })).toBeInTheDocument();
+    });
+
     it('walks a CSV import from the file to the result', async () => {
         const user = userEvent.setup();
         renderRoute('/words');

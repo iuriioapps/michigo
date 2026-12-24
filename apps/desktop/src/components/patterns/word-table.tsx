@@ -436,7 +436,8 @@ export function WordTable({
             <Button size="sm" onClick={onClearFilters}>
                 {t('patterns.wordTable.clearFilters')}
             </Button>
-        ) : empty === 'emptyList' && onAddWord !== undefined ? (
+        ) : (empty === 'emptyList' || (empty === 'noWords' && view === 'wordBank')) &&
+          onAddWord !== undefined ? (
             <Button size="sm" onClick={onAddWord}>
                 {t('patterns.wordTable.addWord')}
             </Button>
@@ -444,8 +445,9 @@ export function WordTable({
     const emptyHint =
         empty === undefined || empty === 'gapWords'
             ? undefined
-            : empty === 'allKnown' && !projectViews.includes(view)
-              ? t('patterns.wordTable.empty.allKnownWordBankHint')
+            : !projectViews.includes(view) &&
+                (empty === 'allKnown' || empty === 'noneKnown' || empty === 'noWords')
+              ? t(`patterns.wordTable.empty.${empty}WordBankHint`)
               : t(`patterns.wordTable.empty.${empty}Hint`);
 
     return (

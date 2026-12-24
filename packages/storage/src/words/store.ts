@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { setImmediate } from 'node:timers/promises';
 
 import type { Logger } from '@michigo/core';
-import type { WordView } from '@michigo/core/schemas';
+import { WordBankCountSchema, type WordView } from '@michigo/core/schemas';
 import type { CoverageStore, WordStore } from '@michigo/vocab';
 
 import { createSourceCounter } from '../counts/count';
@@ -32,7 +32,7 @@ export function createWordStore(
     let lastGap = { key: '', count: 0 };
     /** Counted once for the calls that a page makes together. Only this connection writes. */
     async function gapWordsOf({ scope, known }: WordView): Promise<number> {
-        if (known !== 'gap') {
+        if (known !== 'gap' || scope.kind === 'wordBank') {
             return 0;
         }
         const key = `${scope.id} ${String(countChanges.get()?.['count'])}`;
@@ -52,6 +52,9 @@ export function createWordStore(
         JOIN words ON words.id = word_id
         WHERE sources.id = ? AND known AND NOT words.deleted
     `);
+    const count = db.prepare(
+        'SELECT count(*) AS words, count(*) FILTER (WHERE known) AS known FROM words WHERE NOT deleted'
+    );
     const setKnown = db.prepare('UPDATE words SET known = ? WHERE id = ?');
     const revision = db.prepare('SELECT ifnull(max(id), 0) AS id FROM user_word_changes');
     const userWords = db.prepare('SELECT text FROM user_words ORDER BY text');
@@ -141,12 +144,12 @@ export function createWordStore(
         async delete(ids) {
             const input = JSON.stringify(ids);
 
-            const count = Number(countSources.get(input)?.['count']);
+            const sources = Number(countSources.get(input)?.['count']);
             inTransaction(db, () => {
                 removeUserWords.run(input);
                 markDeleted.run(input);
             });
-            left = Math.max(0, left) + count;
+            left = Math.max(0, left) + sources;
             const total = left;
             void clean();
 
@@ -167,6 +170,7 @@ export function createWordStore(
         async list(query) {
             return list(query, await gapWordsOf(query));
         },
+        count: async () => WordBankCountSchema.parse(count.get()),
         exportCsv: async view => exportCsv(view, await gapWordsOf(view)),
         knownIn: async sourceId => knownIn.all(sourceId).map(row => Number(row['id'])),
         filterValues: async view => filterValues(view, await gapWordsOf(view)),

@@ -640,8 +640,10 @@ export default interface Resources {
           "noMatchHint": "Change the search or clear the filters.",
           "noWords": "No words",
           "noWordsHint": "Michigo found no word in this Scope.",
+          "noWordsWordBankHint": "Add a word, or add a Source to a Project. Its words come here too.",
           "noneKnown": "No Known words",
-          "noneKnownHint": "No word in this Scope is Known yet."
+          "noneKnownHint": "No word in this Scope is Known yet.",
+          "noneKnownWordBankHint": "No word in the Word Bank is Known yet."
         },
         "gap": "Gap words end here. Coverage reaches the {{target, number}}% target.",
         "hints": {
