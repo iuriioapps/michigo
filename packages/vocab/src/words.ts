@@ -1,4 +1,5 @@
 import type {
+    EditWordInput,
     FilterValues,
     Word,
     WordPage,
@@ -26,6 +27,8 @@ export interface WordStore {
     delete(ids: readonly number[]): Promise<number>;
     /** The Sources that still count a deleted word, at most. 0 when all are done. Fails when that work did. */
     deletedLeft(): Promise<number>;
+    /** Changes what the learner says about a word. Fails with `word.notFound` when it is gone. */
+    edit(input: EditWordInput): Promise<void>;
     /** One word. Fails with `word.notFound`, because the learner can delete it at any time. */
     get(id: number): Promise<Word>;
     /** A window of the words of a Scope. One that is gone has none, and fails like its Coverage for `gap`. */

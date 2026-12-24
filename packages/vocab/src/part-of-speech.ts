@@ -1,4 +1,4 @@
-import type { PartOfSpeech } from '@michigo/core/schemas';
+import { type PartOfSpeech, PartOfSpeechSchema } from '@michigo/core/schemas';
 
 /** The classes of UniDic, whose levels are joined with `-`, such as 名詞-固有名詞-人名-姓. */
 const CLASSES: Record<string, PartOfSpeech> = {
@@ -17,9 +17,14 @@ const CLASSES: Record<string, PartOfSpeech> = {
     接尾辞: 'affix'
 };
 
-/** The Part of speech that the learner sees for one that the tokenizer gave. */
-export function partOfSpeechOf(tokenizerValue: string): PartOfSpeech {
-    const [first = '', second] = tokenizerValue.split('-');
+/** The Part of speech that the learner sees for one that the tokenizer gave, or that the learner chose. */
+export function partOfSpeechOf(value: string): PartOfSpeech {
+    const chosen = PartOfSpeechSchema.options.find(option => option === value);
+
+    if (chosen !== undefined) {
+        return chosen;
+    }
+    const [first = '', second] = value.split('-');
 
     return first === '名詞' && second === '固有名詞' ? 'name' : (CLASSES[first] ?? 'other');
 }

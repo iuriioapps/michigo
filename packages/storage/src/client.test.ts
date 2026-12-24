@@ -113,7 +113,8 @@ describe('createStorageClient', () => {
         await expect(coverage.inProject(renamed.id)).resolves.toEqual([
             expect.objectContaining({ id: source.id, percent: 25, words: 3, knownWords: 1 })
         ]);
-        await expect(words.get(1)).resolves.toMatchObject({ id: 1 });
+        await words.edit({ id: 1, translation: 'morning' });
+        await expect(words.get(1)).resolves.toMatchObject({ id: 1, translation: 'morning' });
         await expect(
             words.list({
                 scope: { kind: 'source', id: source.id },

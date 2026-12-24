@@ -314,14 +314,55 @@ export function parseLines({ lines }: Pick<SourceText, 'lines'>): readonly Sourc
 
 export const WordIdSchema = z.int().positive();
 
+export const PartOfSpeechSchema = z.enum([
+    'noun',
+    'name',
+    'pronoun',
+    'verb',
+    'adjective',
+    'naAdjective',
+    'prenominal',
+    'adverb',
+    'conjunction',
+    'interjection',
+    'particle',
+    'auxiliary',
+    'affix',
+    'other'
+]);
+export type PartOfSpeech = z.infer<typeof PartOfSpeechSchema>;
+
 /** A word of the Word Bank. */
 export const WordSchema = z.object({
     id: WordIdSchema,
     known: z.boolean(),
     /** Each way that Michigo has seen the word written, in its dictionary form, the first one first. */
-    spellings: z.array(z.object({ id: z.int().positive(), text: z.string(), reading: z.string() }))
+    spellings: z.array(z.object({ id: z.int().positive(), text: z.string(), reading: z.string() })),
+    partsOfSpeech: z.array(PartOfSpeechSchema),
+    /** Whether the learner corrected the Part of speech of the tokenizer. */
+    partsOfSpeechChanged: z.boolean(),
+    /** From the Personal Dictionary, empty while the learner wrote none. */
+    translation: z.string(),
+    note: z.string()
 });
 export type Word = z.infer<typeof WordSchema>;
+
+export const TRANSLATION_MAX_LENGTH = 500;
+export const NOTE_MAX_LENGTH = 5000;
+
+/** What the learner changes of a word. The rest stays. */
+export const EditWordInputSchema = z.object({
+    id: WordIdSchema,
+    translation: z.string().trim().max(TRANSLATION_MAX_LENGTH).optional(),
+    note: z.string().trim().max(NOTE_MAX_LENGTH).optional(),
+    /** Null goes back to the value of the tokenizer. */
+    partsOfSpeech: z
+        .array(PartOfSpeechSchema)
+        .max(PartOfSpeechSchema.options.length)
+        .nullable()
+        .optional()
+});
+export type EditWordInput = z.infer<typeof EditWordInputSchema>;
 
 /** The reading as a dictionary prints it: UniDic has every reading in katakana. */
 export const kanaOf = ({
@@ -389,24 +430,6 @@ export type WordScope = z.infer<typeof WordScopeSchema>;
 
 const KnownFilterSchema = z.enum(['unknown', 'gap', 'known', 'all']);
 
-export const PartOfSpeechSchema = z.enum([
-    'noun',
-    'name',
-    'pronoun',
-    'verb',
-    'adjective',
-    'naAdjective',
-    'prenominal',
-    'adverb',
-    'conjunction',
-    'interjection',
-    'particle',
-    'auxiliary',
-    'affix',
-    'other'
-]);
-export type PartOfSpeech = z.infer<typeof PartOfSpeechSchema>;
-
 export const WordKindSchema = z.enum(['word', 'compound', 'unrecognized']);
 export type WordKind = z.infer<typeof WordKindSchema>;
 
@@ -417,7 +440,7 @@ export const WORD_SEARCH_MAX_LENGTH = 200;
 export const WordViewSchema = z.object({
     scope: WordScopeSchema,
     known: KnownFilterSchema,
-    /** A part of a Spelling, a reading or an Unrecognized piece. Gap words stay the same words, whatever it is. */
+    /** A part of a Spelling, a reading, a translation or an Unrecognized piece. Gap words stay the same words, whatever it is. */
     search: z.string().max(WORD_SEARCH_MAX_LENGTH).optional(),
     partOfSpeech: z
         .array(PartOfSpeechSchema)

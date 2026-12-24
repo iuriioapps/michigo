@@ -67,12 +67,18 @@ const searchOf = ({ search = '' }: WordView) => fold(search.replaceAll('\n', ' '
 /** The filters of a view, for the rows that it lists without them. */
 function filtersOf(view: WordView): string {
     const conditions = [
-        ...(searchOf(view) === '' ? [] : ['instr(search_key, :search) > 0']),
+        ...(searchOf(view) === ''
+            ? []
+            : [
+                  `(instr(search_key, :search) > 0 OR word_id IN (
+                      SELECT word_id FROM personal_dictionary WHERE instr(key, :search) > 0
+                  ))`
+              ]),
         ...(view.partOfSpeech === undefined
             ? []
             : [
                   `word_id IN (
-                      SELECT word_id FROM parts_of_speech
+                      SELECT word_id FROM word_classes
                       WHERE value IN (SELECT value FROM json_each(:partOfSpeech))
                   )`
               ]),
@@ -84,7 +90,7 @@ function filtersOf(view: WordView): string {
 
 /** Statements about the words of a view. The Gap words are chosen first, so no filter changes them. */
 export function createWordView(db: DatabaseSync) {
-    const partsOfSpeech = db.prepare('SELECT DISTINCT value FROM parts_of_speech');
+    const partsOfSpeech = db.prepare('SELECT DISTINCT value FROM word_classes');
 
     return (view: WordView, gapWords: number) => {
         const { scope, known, partOfSpeech, kind } = view;
@@ -137,7 +143,7 @@ export function createFilterValues(db: DatabaseSync) {
             .prepare(
                 `SELECT value, count(*) AS count FROM (
                     SELECT group_concat(value) AS value FROM (${byPartOfSpeech.matching})
-                    JOIN parts_of_speech USING (word_id) GROUP BY word_id
+                    JOIN word_classes USING (word_id) GROUP BY word_id
                 ) GROUP BY value`
             )
             .all(byPartOfSpeech.input);
@@ -178,11 +184,14 @@ export function createWordExport(db: DatabaseSync) {
         const rows = db
             .prepare(
                 `SELECT ifnull(text, unrecognized) AS text, ifnull(reading, '') AS reading, known,
-                    occurrences, ifnull((
+                    occurrences, ifnull(translation, '') AS translation, ifnull(note, '') AS note,
+                    ifnull((
                         SELECT group_concat(value, ';' ORDER BY value) FROM parts_of_speech
                         WHERE parts_of_speech.word_id = matching.word_id
                     ), '') AS part_of_speech
-                FROM (${matching}) AS matching ${displayed('matching')} ${orderOf(query)}`
+                FROM (${matching}) AS matching ${displayed('matching')}
+                LEFT JOIN personal_dictionary ON personal_dictionary.word_id = matching.word_id
+                ${orderOf(query)}`
             )
             .all(input);
 
@@ -192,6 +201,8 @@ export function createWordExport(db: DatabaseSync) {
                     text: String(row['text']),
                     reading: String(row['reading']),
                     known: row['known'] === 1,
+                    translation: String(row['translation']),
+                    note: String(row['note']),
                     partOfSpeech: String(row['part_of_speech']),
                     occurrences: Number(row['occurrences'])
                 }))
