@@ -407,6 +407,7 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                     ]
                 });
             },
+            export: view => Promise.resolve({ count: wordRows(view).length }),
             preview: ({ kind, view, words: chosen }) =>
                 Promise.resolve(
                     wordRows(view).flatMap(({ wordId: id, known }) =>

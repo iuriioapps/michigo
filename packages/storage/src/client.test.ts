@@ -133,6 +133,13 @@ describe('createStorageClient', () => {
         await expect(
             words.filterValues({ scope: { kind: 'source', id: source.id }, known: 'known' })
         ).resolves.toMatchObject({ kind: [{ value: 'word', count: 1 }] });
+        await expect(
+            words.exportCsv({
+                scope: { kind: 'source', id: source.id },
+                known: 'known',
+                sort: { by: 'word', desc: false }
+            })
+        ).resolves.toMatchObject({ count: 1 });
         await expect(words.knownIn(source.id)).resolves.toEqual([1]);
         await expect(words.delete([3])).resolves.toBe(1);
         await expect.poll(() => words.deletedLeft()).toBe(0);

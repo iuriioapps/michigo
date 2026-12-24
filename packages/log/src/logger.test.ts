@@ -102,6 +102,16 @@ describe('createLogger', () => {
         });
     });
 
+    it('logs the code behind an error of Michigo, never the message or the path of its cause', async () => {
+        const { lines, parsed, logger } = setup();
+        const cause: unknown = await readFile(show).catch((error: unknown) => error);
+
+        logger.error('ipc', 'ipc.failed', {}, new MichigoError('words.export', { cause }));
+
+        expect(lines[0]).not.toContain('MyShow');
+        expect(parsed()[0]?.['error']).toMatchObject({ message: 'words.export', code: 'ENOENT' });
+    });
+
     it('logs the path and code of each zod issue, never the received value', () => {
         const { lines, parsed, logger } = setup();
         const schema = z.object({ name: z.string(), tags: z.array(z.literal('ok')) });

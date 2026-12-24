@@ -2,6 +2,7 @@ import type {
     FilterValues,
     Word,
     WordPage,
+    WordExport,
     WordQuery,
     WordSelection,
     WordView
@@ -29,6 +30,8 @@ export interface WordStore {
     get(id: number): Promise<Word>;
     /** A window of the words of a Scope. One that is gone has none, and fails like its Coverage for `gap`. */
     list(query: WordQuery): Promise<WordPage>;
+    /** The text of a CSV file with all words of a view, and how many they are. */
+    exportCsv(view: WordExport): Promise<{ csv: string; count: number }>;
     /**
      * The values that the learner can choose in each filter. The counts of one filter go by everything
      * else in the view, so they say how many words match with that value.

@@ -1,4 +1,8 @@
+import { rename, rm, writeFile } from 'node:fs/promises';
 import { setTimeout } from 'node:timers/promises';
+
+import { MichigoError } from '@michigo/core';
+import { BrowserWindow, type SaveDialogOptions, dialog } from 'electron';
 
 import { os } from './base';
 
@@ -9,6 +13,17 @@ const STEP_MS = 100;
 
 /** The actions that a page can stop, by the id it gave them. */
 const runs = new Map<string, AbortController>();
+
+/**
+ * A name that every file system takes. 80 characters of Japanese fit in its 255 bytes. Windows reserves
+ * some names, and a dot in front hides a file.
+ */
+const fileNameOf = (name: string) =>
+    `${name
+        .replaceAll(/[<>:"/\\|?*]|\p{Cc}/gu, '_')
+        .replace(/^(?=\.|(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$))/i, '_')
+        .slice(0, 80)
+        .toWellFormed()}.csv`;
 
 export const words = {
     get: os.words.get.handler(({ context, input }) =>
@@ -26,6 +41,43 @@ export const words = {
     filterValues: os.words.filterValues.handler(({ context, input }) =>
         context.stores(context.actionId).words.filterValues(input)
     ),
+    export: os.words.export.handler(async ({ context, input: { name, ...view } }) => {
+        const { actionId } = context;
+        const window = BrowserWindow.getFocusedWindow();
+        const options: SaveDialogOptions = {
+            defaultPath: fileNameOf(name),
+            filters: [{ name: 'CSV', extensions: ['csv'] }],
+            // Linux asks only when told to.
+            properties: ['showOverwriteConfirmation']
+        };
+        const { canceled, filePath } = await (window === null
+            ? dialog.showSaveDialog(options)
+            : dialog.showSaveDialog(window, options));
+
+        if (canceled || filePath === '') {
+            return null;
+        }
+        const started = performance.now();
+        const { csv, count } = await context.stores(actionId).words.exportCsv(view);
+
+        // Beside the file and then in its place, so that a full disk keeps the file that was there.
+        const partial = `${filePath}.partial`;
+
+        try {
+            await writeFile(partial, csv);
+            await rename(partial, filePath);
+        } catch (cause) {
+            await rm(partial, { force: true }).catch(() => undefined);
+            throw new MichigoError('words.export', { cause });
+        }
+        context.log.main.info('words', 'words.export.done', {
+            actionId,
+            count,
+            durationMs: Math.round(performance.now() - started)
+        });
+
+        return { count };
+    }),
     preview: os.words.preview.handler(({ context, input }) =>
         context.stores(context.actionId).words.select(input)
     ),

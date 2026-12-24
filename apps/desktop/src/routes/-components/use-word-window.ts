@@ -2,15 +2,14 @@ import {
     WORD_PAGE_MAX_ROWS,
     type WordPage,
     type WordQuery,
-    type WordRow
+    type WordRow,
+    kanaOf
 } from '@michigo/core/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
 import type { WordTableRow } from '@/components/patterns/word-table';
 import { orpc } from '@/lib/rpc';
-
-import { kanaOf } from './stored-text';
 
 const STEP = 50;
 

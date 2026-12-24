@@ -7,7 +7,7 @@ import type { CoverageStore, WordStore } from '@michigo/vocab';
 
 import { createSourceCounter } from '../counts/count';
 import { inTransaction } from '../transaction';
-import { createFilterValues, createWordList, createWordView } from './list';
+import { createFilterValues, createWordExport, createWordList, createWordView } from './list';
 
 /** How long one step takes deleted words out of Sources. */
 const CLEAN_MS = 40;
@@ -20,6 +20,7 @@ export function createWordStore(
     const list = createWordList(db);
     const viewOf = createWordView(db);
     const filterValues = createFilterValues(db);
+    const exportCsv = createWordExport(db);
     const coverageOf = {
         project: async (id: string) => coverage.ofProject(id),
         group: async (id: string) => coverage.ofGroup(id),
@@ -175,6 +176,7 @@ export function createWordStore(
         async list(query) {
             return list(query, await gapWordsOf(query));
         },
+        exportCsv: async view => exportCsv(view, await gapWordsOf(view)),
         knownIn: async sourceId => knownIn.all(sourceId).map(row => Number(row['id'])),
         filterValues: async view => filterValues(view, await gapWordsOf(view)),
         async select({ kind, view, words }) {

@@ -1,14 +1,36 @@
 import { randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 
 import { MichigoError } from '@michigo/core';
 import type { WordActionStep } from '@michigo/core/schemas';
 import { createRouterClient } from '@orpc/server';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it as base, vi } from 'vitest';
 
 import { createTestContext } from '../test/context';
 import { router } from './index';
 
-vi.mock('electron', () => ({ app: {}, clipboard: {}, ipcMain: { on: () => undefined } }));
+const electron = vi.hoisted(() => ({
+    showSaveDialog: vi.fn<() => Promise<{ canceled: boolean; filePath: string }>>(),
+    getFocusedWindow: vi.fn<() => object | null>(() => null)
+}));
+
+vi.mock('electron', () => ({
+    app: {},
+    clipboard: {},
+    dialog: { showSaveDialog: electron.showSaveDialog },
+    BrowserWindow: { getFocusedWindow: electron.getFocusedWindow },
+    ipcMain: { on: () => undefined }
+}));
+
+// oxlint-disable-next-line no-empty-pattern -- Vitest reads the fixtures a fixture needs from this pattern.
+const it = base.extend('folder', async ({}, { onCleanup }) => {
+    const folder = await mkdtemp(join(tmpdir(), 'michigo-'));
+    onCleanup(() => rm(folder, { recursive: true, force: true }));
+
+    return folder;
+});
 
 /** A Project with one Source of `count` words, each once. */
 async function setup(count: number) {
@@ -128,5 +150,88 @@ describe('words.change', () => {
             // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a wrong input on purpose.
             rpc.words.change(input as { run: string; kind: 'delete'; ids: number[] })
         ).rejects.toThrow('Input validation failed');
+    });
+});
+
+describe('words.export', () => {
+    const sort = { by: 'occurrences', desc: true } as const;
+
+    it('writes the words of the view where the learner says', async ({ folder }) => {
+        const { rpc, all } = await setup(2);
+        const filePath = join(folder, 'words.csv');
+        electron.showSaveDialog.mockResolvedValue({ canceled: false, filePath });
+
+        await expect(
+            rpc.words.export({ ...all.view, search: '語1', sort, name: 'あ/い: う' })
+        ).resolves.toEqual({ count: 1 });
+
+        await expect(readFile(filePath, 'utf8')).resolves.toMatch(
+            /^\uFEFFWord,Reading,.*,Occurrences\r\n語1,ご,No,,,,名詞,,,1\r\n$/
+        );
+        expect(electron.showSaveDialog).toHaveBeenLastCalledWith({
+            defaultPath: 'あ_い_ う.csv',
+            filters: [{ name: 'CSV', extensions: ['csv'] }],
+            properties: ['showOverwriteConfirmation']
+        });
+    });
+
+    it('reads nothing when the learner cancels, on the window that asked', async () => {
+        const { rpc, all, stores } = await setup(1);
+        const exportCsv = vi.spyOn(stores.words, 'exportCsv');
+        const window = { id: 1 };
+        electron.getFocusedWindow.mockReturnValueOnce(window);
+        electron.showSaveDialog.mockResolvedValue({ canceled: true, filePath: '' });
+
+        await expect(
+            rpc.words.export({ ...all.view, sort, name: '語'.repeat(200) })
+        ).resolves.toBeNull();
+
+        expect(exportCsv).not.toHaveBeenCalled();
+        expect(electron.showSaveDialog).toHaveBeenLastCalledWith(
+            window,
+            expect.objectContaining({ defaultPath: `${'語'.repeat(80)}.csv` })
+        );
+    });
+
+    it('fails with a code when the file cannot be written', async ({ folder }) => {
+        const { rpc, all } = await setup(1);
+        // A folder.
+        electron.showSaveDialog.mockResolvedValue({ canceled: false, filePath: folder });
+
+        await expect(rpc.words.export({ ...all.view, sort, name: 'a' })).rejects.toMatchObject({
+            code: 'words.export'
+        });
+        await expect(readdir(join(folder, '..'))).resolves.not.toContain(
+            `${basename(folder)}.partial`
+        );
+    });
+
+    it('keeps the file that was there when the new one cannot be written', async ({ folder }) => {
+        const { rpc, all } = await setup(1);
+        const filePath = join(folder, 'words.csv');
+        await writeFile(filePath, 'old');
+        // Nothing can be written there.
+        await mkdir(`${filePath}.partial`);
+        electron.showSaveDialog.mockResolvedValue({ canceled: false, filePath });
+
+        await expect(rpc.words.export({ ...all.view, sort, name: 'a' })).rejects.toMatchObject({
+            code: 'words.export'
+        });
+        await expect(readFile(filePath, 'utf8')).resolves.toBe('old');
+    });
+
+    it.each([
+        ['CON', '_CON.csv'],
+        ['nul.txt', '_nul.txt.csv'],
+        ['.hidden', '_.hidden.csv'],
+        ['Contact', 'Contact.csv']
+    ])('suggests for %s the name %s', async (name, defaultPath) => {
+        const { rpc, all } = await setup(1);
+        electron.showSaveDialog.mockResolvedValue({ canceled: true, filePath: '' });
+
+        await rpc.words.export({ ...all.view, sort, name });
+        expect(electron.showSaveDialog).toHaveBeenLastCalledWith(
+            expect.objectContaining({ defaultPath })
+        );
     });
 });

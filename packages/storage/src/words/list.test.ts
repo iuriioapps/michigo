@@ -278,6 +278,41 @@ describe('the list of words', () => {
         await expect(texts(filter)).resolves.toBe(expected);
     });
 
+    it('exports all words of a view, in its order and with its filters', async ({ dataDir }) => {
+        const { db, id, coverage, words } = await open(dataDir);
+        using _ = db;
+        await coverage.setOptions({ projectId: id, target: 80 });
+        classify(db);
+        const view = {
+            scope: { kind: 'project', id },
+            known: 'all',
+            sort: { by: 'occurrences', desc: false }
+        } as const;
+        const exported = async (query: Partial<WordQuery>) => {
+            const { csv, count } = await words.exportCsv({ ...view, ...query });
+            const lines = csv.trimEnd().split('\r\n').slice(1);
+            expect(lines).toHaveLength(count);
+
+            return lines.map(line => line.replaceAll(/,+/g, ' '));
+        };
+
+        await expect(exported({})).resolves.toEqual([
+            '山 やま No 動詞-一般 1',
+            '海 うみ No 1',
+            'ア1 No 2',
+            'みんな みんな No 名詞-固有名詞-一般 3',
+            '朝 あさ Yes 名詞-普通名詞-一般 4',
+            '夜 よる No 副詞;名詞-普通名詞-一般;名詞-普通名詞-副詞可能 5'
+        ]);
+        await expect(
+            exported({ known: 'gap', kind: ['word'], sort: { by: 'occurrences', desc: true } })
+        ).resolves.toEqual([
+            '夜 よる No 副詞;名詞-普通名詞-一般;名詞-普通名詞-副詞可能 5',
+            'みんな みんな No 名詞-固有名詞-一般 3'
+        ]);
+        await expect(exported({ search: 'nothing' })).resolves.toEqual([]);
+    });
+
     it('counts the values of each filter by everything else', async ({ dataDir }) => {
         const { db, id, words } = await open(dataDir);
         using _ = db;

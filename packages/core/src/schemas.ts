@@ -323,6 +323,17 @@ export const WordSchema = z.object({
 });
 export type Word = z.infer<typeof WordSchema>;
 
+/** The reading as a dictionary prints it: UniDic has every reading in katakana. */
+export const kanaOf = ({
+    text,
+    reading
+}: Pick<Word['spellings'][number], 'text' | 'reading'>): string =>
+    /[ァ-ヶ]/u.test(text)
+        ? reading
+        : reading.replaceAll(/[ァ-ヶ]/gu, kana =>
+              String.fromCodePoint(kana.codePointAt(0)! - 0x60)
+          );
+
 /** One transaction. An action over more words is `WordActionSchema`. */
 export const SetKnownInputSchema = z.object({
     ids: z.array(WordIdSchema).min(1).max(50),
@@ -472,6 +483,10 @@ export const WordQuerySchema = WordViewSchema.extend({
     limit: z.int().min(1).max(WORD_PAGE_MAX_ROWS)
 });
 export type WordQuery = z.infer<typeof WordQuerySchema>;
+
+/** The words of a view for a file: all of them, in its order. */
+export const WordExportSchema = WordQuerySchema.omit({ offset: true, limit: true });
+export type WordExport = z.infer<typeof WordExportSchema>;
 
 export const WordRowSchema = z.object({
     /** Missing for an Unrecognized piece. */
