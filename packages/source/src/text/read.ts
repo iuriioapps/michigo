@@ -11,7 +11,7 @@ export const PIPELINE_VERSION = 1;
 
 const JAPANESE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 
-/** What the learner added, unchanged. */
+/** What the learner added, unchanged. A Source keeps both, so that it can be read again. */
 export interface SourceInput {
     /** The bytes of a file, or pasted text. */
     readonly content: Uint8Array | string;
@@ -33,7 +33,7 @@ export interface ReadSource {
  * text, and with `source.noJapanese` when there is nothing in it to learn from.
  */
 export function readSource({ content, extension }: SourceInput): ReadSource {
-    const decoded = typeof content === 'string' ? content : decode(content);
+    const decoded = typeof content === 'string' ? content.replace(/^\uFEFF/u, '') : decode(content);
     const text = decoded.replaceAll(/\r\n?|[\u2028\u2029]/gu, '\n');
     const importer = findImporter(text, extension.toLowerCase());
     const lines = cleanUp(importer.parse(text), importer.id);

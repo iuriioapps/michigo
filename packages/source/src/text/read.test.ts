@@ -5,13 +5,11 @@ import { describe, expect, it } from 'vitest';
 
 import { type SourceInput, readSource } from './read';
 
+const fixture = (encoding: string) =>
+    path.join(import.meta.dirname, 'fixtures', `market.${encoding}.txt`);
+
 const read = async (encoding: string) =>
-    readSource({
-        content: await readFile(
-            path.join(import.meta.dirname, 'fixtures', `market.${encoding}.txt`)
-        ),
-        extension: '.txt'
-    });
+    readSource({ content: await readFile(fixture(encoding)), extension: '.txt' });
 
 const paste = (content: string) => readSource({ content, extension: '' });
 
@@ -27,6 +25,33 @@ describe('readSource', () => {
                 'ネコが「おはよう！」と鳴いた。',
                 '　雨はもう止んでいる。'
             ]);
+        }
+    );
+
+    // Valid Shift_JIS too, which reads them as half-width katakana.
+    it.each([
+        ['a4eaa4f3a4b4a4f2a4aba4c3a4bfa1a3', 'りんごをかった。'],
+        ['b4c1bbfa', '漢字']
+    ])('reads the bytes %s as the EUC-JP they are', (bytes, text) => {
+        const content = Buffer.from(bytes, 'hex');
+
+        expect(readSource({ content, extension: '.txt' }).lines).toMatchObject([{ text }]);
+    });
+
+    it.each(['utf-8', 'shift-jis', 'euc-jp'])(
+        'reads a file in %s with a damaged byte',
+        async encoding => {
+            const whole = await readFile(fixture(encoding));
+            const damaged = Buffer.from(whole);
+            damaged[3] = 0xff;
+
+            const { lines } = readSource({
+                content: Buffer.concat([damaged, whole, whole, whole]),
+                extension: '.txt'
+            });
+
+            expect(lines.at(-1)?.text).toBe('　雨はもう止んでいる。');
+            expect(lines).toHaveLength(12);
         }
     );
 
@@ -50,7 +75,7 @@ describe('readSource', () => {
     });
 
     it('makes a Line of each paragraph, whatever ends it', () => {
-        expect(paste('一\r\n二\r三\u2028四\n\n五').lines.map(({ text }) => text)).toEqual([
+        expect(paste('\uFEFF一\r\n二\r三\u2028四\n\n五').lines.map(({ text }) => text)).toEqual([
             '一',
             '二',
             '三',
@@ -64,8 +89,8 @@ describe('readSource', () => {
             {
                 text: 'ガラスだ。ネコだ',
                 sentences: [
-                    { start: 0, text: 'ガラスだ。' },
-                    { start: 5, text: 'ネコだ' }
+                    { offset: 0, text: 'ガラスだ。' },
+                    { offset: 5, text: 'ネコだ' }
                 ]
             }
         ]);
