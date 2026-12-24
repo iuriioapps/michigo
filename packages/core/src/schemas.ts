@@ -73,4 +73,9 @@ export const CreateProjectInputSchema = z.object({
 });
 export type CreateProjectInput = z.infer<typeof CreateProjectInputSchema>;
 
+export const RenameProjectInputSchema = CreateProjectInputSchema.extend({
+    id: ProjectSchema.shape.id
+});
+export type RenameProjectInput = z.infer<typeof RenameProjectInputSchema>;
+
 export const DeleteProjectInputSchema = ProjectSchema.pick({ id: true });

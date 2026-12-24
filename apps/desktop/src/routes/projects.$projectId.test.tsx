@@ -1,5 +1,5 @@
 import { ORPCError } from '@orpc/client';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -323,6 +323,191 @@ describe('project tabs', () => {
         expect(target).toHaveFocus();
         // J-pop lyrics counts the average of its Sources.
         expect(screen.getByRole('radio', { name: /Average/ })).toBeChecked();
+    });
+
+    it('saves a new name on Enter and on leaving the field, and never an empty one', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
+        const rename = vi
+            .fn<typeof stub.projects.rename>()
+            .mockImplementation(stub.projects.rename);
+        renderRoute(
+            `/projects/${id}/settings`,
+            createApiStub({ projects: { ...stub.projects, rename } })
+        );
+        const field = await screen.findByRole('textbox', { name: 'Name' });
+
+        await user.fill(field, ' 灯りの通り ');
+        await user.keyboard('{Enter}');
+
+        expect(await screen.findByRole('heading', { name: '灯りの通り', level: 1 })).toBeVisible();
+        const recent = screen.getByRole('navigation', { name: 'Recent projects' });
+        expect(await within(recent).findByRole('link', { name: '灯りの通り' })).toBeVisible();
+
+        await user.fill(field, 'Lantern Road');
+        await user.tab();
+        expect(
+            await screen.findByRole('heading', { name: 'Lantern Road', level: 1 })
+        ).toBeVisible();
+
+        await user.fill(field, '  ');
+        await user.tab();
+        await expect.element(field).toHaveValue('Lantern Road');
+        expect(rename.mock.calls.map(([input]) => input.name)).toEqual([
+            '灯りの通り',
+            'Lantern Road'
+        ]);
+    });
+
+    it('shows the code and keeps the typed name when a rename fails', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
+        const rename = vi
+            .fn<typeof stub.projects.rename>()
+            .mockRejectedValue(new ORPCError('storage.failed'));
+        renderRoute(
+            `/projects/${id}/settings`,
+            createApiStub({ projects: { ...stub.projects, rename } })
+        );
+        const field = await screen.findByRole('textbox', { name: 'Name' });
+
+        await user.fill(field, 'Lantern Road');
+        await user.keyboard('{Enter}');
+
+        expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
+        expect(field).toHaveValue('Lantern Road');
+        expect(screen.getByRole('heading', { name: 'Lantern Street', level: 1 })).toBeVisible();
+    });
+
+    it('reports a rename that fails after the learner opened another tab', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
+        const saved = Promise.withResolvers<never>();
+        renderRoute(
+            `/projects/${id}/settings`,
+            createApiStub({ projects: { ...stub.projects, rename: () => saved.promise } })
+        );
+        const field = await screen.findByRole('textbox', { name: 'Name' });
+
+        await user.fill(field, 'Lantern Road');
+        await user.click(screen.getByRole('link', { name: 'Words' }));
+        await expect.element(field).not.toBeInTheDocument();
+        saved.reject(new ORPCError('storage.failed'));
+
+        expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
+    });
+
+    it('saves once for Enter and then Tab, and shows that it is busy', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
+        const saved = Promise.withResolvers<void>();
+        const rename = vi.fn<typeof stub.projects.rename>().mockReturnValue(saved.promise);
+        renderRoute(
+            `/projects/${id}/settings`,
+            createApiStub({ projects: { ...stub.projects, rename } })
+        );
+        const field = await screen.findByRole('textbox', { name: 'Name' });
+
+        expect(field).toHaveAttribute('maxlength', '200');
+        await user.fill(field, 'Lantern Road');
+        await user.keyboard('{Enter}');
+        await expect.element(field).toHaveAttribute('aria-busy', 'true');
+        await user.tab();
+
+        saved.resolve();
+        // A second save would run now, and keep the field busy until it ends.
+        await expect.element(field).not.toHaveAttribute('aria-busy');
+        expect(rename).toHaveBeenCalledTimes(1);
+    });
+
+    it('saves two quick edits in order', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
+        const first = Promise.withResolvers<void>();
+        const rename = vi
+            .fn<typeof stub.projects.rename>()
+            .mockReturnValueOnce(first.promise)
+            .mockResolvedValue(undefined);
+        renderRoute(
+            `/projects/${id}/settings`,
+            createApiStub({ projects: { ...stub.projects, rename } })
+        );
+        const field = await screen.findByRole('textbox', { name: 'Name' });
+
+        await user.fill(field, 'Lantern Road');
+        await user.keyboard('{Enter}');
+        await user.fill(field, 'Lantern Street');
+        await user.keyboard('{Enter}');
+        expect(rename).toHaveBeenCalledTimes(1);
+        first.resolve();
+
+        await expect
+            .poll(() => rename.mock.calls.map(([input]) => input.name))
+            .toEqual(['Lantern Road', 'Lantern Street']);
+        await expect.element(field).toHaveValue('Lantern Street');
+    });
+
+    it('shows a name whose save ends after the learner came back, and does not undo it', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
+        const saved = Promise.withResolvers<void>();
+        const rename = vi.fn<typeof stub.projects.rename>().mockReturnValue(saved.promise);
+        renderRoute(
+            `/projects/${id}/settings`,
+            createApiStub({ projects: { ...stub.projects, rename } })
+        );
+        const tabs = await screen.findByRole('navigation', { name: 'Project' });
+
+        await user.fill(await screen.findByRole('textbox', { name: 'Name' }), 'Lantern Road');
+        await user.click(within(tabs).getByRole('link', { name: 'Words' }));
+        await user.click(within(tabs).getByRole('link', { name: 'Settings' }));
+        const field = await screen.findByRole('textbox', { name: 'Name' });
+        expect(field).toHaveValue('Lantern Street');
+        saved.resolve();
+
+        await expect.element(field).toHaveValue('Lantern Road');
+        await user.click(field);
+        await user.tab();
+        expect(rename).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not save on the Enter that picks an IME candidate', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
+        const rename = vi
+            .fn<typeof stub.projects.rename>()
+            .mockImplementation(stub.projects.rename);
+        renderRoute(
+            `/projects/${id}/settings`,
+            createApiStub({ projects: { ...stub.projects, rename } })
+        );
+        const field = await screen.findByRole('textbox', { name: 'Name' });
+
+        await user.fill(field, 'あか');
+        fireEvent.keyDown(field, { key: 'Enter', isComposing: true });
+        await user.fill(field, '赤');
+        await user.keyboard('{Enter}');
+
+        await expect.poll(() => rename.mock.calls.map(([input]) => input.name)).toEqual(['赤']);
+    });
+
+    it('locks the Coverage options of a stored Project, which nothing saves yet', async () => {
+        const stub = createApiStub();
+        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
+        renderRoute(`/projects/${id}/settings`, stub);
+
+        expect(await screen.findByText('You cannot change these options yet.')).toBeVisible();
+        expect(screen.getByRole('textbox', { name: 'Coverage target' })).toBeDisabled();
+        for (const radio of screen.getAllByRole('radio')) {
+            expect(radio).toHaveAttribute('aria-disabled', 'true');
+        }
     });
 
     it('names what Delete Project takes along, and Cancel keeps it', async () => {

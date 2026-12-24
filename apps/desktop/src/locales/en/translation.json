@@ -964,6 +964,7 @@
         "project": "Project",
         "name": "Name",
         "coverage": "Coverage",
+        "coverageLater": "You cannot change these options yet.",
         "counting": "Coverage of this Project",
         "countingDescription": "A group view follows this choice.",
         "pooled": "Pooled: all Sources count as one text",
