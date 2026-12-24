@@ -25,6 +25,7 @@ catalog:
   '@orpc/tanstack-query': ^1.17.4
   # Exact: a dictionary works only with the version that built it (.claude/rules/tokenizer.md).
   lindera: 7.4.2
+  modern-tar: ^0.8.7
   # Tests only: Node 24 has no Temporal, Electron 45 does.
   temporal-polyfill: ^1.0.9
 

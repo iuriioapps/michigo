@@ -125,7 +125,7 @@ Each limit is checked only for the entries that Michigo reads, except the entry 
 
 ## Tar plus zstd for the Tokenizer dictionary
 
-**Read the `tar.zst` with `zlib.createZstdDecompress` and an own ustar reader of about 60 lines that accepts only regular files and directories.** Hash the compressed stream and check it against the SHA-256 in the app (ADR 0006) before the unpack starts, so the reader only ever sees the archive that Michigo built. Pack it on Linux with `tar --format=ustar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0`, so the archive has no PAX headers and stays reproducible.
+**Read the `tar.zst` with `zlib.createZstdDecompress` and `unpackTar` of `modern-tar`, with a filter that refuses everything but files and directories.** Hash the compressed stream and check it against the SHA-256 in the app (ADR 0006) before the unpack starts, so the library only ever sees the archive that Michigo built. Pack it on Linux with `tar --format=ustar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0`, so the archive has no PAX headers and stays reproducible.
 
 ### zstd in Node 24
 
@@ -144,20 +144,30 @@ Measured: a synthetic 1.07 GB build (nine files, low-entropy bytes) packed with 
 
 SHA-256 over the same stream costs about 1 s per 400 MiB on this machine (420 MiB/s, longest 64 KiB update 0.5 ms), so hashing during the download is cheap.
 
-### Why an own reader
+### Why modern-tar
 
-- The archive is pinned by hash, so the reader needs no defense in depth beyond refusing what the build never writes.
-- node-tar 8 is a full extractor with links, owners and modes. It published at least 15 security advisories between 2026-11-28 and 2026-12-03, and by default it extracts the rest of an archive after it refuses an entry (it only warns, `TAR_ENTRY_ERROR`). `strict: true` would be needed.
-- `tar-stream` adds four packages, among them `bare-fs`.
-- A build on macOS shows the trap: `bsdtar` wrote `._` AppleDouble entries and PAX headers with `com.apple.provenance`. The own reader refuses any type but `0` and `5`, so such an archive fails at once.
+An own ustar reader came first. With its padding, headers and checksums it grew to 120 lines, and a library does the same job. `modern-tar` 0.8.7 is 116 kB, has no dependencies and no published advisory (2026-12-23).
 
-Measured on crafted archives: the own reader refused `../evil.bin`, `/tmp/abs.bin`, a symlink and a hard link, a non-tar payload and a truncated file. node-tar finished `extract()` on the first four with warnings and wrote the safe entries.
+Measured with the real build of 384 MB on the Node of Electron 45, first with bare readers and then with the finished installer:
+
+| Reader                          | Time         | Longest event-loop block | Peak RSS |
+| ------------------------------- | ------------ | ------------------------ | -------- |
+| Own ustar reader                | 5.1 s        | 8 to 24 ms               | 144 MB   |
+| `modern-tar`                    | 4.2 to 5.1 s | 14 to 17 ms              | 200 MB   |
+| `tar` 8.2.0 (node-tar)          | 3.3 s        | 7 to 8 ms                | 212 MB   |
+| The installer with `modern-tar` | 4.0 s        | 4 ms                     | 101 MB   |
+
+- With `strict: true` it refuses `..` paths, wrong checksums and a truncated archive. It writes an absolute path and a `c:` path inside the folder, and it reads PAX headers. The hash check before the unpack makes that enough.
+- It does not sync its files, so the installer does that before the rename.
+- `tar` has 44 published advisories, and it needs `strict: true` to stop at a refused entry.
+- `tar-stream` adds packages of its own, among them `bare-fs`.
+- `modern-tar` is young (first release in September 2025) and has one maintainer. One function calls it, so a change to another library stays small.
 
 ### Install steps
 
 1. Download to `<data>/downloads/<sha256>.partial` (next section).
 2. Compare the SHA-256 with the app constant. On a mismatch, delete the file.
-3. Stream zstd and the reader into `<data>/tokenizer-tmp-<random>/`, opening each file with the `wx` flag.
+3. Stream zstd and `unpackTar` into a temporary folder beside the final one, and sync each file.
 4. Rename the folder to its final name, then delete the old build (#162).
 
 ## Downloads: Electron net.fetch behind an injected fetch

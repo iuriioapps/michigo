@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { zstdCompressSync } from 'node:zlib';
 
 import { TOKENIZER_BUILD } from '@michigo/tokenizer';
-import { tar } from '@michigo/tokenizer/test/tar';
+import { packTar } from 'modern-tar';
 import { _electron as electron } from 'playwright';
 import { describe, expect, it as base, onTestFinished } from 'vitest';
 
@@ -22,7 +22,9 @@ const it = base.extend('dataDir', async ({}, { onCleanup }) => {
 });
 
 const words = Buffer.alloc(100_000, 'words');
-const content = zstdCompressSync(tar([{ name: './dict.words', data: words }]));
+const content = zstdCompressSync(
+    await packTar([{ header: { name: './dict.words', size: words.length }, body: words }])
+);
 
 /** A host of the archive that refuses every connection until it is online. */
 async function serve() {
