@@ -8,6 +8,7 @@ export default interface Resources {
       "canceling": "Stopping after this file",
       "choose": "Choose files",
       "chooseAnother": "Choose another file",
+      "chooseFolder": "Choose a folder",
       "close": "Close",
       "current": "<file>{{file}}</file>: tokenizing",
       "drop": "Drop files, folders or zip archives here",

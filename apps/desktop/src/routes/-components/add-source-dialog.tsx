@@ -1,4 +1,4 @@
-import { ClipboardPaste, Upload } from 'lucide-react';
+import { ClipboardPaste, FolderOpen, Upload } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -48,7 +48,7 @@ function AddSource({
     onClosed,
     project,
     group,
-    batch: { batch, planning, reading, refusal, run, canceling, ...on },
+    batch: { batch, planning, reading, refusal, run, canceling, choosing, ...on },
     onPaste
 }: AddSourceDialogProps & { onClosed: () => void }) {
     const { t } = useTranslation();
@@ -154,7 +154,7 @@ function AddSource({
                             heading={t('addSource.drop')}
                             description={t('addSource.formats')}
                             action={
-                                <div className="flex gap-2">
+                                <div className="flex flex-wrap justify-center gap-2">
                                     <FilePicker
                                         label={t('addSource.choose')}
                                         multiple
@@ -168,6 +168,18 @@ function AddSource({
                                         <Upload />
                                         {t('addSource.choose')}
                                     </FilePicker>
+                                    <Button
+                                        size="sm"
+                                        aria-disabled={
+                                            reading !== undefined || choosing || undefined
+                                        }
+                                        onClick={() => {
+                                            on.chooseFolder(group?.id);
+                                        }}
+                                    >
+                                        <FolderOpen />
+                                        {t('addSource.chooseFolder')}
+                                    </Button>
                                     {group === undefined ? (
                                         <Button
                                             size="sm"

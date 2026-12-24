@@ -163,6 +163,20 @@ export function useImport(projectId: string, onImported: () => void) {
     );
     const canceling = running && !cancel.isError && cancel.variables?.id === run.id;
 
+    const choose = useMutation(orpc.folders.choose.mutationOptions({ meta: { refresh: false } }));
+    const forget = () => {
+        planned.current?.abort();
+        setPlanning(undefined);
+        setBatch(undefined);
+        setRefusal(undefined);
+        setRun(undefined);
+    };
+    const planPaths = (paths: string[], groupId?: string) => {
+        planned.current = new AbortController();
+        setPlanning({});
+        plan.mutate({ projectId, groupId, paths, signal: planned.current.signal });
+    };
+
     return {
         /** Takes files and folders. Ignored while a file is read or a batch runs. */
         receive: (files: readonly File[], folders: readonly File[], groupId?: string) => {
@@ -172,10 +186,7 @@ export function useImport(projectId: string, onImported: () => void) {
             if (add.isPending || running || chosen.length === 0) {
                 return;
             }
-            planned.current?.abort();
-            setPlanning(undefined);
-            setBatch(undefined);
-            setRun(undefined);
+            forget();
             const paths = chosen.map(pathOf);
             const nowhere = chosen[paths.indexOf('')];
             const refused =
@@ -189,9 +200,7 @@ export function useImport(projectId: string, onImported: () => void) {
                 return;
             }
             if (chosen.length > 1 || file === undefined || /\.zip$/i.test(file.name)) {
-                planned.current = new AbortController();
-                setPlanning({});
-                plan.mutate({ projectId, groupId, paths, signal: planned.current.signal });
+                planPaths(paths, groupId);
 
                 return;
             }
@@ -205,6 +214,24 @@ export function useImport(projectId: string, onImported: () => void) {
                 }
             );
         },
+        /** Asks for a folder in the system dialog, because the file picker takes none. */
+        chooseFolder: (groupId?: string) => {
+            if (add.isPending || running || choose.isPending) {
+                return;
+            }
+            choose.mutate(undefined, {
+                onSuccess: ({ path }) => {
+                    if (path !== null) {
+                        forget();
+                        planPaths([path], groupId);
+                    }
+                },
+                onError: error => {
+                    setRefusal({ kind: 'failed', code: errorCode(error) });
+                }
+            });
+        },
+        choosing: choose.isPending,
         /** The name of the single file that is read now. */
         reading: add.isPending ? name : undefined,
         planning,

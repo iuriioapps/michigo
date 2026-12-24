@@ -285,6 +285,52 @@ describe('the import of several files', () => {
     });
 });
 
+/** Presses Choose a folder in a stored Project, with this answer of the system dialog. */
+async function chooseFolder(choose: ApiStub['folders']['choose']) {
+    const api = createApiStub();
+    const plan = vi.fn<Imports['plan']>(api.imports.plan);
+    const { id: projectId } = await api.projects.create({ name: 'Lantern Street' }, {});
+    renderRoute(`/projects/${projectId}/sources`, {
+        ...api,
+        folders: { ...api.folders, choose },
+        imports: { ...api.imports, plan }
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Import' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Choose a folder' }));
+
+    return { plan, projectId };
+}
+
+describe('Choose a folder', () => {
+    it('previews the folder of the system dialog', async () => {
+        const { plan, projectId } = await chooseFolder(() =>
+            Promise.resolve({ path: '/Texts/Season 1' })
+        );
+
+        expect(await screen.findByRole('button', { name: 'Import 59 files' })).toBeInTheDocument();
+        expect(plan.mock.calls[0]?.[0]).toEqual({ projectId, paths: ['/Texts/Season 1'] });
+    });
+
+    it('does nothing when the learner cancels the system dialog', async () => {
+        const { plan } = await chooseFolder(() => Promise.resolve({ path: null }));
+
+        await expect
+            .poll(() =>
+                screen
+                    .getByRole('button', { name: 'Choose a folder' })
+                    .getAttribute('aria-disabled')
+            )
+            .toBeNull();
+        expect(plan).not.toHaveBeenCalled();
+    });
+
+    it('says why the system dialog did not open', async () => {
+        await chooseFolder(() => Promise.reject(new ORPCError('folders.open')));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('folders.open');
+    });
+});
+
 describe('Add Sources', () => {
     it('names a pasted text after its first line until a title is typed', async () => {
         const user = userEvent.setup();

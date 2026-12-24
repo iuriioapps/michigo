@@ -1238,6 +1238,7 @@
         "drop": "Drop files, folders or zip archives here",
         "formats": "Subtitles: SRT, ASS, SSA, WebVTT. Lyrics: LRC. Text: TXT (Aozora notation is read).",
         "choose": "Choose files",
+        "chooseFolder": "Choose a folder",
         "paste": "Paste text",
         "previewHeading_one": "Import {{count, number}} file into <name>{{name}}</name>",
         "previewHeading_other": "Import {{count, number}} files into <name>{{name}}</name>",
