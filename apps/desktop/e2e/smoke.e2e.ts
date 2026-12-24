@@ -72,38 +72,37 @@ it('opens its window on Projects', async ({ dir }) => {
     );
     const exited = once(child, 'exit');
     // Not in onTestFinished, which runs after the folder is deleted.
-    await using _app = {
-        async [Symbol.asyncDispose]() {
-            child.kill();
-            await exited;
-        }
-    };
-    const address = await vi.waitFor(
-        async () => {
-            const [port, id] = (
-                await readFile(path.join(user, 'DevToolsActivePort'), 'utf8')
-            ).split('\n');
+    try {
+        const address = await vi.waitFor(
+            async () => {
+                const [port, id] = (
+                    await readFile(path.join(user, 'DevToolsActivePort'), 'utf8')
+                ).split('\n');
 
-            return `ws://127.0.0.1:${port ?? ''}${id ?? ''}`;
-        },
-        { timeout: 30_000, interval: 100 }
-    );
-    const browser = await chromium.connectOverCDP(address);
-    const page = await vi.waitFor(
-        () => {
-            const [first] = browser.contexts().flatMap(context => context.pages());
-            if (first === undefined) {
-                throw new Error('no window yet');
-            }
+                return `ws://127.0.0.1:${port ?? ''}${id ?? ''}`;
+            },
+            { timeout: 30_000, interval: 100 }
+        );
+        const browser = await chromium.connectOverCDP(address);
+        const page = await vi.waitFor(
+            () => {
+                const [first] = browser.contexts().flatMap(context => context.pages());
+                if (first === undefined) {
+                    throw new Error('no window yet');
+                }
 
-            return first;
-        },
-        { timeout: 30_000, interval: 100 }
-    );
+                return first;
+            },
+            { timeout: 30_000, interval: 100 }
+        );
 
-    const heading = page.getByRole('heading', { level: 1, name: 'Projects' });
-    await expect(heading.waitFor({ timeout: 30_000 })).resolves.toBeUndefined();
-    await browser.close();
+        const heading = page.getByRole('heading', { level: 1, name: 'Projects' });
+        await expect(heading.waitFor({ timeout: 30_000 })).resolves.toBeUndefined();
+        await browser.close();
+    } finally {
+        child.kill();
+        await exited;
+    }
 }, 90_000);
 
 describe('--smoke-tokenize', () => {
