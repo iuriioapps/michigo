@@ -3,7 +3,7 @@ import { lstat, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
 import { MichigoError } from '@michigo/core';
-import { type BatchPlan, isTitle } from '@michigo/core/schemas';
+import { BATCH_MAX_FILES, type BatchPlan, isTitle } from '@michigo/core/schemas';
 
 import { SOURCE_FILE_MAX_BYTES, contentOf, cut, isLocalPath, titleOf } from './file';
 import type { NewSource } from './sources';
@@ -11,7 +11,6 @@ import { SOURCE_EXTENSIONS } from './text/importers';
 import { readSource } from './text/read';
 import { ARCHIVE_MAX_ENTRIES, type OpenZip, openZip } from './zip';
 
-export const BATCH_MAX_FILES = 2000;
 export const BATCH_MAX_BYTES = 1024 ** 3;
 /** Text packs to a tenth. Only a bomb packs to less than this, and a small one does no harm. */
 const RATIO_LIMIT = 200;

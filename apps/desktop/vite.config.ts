@@ -61,6 +61,7 @@ export default defineConfig({
                 // Each worker is an entry of its own, which main starts by its path.
                 entry: {
                     'main': 'electron/main.ts',
+                    'batch-worker': 'electron/batch-worker.ts',
                     'storage-worker': 'electron/storage-worker.ts',
                     'tokenizer-process': 'electron/tokenizer-process.ts'
                 },

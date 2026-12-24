@@ -288,6 +288,16 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 return Promise.resolve();
             }
         },
+        // A selection is one file, unless a test says more.
+        imports: {
+            plan: async () => {
+                throw new ORPCError('batch.failed');
+            },
+            run: async () => {
+                throw new ORPCError('batch.failed');
+            },
+            cancel: () => Promise.resolve()
+        },
         coverage: {
             ofProject: ({ id }) => {
                 const count = sources.filter(({ projectId }) => projectId === id).length;

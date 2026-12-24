@@ -2,6 +2,7 @@ import { app } from './app';
 import { coverage } from './coverage';
 import { folders } from './folders';
 import { groups } from './groups';
+import { imports } from './imports';
 import { log } from './log';
 import { manifest } from './manifest';
 import { projects } from './projects';
@@ -24,6 +25,7 @@ export const contract = {
     projects,
     sources,
     groups,
+    imports,
     words,
     coverage,
     settings,

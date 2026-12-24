@@ -2,10 +2,10 @@ import { mkdir, mkdtemp, rm, symlink, truncate, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { BatchPlanSchema } from '@michigo/core/schemas';
+import { BATCH_MAX_FILES, BatchPlanSchema } from '@michigo/core/schemas';
 import { describe, expect, it as base, vi } from 'vitest';
 
-import { BATCH_MAX_FILES, planBatch, readBatch } from './batch';
+import { planBatch, readBatch } from './batch';
 import { SOURCE_FILE_MAX_BYTES } from './file';
 import { centralRecord, renamed, writeZip } from './test/zip';
 

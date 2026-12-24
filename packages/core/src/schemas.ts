@@ -229,6 +229,47 @@ export const BatchPlanSchema = z.object({
 });
 export type BatchPlan = z.infer<typeof BatchPlanSchema>;
 
+/** The most files of one import. */
+export const BATCH_MAX_FILES = 2000;
+
+export const PlanImportInputSchema = z.object({
+    projectId: ProjectSchema.shape.id,
+    /**
+     * What the learner chose: files, folders and zips. Only a claim of the page, like each path. More
+     * than an import takes, because the plan leaves files out and names its limit.
+     */
+    paths: z.array(AddSourceFileInputSchema.shape.path).min(1).max(10_000)
+});
+
+export const PlanImportStepSchema = z.discriminatedUnion('kind', [
+    z.object({
+        kind: z.literal('progress'),
+        done: z.int().nonnegative(),
+        total: z.int().nonnegative()
+    }),
+    z.object({
+        kind: z.literal('plan'),
+        plan: BatchPlanSchema,
+        /** The hashes of the files that the Project already holds. */
+        imported: z.array(z.string())
+    })
+]);
+
+export const RunImportInputSchema = PlanImportInputSchema.extend({
+    /** Names the run, so that the page can cancel it. */
+    id: z.uuid(),
+    /** Takes every file. Without it, each file goes to the group that the plan names. */
+    groupId: SourceGroupSchema.shape.id.optional(),
+    files: z
+        .array(BatchPlanSchema.shape.files.element.pick({ id: true, hash: true }))
+        .min(1)
+        .max(BATCH_MAX_FILES)
+});
+
+/** One file of a run that is done, with the code of its failure. */
+export const ImportStepSchema = z.object({ id: z.string(), code: z.string().optional() });
+export type ImportStep = z.infer<typeof ImportStepSchema>;
+
 /**
  * A Sentence of a Source: its text, and four numbers for each word in it: offset, length, word id and
  * Spelling id. An Unrecognized piece has 0 for both ids, and a deleted word only for the word id. The
