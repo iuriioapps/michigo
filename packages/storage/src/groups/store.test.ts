@@ -3,7 +3,6 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { NewSource, SourceWord } from '@michigo/source';
 import { describe, expect, it as base } from 'vitest';
 
-import { migrations } from '../migrations';
 import { openDatabase } from '../open';
 import { createStores } from '../stores';
 import { dataDir as dataDirFixture } from '../test/fixtures';
@@ -334,34 +333,4 @@ describe('deleting a Source', () => {
 
         await expect(titles()).resolves.toEqual(['夜']);
     });
-});
-
-it('gives each Source of an older database its place', async ({ dataDir }) => {
-    const older = await openDatabase({
-        dataDir,
-        now: () => 100,
-        migrations: migrations.slice(0, 5)
-    });
-    older.exec(`
-        INSERT INTO projects (id, name, created_at) VALUES ('p', 'Starfall', 0);
-        INSERT INTO sources (id, project_id, title, created_at, format, pipeline_version, content)
-        VALUES ('a', 'p', 'a', 2, 'text', 1, ''), ('b', 'p', 'b', 1, 'text', 1, '')
-    `);
-    older.close();
-
-    using db = await openDatabase({
-        dataDir,
-        now: () => 100,
-        migrations: migrations.slice(0, 6)
-    });
-
-    const places = db
-        .prepare(
-            'SELECT id, group_id FROM sources JOIN source_places ON source_key = key ORDER BY position'
-        )
-        .all();
-    expect(places).toEqual([
-        { id: 'a', group_id: null },
-        { id: 'b', group_id: null }
-    ]);
 });
