@@ -31,6 +31,6 @@ These rules cover the Vitest tests that run in Node: `packages/*` and `apps/desk
 ## Fixtures
 
 - Fixture files live in a `fixtures/` folder. Git, Oxfmt and `.editorconfig` leave every byte as it is, so a BOM, CRLF, Shift_JIS or UTF-16 file stays exact.
-- Write fixture text yourself, or take it from a public-domain work. Copyrighted text (subtitles, lyrics, book passages) stays local and never enters a fixture.
+- Write fixture text yourself, with names you make up, or take it from a public-domain work. Copyrighted text (subtitles, lyrics, book passages) stays local and never enters a fixture.
 - Large deterministic output, such as a parser's result for a fixture, is a golden file checked with `await expect(result).toMatchFileSnapshot('fixtures/<name>.json')`. Review every `-u` diff. Assert the behavior a test is about explicitly.
 - A test at a trust boundary (IPC input, a downloaded file, a dropped archive) gets an `it.each` table of the inputs it must refuse.

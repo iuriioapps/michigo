@@ -21,12 +21,12 @@ export interface TokenizerBuild {
     readonly archive?: TokenizerArchive;
 }
 
-/** Holds a current spoken form and a name, which an older UniDic does not know. */
-export const SAMPLE_TEXT = 'やべぇ、フリーレンが2人で古い本を読んでた。';
+/** Holds a current spoken form and a new word, which an older UniDic cuts. */
+export const SAMPLE_TEXT = 'やべぇ、推し活の2人が古い本を読んでた。';
 
 /** The only build that Michigo reads. Another one gives other words, so a change is a migration. */
 export const TOKENIZER_BUILD: TokenizerBuild = {
     name: 'unidic-2025.12-lindera-7.4.2',
     lindera: '7.4.2',
-    tokenHash: 'd7f32f47ec6075efca6ca9e96032fa6cc5965b5a7b9d0ec3458bb2ec52d1020d'
+    tokenHash: 'd7fc8cbd0b2c9a96c8a59043ce19fe62d4a8e6cf71ee4670e7906137b5ba8a7b'
 };

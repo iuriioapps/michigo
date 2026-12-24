@@ -63,7 +63,7 @@ The first four steps are the steps of the JLPT and frequency lookup, with the la
 
 With JMdict alone 673 words have no entry. Two groups:
 
-- Names and sounds that no Dictionary has: フリーレン, シュタルク, ロキ, うおお, ヘヘヘヘ.
+- Names and sounds that no Dictionary has: character names, うおお, ヘヘヘヘ.
 - Kana words whose lexeme form is not the JMdict spelling: だけ (lexeme form だけ, JMdict 丈), など (等), わし (儂), おかげ (lexeme form 御陰, JMdict お陰), おなか (御腹, お腹), つく (lexeme form 吐く, twelve spellings in JMdict), めでたい (目出度い).
 
 ### Step 5, by reading alone
@@ -113,8 +113,8 @@ The result holds across subtitles, prose, lyrics and encyclopedia text.
 | -------------------------- | ------------ | ------------------------- |
 | 魔法は大陸中に普及する     | 中 as チュウ | ジュウ                    |
 | 本編7巻で                  | 巻 as マキ   | カン                      |
-| 後に、シャルザードは       | 後 as アト   | ノチ                      |
-| ヴェルフと命、             | 命 as イノチ | ミコト (a character name) |
+| 後に、（名前）は           | 後 as アト   | ノチ                      |
+| （名前）と命、             | 命 as イノチ | ミコト (a character name) |
 | みんなのこと何も分からない | 何 as ナン   | ナニ                      |
 
 One more is a matter of taste: 言う at the start of a sentence comes back as ユウ, which JMdict lists beside イウ. In every wrong case the correct reading is among the other readings that JMdict has for the spelling. The sample is the last section of the output of `check2.cjs`.

@@ -54,10 +54,10 @@ describe.skipIf(realDictionary === '')('the real Tokenizer dictionary', () => {
     });
 
     it('joins a katakana name that UniDic cuts, and keeps the words it knows', () => {
-        expect(texts('ゼーリエとフリーレンがランクアップ')).toEqual([
-            ['ゼーリエ', 'unrecognized'],
+        expect(texts('ネーリエとタイパがランクアップ')).toEqual([
+            ['ネーリエ', 'unrecognized'],
             ['と', 'lexeme'],
-            ['フリーレン', 'lexeme'],
+            ['タイパ', 'lexeme'],
             ['が', 'lexeme'],
             ['ランク', 'lexeme'],
             ['アップ', 'lexeme']
@@ -76,13 +76,13 @@ describe.skipIf(realDictionary === '')('the real Tokenizer dictionary', () => {
     });
 
     it('lets the longest word of the learner win, by its exact text', () => {
-        const own = ['魔法使い', '大魔法使い', '気がする', 'ゼーリエ', '古"い', 'a b', ''];
+        const own = ['魔法使い', '大魔法使い', '気がする', 'ネーリエ', '古"い', 'a b', ''];
 
-        expect(texts('大魔法使いと魔法使いゼーリエ', own)).toEqual([
+        expect(texts('大魔法使いと魔法使いネーリエ', own)).toEqual([
             ['大魔法使い', 'userWord'],
             ['と', 'lexeme'],
             ['魔法使い', 'userWord'],
-            ['ゼーリエ', 'userWord']
+            ['ネーリエ', 'userWord']
         ]);
         expect(texts('気がする', own)).toEqual([['気がする', 'userWord']]);
         expect(texts('気がした', own)[0]).toEqual(['気', 'lexeme']);

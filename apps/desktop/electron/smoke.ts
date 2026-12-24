@@ -10,7 +10,7 @@ import { TOKENIZER_BUILD, type TokenizerClient } from '@michigo/tokenizer';
 // knows, and Latin text, digits and symbols, which it drops.
 const TEXTS = [
     '新しい魔法使いが、古い図書館で本を読んでいた。',
-    '「すげぇ！」とゼーリエが言った。',
+    '「すげぇ！」とネーリエが言った。',
     'みんなで2025年の地図を見て、abcと書いた。',
     '餽鱻は食べられなかった　だから帰ろう'
 ];

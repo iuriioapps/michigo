@@ -52,7 +52,7 @@ UniDic 2023.02 (written, CWJ) and its spoken variant (CSJ) were built for Linder
 | UniDic 2023.02 CWJ | 987 MB | 18 s, 14 GB of RAM | 0.3% to 2.7% | 3.1% and 6.8% |
 | UniDic 2023.02 CSJ | 1.0 GB | 18 s, 14 GB of RAM | 0.3% to 2.8% | 3.1% and 4.6% |
 
-- The new dictionaries know 禰豆子, 炭治郎, スマホ and ボカロ. They cut other unknown names differently, not better (フリーレン becomes フリー + レン).
+- The new dictionaries know スマホ, ボカロ and some character names. They cut other unknown names differently, not better: one katakana name becomes two words.
 - やべぇ is still broken (やべ + ぇ), and あかん is still あ + かん.
 - The connection matrix is 800 MB. The 2.1.2 matrix is 71 MB because that version has only 5,981 context IDs on each side, not because Lindera compacts it. See `tokenizer-unidic-versions.md`.
 - These dictionaries are too large for the WASM heap. They were run with the native binding only.
@@ -84,7 +84,7 @@ Joining adjacent single Latin letters and digits removes 1,458 tokens in one Wik
 
 ### Join katakana runs
 
-UniDic cuts an unknown katakana word into dictionary words. Joining adjacent katakana tokens when one piece is unknown or at most two characters long changes 1,486 of 42,021 lines. It restores フリーレン 324 times, フレイヤ 129 times and フェルン 121 times. The wider rule (join every katakana run) also turns ランク + アップ into one word, so the narrow rule is the safer one.
+UniDic cuts an unknown katakana word into dictionary words. Joining adjacent katakana tokens when one piece is unknown or at most two characters long changes 1,486 of 42,021 lines. It restores three character names 324, 129 and 121 times. The wider rule (join every katakana run) also turns ランク + アップ into one word, so the narrow rule is the safer one.
 
 ### User dictionary
 
