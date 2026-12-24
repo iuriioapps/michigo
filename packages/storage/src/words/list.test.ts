@@ -1,6 +1,8 @@
+import type { DatabaseSync } from 'node:sqlite';
+
 import type { WordQuery } from '@michigo/core/schemas';
 import type { NewSource, SourceWord } from '@michigo/source';
-import { describe, expect, it as base } from 'vitest';
+import { describe, expect, it as base, vi } from 'vitest';
 
 import { openDatabase } from '../open';
 import { createStores } from '../stores';
@@ -92,6 +94,18 @@ const open = async (dataDir: string) => {
     return { db, id, spring, first, list, texts, ...stores };
 };
 
+/** 夜 is a noun and an adverb, 朝 a noun, 山 a verb, 海 a Compound without a class. */
+const classify = (db: DatabaseSync) => {
+    db.exec(`
+        DELETE FROM parts_of_speech;
+        INSERT INTO parts_of_speech SELECT id, column2 FROM words JOIN (
+            VALUES ('夜', '名詞-普通名詞-一般'), ('夜', '名詞-普通名詞-副詞可能'), ('夜', '副詞'),
+                ('朝', '名詞-普通名詞-一般'), ('山', '動詞-一般'), ('皆', '名詞-固有名詞-一般')
+        ) AS given ON lexeme = column1;
+        INSERT INTO user_words (text, word_id) SELECT '海', id FROM words WHERE lexeme = '海';
+    `);
+};
+
 describe('the list of words', () => {
     it('counts each word of a Project under its most frequent Spelling', async ({ dataDir }) => {
         const { db, list } = await open(dataDir);
@@ -172,14 +186,35 @@ describe('the list of words', () => {
         await expect(texts({ search })).resolves.toBe(expected);
         const ids = await words.select({
             kind: 'delete',
-            scope: { kind: 'project', id },
-            known: 'all',
-            search,
+            view: { scope: { kind: 'project', id }, known: 'all', search },
             words: { except: [] }
         });
         expect(ids).toHaveLength(
             expected.split(' ').filter(text => !['', 'ア1'].includes(text)).length
         );
+    });
+
+    it('counts the Gap words again after a change', async ({ dataDir }) => {
+        const { db, id, coverage, words, texts } = await open(dataDir);
+        using _ = db;
+        await coverage.setOptions({ projectId: id, target: 80 });
+        const ofProject = vi.spyOn(coverage, 'ofProject');
+
+        await expect(texts({ known: 'gap' })).resolves.toBe('夜 みんな ア1');
+        await texts({ known: 'gap', search: '夜' });
+        expect(ofProject).toHaveBeenCalledTimes(1);
+        const { rows } = await words.list({
+            scope: { kind: 'project', id },
+            known: 'gap',
+            sort: { by: 'occurrences', desc: true },
+            offset: 0,
+            limit: 1
+        });
+        await words.setKnown({ ids: rows.map(({ wordId = 0 }) => wordId), known: true });
+
+        await expect(texts({ known: 'gap' })).resolves.not.toContain('夜');
+        await coverage.setOptions({ projectId: id, target: 1 });
+        await expect(texts({ known: 'gap' })).resolves.toBe('');
     });
 
     it('searches the Gap words without changing which they are', async ({ dataDir }) => {
@@ -221,6 +256,92 @@ describe('the list of words', () => {
         expect(again.prepare(pieces).get()).toEqual({ count: 0 });
     });
 
+    it.for<[Partial<WordQuery>, string]>([
+        [{ partOfSpeech: ['noun'] }, '夜 朝'],
+        // OR inside a filter, and the pieces have no class.
+        [{ partOfSpeech: ['noun', 'verb'] }, '夜 朝 山'],
+        [{ partOfSpeech: ['name'] }, 'みんな'],
+        [{ kind: ['compound', 'unrecognized'] }, 'ア1 海'],
+        [{ kind: ['word'] }, '夜 朝 みんな 山'],
+        // AND between filters, the search and the Known value.
+        [{ partOfSpeech: ['noun', 'verb'], search: 'やま' }, '山'],
+        [{ partOfSpeech: ['noun'], kind: ['compound'] }, ''],
+        [{ partOfSpeech: ['noun'], known: 'known' }, '朝'],
+        // 夜, 皆 and ア1 are the Gap words, whatever the filter hides.
+        [{ kind: ['word'], known: 'gap' }, '夜 みんな']
+    ])('filters by %j', async ([filter, expected], { dataDir }) => {
+        const { db, id, coverage, texts } = await open(dataDir);
+        using _ = db;
+        await coverage.setOptions({ projectId: id, target: 80 });
+        classify(db);
+
+        await expect(texts(filter)).resolves.toBe(expected);
+    });
+
+    it('counts the values of each filter by everything else', async ({ dataDir }) => {
+        const { db, id, words } = await open(dataDir);
+        using _ = db;
+        classify(db);
+        const scope = { kind: 'project', id } as const;
+
+        await expect(words.filterValues({ scope, known: 'all' })).resolves.toEqual({
+            // A word counts once in a class.
+            partOfSpeech: [
+                { value: 'noun', count: 2 },
+                { value: 'name', count: 1 },
+                { value: 'verb', count: 1 },
+                { value: 'adverb', count: 1 }
+            ],
+            kind: [
+                { value: 'word', count: 4 },
+                { value: 'compound', count: 1 },
+                { value: 'unrecognized', count: 1 }
+            ]
+        });
+        await expect(
+            words.filterValues({ scope, known: 'unknown', partOfSpeech: ['noun'], kind: ['word'] })
+        ).resolves.toEqual({
+            partOfSpeech: [
+                { value: 'noun', count: 1 },
+                { value: 'name', count: 1 },
+                { value: 'verb', count: 1 },
+                { value: 'adverb', count: 1 }
+            ],
+            kind: [{ value: 'word', count: 1 }]
+        });
+        // The Kind filter leaves 海, which has no class here.
+        await expect(
+            words.filterValues({ scope, known: 'all', kind: ['compound'] })
+        ).resolves.toMatchObject({ partOfSpeech: [] });
+        await expect(words.filterValues({ scope, known: 'all', search: 'やま' })).resolves.toEqual({
+            partOfSpeech: [{ value: 'verb', count: 1 }],
+            kind: [{ value: 'word', count: 1 }]
+        });
+    });
+
+    it('counts the values among the Gap words of the Scope', async ({ dataDir }) => {
+        const { db, id, coverage, sources, words } = await open(dataDir);
+        using _ = db;
+        await coverage.setOptions({ projectId: id, target: 80 });
+        classify(db);
+        const kinds = async (scope: WordQuery['scope']) => {
+            const { kind } = await words.filterValues({ scope, known: 'gap' });
+
+            return kind.map(({ value, count }) => `${value} ${String(count)}`).join(', ');
+        };
+        const first = (await sources.list(id)).find(({ title }) => title.startsWith('山'));
+
+        await expect(kinds({ kind: 'project', id })).resolves.toBe('word 2, unrecognized 1');
+        // Another Scope has Gap words of its own, though nothing changed between the two reads.
+        const { gapWords } = await coverage.ofSource(first?.id ?? '');
+        expect(gapWords).not.toBe(3);
+        const ofSource = await words.filterValues({
+            scope: { kind: 'source', id: first?.id ?? '' },
+            known: 'gap'
+        });
+        expect(ofSource.kind.reduce((sum, { count }) => sum + count, 0)).toBe(gapWords);
+    });
+
     it('gives one window, and sorts the Gap words without changing which they are', async ({
         dataDir
     }) => {
@@ -259,8 +380,7 @@ describe('the list of words', () => {
 
         const ids = await store.select({
             kind,
-            scope: { kind: 'project', id },
-            known,
+            view: { scope: { kind: 'project', id }, known },
             words:
                 'ids' in words ? { ids: words.ids.map(idOf) } : { except: words.except.map(idOf) }
         });

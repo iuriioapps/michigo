@@ -7,7 +7,7 @@ import type { CoverageStore, WordStore } from '@michigo/vocab';
 
 import { createSourceCounter } from '../counts/count';
 import { inTransaction } from '../transaction';
-import { createWordList, matching, matchingInput } from './list';
+import { createFilterValues, createWordList, createWordView } from './list';
 
 /** How long one step takes deleted words out of Sources. */
 const CLEAN_MS = 40;
@@ -18,13 +18,28 @@ export function createWordStore(
     log?: Logger
 ): WordStore {
     const list = createWordList(db);
+    const viewOf = createWordView(db);
+    const filterValues = createFilterValues(db);
     const coverageOf = {
         project: async (id: string) => coverage.ofProject(id),
         group: async (id: string) => coverage.ofGroup(id),
         source: async (id: string) => coverage.ofSource(id)
     };
-    const gapWordsOf = async ({ scope, known }: WordView) =>
-        known === 'gap' ? (await coverageOf[scope.kind](scope.id)).gapWords : 0;
+    const countChanges = db.prepare('SELECT total_changes() AS count');
+    let lastGap = { key: '', count: 0 };
+    /** Counted once for the calls that a page makes together. Only this connection writes. */
+    async function gapWordsOf({ scope, known }: WordView): Promise<number> {
+        if (known !== 'gap') {
+            return 0;
+        }
+        const key = `${scope.id} ${String(countChanges.get()?.['count'])}`;
+
+        if (lastGap.key !== key) {
+            lastGap = { key, count: (await coverageOf[scope.kind](scope.id)).gapWords };
+        }
+
+        return lastGap.count;
+    }
     const get = db.prepare('SELECT id, known FROM words WHERE id = ? AND NOT deleted');
     const spellingsOf = db.prepare(
         'SELECT id, text, reading FROM spellings WHERE word_id = ? ORDER BY id'
@@ -161,16 +176,18 @@ export function createWordStore(
             return list(query, await gapWordsOf(query));
         },
         knownIn: async sourceId => knownIn.all(sourceId).map(row => Number(row['id'])),
-        async select({ kind, words, ...view }) {
+        filterValues: async view => filterValues(view, await gapWordsOf(view)),
+        async select({ kind, view, words }) {
             const changes = { known: 'NOT known', unknown: 'known', delete: 'true' }[kind];
             const [chosen, ids] = 'ids' in words ? ['IN', words.ids] : ['NOT IN', words.except];
+            const { matching, input } = viewOf(view, await gapWordsOf(view));
 
             return db
                 .prepare(
-                    `SELECT word_id AS id FROM (${matching(view)}) WHERE word_id <> 0 AND ${changes}
+                    `SELECT word_id AS id FROM (${matching}) WHERE word_id <> 0 AND ${changes}
                         AND word_id ${chosen} (SELECT value FROM json_each(:ids))`
                 )
-                .all({ ...matchingInput(view, await gapWordsOf(view)), ids: JSON.stringify(ids) })
+                .all({ ...input, ids: JSON.stringify(ids) })
                 .map(row => Number(row['id']));
         },
         async setKnown({ ids, known }) {

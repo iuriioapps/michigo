@@ -378,17 +378,51 @@ export type WordScope = z.infer<typeof WordScopeSchema>;
 
 const KnownFilterSchema = z.enum(['unknown', 'gap', 'known', 'all']);
 
+export const PartOfSpeechSchema = z.enum([
+    'noun',
+    'name',
+    'pronoun',
+    'verb',
+    'adjective',
+    'naAdjective',
+    'prenominal',
+    'adverb',
+    'conjunction',
+    'interjection',
+    'particle',
+    'auxiliary',
+    'affix',
+    'other'
+]);
+export type PartOfSpeech = z.infer<typeof PartOfSpeechSchema>;
+
+export const WordKindSchema = z.enum(['word', 'compound', 'unrecognized']);
+export type WordKind = z.infer<typeof WordKindSchema>;
+
 /** The longest text to search words for. */
 export const WORD_SEARCH_MAX_LENGTH = 200;
 
-/** Which words a view lists. */
-const WordViewSchema = z.object({
+/** Which words a view lists. A filter with several values takes the words that have one of them. */
+export const WordViewSchema = z.object({
     scope: WordScopeSchema,
     known: KnownFilterSchema,
     /** A part of a Spelling, a reading or an Unrecognized piece. Gap words stay the same words, whatever it is. */
-    search: z.string().max(WORD_SEARCH_MAX_LENGTH).optional()
+    search: z.string().max(WORD_SEARCH_MAX_LENGTH).optional(),
+    partOfSpeech: z
+        .array(PartOfSpeechSchema)
+        .min(1)
+        .max(PartOfSpeechSchema.options.length)
+        .optional(),
+    kind: z.array(WordKindSchema).min(1).max(WordKindSchema.options.length).optional()
 });
 export type WordView = z.infer<typeof WordViewSchema>;
+
+/** The values of one filter that the words of a view have, each with the number of its words. */
+export const FilterValuesSchema = z.object({
+    partOfSpeech: z.array(z.object({ value: PartOfSpeechSchema, count: z.int().positive() })),
+    kind: z.array(z.object({ value: WordKindSchema, count: z.int().positive() }))
+});
+export type FilterValues = z.infer<typeof FilterValuesSchema>;
 
 /** The most words of one action. The main thread checks them in less than 50 ms. */
 const ACTION_MAX_WORDS = 200_000;
@@ -398,8 +432,9 @@ const WordActionKindSchema = z.enum(['known', 'unknown', 'delete']);
  * Rows that the learner selected in a view, for an action on them. A row that has left the view is not
  * selected any more. `known` and `unknown` mark the words.
  */
-export const WordSelectionSchema = WordViewSchema.extend({
+export const WordSelectionSchema = z.object({
     kind: WordActionKindSchema,
+    view: WordViewSchema,
     /** Some rows, or all but some, also those that the page never read. */
     words: z.union([
         z.strictObject({ ids: z.array(WordIdSchema).max(ACTION_MAX_WORDS) }),

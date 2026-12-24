@@ -9,3 +9,4 @@ export const vocabModule: ModuleInfo = {
     version: '1.0.0',
     status: 'ready'
 };
+export { partOfSpeechOf } from './part-of-speech';

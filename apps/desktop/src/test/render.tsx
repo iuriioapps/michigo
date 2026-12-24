@@ -380,7 +380,8 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 });
             },
             knownIn: () => Promise.resolve(words.filter(word => word.known).map(({ id }) => id)),
-            preview: ({ kind, known: filter, words: chosen }) =>
+            filterValues: () => Promise.resolve({ partOfSpeech: [], kind: [] }),
+            preview: ({ kind, view: { known: filter }, words: chosen }) =>
                 Promise.resolve(
                     words
                         .filter(
