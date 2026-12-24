@@ -25,6 +25,9 @@ export function createStorageRouter({
             ofSource: os
                 .input(type<Input<typeof coverage.ofSource>>())
                 .handler(async ({ input }) => coverage.ofSource(input)),
+            ofGroup: os
+                .input(type<Input<typeof coverage.ofGroup>>())
+                .handler(async ({ input }) => coverage.ofGroup(input)),
             inProject: os
                 .input(type<Input<typeof coverage.inProject>>())
                 .handler(async ({ input }) => coverage.inProject(input)),
@@ -120,6 +123,9 @@ export function createStorageRouter({
             get: os
                 .input(type<Input<typeof words.get>>())
                 .handler(async ({ input }) => words.get(input)),
+            list: os
+                .input(type<Input<typeof words.list>>())
+                .handler(async ({ input }) => words.list(input)),
             knownIn: os
                 .input(type<Input<typeof words.knownIn>>())
                 .handler(async ({ input }) => words.knownIn(input)),

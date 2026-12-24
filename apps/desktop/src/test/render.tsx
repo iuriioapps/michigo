@@ -334,6 +334,8 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
             },
             ofSource: ({ id }) =>
                 Promise.resolve(coverageOf(sources.find(source => source.id === id)?.projectId)),
+            ofGroup: ({ id }) =>
+                Promise.resolve(coverageOf(groups.find(group => group.id === id)?.projectId)),
             inProject: ({ projectId }) =>
                 Promise.resolve(
                     [...sources, ...groups]
@@ -353,6 +355,24 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                 return word === undefined
                     ? Promise.reject(new ORPCError('word.notFound'))
                     : Promise.resolve({ ...word });
+            },
+            list: ({ known, offset, limit }) => {
+                const rows = words
+                    .filter(word => known === 'all' || word.known === (known === 'known'))
+                    .map(({ id, known: isKnown, spellings }) => ({
+                        wordId: id,
+                        text: spellings[0]?.text ?? '',
+                        reading: spellings[0]?.reading,
+                        occurrences: 1,
+                        sources: 1,
+                        known: isKnown
+                    }));
+
+                return Promise.resolve({
+                    rows: rows.slice(offset, offset + limit),
+                    total: rows.length,
+                    unrecognized: 0
+                });
             },
             knownIn: () => Promise.resolve(words.filter(word => word.known).map(({ id }) => id)),
             setKnown: ({ ids, known }) => {

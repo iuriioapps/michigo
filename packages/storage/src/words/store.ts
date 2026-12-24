@@ -2,11 +2,18 @@ import type { DatabaseSync } from 'node:sqlite';
 
 import { MichigoError } from '@michigo/core';
 import { WordSchema } from '@michigo/core/schemas';
-import type { WordStore } from '@michigo/vocab';
+import type { CoverageStore, WordStore } from '@michigo/vocab';
 
 import { inTransaction } from '../transaction';
+import { createWordList } from './list';
 
-export function createWordStore(db: DatabaseSync): WordStore {
+export function createWordStore(db: DatabaseSync, coverage: CoverageStore): WordStore {
+    const list = createWordList(db);
+    const coverageOf = {
+        project: async (id: string) => coverage.ofProject(id),
+        group: async (id: string) => coverage.ofGroup(id),
+        source: async (id: string) => coverage.ofSource(id)
+    };
     const get = db.prepare('SELECT id, known FROM words WHERE id = ?');
     const spellingsOf = db.prepare(
         'SELECT id, text, reading FROM spellings WHERE word_id = ? ORDER BY id'
@@ -36,6 +43,12 @@ export function createWordStore(db: DatabaseSync): WordStore {
                 known: word['known'] === 1,
                 spellings: spellingsOf.all(id)
             });
+        },
+        async list(query) {
+            const { kind, id } = query.scope;
+            const gapWords = query.known === 'gap' ? (await coverageOf[kind](id)).gapWords : 0;
+
+            return list(query, gapWords);
         },
         knownIn: async sourceId => knownIn.all(sourceId).map(row => Number(row['id'])),
         // shortcut: one transaction, which takes seconds for 50,000 words in many Sources, until a screen

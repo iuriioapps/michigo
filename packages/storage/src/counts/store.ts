@@ -64,11 +64,18 @@ export function createCoverageStore(db: DatabaseSync): CoverageStore {
         SELECT ${SUMS} FROM sources JOIN source_counts ON source_key = key WHERE project_id = ?
     `);
     // With the groups that have no Source.
-    const countsOfGroups = db.prepare(`
+    const countsOfGroups = (of: 'project_id' | 'id') =>
+        db.prepare(`
         SELECT id, ${SUMS} FROM source_groups
             LEFT JOIN source_places ON group_id = id
             LEFT JOIN source_counts ON source_counts.source_key = source_places.source_key
-        WHERE project_id = ? GROUP BY id
+        WHERE ${of} = ? GROUP BY id
+    `);
+    const countsOfProjectGroups = countsOfGroups('project_id');
+    const countsOfGroup = countsOfGroups('id');
+    const projectOfGroup = db.prepare(`
+        SELECT counting, target FROM source_groups JOIN projects ON projects.id = project_id
+        WHERE source_groups.id = ? AND NOT deleted
     `);
     const gapWords = {
         project: {
@@ -142,10 +149,23 @@ export function createCoverageStore(db: DatabaseSync): CoverageStore {
                 ...target
             });
         },
+        async ofGroup(id) {
+            const project = projectOfGroup.get(id);
+
+            if (project === undefined) {
+                throw new MichigoError('source.groupGone');
+            }
+            const target = await targetOf(project);
+
+            return CoverageSchema.parse({
+                ...coverageOf('group', id, project, target.target, countsOfGroup.get(id)),
+                ...target
+            });
+        },
         async inProject(id) {
             const project = findProject.get(id);
             const target = await targetOf(project);
-            const groups = countsOfGroups.all(id).map(counts => ({
+            const groups = countsOfProjectGroups.all(id).map(counts => ({
                 id: counts['id'],
                 ...coverageOf('group', String(counts['id']), project, target.target, counts)
             }));

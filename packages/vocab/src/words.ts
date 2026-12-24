@@ -1,4 +1,4 @@
-import type { Word } from '@michigo/core/schemas';
+import type { Word, WordPage, WordQuery } from '@michigo/core/schemas';
 
 /** The words that only the learner made. */
 export interface UserWords {
@@ -13,6 +13,8 @@ export interface WordStore {
     setKnown(input: { readonly ids: readonly number[]; readonly known: boolean }): Promise<void>;
     /** One word. Fails with `word.notFound`, because the learner can delete it at any time. */
     get(id: number): Promise<Word>;
+    /** A window of the words of a Scope. One that is gone has none, and fails like its Coverage for `gap`. */
+    list(query: WordQuery): Promise<WordPage>;
     /** The ids of the Known words of a Source. */
     knownIn(sourceId: string): Promise<number[]>;
     /** The text of each Compound and promoted piece, which the tokenizer looks for. */
