@@ -16,7 +16,7 @@ export interface InstallOptions {
     readonly root: string;
     /** The name of the build, and so of its folder. */
     readonly name: string;
-    /** An abort rejects with the signal's reason, and leaves the installed builds as they are. */
+    /** An abort rejects with the signal's reason, and leaves the other builds as they are. */
     readonly signal?: AbortSignal;
     /** The unpacked bytes so far. The headers of the archive count too, so it ends a little above the size of the files. */
     readonly onProgress?: (bytes: number) => void;
@@ -63,14 +63,13 @@ export async function installDictionary(options: InstallOptions): Promise<void> 
         await unpack(archive, temporary, signal, onProgress);
         signal?.throwIfAborted();
         // A folder that is there is a broken one. Aside first, because a delete is not one step.
-        await renameWhenFree(target, path.join(root, `${LEFTOVER}${randomUUID()}`), signal).catch(
-            (error: unknown) => {
-                if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
-                    throw error;
-                }
+        const aside = path.join(root, `${LEFTOVER}${randomUUID()}`);
+        await whenFree(() => rename(target, aside), signal).catch((error: unknown) => {
+            if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+                throw error;
             }
-        );
-        await renameWhenFree(temporary, target, signal);
+        });
+        await whenFree(() => rename(temporary, target), signal);
     } catch (error) {
         await removeLeftovers(root);
         signal?.throwIfAborted();
@@ -94,21 +93,17 @@ export async function installDictionary(options: InstallOptions): Promise<void> 
 }
 
 /** On Windows a virus scanner can hold a new file open for a moment. */
-async function renameWhenFree(
-    from: string,
-    to: string,
-    signal?: AbortSignal,
-    tries = 10
-): Promise<void> {
+async function whenFree<T>(action: () => Promise<T>, signal?: AbortSignal, tries = 10): Promise<T> {
     try {
-        await rename(from, to);
+        return await action();
     } catch (error) {
         const code = error instanceof Error && 'code' in error ? error.code : undefined;
         if (tries <= 1 || (code !== 'EPERM' && code !== 'EACCES' && code !== 'EBUSY')) {
             throw error;
         }
         await setTimeoutAsync(500, undefined, { signal });
-        await renameWhenFree(from, to, signal, tries - 1);
+
+        return whenFree(action, signal, tries - 1);
     }
 }
 
@@ -139,14 +134,20 @@ async function unpack(
                 }
 
                 return true;
-            }
+            },
+            // The build dates every file 1970, and Windows can refuse that date on a FAT disk.
+            map: ({ mtime: _, ...header }) => header
         }),
         { signal }
     );
     // Before the rename, or a power cut can leave a complete folder with empty files.
     for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
         if (entry.isFile()) {
-            const file = await open(path.join(entry.parentPath, entry.name), 'r+');
+            signal?.throwIfAborted();
+            const file = await whenFree(
+                () => open(path.join(entry.parentPath, entry.name), 'r+'),
+                signal
+            );
 
             try {
                 await file.sync();
