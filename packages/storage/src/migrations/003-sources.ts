@@ -8,6 +8,9 @@ export const sources: Migration = {
     version: 3,
     up(db) {
         db.exec(`
+            -- Hides a Project from the moment it is deleted, while its Sources go one by one.
+            ALTER TABLE projects ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0;
+
             CREATE TABLE sources (
                 key INTEGER PRIMARY KEY,
                 id TEXT NOT NULL UNIQUE,

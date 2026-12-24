@@ -8,7 +8,7 @@ import type { SourceStore } from '@michigo/source';
 import { inTransaction } from '../transaction';
 
 export function createSourceStore(db: DatabaseSync, now: () => number): SourceStore {
-    const findProject = db.prepare('SELECT 1 FROM projects WHERE id = ?');
+    const findProject = db.prepare('SELECT 1 FROM projects WHERE id = ? AND NOT deleted');
     const insertSource = db.prepare(`
         INSERT INTO sources
             (id, project_id, title, created_at, format, pipeline_version, file_name, content)

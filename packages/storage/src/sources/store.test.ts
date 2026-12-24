@@ -92,7 +92,9 @@ describe('createSourceStore', () => {
 
         await projects.delete(project.id);
 
-        expect(['sources', 'lines', 'sentences'].map(table => count(db, table))).toEqual([0, 0, 0]);
+        await expect
+            .poll(() => ['sources', 'lines', 'sentences'].map(table => count(db, table)))
+            .toEqual([0, 0, 0]);
         await expect(sources.create(market(project.id))).rejects.toThrow('source.projectGone');
     });
 });
