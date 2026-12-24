@@ -1,5 +1,11 @@
 import { errorLine } from '@michigo/log/renderer';
-import { MutationCache, type Query, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+    MutationCache,
+    type Query,
+    QueryClient,
+    QueryClientProvider,
+    hashKey
+} from '@tanstack/react-query';
 import { type RouterHistory, createHashHistory, createRouter } from '@tanstack/react-router';
 
 import { RouteError, RouteNotFound, RoutePending } from './components/features/route-fallbacks';
@@ -31,24 +37,41 @@ export function createQueryClient(): QueryClient {
         networkMode: 'always'
     } as const;
 
+    // Whether a write that left its refresh to a later one is waiting for it.
+    let owed = false;
     const queryClient: QueryClient = new QueryClient({
         // Every write refreshes every query on screen, so no feature has to name
         // the screens it changes. Only active queries refetch, and the mutation
         // stays pending until they have.
         mutationCache: new MutationCache({
-            onSettled: (_data, _error, _variables, _result, mutation) => {
+            onSettled: (_data, error, _variables, _result, mutation) => {
                 const { mutationKey } = mutation.options;
 
-                // While another write of the same procedure runs, a refetch could
-                // return data from before it and undo its optimistic update. The
-                // last one to settle refreshes. A settling write still counts as pending.
-                const sameStillRunning =
-                    mutationKey !== undefined &&
-                    queryClient.isMutating({ mutationKey, exact: true }) > 1;
+                // While another write of the same procedure or an ordered one is on its way, a
+                // refetch could return data from before it and undo its optimistic update. The last
+                // one to settle refreshes. A settling write still counts as pending.
+                const later =
+                    queryClient.isMutating({
+                        predicate: other =>
+                            other !== mutation &&
+                            (other.options.scope !== undefined ||
+                                (mutationKey !== undefined &&
+                                    hashKey(other.options.mutationKey ?? []) ===
+                                        hashKey(mutationKey)))
+                    }) > 0;
+                const isQuiet = mutation.meta?.refresh === false && error === null;
 
-                return mutation.meta?.refresh === false || sameStillRunning
-                    ? undefined
-                    : queryClient.invalidateQueries({ predicate: query => !isStream(query) });
+                if (later) {
+                    owed ||= !isQuiet;
+
+                    return undefined;
+                }
+                if (isQuiet && !owed) {
+                    return undefined;
+                }
+                owed = false;
+
+                return queryClient.invalidateQueries({ predicate: query => !isStream(query) });
             }
         }),
         defaultOptions: {

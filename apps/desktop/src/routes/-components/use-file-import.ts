@@ -11,7 +11,7 @@ import { type Refusal, refusalOf } from './refusal';
 
 export interface FileImport {
     /** Imports the one file of a selection, or says why not. Ignored while another one is read. */
-    receive: (files: readonly File[], folders: number) => void;
+    receive: (files: readonly File[], folders: number, groupId?: string) => void;
     /** The name of the file that is read now. */
     reading: string | undefined;
     refusal: Refusal | undefined;
@@ -40,7 +40,7 @@ export function useFileImport(projectId: string, onImported: () => void): FileIm
     );
 
     return {
-        receive(files, folders) {
+        receive(files, folders, groupId) {
             const [file] = files;
 
             if (add.isPending || (file === undefined && folders === 0)) {
@@ -63,7 +63,7 @@ export function useFileImport(projectId: string, onImported: () => void): FileIm
             }
             setName(file.name);
             add.mutate(
-                { projectId, path },
+                { projectId, groupId, path },
                 {
                     onError: error => {
                         setRefusal(failureOf(errorCode(error), file.name));

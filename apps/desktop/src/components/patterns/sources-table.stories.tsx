@@ -219,9 +219,9 @@ export const FileDropTargetDark = meta.story({
     parameters: { themes: 'dark' }
 });
 
-// A stored Project until groups are stored: no counts, no menu and no drag.
-export const ReadOnly = meta.story({
-    args: { readOnly: true, groups: [], ungrouped: [episode(1, 1), episode(1, 2)] }
+// Before the counts arrive.
+export const Counting = meta.story({
+    args: { groups: [], ungrouped: [episode(1, 1), episode(1, 2)] }
 });
 
 // 3,000 Sources in 30 groups; only the rows in the scroll box are in the DOM. For scrolling by

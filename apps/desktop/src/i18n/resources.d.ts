@@ -1244,9 +1244,12 @@ export default interface Resources {
         "alsoWords_one": "Also delete {{count, number}} word that occurs in no other Source, is not Known and that you never touched",
         "alsoWords_other": "Also delete {{count, number}} words that occur in no other Source, are not Known and that you never touched",
         "body": "Your Word Bank does not change. Queued cards lose this Source as their priority Source.",
+        "bodyLoses_one": "Your Word Bank loses {{count, number}} word. Queued cards lose this Source as their priority Source.",
+        "bodyLoses_other": "Your Word Bank loses {{count, number}} words. Queued cards lose this Source as their priority Source.",
         "confirm": "Delete Source",
         "title": "Delete <name>{{name}}</name>?"
       },
+      "deleting": "Deleting",
       "empty": {
         "description": "Import subtitles, lyrics or text files, or paste text.",
         "heading": "No Sources yet"

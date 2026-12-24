@@ -84,8 +84,6 @@ export interface SourcesTableProps {
     onDropFiles: (groupId: string, files: File[], folders: number) => void;
     onRename: (kind: SourcesTableItemKind, id: string) => void;
     onDelete: (kind: SourcesTableItemKind, id: string) => void;
-    /** Leaves out the row menus and the drag, so the rows only open. */
-    readOnly?: boolean;
     /** Layout only; the scroll box needs a height. */
     className?: string;
 }
@@ -113,7 +111,6 @@ type SourceRow = Row & { kind: 'source' };
 /** What the cells read, so the columns stay one fixed list and React keeps each cell mounted. */
 interface CellContextValue {
     table: string;
-    readOnly: boolean;
     groups: readonly SourcesTableGroup[];
     ungrouped: readonly SourcesTableSource[];
     renderSourceLink: SourcesTableProps['renderSourceLink'];
@@ -166,7 +163,6 @@ export function SourcesTable({
     onDropFiles,
     onRename,
     onDelete,
-    readOnly = false,
     className
 }: SourcesTableProps) {
     const { t } = useTranslation();
@@ -236,11 +232,11 @@ export function SourcesTable({
     const narrow = width !== undefined && width < fullWidth;
 
     const cellContext = useMemo(
-        () => ({ table, readOnly, groups, ungrouped, renderSourceLink, move, onRename, onDelete }),
-        [table, readOnly, groups, ungrouped, renderSourceLink, move, onRename, onDelete]
+        () => ({ table, groups, ungrouped, renderSourceLink, move, onRename, onDelete }),
+        [table, groups, ungrouped, renderSourceLink, move, onRename, onDelete]
     );
     const columns = useMemo(() => makeColumns(t), [t]);
-    const visibility = useMemo(() => ({ kind: !narrow, menu: !readOnly }), [narrow, readOnly]);
+    const visibility = useMemo(() => ({ kind: !narrow }), [narrow]);
 
     function renderGroup(row: Row, colSpan: number) {
         if (row.kind === 'ungrouped') {
@@ -432,11 +428,11 @@ function GapCell({ counts }: { counts: SourcesTableCounts }) {
 
 function TitleCell({ source, place }: SourceRow) {
     const { t } = useTranslation();
-    const { table, readOnly, renderSourceLink } = useCellContext();
+    const { table, renderSourceLink } = useCellContext();
 
     return (
         <div className="flex min-w-0 items-center gap-1">
-            {readOnly ? null : <RowDrag table={table} place={place} name={source.title} />}
+            <RowDrag table={table} place={place} name={source.title} />
             <Tooltip.Root>
                 <Tooltip.Trigger
                     render={renderSourceLink(source.id, {

@@ -43,6 +43,8 @@ function strings(value: unknown, key = ''): string[] {
 
 /** What the fixtures and the stub put on screen: fixture text, a name's initial on the rail, runtime info. */
 export const stubText = [
+    '第1期',
+    '森の歌',
     // The long texts of a foreign Manifest.
     'x'.repeat(200),
     'y'.repeat(500),
@@ -161,6 +163,31 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             );
             renderRoute(`/projects/${id}/sources/${source.id}/reader`, stub);
             await screen.findByRole('button', { name: '魔法使い' });
+        }
+    ],
+    [
+        'the groups of a stored Project',
+        async () => {
+            const stub = createApiStub();
+            const { id: projectId } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            const { id: groupId } = await stub.groups.create({ projectId, name: '第1期' }, {});
+            await stub.sources.addFile({ projectId, groupId, path: '/Texts/第1話.srt' }, {});
+            await stub.sources.create({ projectId, title: '森の歌', text: '魔法' }, {});
+            renderRoute(`/projects/${projectId}/sources`, stub);
+            await screen.findByRole('meter', { name: /第1期/ });
+        }
+    ],
+    [
+        'the Delete dialog of a stored Source',
+        async () => {
+            const stub = createApiStub();
+            const { id: projectId } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            await stub.sources.create({ projectId, title: '森の歌', text: '魔法' }, {});
+            renderRoute(`/projects/${projectId}/sources`, stub);
+            await userEvent.click(await screen.findByRole('button', { name: /Menu for 森の歌/ }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /Delete/ }));
+            await userEvent.click(await screen.findByRole('checkbox', { name: /2 words/ }));
+            await settled(await screen.findByRole('alertdialog'));
         }
     ],
     [

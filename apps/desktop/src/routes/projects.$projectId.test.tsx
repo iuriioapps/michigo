@@ -109,8 +109,6 @@ describe('the Sources of a stored Project', () => {
 
         expect(await screen.findByRole('link', { name: '雪の村' })).toHaveAttribute('lang', 'ja');
         expect(screen.queryByRole('heading', { name: 'No Sources yet' })).toBeNull();
-        // Nothing stores a move or a rename yet, so the row offers none.
-        expect(screen.queryByRole('button', { name: /Menu for|雪の村/ })).toBeNull();
         expect(screen.getByText('Text (pasted)')).toBeInTheDocument();
         expect(await screen.findByText('Added the Source')).toBeInTheDocument();
         await expect.poll(() => screen.queryByRole('textbox', { name: 'Text' })).toBeNull();
@@ -237,10 +235,227 @@ const filled = (...names: string[]) => {
 
 /** Whether nothing took the event, so that Chromium does what it always does. */
 const drag = (
-    type: 'dragover' | 'drop',
+    type: 'dragenter' | 'dragover' | 'drop',
     dataTransfer: DataTransfer,
     on = screen.getByRole('region', { name: 'Sources' })
 ) => fireEvent(on, new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+
+/** A stored Project with the group 春, which holds 朝, and with 昼 and 夜 Ungrouped. */
+const openGrouped = async (change: (api: ApiStub) => Partial<ApiStub> = () => ({})) => {
+    const api = createApiStub();
+    const project = await api.projects.create({ name: 'Lantern Street' }, {});
+    const place = { projectId: project.id };
+    const group = await api.groups.create({ ...place, name: '春' }, {});
+    await api.groups.create({ ...place, name: '夏' }, {});
+    await api.sources.addFile({ ...place, groupId: group.id, path: '朝.txt' }, {});
+    await api.sources.create({ ...place, title: '昼', text: '昼' }, {});
+    await api.sources.create({ ...place, title: '夜', text: '夜' }, {});
+    renderRoute(`/projects/${project.id}/sources`, { ...api, ...change(api) });
+    await screen.findByRole('link', { name: '夜' });
+
+    return { api, place, group, user: userEvent.setup() };
+};
+
+/** The first letter of each group and Source, from the top down. */
+const order = () =>
+    screen
+        .getAllByRole('button', { name: /^Menu for/, hidden: true })
+        .map(button => button.getAttribute('aria-label')?.replace('Menu for ', ''))
+        .join('');
+
+const choose = async (row: string, ...items: string[]) => {
+    await userEvent.click(screen.getByRole('button', { name: `Menu for ${row}` }));
+    for (const name of items) {
+        await userEvent.click(await screen.findByRole('menuitem', { name }));
+    }
+};
+
+describe('the groups of a stored Project', () => {
+    it('take a Source with Move to alone, and show it before it is saved', async () => {
+        const saved = Promise.withResolvers<undefined>();
+        const { api, place, group } = await openGrouped(({ sources }) => ({
+            sources: {
+                ...sources,
+                move: async (input, options) => {
+                    await saved.promise;
+                    await sources.move(input, options);
+                }
+            }
+        }));
+        expect(order()).toBe('春朝夏昼夜');
+
+        await choose('夜', 'Move to', '春');
+        await expect.poll(order).toBe('春朝夜夏昼');
+        await choose('夜', 'Move up');
+        await expect.poll(order).toBe('春夜朝夏昼');
+        saved.resolve(undefined);
+
+        await expect
+            .poll(async () =>
+                (await api.sources.list(place, {}))
+                    .filter(({ groupId }) => groupId === group.id)
+                    .map(({ title }) => title)
+            )
+            .toEqual(['夜', '朝']);
+        expect(order()).toBe('春夜朝夏昼');
+        // Its counts stand in the row of the group.
+        expect(screen.getByRole('meter', { name: 'Coverage of 春' })).toBeInTheDocument();
+    });
+
+    it('go back when a move fails, with its code', async () => {
+        await openGrouped(({ sources, groups }) => ({
+            sources: {
+                ...sources,
+                move: () => Promise.reject(new ORPCError('source.groupGone'))
+            },
+            groups: { ...groups, move: () => Promise.reject(new ORPCError('storage.failed')) }
+        }));
+
+        await choose('夜', 'Move to', '春');
+        expect(await screen.findByText(/source\.groupGone/)).toBeInTheDocument();
+        await expect.poll(order).toBe('春朝夏昼夜');
+        await choose('夏', 'Move up');
+
+        expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
+        await expect.poll(order).toBe('春朝夏昼夜');
+    });
+
+    it('can be added, renamed, moved and collapsed', async () => {
+        const { api, place, user } = await openGrouped();
+
+        await user.click(screen.getByRole('button', { name: 'New group' }));
+        await user.fill(screen.getByRole('textbox', { name: 'Name' }), '秋');
+        await user.dblClick(screen.getByRole('button', { name: 'Create group' }));
+        await expect.poll(order).toBe('春朝夏秋昼夜');
+        await expect.poll(() => screen.queryByRole('textbox')).toBeNull();
+        await choose('秋', 'Rename');
+        expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('秋');
+        await user.fill(screen.getByRole('textbox', { name: 'Name' }), '冬');
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+        await expect.poll(order).toBe('春朝夏冬昼夜');
+        await expect.poll(() => screen.queryByRole('textbox')).toBeNull();
+        await choose('冬', 'Move up');
+        await user.click(screen.getByRole('button', { name: 'Collapse 春' }));
+
+        await expect.poll(order).toBe('春冬夏昼夜');
+        await expect
+            .poll(() => api.groups.list(place, {}))
+            .toMatchObject([{ name: '春', collapsed: true }, { name: '冬' }, { name: '夏' }]);
+    });
+
+    it('leave their Sources Ungrouped when they are deleted', async () => {
+        const { user } = await openGrouped();
+
+        await choose('春', 'Delete group');
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete the group 春?' });
+        expect(dialog).toHaveTextContent('Its 1 Source moves to Ungrouped. No Source is deleted.');
+        await user.click(within(dialog).getByRole('button', { name: 'Delete group' }));
+
+        await expect.poll(order).toBe('夏朝昼夜');
+        await expect
+            .poll(() => document.activeElement)
+            .toBe(screen.getByRole('button', { name: 'New group' }));
+    });
+
+    it('take a file with Import here, and one dropped on the row', async () => {
+        const { api, place, group, user } = await openGrouped();
+
+        await choose('春', 'Import here');
+        expect(
+            await screen.findByRole('dialog', { name: 'Add Sources to 春' })
+        ).toBeInTheDocument();
+        await user.upload(screen.getByLabelText('Choose files'), new File(['雨'], '雨.txt'));
+        await expect.poll(order).toBe('春朝雨夏昼夜');
+        await expect.poll(() => screen.queryByLabelText('Choose files')).toBeNull();
+
+        const target = screen.getByRole('button', { name: 'Menu for 春' }).closest('tr')!;
+        const tab = screen.getByRole('region', { name: 'Sources' });
+        drag('dragenter', filled('雪.txt'), target);
+        drag('dragover', filled('雪.txt'), target);
+        expect(tab).not.toHaveAttribute('data-over');
+        drag('drop', filled('雪.txt'), target);
+
+        await expect.poll(order).toBe('春朝雨雪夏昼夜');
+        const list = await api.sources.list(place, {});
+        expect(list.filter(({ groupId }) => groupId === group.id)).toHaveLength(3);
+        expect(list).toHaveLength(5);
+    });
+});
+
+describe('a Source of a stored Project', () => {
+    it('gets a new title from its row', async () => {
+        const { user } = await openGrouped();
+
+        await choose('昼', 'Rename');
+        const field = screen.getByRole('textbox', { name: 'Name' });
+        expect(field).toHaveValue('昼');
+        await user.fill(field, '正午');
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+
+        expect(await screen.findByRole('link', { name: '正午' })).toBeInTheDocument();
+    });
+
+    it('goes with its untouched words only when asked, once', async () => {
+        const deleted = Promise.withResolvers<undefined>();
+        const remove = vi.fn<ApiStub['sources']['delete']>();
+        const { api, place, user } = await openGrouped(({ sources }) => ({
+            sources: {
+                ...sources,
+                delete: remove.mockImplementation(async (input, options) => {
+                    await deleted.promise;
+                    await sources.delete(input, options);
+                })
+            }
+        }));
+        const [{ id } = { id: '' }] = await api.sources.list(place, {});
+
+        await choose('朝', 'Delete');
+        const box = await screen.findByRole('checkbox', { name: /Also delete 2 words/ });
+        expect(screen.getByText(/Your Word Bank does not change/)).toBeInTheDocument();
+        await user.click(box);
+        expect(screen.getByText(/loses 2 words\. Queued cards lose/)).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+        await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull();
+        await choose('朝', 'Delete');
+        expect(await screen.findByRole('checkbox', { name: /2 words/ })).not.toBeChecked();
+        await user.click(screen.getByRole('checkbox'));
+        const confirm = screen.getByRole('button', { name: 'Delete Source' });
+        await user.click(confirm);
+        await expect.poll(() => confirm.textContent).toBe('Deleting');
+        // The repeat.
+        fireEvent.click(confirm);
+        deleted.resolve(undefined);
+
+        await expect.poll(order).toBe('春夏昼夜');
+        expect(remove).toHaveBeenCalledExactlyOnceWith(
+            { id, untouchedWords: true },
+            expect.anything()
+        );
+        await expect
+            .poll(() => document.activeElement)
+            .toBe(screen.getByRole('button', { name: 'New group' }));
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('stays when its delete fails, and the dialog says why', async () => {
+        const { user } = await openGrouped(({ sources }) => ({
+            sources: {
+                ...sources,
+                untouchedWords: () => Promise.reject(new ORPCError('storage.busy')),
+                delete: () => Promise.reject(new ORPCError('storage.failed'))
+            }
+        }));
+
+        await choose('朝', 'Delete');
+        expect(await screen.findByText(/storage\.busy/)).toBeInTheDocument();
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        await user.click(screen.getByRole('button', { name: 'Delete Source' }));
+
+        expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
+        expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+        expect(order()).toBe('春朝夏昼夜');
+    });
+});
 
 describe('a file for a stored Project', () => {
     it('becomes a Source without a preview, once', async () => {
@@ -1105,7 +1320,9 @@ describe('the Coverage of a stored Project', () => {
             within(row)
                 .getAllByRole('cell')
                 .map(cell => cell.textContent);
-        await expect.poll(cells).toEqual(['旅の本', expect.stringContaining('50%'), '3', '2', '2']);
+        await expect
+            .poll(() => cells().slice(-5))
+            .toEqual([expect.stringContaining('50%'), '3', '2', '2', '']);
     });
 
     it('names one error for the rows, and Try again counts them', async () => {

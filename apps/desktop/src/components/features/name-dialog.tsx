@@ -39,6 +39,7 @@ export function NameDialog({ open, onClose, title, finalFocus, ...props }: NameD
         <Dialog open={open} onClose={close} title={title} finalFocus={finalFocus}>
             <NameForm
                 key={opening}
+                open={open}
                 onClose={onClose}
                 pending={pending}
                 setPending={setPending}
@@ -49,6 +50,7 @@ export function NameDialog({ open, onClose, title, finalFocus, ...props }: NameD
 }
 
 function NameForm({
+    open,
     onClose,
     initialName = '',
     submitLabel,
@@ -56,7 +58,7 @@ function NameForm({
     onSubmit,
     pending,
     setPending
-}: Omit<NameDialogProps, 'open' | 'title' | 'finalFocus'> & {
+}: Omit<NameDialogProps, 'title' | 'finalFocus'> & {
     pending: boolean;
     setPending: (pending: boolean) => void;
 }) {
@@ -66,7 +68,8 @@ function NameForm({
     const trimmed = name.trim();
 
     async function submit() {
-        if (pending) {
+        // A second click can land while the dialog fades out.
+        if (pending || !open) {
             return;
         }
         setPending(true);
