@@ -149,6 +149,39 @@ export const AddSourceFileInputSchema = z.object({
     path: z.string().min(1).max(4096)
 });
 
+/** What the chosen files, folders and zips become, before the learner confirms it. */
+export const BatchPlanSchema = z.object({
+    /** In the order of the import. */
+    files: z.array(
+        z.object({
+            /** The same as long as the learner's selection is. */
+            id: z.string(),
+            /** Its folders and its name, with `/` between them. */
+            path: z.string(),
+            title: SourceSchema.shape.title,
+            /** The name of its group, for an import at the Project level. */
+            group: z.string().optional(),
+            format: SourceFormatSchema,
+            /** SHA-256 of its bytes. */
+            hash: z.string()
+        })
+    ),
+    skipped: z.array(
+        z.object({
+            path: z.string(),
+            reason: z.enum(['format', 'noJapanese', 'unreadable', 'tooLong', 'encrypted', 'link'])
+        })
+    ),
+    /** The limit that the selection is over. Then nothing can be imported. */
+    refused: z
+        .discriminatedUnion('kind', [
+            z.object({ kind: z.enum(['tooMany', 'tooLarge']) }),
+            z.object({ kind: z.enum(['fileTooLarge', 'unsafe']), file: z.string() })
+        ])
+        .optional()
+});
+export type BatchPlan = z.infer<typeof BatchPlanSchema>;
+
 /**
  * A Sentence of a Source: its text, and four numbers for each word in it: offset, length, word id and
  * Spelling id. An Unrecognized piece has 0 for both ids, and a deleted word only for the word id. The

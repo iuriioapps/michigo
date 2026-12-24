@@ -15,14 +15,20 @@ export const SOURCE_FILE_MAX_BYTES = 20 * 1024 * 1024;
 const OPEN_FLAGS = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
 
 /**
+ * Whether a path of the page can name what the learner chose. Windows would connect to the server that
+ * a path such as \\server\share names. A chosen file starts with a drive there, and with a slash
+ * elsewhere.
+ */
+export const isLocalPath = (file: string): boolean =>
+    path.isAbsolute(file) && path.normalize(file) === file && !file.startsWith('\\');
+
+/**
  * Reads the file of a new Source and names the Source after it. The path comes from the page, so
  * anything but a regular file in a format that Michigo reads is refused, before it is opened. Fails
  * with `source.unreadable`, `source.format` or `source.fileTooLarge`.
  */
 export async function readSourceFile(file: string): Promise<Pick<NewSource, 'title' | 'input'>> {
-    // Windows would connect to the server that a path such as \\server\share names. A file that the
-    // learner chose starts with a drive there, and with a slash elsewhere.
-    if (!path.isAbsolute(file) || path.normalize(file) !== file || file.startsWith('\\')) {
+    if (!isLocalPath(file)) {
         throw new MichigoError('source.unreadable');
     }
     if (!SOURCE_EXTENSIONS.has(path.extname(file).toLowerCase())) {
@@ -50,7 +56,7 @@ export async function readSourceFile(file: string): Promise<Pick<NewSource, 'tit
 }
 
 /** Checks again what it opened, because the file can change after the first look and while it is read. */
-async function contentOf(file: string): Promise<Uint8Array> {
+export async function contentOf(file: string): Promise<Uint8Array> {
     await using handle = await open(file, OPEN_FLAGS);
 
     if (!(await handle.stat()).isFile()) {
@@ -69,13 +75,13 @@ async function contentOf(file: string): Promise<Uint8Array> {
 }
 
 /** The name without its extension. macOS hands over ガ as two characters, and the title has one. */
-function titleOf(fileName: string): string {
+export function titleOf(fileName: string): string {
     const name = path.parse(fileName).name.normalize('NFC').trim();
 
     return isTitle(cut(name)) ? cut(name) : cut(fileName.trim());
 }
 
 /** Not through a character. */
-function cut(name: string): string {
+export function cut(name: string): string {
     return name.slice(0, SOURCE_TITLE_MAX_LENGTH).replace(/[\uD800-\uDBFF]$/u, '');
 }
