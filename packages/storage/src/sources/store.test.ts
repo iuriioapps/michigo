@@ -139,6 +139,73 @@ describe('createSourceStore', () => {
         ).resolves.toEqual([file('朝').hash]);
     });
 
+    it('reads a Source again, and keeps its Known words and its place', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { coverage, projects, sources, words } = createStores(db, () => 100);
+        const { id: projectId } = await projects.create({ name: 'Starfall' });
+        const { id } = await sources.create(market(projectId));
+        await sources.create(market(projectId));
+        const [first] = db.prepare('SELECT id FROM words ORDER BY id').all();
+        await words.setKnown({ ids: [Number(first?.['id'])], known: true });
+        const before = [await coverage.ofProject(projectId), await coverage.inProject(projectId)];
+        const text = await sources.read(id);
+
+        await expect(sources.outdated({ projectId, pipelineVersion: 1 })).resolves.toEqual([]);
+        await expect(sources.outdated({ id, pipelineVersion: 9 })).resolves.toEqual([id]);
+        await expect(sources.input(id)).resolves.toEqual(market(projectId).input);
+        const reading = { ...market(projectId), pipelineVersion: 9 };
+        await sources.readAgain({ id, reading });
+
+        // The same reading gives the same text and the same counts.
+        await expect(sources.outdated({ id, pipelineVersion: 9 })).resolves.toEqual([]);
+        await expect(sources.read(id)).resolves.toEqual(text);
+        await expect(coverage.ofProject(projectId)).resolves.toEqual(before[0]);
+        await expect(coverage.inProject(projectId)).resolves.toEqual(before[1]);
+
+        // One that finds less.
+        await sources.readAgain({ id, reading: { ...reading, occurrences: new Int32Array() } });
+        await expect(coverage.ofSource(id)).resolves.toMatchObject({ words: 0 });
+        await sources.delete({ id });
+        await sources.readAgain({ id, reading });
+        await expect(sources.list(projectId)).resolves.toHaveLength(1);
+        await expect(sources.input(id)).rejects.toThrow('source.notFound');
+    });
+
+    it('names a Source whose text a change in the user dictionary touches', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { projects, sources, words } = createStores(db, () => 100);
+        const { id: projectId } = await projects.create({ name: 'Starfall' });
+        const { id } = await sources.create(market(projectId));
+        const sentence = String(db.prepare('SELECT text FROM sentences').get()?.['text']);
+        const add = (text: string) => {
+            const { lastInsertRowid } = db
+                .prepare('INSERT INTO words (lexeme, lexeme_reading, created_at) VALUES (?, ?, 0)')
+                .run(null, text);
+            db.prepare('INSERT INTO user_words VALUES (?, ?)').run(text, lastInsertRowid);
+
+            return lastInsertRowid;
+        };
+        const outdated = () => sources.outdated({ projectId, pipelineVersion: 1 });
+
+        const searchedTo = () =>
+            db.prepare('SELECT user_words AS n FROM source_places').get()?.['n'];
+
+        add('海賊');
+        await expect(outdated()).resolves.toEqual([]);
+        expect(searchedTo()).toBe(1);
+        const word = add(sentence.slice(0, 2));
+        await expect(outdated()).resolves.toEqual([id]);
+        expect(searchedTo()).toBe(1);
+        const { revision } = await words.userWords();
+        const reading = { ...market(projectId), userWordsRevision: revision };
+        await sources.readAgain({ id, reading });
+        await expect(outdated()).resolves.toEqual([]);
+
+        // It leaves with its word.
+        db.prepare('DELETE FROM words WHERE id = ?').run(word);
+        await expect(outdated()).resolves.toEqual([id]);
+    });
+
     it('saves pasted text as text, without a file name', async ({ dataDir }) => {
         using db = await openDatabase({ dataDir, now: () => 100 });
         const { projects, sources } = createStores(db, () => 100);

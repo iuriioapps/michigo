@@ -31,7 +31,7 @@ describe('sources.create', () => {
     it('reads a pasted text with the words of the learner and saves it', async () => {
         const { rpc, context, setUserWords } = setup();
         const { words, sources } = context.stores();
-        vi.spyOn(words, 'userWords').mockResolvedValue(['魔法使い']);
+        vi.spyOn(words, 'userWords').mockResolvedValue({ texts: ['魔法使い'], revision: 1 });
         const save = vi.spyOn(sources, 'create');
         const project = await rpc.projects.create({ name: 'Starfall' });
 
@@ -62,6 +62,7 @@ describe('sources.create', () => {
             title: '朝',
             input: { content: '朝' },
             pipelineVersion: 1,
+            userWordsRevision: 0,
             format: 'text',
             lines: [{ text: '朝', sentences: [{ offset: 0, text: '朝' }] }],
             words: [

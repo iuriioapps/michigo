@@ -20,6 +20,7 @@ export function createWordStore(db: DatabaseSync): WordStore {
         WHERE sources.id = ? AND known
     `);
     const setKnown = db.prepare('UPDATE words SET known = ? WHERE id = ?');
+    const revision = db.prepare('SELECT ifnull(max(id), 0) AS id FROM user_word_changes');
     const userWords = db.prepare('SELECT text FROM user_words ORDER BY text');
 
     return {
@@ -46,6 +47,9 @@ export function createWordStore(db: DatabaseSync): WordStore {
                 }
             });
         },
-        userWords: async () => userWords.all().map(row => String(row['text']))
+        userWords: async () => ({
+            texts: userWords.all().map(row => String(row['text'])),
+            revision: Number(revision.get()?.['id'])
+        })
     };
 }

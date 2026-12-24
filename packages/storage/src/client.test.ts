@@ -115,7 +115,7 @@ describe('createStorageClient', () => {
         ]);
         await expect(words.get(1)).resolves.toMatchObject({ id: 1 });
         await expect(words.knownIn(source.id)).resolves.toEqual([1]);
-        await expect(words.userWords()).resolves.toEqual([]);
+        await expect(words.userWords()).resolves.toEqual({ texts: [], revision: 0 });
         await expect(projects.untouchedWords(renamed.id)).resolves.toBe(2);
         await expect(sources.imported({ projectId: renamed.id, files: [] })).resolves.toEqual([]);
         await snapshots.create('import');
@@ -144,6 +144,9 @@ describe('createStorageClient', () => {
             { id, title: '夜の市場', groupId: spring.id }
         ]);
         await expect(sources.untouchedWords(id)).resolves.toBe(3);
+        await expect(sources.outdated({ projectId, pipelineVersion: 9 })).resolves.toEqual([id]);
+        await expect(sources.input(id)).resolves.toEqual(market(projectId).input);
+        await sources.readAgain({ id, reading: market(projectId) });
 
         await groups.delete(spring.id);
         await sources.moveToProject({ id, projectId: other.id });

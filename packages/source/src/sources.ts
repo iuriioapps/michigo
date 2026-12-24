@@ -39,8 +39,14 @@ export interface SourceWords {
     readonly occurrences: Int32Array;
 }
 
+/** A Source as it was read, with its words. */
+export interface SourceReading extends ReadSource, SourceWords {
+    /** The revision of the user dictionary that found the words. */
+    readonly userWordsRevision: number;
+}
+
 /** A Source that has been read and is not saved yet. */
-export interface NewSource extends ReadSource, SourceWords {
+export interface NewSource extends SourceReading {
     readonly projectId: string;
     /** Missing for an Ungrouped one. */
     readonly groupId?: string | undefined;
@@ -61,6 +67,20 @@ export interface SourceStore {
         readonly projectId: string;
         readonly files: readonly { readonly hash: string; readonly size: number }[];
     }): Promise<string[]>;
+    /**
+     * The Sources that an older pipeline read, or that hold a text which came into the user dictionary
+     * or left it since. Of one Project, or only `id`.
+     */
+    outdated(
+        input: { readonly pipelineVersion: number } & (
+            | { readonly projectId: string }
+            | { readonly id: string }
+        )
+    ): Promise<string[]>;
+    /** What the learner added. Fails with `source.notFound`. */
+    input(id: string): Promise<SourceInput>;
+    /** Puts a new reading in place of the old one. A Source that is gone stays gone. */
+    readAgain(input: { readonly id: string; readonly reading: SourceReading }): Promise<void>;
     rename(input: RenameSourceInput): Promise<void>;
     /** Puts a Source at `index` among the others of a group, or of Ungrouped for `null`. */
     move(input: MoveSourceInput): Promise<void>;

@@ -21,6 +21,8 @@ export interface SourceCounter {
     /** Counts a Source that was just saved, for itself and its owners. */
     count(key: Key, owners: SourceOwners): void;
     add(key: Key, owners: Partial<SourceOwners>): void;
+    /** Drops the counts of the Source itself, so that it can be counted again. Its Lines must still be there. */
+    forget(key: Key): void;
     /** Takes the words of a Source away, before its Lines or its owners change. */
     subtract(key: Key, owners: Partial<SourceOwners>): void;
 }
@@ -48,7 +50,15 @@ export function createSourceCounter(db: DatabaseSync): SourceCounter {
     `);
     const project = ownerCounts(db, 'project_words', 'project_id');
     const group = ownerCounts(db, 'group_words', 'group_id');
-    const counter: Pick<SourceCounter, 'add' | 'subtract'> = {
+    const own = [
+        'DELETE FROM source_counts WHERE source_key = :key',
+        'DELETE FROM source_unknown WHERE source_key = :key',
+        // Through the Lines, because this table finds a row only by its word.
+        `DELETE FROM source_words WHERE source_key = :key AND word_id IN (
+            SELECT word_id FROM (${OCCURRENCES})
+        )`
+    ].map(sql => db.prepare(sql));
+    const counter: Omit<SourceCounter, 'count'> = {
         add(key, { projectId, groupId }) {
             project.add(key, projectId);
             group.add(key, groupId);
@@ -56,6 +66,11 @@ export function createSourceCounter(db: DatabaseSync): SourceCounter {
         subtract(key, { projectId, groupId }) {
             project.subtract(key, projectId);
             group.subtract(key, groupId);
+        },
+        forget(key) {
+            for (const counts of own) {
+                counts.run({ key });
+            }
         }
     };
 

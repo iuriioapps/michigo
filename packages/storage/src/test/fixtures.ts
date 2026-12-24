@@ -54,6 +54,7 @@ export const market = (projectId: string): NewSource => ({
     title: '市場',
     input: { content: new Uint8Array([0xef, 0xbb, 0xbf, 0x31]), fileName: 'market.txt' },
     pipelineVersion: 4,
+    userWordsRevision: 0,
     format: 'text',
     lines: [
         {
