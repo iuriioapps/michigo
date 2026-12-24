@@ -207,6 +207,8 @@ export const BatchPlanSchema = z.object({
             /** The name of its group, for an import at the Project level. */
             group: z.string().optional(),
             format: SourceFormatSchema,
+            /** In bytes. */
+            size: z.int().nonnegative(),
             /** SHA-256 of its bytes. */
             hash: z.string()
         })

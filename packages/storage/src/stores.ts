@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-import type { Logger, SettingsStore } from '@michigo/core';
+import type { Logger, SettingsStore, SnapshotStore } from '@michigo/core';
 import type { GroupStore, ProjectStore, SourceStore } from '@michigo/source';
 import type { CoverageStore, WordStore } from '@michigo/vocab';
 
@@ -8,6 +8,7 @@ import { createCoverageStore } from './counts/store';
 import { createGroupStore } from './groups/store';
 import { createProjectStore } from './projects/store';
 import { createSettingsStore } from './settings/store';
+import { createSnapshotStore } from './snapshots/store';
 import { createSourceStore } from './sources/store';
 import { createWordStore } from './words/store';
 
@@ -17,6 +18,7 @@ export interface Stores {
     readonly groups: GroupStore;
     readonly projects: ProjectStore;
     readonly settings: SettingsStore;
+    readonly snapshots: SnapshotStore;
     readonly sources: SourceStore;
     readonly words: WordStore;
 }
@@ -27,6 +29,7 @@ export function createStores(db: DatabaseSync, now: () => number, log?: Logger):
         groups: createGroupStore(db),
         projects: createProjectStore(db, now, log),
         settings: createSettingsStore(db),
+        snapshots: createSnapshotStore(db, now),
         sources: createSourceStore(db, now),
         words: createWordStore(db)
     };

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 
 import { MichigoError } from '@michigo/core';
@@ -68,6 +68,11 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
         'UPDATE source_places SET group_id = ?, position = ? WHERE source_key = ?'
     );
     const groupIn = db.prepare('SELECT 1 FROM source_groups WHERE id = ? AND project_id = ?');
+    // The type and the length stand before the content, so SQLite reads only the contents that can match.
+    const contents = db.prepare(`
+        SELECT content FROM sources WHERE project_id = ? AND typeof(content) = 'blob'
+            AND length(content) IN (SELECT value FROM json_each(?))
+    `);
     const rename = db.prepare('UPDATE sources SET title = ? WHERE id = ?');
     const setProject = db.prepare('UPDATE sources SET project_id = ? WHERE key = ?');
     const remove = db.prepare('DELETE FROM sources WHERE key = ?');
@@ -192,6 +197,24 @@ export function createSourceStore(db: DatabaseSync, now: () => number): SourceSt
             const row = found(id);
 
             return { source: sourceOf(row), lines: linesOf(sentencesOf.all(Number(row['key']))) };
+        },
+        async imported({ projectId, files }) {
+            const wanted = new Set(files.map(({ hash }) => hash));
+            const imported = new Set<string>();
+            const sizes = JSON.stringify([...new Set(files.map(({ size }) => size))]);
+
+            // One at a time, because all contents of a Project can be large.
+            for (const { content } of contents.iterate(projectId, sizes)) {
+                if (content instanceof Uint8Array) {
+                    const hash = createHash('sha256').update(content).digest('hex');
+
+                    if (wanted.has(hash)) {
+                        imported.add(hash);
+                    }
+                }
+            }
+
+            return [...imported];
         },
         async rename({ id, title }) {
             rename.run(title, id);

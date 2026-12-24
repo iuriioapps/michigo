@@ -56,6 +56,11 @@ export interface SourceStore {
     list(projectId: string): Promise<Source[]>;
     /** A Source with its text. Fails with `source.notFound`. */
     read(id: string): Promise<SourceText>;
+    /** The hashes among these files whose bytes a Source of the Project already holds. */
+    imported(input: {
+        readonly projectId: string;
+        readonly files: readonly { readonly hash: string; readonly size: number }[];
+    }): Promise<string[]>;
     rename(input: RenameSourceInput): Promise<void>;
     /** Puts a Source at `index` among the others of a group, or of Ungrouped for `null`. */
     move(input: MoveSourceInput): Promise<void>;

@@ -6,6 +6,7 @@ import { MichigoError } from '@michigo/core';
 import { type BatchPlan, isTitle } from '@michigo/core/schemas';
 
 import { SOURCE_FILE_MAX_BYTES, contentOf, cut, isLocalPath, titleOf } from './file';
+import type { NewSource } from './sources';
 import { SOURCE_EXTENSIONS } from './text/importers';
 import { readSource } from './text/read';
 import { ARCHIVE_MAX_ENTRIES, type OpenZip, openZip } from './zip';
@@ -63,8 +64,88 @@ export async function planBatch(
     paths: readonly string[],
     { signal, onProgress }: PlanOptions = {}
 ): Promise<BatchPlan> {
-    const expanded: Expanded = { candidates: [], skipped: [], zips: [], seen: 0, signal };
     const files: Planned[] = [];
+
+    try {
+        using batch = await openBatch(paths, signal);
+
+        for (const [done, candidate] of batch.candidates.entries()) {
+            signal?.throwIfAborted();
+            onProgress?.(done, batch.candidates.length);
+            const planned = await plan(candidate);
+
+            if ('reason' in planned) {
+                batch.skipped.push(planned);
+            } else {
+                files.push(planned);
+            }
+        }
+        signal?.throwIfAborted();
+
+        return { files, skipped: batch.skipped };
+    } catch (error) {
+        if (error instanceof RefusedError) {
+            return { files: [], skipped: [], refused: error.refusal };
+        }
+        throw error;
+    }
+}
+
+/** A file of the plan that the learner chose, by its id and its hash. */
+export type ChosenFile = Pick<Planned, 'id' | 'hash'>;
+
+export type BatchFile = { readonly id: string } & (
+    | (Pick<NewSource, 'title' | 'input'> & Pick<Planned, 'group'>)
+    /** Why the file cannot be read any more: `source.unreadable` or `source.changed`. */
+    | { readonly code: `source.${string}` }
+);
+
+/**
+ * Reads the chosen files of a plan again, in their order and each one only when it is asked for. The
+ * files can change after the learner saw the plan, so each one is compared with it.
+ */
+export async function* readBatch(
+    paths: readonly string[],
+    chosen: readonly ChosenFile[]
+): AsyncGenerator<BatchFile, void> {
+    using batch = await openBatch(paths).catch((error: unknown) => {
+        // The selection was within the limits when it was planned.
+        throw error instanceof RefusedError ? new MichigoError('source.changed') : error;
+    });
+    const candidates = new Map(batch.candidates.map(candidate => [candidate.id, candidate]));
+
+    for (const { id, hash } of chosen) {
+        const candidate = candidates.get(id);
+        const content = await candidate?.read().catch(() => undefined);
+
+        if (candidate === undefined || content === undefined) {
+            yield { id, code: 'source.unreadable' };
+        } else if (hashOf(content) === hash) {
+            const fileName = candidate.parts.at(-1) ?? '';
+
+            yield {
+                id,
+                title: titleOf(fileName),
+                ...groupOf(candidate.parts),
+                input: { content, fileName }
+            };
+        } else {
+            yield { id, code: 'source.changed' };
+        }
+    }
+}
+
+/** Lists the files of a selection in the order of the import. The zips stay open as long as it does. */
+async function openBatch(
+    paths: readonly string[],
+    signal?: AbortSignal
+): Promise<Expanded & Disposable> {
+    const expanded: Expanded = { candidates: [], skipped: [], zips: [], seen: 0, signal };
+    const close = () => {
+        for (const zip of expanded.zips) {
+            zip[Symbol.dispose]();
+        }
+    };
 
     try {
         for (const [index, chosen] of paths.entries()) {
@@ -72,31 +153,12 @@ export async function planBatch(
             await expand(chosen, String(index), paths.length === 1, expanded);
         }
         checkLimits(expanded.candidates);
+        expanded.candidates.sort(byPath);
 
-        for (const [done, candidate] of expanded.candidates.toSorted(byPath).entries()) {
-            signal?.throwIfAborted();
-            onProgress?.(done, expanded.candidates.length);
-            const planned = await plan(candidate);
-
-            if ('reason' in planned) {
-                expanded.skipped.push(planned);
-            } else {
-                files.push(planned);
-            }
-        }
-
-        signal?.throwIfAborted();
-
-        return { files, skipped: expanded.skipped };
+        return Object.assign(expanded, { [Symbol.dispose]: close });
     } catch (error) {
-        if (error instanceof RefusedError) {
-            return { files: [], skipped: [], refused: error.refusal };
-        }
+        close();
         throw error;
-    } finally {
-        for (const zip of expanded.zips) {
-            zip[Symbol.dispose]();
-        }
     }
 }
 
@@ -266,6 +328,8 @@ function byPath({ parts: one }: Candidate, { parts: other }: Candidate): number 
     return collator.compare(left, right) || (left < right ? -1 : 1);
 }
 
+const hashOf = (content: Uint8Array) => createHash('sha256').update(content).digest('hex');
+
 async function plan(candidate: Candidate): Promise<Planned | Skipped> {
     const { id, parts } = candidate;
     const shown = parts.join('/');
@@ -281,7 +345,8 @@ async function plan(candidate: Candidate): Promise<Planned | Skipped> {
             title: titleOf(fileName),
             ...groupOf(parts),
             format,
-            hash: createHash('sha256').update(content).digest('hex')
+            size: content.length,
+            hash: hashOf(content)
         };
     } catch (error) {
         return { path: shown, reason: reasonOf(error) };

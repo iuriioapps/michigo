@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 
 import { parseLines } from '@michigo/core/schemas';
@@ -6,6 +7,12 @@ import { describe, expect, it as base } from 'vitest';
 import { openDatabase } from '../open';
 import { createStores } from '../stores';
 import { dataDir as dataDirFixture, market } from '../test/fixtures';
+
+/** What a batch knows of a file with this text. */
+const file = (text: string) => ({
+    size: Buffer.byteLength(text),
+    hash: createHash('sha256').update(text).digest('hex')
+});
 
 const it = base.extend('dataDir', dataDirFixture);
 
@@ -115,6 +122,21 @@ describe('createSourceStore', () => {
         await sources.create(market(other.id));
 
         await expect(sources.list(project.id)).resolves.toEqual([first, last]);
+    });
+
+    it('finds the files that a Project already holds by their bytes', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { projects, sources } = createStores(db, () => 100);
+        const project = await projects.create({ name: 'Starfall' });
+        const other = await projects.create({ name: 'Lyrics' });
+        await sources.create({ ...market(project.id), input: { content: Buffer.from('朝') } });
+        await sources.create({ ...market(project.id), input: { content: '昼' } });
+        await sources.create({ ...market(other.id), input: { content: Buffer.from('夜') } });
+
+        // 昼 is a pasted text, and 夜 is in another Project.
+        await expect(
+            sources.imported({ projectId: project.id, files: ['朝', '昼', '夜'].map(file) })
+        ).resolves.toEqual([file('朝').hash]);
     });
 
     it('saves pasted text as text, without a file name', async ({ dataDir }) => {

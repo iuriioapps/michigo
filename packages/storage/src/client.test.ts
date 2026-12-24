@@ -1,4 +1,6 @@
 import { EventEmitter } from 'node:events';
+import { readdir } from 'node:fs/promises';
+import path from 'node:path';
 import { MessageChannel } from 'node:worker_threads';
 
 import type { Logger } from '@michigo/core';
@@ -87,7 +89,8 @@ describe('createStorageClient', () => {
     });
 
     it('reaches every store method with its input', async ({ dataDir }) => {
-        const { coverage, projects, settings, sources, words } = setup(dataDir).client.stores();
+        const { coverage, projects, settings, snapshots, sources, words } =
+            setup(dataDir).client.stores();
         const renamed = await projects.create({ name: 'Starfall' });
         const deleted = await projects.create({ name: 'Lyrics' });
 
@@ -114,6 +117,9 @@ describe('createStorageClient', () => {
         await expect(words.knownIn(source.id)).resolves.toEqual([1]);
         await expect(words.userWords()).resolves.toEqual([]);
         await expect(projects.untouchedWords(renamed.id)).resolves.toBe(2);
+        await expect(sources.imported({ projectId: renamed.id, files: [] })).resolves.toEqual([]);
+        await snapshots.create('import');
+        await expect(readdir(path.join(dataDir, 'backups'))).resolves.toHaveLength(1);
     });
 
     it('reaches every method that arranges Sources', async ({ dataDir }) => {
