@@ -20,6 +20,7 @@ import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
 
 import { useProjectCoverage } from './-components/project-coverage';
+import { useRecount } from './-components/use-recount';
 
 export const Route = createFileRoute('/projects/$projectId')({
     // The loader decides whether the page exists, so the component never sees a missing Project.
@@ -78,8 +79,11 @@ function ProjectNotFound() {
 /** The Project header and its tabs over the open tab, which fills the rest of the pane. */
 function ProjectLayout() {
     const { t } = useTranslation();
-    const { project, query } = useProjectCoverage(Route.useLoaderData());
+    const data = Route.useLoaderData();
+    const { project, query } = useProjectCoverage(data);
     const navigate = useNavigate();
+    // Main does not know the sample Projects.
+    useRecount(fakeProject(data.id) === undefined ? data.id : undefined);
     const onWords =
         useMatch({ from: '/projects/$projectId/words', shouldThrow: false }) !== undefined;
     const [coverageOpen, setCoverageOpen] = useState(false);

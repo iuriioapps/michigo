@@ -841,6 +841,15 @@ export default interface Resources {
         "word": "Word"
       }
     },
+    "recount": {
+      "cancel": "Cancel",
+      "done": "Recount done",
+      "failed_one": "Michigo could not read {{count, number}} Source again. It stays as it was.",
+      "failed_other": "Michigo could not read {{count, number}} Sources again. They stay as they were.",
+      "label": "Recounting",
+      "title_one": "Recounting {{count, number}} Source",
+      "title_other": "Recounting {{count, number}} Sources"
+    },
     "routes": {
       "backToProjects": "Back to projects",
       "copyDiagnostics": "Copy diagnostics",
@@ -1219,6 +1228,7 @@ export default interface Resources {
     },
     "source": {
       "exported": "Exported the words of this Source as CSV",
+      "loading": "Loading Source",
       "menu": {
         "delete": "Delete Source",
         "export": "Export words as CSV",

@@ -1073,6 +1073,7 @@
         "deleteBody_other": "You lose their Known values, Word List memberships, translations and notes. A word that appears in a Source again enters as a new word."
     },
     "source": {
+        "loading": "Loading Source",
         "tabs": {
             "label": "Source",
             "reader": "Reader",
@@ -1321,6 +1322,15 @@
         "ready_other": "{{count, number}} files found. Choose the ones to import.",
         "left_one": "{{count, number}} file was not imported. Import it again.",
         "left_other": "{{count, number}} files were not imported. Import them again."
+    },
+    "recount": {
+        "title_one": "Recounting {{count, number}} Source",
+        "title_other": "Recounting {{count, number}} Sources",
+        "label": "Recounting",
+        "cancel": "Cancel",
+        "done": "Recount done",
+        "failed_one": "Michigo could not read {{count, number}} Source again. It stays as it was.",
+        "failed_other": "Michigo could not read {{count, number}} Sources again. They stay as they were."
     },
     "search": {
         "title": "Search: <query>{{query}}</query>",

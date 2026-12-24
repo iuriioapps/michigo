@@ -194,6 +194,22 @@ export const AddSourceFileInputSchema = SourceSchema.pick({
     path: z.string().min(1).max(4096)
 });
 
+/** A Project or one Source, with the id by which the page can stop the refresh. */
+export const RefreshInputSchema = z.union([
+    z.object({ projectId: ProjectSchema.shape.id, run: z.uuid() }),
+    z.object({ id: SourceSchema.shape.id, run: z.uuid() })
+]);
+
+/** A Source of a Project that was read again, or the start, which names none. */
+export const RefreshStepSchema = z.object({
+    id: SourceSchema.shape.id.optional(),
+    done: z.int().nonnegative(),
+    total: z.int().nonnegative(),
+    /** Why it stays as it was. */
+    code: z.string().optional()
+});
+export type RefreshStep = z.infer<typeof RefreshStepSchema>;
+
 /** What the chosen files, folders and zips become, before the learner confirms it. */
 export const BatchPlanSchema = z.object({
     /** In the order of the import. */

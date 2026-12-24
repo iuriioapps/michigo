@@ -3,7 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 
-import { type ApiStub, createApiStub, renderRoute } from '../test/render';
+import { type ApiStub, createApiStub, renderRoute, steps } from '../test/render';
 
 /** A stored Project with one Source, whose word 旅 is Known. */
 const withSource = async () => {
@@ -1492,5 +1492,87 @@ describe('the Coverage of a stored Project', () => {
         renderRoute(`/projects/${project.id}/${tab}`, api);
 
         expect(await screen.findByRole('heading', { name: 'Not available yet' })).toBeVisible();
+    });
+});
+
+const outdatedId = crypto.randomUUID();
+
+/** Opens a stored Project whose Sources main reads again in `refresh`. */
+const openOutdated = async (refresh: ApiStub['sources']['refresh']) => {
+    const api = createApiStub();
+    const project = await api.projects.create({ name: 'Lantern Street' }, {});
+    const list = vi.fn<ApiStub['sources']['list']>(api.sources.list);
+    const stop = vi.fn<ApiStub['sources']['stopRefresh']>(api.sources.stopRefresh);
+    renderRoute(`/projects/${project.id}/sources`, {
+        ...api,
+        sources: { ...api.sources, list, refresh, stopRefresh: stop }
+    });
+    await screen.findByRole('heading', { name: 'No Sources yet' });
+
+    return { list, stop, user: userEvent.setup() };
+};
+
+describe('the recount of a Project', () => {
+    it('shows how far it is, and then reads the page again', async () => {
+        const rest = Promise.withResolvers<undefined>();
+        const { list } = await openOutdated(async () =>
+            (async function* () {
+                yield { done: 0, total: 2 };
+                yield { id: outdatedId, done: 1, total: 2 };
+                await rest.promise;
+                yield { id: outdatedId, done: 2, total: 2 };
+            })()
+        );
+
+        expect(await screen.findByText('Recounting 2 Sources')).toBeInTheDocument();
+        await expect
+            .poll(() =>
+                screen
+                    .queryByRole('progressbar', { name: 'Recounting' })
+                    ?.getAttribute('aria-valuenow')
+            )
+            .toBe('50');
+        const reads = list.mock.calls.length;
+        rest.resolve(undefined);
+
+        expect(await screen.findByText('Recount done')).toBeInTheDocument();
+        await expect.poll(() => list.mock.calls.length).toBeGreaterThan(reads);
+    });
+
+    it('reads the page again after a cancel, once main has ended the current Source', async () => {
+        const last = Promise.withResolvers<undefined>();
+        const { list, stop, user } = await openOutdated(async () =>
+            (async function* () {
+                yield { done: 0, total: 2 };
+                await last.promise;
+                yield { id: outdatedId, done: 1, total: 2 };
+            })()
+        );
+
+        await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+        await expect.poll(() => screen.queryByText('Recounting 2 Sources')).toBeNull();
+        expect(stop).toHaveBeenCalled();
+        const reads = list.mock.calls.length;
+        last.resolve(undefined);
+        await expect.poll(() => list.mock.calls.length).toBeGreaterThan(reads);
+        expect(screen.queryByText('Recount done')).toBeNull();
+    });
+
+    it('says when it cannot start', async () => {
+        await openOutdated(() => Promise.reject(new ORPCError('storage.busy')));
+
+        expect(await screen.findByText(/storage\.busy/)).toBeInTheDocument();
+    });
+
+    it('says how many Sources failed', async () => {
+        await openOutdated(async () =>
+            steps(
+                { done: 0, total: 1 },
+                { id: outdatedId, done: 1, total: 1, code: 'storage.busy' }
+            )
+        );
+
+        expect(await screen.findByText(/could not read 1 Source again/)).toBeInTheDocument();
     });
 });

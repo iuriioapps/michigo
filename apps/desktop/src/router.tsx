@@ -1,33 +1,15 @@
 import { errorLine } from '@michigo/log/renderer';
-import {
-    MutationCache,
-    type Query,
-    QueryClient,
-    QueryClientProvider,
-    hashKey
-} from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider, hashKey } from '@tanstack/react-query';
 import { type RouterHistory, createHashHistory, createRouter } from '@tanstack/react-router';
 
 import { RouteError, RouteNotFound, RoutePending } from './components/features/route-fallbacks';
+import { refreshAll } from './lib/refresh-all';
 import { rpc } from './lib/rpc';
 import { routeTree } from './routeTree.gen';
 
 /** What every route's `beforeLoad` and `loader` receive as `context`. */
 export interface RouterContext {
     queryClient: QueryClient;
-}
-
-// oRPC keys are `[path, { type, input }]`. A live or streamed query is an open
-// stream, and an invalidation would restart it.
-function isStream(query: Query): boolean {
-    const options: unknown = query.queryKey[1];
-
-    return (
-        typeof options === 'object' &&
-        options !== null &&
-        'type' in options &&
-        (options.type === 'live' || options.type === 'streamed')
-    );
 }
 
 export function createQueryClient(): QueryClient {
@@ -71,7 +53,7 @@ export function createQueryClient(): QueryClient {
                 }
                 owed = false;
 
-                return queryClient.invalidateQueries({ predicate: query => !isStream(query) });
+                return refreshAll(queryClient);
             }
         }),
         defaultOptions: {
@@ -109,9 +91,11 @@ export function createAppRouter(
             <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
         ),
         // A preload runs the loader, which only warms the Query cache. Query
-        // decides freshness, so the router keeps no cache of its own.
+        // decides freshness, so the router keeps no cache of its own. With one, a page that opens again
+        // shows its old data until the loader is done.
         defaultPreload: 'intent',
         defaultPreloadStaleTime: 0,
+        defaultGcTime: 0,
         // Near the 100 ms feedback budget; the defaults would show nothing for a second.
         defaultPendingMs: 100,
         defaultPendingMinMs: 200,

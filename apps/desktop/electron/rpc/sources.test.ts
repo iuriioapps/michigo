@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { MichigoError } from '@michigo/core';
 import { SOURCE_TEXT_MAX_LENGTH, parseLines } from '@michigo/core/schemas';
+import { PIPELINE_VERSION } from '@michigo/source';
 import { createRouterClient } from '@orpc/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -61,7 +62,7 @@ describe('sources.create', () => {
             projectId: project.id,
             title: '朝',
             input: { content: '朝' },
-            pipelineVersion: 1,
+            pipelineVersion: PIPELINE_VERSION,
             userWordsRevision: 0,
             format: 'text',
             lines: [{ text: '朝', sentences: [{ offset: 0, text: '朝' }] }],
@@ -214,5 +215,121 @@ describe('groups', () => {
         await expect(rpc.sources.move({ id, groupId: null, index })).rejects.toMatchObject({
             code: 'BAD_REQUEST'
         });
+    });
+});
+
+/** Three Sources that the current pipeline reads as 朝, and an older one read as nothing. */
+async function outdated() {
+    const { rpc, context } = setup();
+    const { projects, sources } = context.stores();
+    const { id: projectId } = await projects.create({ name: 'Starfall' });
+    const ids = [];
+    for (const title of ['1', '2', '3']) {
+        const { id } = await sources.create({
+            projectId,
+            title,
+            input: { content: '朝' },
+            pipelineVersion: PIPELINE_VERSION - 1,
+            userWordsRevision: 0,
+            format: 'text',
+            lines: [],
+            words: [],
+            occurrences: new Int32Array()
+        });
+        ids.push(id);
+    }
+    const again = vi.spyOn(sources, 'readAgain');
+
+    return { rpc, context, sources, projectId, ids, again };
+}
+
+const collect = async <Step>(steps: AsyncIterable<Step>) => {
+    const all: Step[] = [];
+    for await (const step of steps) {
+        all.push(step);
+    }
+
+    return all;
+};
+
+describe('an outdated Source', () => {
+    it('is read again when its page asks, once for two pages', async () => {
+        const { rpc, ids, again } = await outdated();
+        const id = ids[0] ?? '';
+        const refresh = async () => collect(await rpc.sources.refresh({ id, run: randomUUID() }));
+
+        await expect(Promise.all([refresh(), refresh()])).resolves.toHaveLength(2);
+        await expect(refresh()).resolves.toEqual([]);
+
+        expect(parseLines(await rpc.sources.read({ id }))).toHaveLength(1);
+        expect(again).toHaveBeenCalledOnce();
+    });
+
+    it('stays as it was when that fails', async () => {
+        const { rpc, context, ids, sources } = await outdated();
+        const id = ids[0] ?? '';
+        vi.spyOn(sources, 'readAgain').mockRejectedValueOnce(new Error('朝 on the disk'));
+        const warn = vi.spyOn(context.log.main, 'warn');
+
+        const steps = await collect(await rpc.sources.refresh({ id, run: randomUUID() }));
+
+        expect(steps.at(-1)).toMatchObject({ id, code: 'source.readAgain.failed' });
+        expect(parseLines(await rpc.sources.read({ id }))).toEqual([]);
+        expect(JSON.stringify(warn.mock.calls)).not.toContain('朝');
+    });
+
+    it('is read again when its Project opens, and the others go on after a failure', async () => {
+        const { rpc, projectId, ids, sources } = await outdated();
+        vi.spyOn(sources, 'readAgain').mockRejectedValueOnce(new MichigoError('storage.busy'));
+
+        const steps = await collect(await rpc.sources.refresh({ projectId, run: randomUUID() }));
+
+        expect(steps).toEqual([
+            { done: 0, total: 3 },
+            { id: ids[0], done: 1, total: 3, code: 'storage.busy' },
+            { id: ids[1], done: 2, total: 3 },
+            { id: ids[2], done: 3, total: 3 }
+        ]);
+        await expect(
+            collect(await rpc.sources.refresh({ projectId, run: randomUUID() }))
+        ).resolves.toHaveLength(2);
+        await expect(
+            collect(await rpc.sources.refresh({ projectId, run: randomUUID() }))
+        ).resolves.toEqual([]);
+    });
+
+    it('waits for the next visit when the learner leaves the Project', async () => {
+        const { rpc, projectId, again } = await outdated();
+
+        for await (const { done } of await rpc.sources.refresh({ projectId, run: randomUUID() })) {
+            if (done === 1) {
+                break;
+            }
+        }
+
+        expect(again).toHaveBeenCalledOnce();
+    });
+
+    it('names the Source that was being read when the learner stopped it', async () => {
+        const { rpc, projectId, ids, again } = await outdated();
+        const run = randomUUID();
+        again.mockImplementationOnce(() => rpc.sources.stopRefresh({ run }));
+
+        await expect(collect(await rpc.sources.refresh({ projectId, run }))).resolves.toEqual([
+            { done: 0, total: 3 },
+            { id: ids[0], done: 1, total: 3 }
+        ]);
+    });
+
+    it('logs a refresh that cannot start', async () => {
+        const { rpc, context, projectId, sources } = await outdated();
+        vi.spyOn(sources, 'outdated').mockRejectedValue(new MichigoError('storage.busy'));
+        const error = vi.spyOn(context.log.main, 'error');
+
+        const refresh = async () =>
+            collect(await rpc.sources.refresh({ projectId, run: randomUUID() }));
+
+        await expect(refresh()).rejects.toMatchObject({ code: 'storage.busy' });
+        expect(error.mock.calls.map(([, event]) => event)).toContain('source.refresh.failed');
     });
 });
