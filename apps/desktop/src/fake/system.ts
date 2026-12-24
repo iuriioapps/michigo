@@ -1,9 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// shortcut: a fixture store, until main reports the database, the system and background work.
-
-/** What the start-up check found before the app can open. */
-export type StartupState = 'ready' | 'inUse' | 'newer' | 'migrating' | 'newBuild';
+// shortcut: a fixture store, until main reports the system, a new Tokenizer build and background work.
 
 /** Work that finishes in the background and tells the learner with a toast. */
 export type BackgroundEvent =
@@ -14,7 +11,8 @@ export type BackgroundEvent =
     | 'referenceUpdate';
 
 export interface SystemState {
-    startup: StartupState;
+    /** True while a new Tokenizer dictionary build downloads after an update of Michigo. */
+    newBuild: boolean;
     /** False on a Linux system without a voice: the System voice row is not available. */
     systemVoice: boolean;
     /** False on a Linux system without a keyring: a key is stored only after a warning. */
@@ -25,11 +23,10 @@ export interface SystemState {
 
 /** The numbers the background toasts show. */
 export const recount = { done: 2, total: 28 };
-export const migration = { percent: 40 };
 export const newBuild = { doneMb: 120, totalMb: 384 };
 export const backgroundDictionary = 'JMdict';
 
-const initial: SystemState = { startup: 'ready', systemVoice: true, keyring: true };
+const initial: SystemState = { newBuild: false, systemVoice: true, keyring: true };
 let state = initial;
 let seq = 0;
 const listeners = new Set<() => void>();

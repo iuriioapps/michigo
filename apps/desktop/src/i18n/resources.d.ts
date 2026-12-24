@@ -820,6 +820,7 @@ export default interface Resources {
       "notFoundDescription": "Nothing lives at this address.",
       "notFoundTitle": "Page not found",
       "openLogs": "Open log folder",
+      "startupErrorBody": "Michigo could not open your data. Try again.",
       "tryAgain": "Try again"
     },
     "search": {
@@ -1254,7 +1255,7 @@ export default interface Resources {
         "title": "Store this key without protection?"
       },
       "migrating": {
-        "body": "Michigo took a Snapshot first.",
+        "body": "Michigo takes a Snapshot first.",
         "progress": "{{percent, number}}%",
         "title": "Updating your data"
       },

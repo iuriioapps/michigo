@@ -7,6 +7,7 @@ import './i18n';
 import './index.css';
 import { followMainErrors } from './lib/main-errors';
 import { connectRpc, rpc } from './lib/rpc';
+import { followStartup } from './lib/startup';
 import { createAppRouter, createQueryClient } from './router';
 
 // Only macOS hides the title bar, so only there does --titlebar-inset clear the window controls.
@@ -17,6 +18,7 @@ if (navigator.userAgent.includes('Macintosh')) {
 connectRpc();
 logUncaughtErrors(window, line => rpc.log.write(line));
 void followMainErrors();
+void followStartup();
 
 const router = createAppRouter(createQueryClient());
 const container = document.getElementById('root');

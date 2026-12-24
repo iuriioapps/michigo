@@ -14,7 +14,17 @@ import { orpc } from '@/lib/rpc';
 const reportUrl = 'https://github.com/iuriioapps/michigo/issues';
 
 /** Shown in the content pane when a route throws, so the sidebar stays usable. */
-export function RouteError({ error, reset }: ErrorComponentProps) {
+export function RouteError({
+    error,
+    reset,
+    pending = false,
+    body
+}: ErrorComponentProps & {
+    /** While Try again runs: it keeps the focus and ignores a repeat. */
+    pending?: boolean;
+    /** What happened and what to do, where there is no other screen to go to. */
+    body?: string;
+}) {
     const { t } = useTranslation();
     const router = useRouter();
     const queryErrors = useQueryErrorResetBoundary();
@@ -37,10 +47,15 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
         <>
             <PageHeader
                 title={t('routes.errorTitle')}
-                description={t('routes.errorBody')}
+                description={body ?? t('routes.errorBody')}
                 actions={
                     <Button
+                        aria-disabled={pending || undefined}
+                        aria-busy={pending || undefined}
                         onClick={() => {
+                            if (pending) {
+                                return;
+                            }
                             reset();
                             // Runs the loaders again, so a route that failed to load gets another try.
                             void router.invalidate();

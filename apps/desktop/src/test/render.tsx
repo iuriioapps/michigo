@@ -14,6 +14,7 @@ import { contract } from '../../shared/contract';
 // Loaded here, as main.tsx does.
 import '../i18n';
 import { followMainErrors } from '../lib/main-errors';
+import { followStartup } from '../lib/startup';
 import { type RpcClient, setRpcLink } from '../lib/rpc';
 import { createAppRouter, createQueryClient } from '../router';
 
@@ -172,13 +173,16 @@ function isAsyncIterable(value: unknown): boolean {
  * router and its QueryClient come from the app's own factory, and are returned
  * so a test can check what was invalidated or navigate.
  */
-// The stream of the previous test, which main.tsx would never stop.
-let stopMainErrors: (() => Promise<void>) | undefined;
+// The streams of the previous test, which main.tsx would never stop.
+let stopStreams: (() => Promise<void>)[] = [];
 
 export function renderRoute(path: string, api: ApiStub = createApiStub()) {
     setRpcLink(linkTo(api));
-    void stopMainErrors?.();
-    stopMainErrors = followMainErrors();
+    stopStreams.forEach(stop => {
+        // A stream that a test made fail has nothing to stop.
+        stop().catch(() => undefined);
+    });
+    stopStreams = [followMainErrors(), followStartup()];
 
     const queryClient = createQueryClient();
     const router = createAppRouter(queryClient, createMemoryHistory({ initialEntries: [path] }));
