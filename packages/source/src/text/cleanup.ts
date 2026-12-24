@@ -32,14 +32,15 @@ const dropBlankLines: CleanupRule = {
     apply: lines => lines.filter(({ text }) => text.trim() !== '')
 };
 
-const SUBTITLES: readonly SourceFormat[] = ['srt', 'vtt'];
+const SUBTITLES: readonly SourceFormat[] = ['srt', 'vtt', 'ass'];
+const TIMED: readonly SourceFormat[] = [...SUBTITLES, 'lrc'];
 
 /**
  * A block that repeats the one before and touches it in time is the same text on the screen. After a
  * gap someone says it again.
  */
 export const joinRepeats: CleanupRule = {
-    formats: SUBTITLES,
+    formats: ['srt', 'vtt'],
     apply(lines) {
         const joined: Line[] = [];
 
@@ -77,7 +78,7 @@ const replace = (pattern: RegExp, by: string, formats?: readonly SourceFormat[])
 const dropDirections = replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu, '', SUBTITLES);
 
 /** The words of a song are text, its marks are not: ♪～ 歌詞 ～♪. The ～ of a long vowel stays. */
-export const dropMusicMarks = replace(/(?:(?<=^|\s)[～〜]+)?[♩♪♫♬][～〜♩♪♫♬]*/gmu, ' ', SUBTITLES);
+export const dropMusicMarks = replace(/(?:(?<=^|\s)[～〜]+)?[♩♪♫♬][～〜♩♪♫♬]*/gmu, ' ', TIMED);
 
 /** Who speaks, or a sound: （田中） and （雷鳴）, also after the hyphen of a second speaker. */
 export const dropLabels = replace(
@@ -92,9 +93,9 @@ export const dropReadings = replace(
     ''
 );
 
-/** What the other rules leave of a row of a subtitle: spaces, or the hyphen of a speaker. */
+/** What the other rules leave of a row: spaces, or the hyphen of a speaker. */
 const tidyRows: CleanupRule = {
-    formats: SUBTITLES,
+    formats: TIMED,
     apply: lines =>
         lines.map(line => ({
             ...line,

@@ -1,0 +1,11 @@
+[Script Info]
+ScriptType: v4.00
+
+[V4 Styles]
+Format: Name, Fontname
+Style: Main,Arial
+
+[Events]
+Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: Marked=0,0:00:01.00,0:00:02.00,Main,ê¬ñÿ,0000,0000,0000,,Ç®ÇÕÇÊÇ§ÅA
+Dialogue: Marked=0,0:00:03.00,0:00:04.00,Main,,0000,0000,0000,,çsÇ±Ç§ÅB

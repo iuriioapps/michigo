@@ -10,7 +10,7 @@ import type { Line } from './line';
 import { type Sentence, splitSentences } from './sentences';
 
 /** Raise it with every change to what a Source reads as. An older Source is then read again. */
-export const PIPELINE_VERSION = 3;
+export const PIPELINE_VERSION = 4;
 
 const JAPANESE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 
@@ -49,6 +49,11 @@ export function readSource({ content, fileName = '' }: SourceInput): ReadSource 
 
     if (parsed.length === 0 && text.trim() !== '') {
         throw new MichigoError('source.unreadable');
+    }
+    const length = parsed.reduce((sum, line) => sum + line.text.length, 0);
+    // A line of a song can stand for any number of times.
+    if (length > Math.max(text.length, SOURCE_TEXT_MAX_LENGTH)) {
+        throw new MichigoError('source.tooLong');
     }
     const lines = cleanUp(parsed, importer.id);
 

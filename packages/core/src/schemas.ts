@@ -111,7 +111,7 @@ export const DeleteProjectInputSchema = ProjectSchema.pick({ id: true }).extend(
 export type DeleteProjectInput = z.infer<typeof DeleteProjectInputSchema>;
 
 /** What a Source was read as. A new format is one more of these. */
-export const SourceFormatSchema = z.enum(['text', 'srt', 'vtt']);
+export const SourceFormatSchema = z.enum(['text', 'srt', 'vtt', 'ass', 'lrc']);
 export type SourceFormat = z.infer<typeof SourceFormatSchema>;
 
 export const SOURCE_TITLE_MAX_LENGTH = 200;
