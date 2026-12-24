@@ -1,9 +1,10 @@
+import { ORPCError } from '@orpc/client';
 import { screen, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { readingDefaults, setReadingOptions } from '../lib/reading-options';
-import { renderRoute } from '../test/render';
+import { type ApiStub, createApiStub, renderRoute } from '../test/render';
 
 describe('source route', () => {
     // The options are shared for the window, so each test starts from the defaults.
@@ -209,4 +210,239 @@ describe('source route', () => {
         );
         expect(await screen.findByText('Moved the Source')).toBeInTheDocument();
     });
+});
+
+/** Matches what K announces, whose word stands in an element of its own. */
+const said = (text: string) => (_: string, element: Element | null) =>
+    element?.tagName === 'OUTPUT' && element.textContent === text;
+
+/** Opens a stored Source, whose text the stub gives: 魔法使いの旅。 and 旅の途中。 */
+const openStored = async (api: ApiStub, tab = 'reader') => {
+    const project = await api.projects.create({ name: 'Lantern Street' }, {});
+    const source = await api.sources.create(
+        { projectId: project.id, title: '旅の本', text: '旅' },
+        {}
+    );
+
+    return renderRoute(`/projects/${project.id}/sources/${source.id}/${tab}`, api);
+};
+const words = async (name: string) => screen.findAllByRole('button', { name });
+
+describe('a stored Source', () => {
+    it('marks a word Known in the Word detail, wherever the word stands', async () => {
+        const user = userEvent.setup();
+        await openStored(createApiStub());
+
+        expect(await screen.findByRole('heading', { name: '旅の本', level: 1 })).toBeVisible();
+        await expect
+            .poll(async () => (await words('旅')).map(word => word.ariaDescription))
+            .toEqual(['Unknown', 'Unknown']);
+        expect((await words('の'))[0]?.ariaDescription).toBe('Unrecognized');
+
+        await user.click((await words('旅'))[0]!);
+        const detail = await screen.findByRole('dialog', { name: 'Word detail' });
+        expect(await within(detail).findByText('たび')).toBeInTheDocument();
+        await user.click(within(detail).getByRole('switch', { name: 'Known' }));
+
+        await expect
+            .poll(async () => (await words('旅')).map(word => word.ariaDescription))
+            .toEqual([null, null]);
+        expect((await words('魔法使い'))[0]?.ariaDescription).toBe('Unknown');
+        // Nothing stores the other actions yet.
+        expect(within(detail).queryByRole('button', { name: 'More' })).toBeNull();
+    });
+
+    it('toggles Known on the focused word with K, and says so', async () => {
+        const user = userEvent.setup();
+        await openStored(createApiStub());
+        const [word] = await words('魔法使い');
+        await expect.poll(() => word?.ariaDescription).toBe('Unknown');
+
+        word?.focus();
+        await user.keyboard('k');
+        expect(await screen.findByText(said('魔法使い: Known'))).toBeInTheDocument();
+        await expect.poll(async () => (await words('魔法使い'))[0]?.ariaDescription).toBeNull();
+
+        await user.keyboard('k');
+        expect(await screen.findByText(said('魔法使い: not Known'))).toBeInTheDocument();
+        await expect
+            .poll(async () => (await words('魔法使い'))[0]?.ariaDescription)
+            .toBe('Unknown');
+    });
+
+    it('shows the marks again when the Source opens a second time', async () => {
+        const user = userEvent.setup();
+        await openStored(createApiStub());
+        await expect.poll(async () => (await words('旅'))[0]?.ariaDescription).toBe('Unknown');
+
+        await user.click(
+            within(screen.getByRole('main')).getByRole('link', { name: 'Lantern Street' })
+        );
+        await user.click(await screen.findByRole('link', { name: '旅の本' }));
+
+        await expect.poll(async () => (await words('旅'))[0]?.ariaDescription).toBe('Unknown');
+    });
+
+    it('brings the mark back when main does not save it', async () => {
+        const user = userEvent.setup();
+        const api = createApiStub();
+        const { promise, reject } = Promise.withResolvers<never>();
+        await openStored({ ...api, words: { ...api.words, setKnown: () => promise } });
+        await expect.poll(async () => (await words('旅'))[0]?.ariaDescription).toBe('Unknown');
+
+        (await words('旅'))[0]?.focus();
+        await user.keyboard('k');
+        await expect.poll(async () => (await words('旅'))[0]?.ariaDescription).toBeNull();
+        reject(new ORPCError('storage.failed'));
+
+        expect(await screen.findByText(/storage\.failed/)).toBeInTheDocument();
+        expect((await words('旅'))[0]?.ariaDescription).toBe('Unknown');
+        expect(screen.queryByText(said('旅: Known'))).toBeNull();
+    });
+
+    it('shows a word that another Source marked Known, from the first draw', async () => {
+        const user = userEvent.setup();
+        const api = createApiStub();
+        const { router } = await openStored(api);
+        const [project] = (await api.projects.list(undefined, {})).filter(
+            ({ name }) => name === 'Lantern Street'
+        );
+        const other = await api.sources.create(
+            { projectId: project!.id, title: '夜の本', text: '旅' },
+            {}
+        );
+        const first = router.state.location.pathname;
+        await expect.poll(async () => (await words('旅'))[0]?.ariaDescription).toBe('Unknown');
+
+        await router.navigate({ to: first.replace(/[^/]+\/reader$/, `${other.id}/reader`) });
+        await screen.findByRole('heading', { name: '夜の本', level: 1 });
+        (await words('旅'))[0]?.focus();
+        await user.keyboard('k');
+        await screen.findByText(said('旅: Known'));
+        await router.navigate({ to: first });
+        await screen.findByRole('heading', { name: '旅の本', level: 1 });
+
+        expect((await words('旅'))[0]?.ariaDescription).toBeNull();
+    });
+
+    it('keeps the last choice when an earlier one is slow to save', async () => {
+        const user = userEvent.setup();
+        const api = createApiStub();
+        const { promise, resolve } = Promise.withResolvers<undefined>();
+        const setKnown = vi.fn<ApiStub['words']['setKnown']>(async (...call) => {
+            if (setKnown.mock.calls.length === 1) {
+                await promise;
+            }
+
+            return api.words.setKnown(...call);
+        });
+        await openStored({ ...api, words: { ...api.words, setKnown } });
+        await expect.poll(async () => (await words('旅'))[0]?.ariaDescription).toBe('Unknown');
+
+        (await words('旅'))[0]?.focus();
+        await user.keyboard('k');
+        await screen.findByText(said('旅: Known'));
+        await user.keyboard('k');
+        await screen.findByText(said('旅: not Known'));
+        resolve(undefined);
+
+        await expect.poll(() => setKnown.mock.calls.length).toBe(2);
+        await expect.poll(async () => (await api.words.get({ id: 2 }, {})).known).toBe(false);
+        expect((await words('旅'))[0]?.ariaDescription).toBe('Unknown');
+    });
+
+    it('has no Known state for an Unrecognized piece', async () => {
+        const user = userEvent.setup();
+        const api = createApiStub();
+        const setKnown = vi.fn<ApiStub['words']['setKnown']>(api.words.setKnown);
+        await openStored({ ...api, words: { ...api.words, setKnown } });
+        await expect.poll(async () => (await words('旅'))[0]?.ariaDescription).toBe('Unknown');
+
+        await user.click((await words('の'))[0]!);
+        const detail = await screen.findByRole('dialog', { name: 'Word detail' });
+        expect(within(detail).getByText(/It counts as unknown\.$/)).toBeVisible();
+        expect(within(detail).queryByRole('switch')).toBeNull();
+        expect(within(detail).queryByRole('button', { name: /Add|Promote/ })).toBeNull();
+
+        await user.keyboard('{Escape}');
+        (await words('の'))[0]?.focus();
+        await user.keyboard('k');
+        await screen.findByText(said('の: Unrecognized, so it cannot be Known'));
+        expect(setKnown).not.toHaveBeenCalled();
+    });
+
+    it('reads the word as the Spelling that stands in the text', async () => {
+        const user = userEvent.setup();
+        const api = createApiStub();
+        const spellings = [
+            { id: 9, text: '旅', reading: 'リョ' },
+            { id: 2, text: '旅', reading: 'タビ' }
+        ];
+        const get = async () => ({ id: 2, known: false, spellings });
+        await openStored({ ...api, words: { ...api.words, get } });
+
+        await user.click((await words('旅'))[0]!);
+
+        const detail = await screen.findByRole('dialog', { name: 'Word detail' });
+        expect(await within(detail).findByText('たび')).toBeInTheDocument();
+        expect(within(detail).queryByText('りょ')).toBeNull();
+    });
+
+    it('keeps the text readable when the Known words cannot be read', async () => {
+        const api = createApiStub();
+        await openStored({
+            ...api,
+            words: {
+                ...api.words,
+                knownIn: () => Promise.reject(new ORPCError('storage.failed'))
+            }
+        });
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('storage.failed');
+        expect((await words('旅'))[0]?.ariaDescription).toBeNull();
+    });
+
+    it('offers no Play and no JLPT colors, which have no data', async () => {
+        const user = userEvent.setup();
+        await openStored(createApiStub());
+        const [word] = await words('旅');
+
+        word?.focus();
+        await user.keyboard('j');
+
+        expect(word?.getAttribute('aria-keyshortcuts')).toBe('K');
+        expect(word?.className).not.toContain('--ul-neutral');
+        expect(screen.queryByRole('button', { name: /^Play/ })).toBeNull();
+    });
+
+    it('opens on the Reader from the address of a tab it does not have', async () => {
+        const { router } = await openStored(createApiStub(), 'words');
+
+        await words('旅');
+        expect(router.state.location.pathname).toMatch(/\/reader$/);
+    });
+
+    it('does not open a Source under the address of another Project', async () => {
+        const api = createApiStub();
+        const project = await api.projects.create({ name: 'Lantern Street' }, {});
+        const other = await api.projects.create({ name: 'Lyrics' }, {});
+        const source = await api.sources.create(
+            { projectId: project.id, title: '旅の本', text: '旅' },
+            {}
+        );
+        renderRoute(`/projects/${other.id}/sources/${source.id}/reader`, api);
+
+        expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeVisible();
+    });
+
+    it.each(['00000000-0000-4000-8000-000000000000', 'x'])(
+        'says that %s is no Source',
+        async id => {
+            const api = createApiStub();
+            const project = await api.projects.create({ name: 'Lantern Street' }, {});
+            renderRoute(`/projects/${project.id}/sources/${id}/reader`, api);
+
+            expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeVisible();
+        }
+    );
 });

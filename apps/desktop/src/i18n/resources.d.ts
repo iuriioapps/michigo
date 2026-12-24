@@ -795,6 +795,9 @@ export default interface Resources {
       "word": "Word"
     },
     "reader": {
+      "noKnown": "<word>{{word}}</word>: Unrecognized, so it cannot be Known",
+      "notKnown": "<word>{{word}}</word>: not Known",
+      "nowKnown": "<word>{{word}}</word>: Known",
       "pattern": {
         "counts_one": "{{count, number}} time in this Source, {{project, number}} in this Project",
         "counts_other": "{{count, number}} times in this Source, {{project, number}} in this Project",

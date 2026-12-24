@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { Link, Outlet, createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
@@ -12,25 +13,123 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import * as Menu from '@/components/ui/menu';
 import { Tabs, tabClasses } from '@/components/ui/tabs';
 import { useToastManager } from '@/components/ui/toast';
-import { fakeProject, projects } from '@/fake/projects';
+import { type FakeProject, fakeProject, projects } from '@/fake/projects';
 import { fakeSource, projectSources } from '@/fake/sources';
+import { errorCode } from '@/lib/error-code';
 import { textLang } from '@/lib/lang';
 import { readingDefaults, useReadingOptions } from '@/lib/reading-options';
+import { orpc } from '@/lib/rpc';
 
 // Outside the Project layout: a Source has its own header and tabs.
 export const Route = createFileRoute('/projects/$projectId_/sources/$sourceId')({
-    loader: ({ params: { projectId, sourceId } }) => {
+    loader: async ({ context: { queryClient }, params: { projectId, sourceId } }) => {
         const project = fakeProject(projectId);
+
+        if (project === undefined) {
+            return { stored: await readStored(queryClient, projectId, sourceId) };
+        }
         const found = fakeSource(projectId, sourceId);
 
-        if (project === undefined || found === undefined) {
+        if (found === undefined) {
             throw notFound();
         }
 
-        return { project, ...found };
+        return { sample: { project, ...found } };
     },
     component: SourceLayout
 });
+
+// `BAD_REQUEST` is an address whose id no Source can have.
+const gone = new Set(['source.notFound', 'BAD_REQUEST']);
+
+async function readStored(queryClient: QueryClient, projectId: string, sourceId: string) {
+    const [stored, text] = await Promise.all([
+        queryClient.query({ ...orpc.projects.list.queryOptions(), staleTime: 'static' }),
+        queryClient
+            .query({
+                ...orpc.sources.read.queryOptions({ input: { id: sourceId } }),
+                staleTime: 'static'
+            })
+            .catch((error: unknown) => {
+                throw gone.has(errorCode(error)) ? notFound() : error;
+            }),
+        // Read with the text, so both show in one step. The page names a failure.
+        queryClient
+            .query(orpc.words.knownIn.queryOptions({ input: { sourceId } }))
+            .catch(() => undefined)
+    ]);
+    const project = stored.find(({ id }) => id === projectId);
+
+    if (project === undefined || text.source.projectId !== projectId) {
+        throw notFound();
+    }
+
+    return { project, text };
+}
+
+/** A stored Source, or a sample one of the screenshots, which main does not know. */
+function SourceLayout() {
+    const { stored, sample } = Route.useLoaderData();
+
+    return stored === undefined ? <SampleSource {...sample} /> : <StoredSource {...stored} />;
+}
+
+/**
+ * The header of a stored Source over the Reader.
+ * shortcut: no Coverage until #169, and no menu and no other tabs until those read main.
+ */
+function StoredSource({ project, text: { source } }: Awaited<ReturnType<typeof readStored>>) {
+    const { t } = useTranslation();
+    const [options, setOptions] = useReadingOptions();
+
+    return (
+        <div className="flex h-full flex-col">
+            <PageHeader
+                title={source.title}
+                titleLang={textLang(source.title)}
+                meta={t(`sources.format.${source.fileName === undefined ? 'pasted' : 'txt'}`)}
+                density="reader"
+                breadcrumb={[
+                    <Link key="projects" to="/">
+                        {t('projects.title')}
+                    </Link>,
+                    <Link
+                        key="project"
+                        to="/projects/$projectId/sources"
+                        params={{ projectId: project.id }}
+                        lang={textLang(project.name)}
+                    >
+                        {project.name}
+                    </Link>
+                ]}
+                readingOptions={
+                    <ReadingOptions
+                        values={options}
+                        defaults={readingDefaults}
+                        jlptListActive={false}
+                        onChange={setOptions}
+                        onReset={() => {
+                            setOptions(readingDefaults);
+                        }}
+                    />
+                }
+            />
+            <Tabs aria-label={t('source.tabs.label')} className="shrink-0 px-7">
+                <Link
+                    to="/projects/$projectId/sources/$sourceId/reader"
+                    params={{ projectId: project.id, sourceId: source.id }}
+                    className={tabClasses}
+                >
+                    {t('source.tabs.reader')}
+                </Link>
+            </Tabs>
+            {/* As in a sample Source: a new Source starts over, and a small window scrolls. */}
+            <div key={source.id} className="flex min-h-90 flex-1 flex-col">
+                <Outlet />
+            </div>
+        </div>
+    );
+}
 
 const tabs = [
     { to: '/projects/$projectId/sources/$sourceId/reader', label: 'reader' },
@@ -39,11 +138,14 @@ const tabs = [
 ] as const;
 
 /** The Source header, with its coverage, Reading options and Source menu, over its tabs. */
-function SourceLayout() {
+function SampleSource({
+    project,
+    source,
+    group
+}: { project: FakeProject } & NonNullable<ReturnType<typeof fakeSource>>) {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const toasts = useToastManager();
-    const { project, source, group } = Route.useLoaderData();
     const [coverageOpen, setCoverageOpen] = useState(false);
     const [options, setOptions] = useReadingOptions();
     const [dialog, setDialog] = useState<'rename' | 'delete'>();

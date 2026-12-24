@@ -54,6 +54,8 @@ export const stubText = [
     // The queries the Search rows type.
     '魔法',
     'ぬるぽ',
+    // The rest of the stored text after its word 旅.
+    'の途中。',
     ...Object.values(readingOptionsKeys),
     runtimeInfo.platform,
     dataPath,
@@ -131,6 +133,21 @@ export const screens: [name: string, render: () => Promise<void>][] = [
             await stub.sources.create({ projectId: id, title: '星降る森の旅人', text: '魔法' }, {});
             renderRoute(`/projects/${id}/sources`, stub);
             await screen.findByRole('link', { name: '星降る森の旅人', current: false });
+        }
+    ],
+    [
+        'a stored Source with the Word detail',
+        async () => {
+            const stub = createApiStub();
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            const source = await stub.sources.create(
+                { projectId: id, title: '星降る森の旅人', text: '魔法' },
+                {}
+            );
+            renderRoute(`/projects/${id}/sources/${source.id}/reader`, stub);
+            await userEvent.click(await screen.findByRole('button', { name: '魔法使い' }));
+            await screen.findByText('まほうつかい');
+            await settled(await screen.findByRole('dialog'));
         }
     ],
     [
