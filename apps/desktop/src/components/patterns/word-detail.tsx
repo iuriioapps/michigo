@@ -117,7 +117,7 @@ export interface WordDetailProps extends Omit<ComponentProps<'div'>, 'children'>
     onNewWordList?: () => void;
     onAddToCardQueue?: () => void;
     onRemoveFromCardQueue?: () => void;
-    /** Leaves out Names, Stopwords and Delete, for a stored word until the app can do them. */
+    /** Leaves out Names and Stopwords, for a stored word until the app can do them. */
     limited?: boolean;
     /** Reported on blur or Enter, not on every key. */
     onTranslationChange?: Commit;
@@ -670,7 +670,7 @@ export function WordDetail({
                     )}
                 </>
             )}
-            {remove === undefined || limited ? null : (
+            {remove === undefined ? null : (
                 <>
                     <Separator />
                     <Button variant="danger" size="sm" className="self-start" onClick={onDelete}>

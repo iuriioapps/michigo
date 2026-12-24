@@ -23,6 +23,8 @@ export function useWordAction() {
     const router = useRouter();
     const { mutate } = useMutation({
         mutationKey,
+        // The recount goes by the last delete, so it must not be forgotten.
+        gcTime: Infinity,
         mutationFn: async ({ kind, ids }: Omit<WordAction, 'run'>) => {
             const run = crypto.randomUUID();
             const title = t(`wordAction.running.${kind}`, { count: ids.length });

@@ -646,6 +646,54 @@ describe('a stored Source', () => {
             .toBe(true);
     });
 
+    it('deletes a word that the learner made, and reads the text again', async () => {
+        const api = createApiStub();
+        await api.words.make({ kind: 'promoted', text: 'の', reading: 'の' }, {});
+        const { router } = await openStored(api);
+        const change = vi.spyOn(api.words, 'change');
+        const again = vi.spyOn(router, 'invalidate');
+        await userEvent.click((await words('の'))[0]!);
+
+        const remove = await screen.findByRole('button', { name: 'Delete word' });
+        await userEvent.click(remove);
+        const question = await screen.findByRole('alertdialog', { name: 'Delete の?' });
+        expect(within(question).getByText('The text is Unrecognized again.')).toBeInTheDocument();
+        await userEvent.click(within(question).getByRole('button', { name: 'Cancel' }));
+        expect(change).not.toHaveBeenCalled();
+
+        await userEvent.click(remove);
+        await userEvent.click(
+            within(await screen.findByRole('alertdialog')).getByRole('button', {
+                name: 'Delete word'
+            })
+        );
+        expect(await screen.findByText('Deleted 1 word')).toBeInTheDocument();
+        expect(change.mock.lastCall?.[0]).toMatchObject({ kind: 'delete', ids: [3] });
+        expect(screen.queryByRole('dialog', { name: 'Word detail' })).toBeNull();
+        await expect.poll(() => again.mock.calls.length).toBe(1);
+        await expect.poll(async () => (await words('の'))[0]?.ariaDescription).toBe('Unrecognized');
+        await expect.poll(async () => document.activeElement === (await words('の'))[0]).toBe(true);
+    });
+
+    it('asks before it deletes a Compound, and has no Delete for another word', async () => {
+        const api = createApiStub();
+        await api.words.make({ kind: 'compound', text: 'の', reading: '' }, {});
+        await openStored(api);
+
+        await userEvent.click((await words('の'))[0]!);
+        await userEvent.click(await screen.findByRole('button', { name: 'Delete Compound' }));
+        const question = await screen.findByRole('alertdialog', {
+            name: 'Delete the Compound の?'
+        });
+        expect(within(question).getByText(/counts as its parts again/)).toBeInTheDocument();
+        await userEvent.keyboard('{Escape}{Escape}');
+        await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
+
+        await userEvent.click((await words('旅'))[0]!);
+        await screen.findByRole('textbox', { name: 'My note' });
+        expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+    });
+
     it('offers no Compound across two Lines, and Escape drops a selection', async () => {
         await openStored(createApiStub());
 

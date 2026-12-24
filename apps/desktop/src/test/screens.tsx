@@ -221,6 +221,22 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'the question before a Compound is deleted',
+        async () => {
+            const stub = createApiStub();
+            await stub.words.make({ kind: 'compound', text: 'の', reading: 'の' }, {});
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            const source = await stub.sources.create(
+                { projectId: id, title: '星降る森の旅人', text: '魔法' },
+                {}
+            );
+            renderRoute(`/projects/${id}/sources/${source.id}/reader`, stub);
+            await userEvent.click(await screen.findByRole('button', { name: 'の' }));
+            await userEvent.click(await screen.findByRole('button', { name: /Delete Compound/ }));
+            await settled(await screen.findByRole('alertdialog'));
+        }
+    ],
+    [
         'the Source menu of a stored Source',
         async () => {
             const stub = createApiStub();
