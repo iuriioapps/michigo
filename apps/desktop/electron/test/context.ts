@@ -23,6 +23,12 @@ export function createTestContext(overrides: Partial<RpcContext> = {}): RpcConte
             stop: async () => undefined,
             installed: () => undefined
         },
+        tokenizer: {
+            run: async () => {
+                throw new Error('no tokenizer in this test');
+            },
+            setUserWords: () => undefined
+        },
         manifest: {
             info: async () => ({ url: 'https://example.org/', own: true, items: [] }),
             archiveUrls: async () => []

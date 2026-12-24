@@ -34,6 +34,10 @@ function setup(dictionaryDir: string, build: TokenizerBuild) {
             const answer = serveTokenizer({
                 dictionaryDir,
                 build,
+                run: (input, readText) => ({
+                    input,
+                    kinds: readText(String(input)).map(({ kind }) => kind)
+                }),
                 log: { info: write, warn: write, error: write },
                 post: message => {
                     setImmediate(() => child.emit('message', structuredClone(message)));
@@ -74,7 +78,7 @@ describe('the tokenizer process', () => {
             'tokenizer.call.done',
             'tokenizer.call.done'
         ]);
-        expect(lines[1]?.fields).toMatchObject({ actionId: 'action-1', texts: 2 });
+        expect(lines[1]?.fields).toMatchObject({ actionId: 'action-1', call: 'tokenize' });
         expect(JSON.stringify(lines)).not.toContain('古い');
     });
 
@@ -87,6 +91,18 @@ describe('the tokenizer process', () => {
         expect(pieces.map(({ length }) => length)).toEqual([4000, 1, 4000, 0, 1]);
         expect(lines.filter(({ event }) => event === 'tokenizer.call.done')).toHaveLength(2);
         await expect(client.tokenize([])).resolves.toEqual([]);
+    });
+
+    it('runs the work of the app on the pieces, with the words of the learner', async ({
+        tiny
+    }) => {
+        const { client } = setup(tiny.dir, tiny.build);
+        client.setUserWords(['古い本']);
+
+        await expect(client.run('古い本を', 'action-1')).resolves.toEqual({
+            input: '古い本を',
+            kinds: ['userWord', 'lexeme']
+        });
     });
 
     it('uses the words of the learner at once, and again after a restart', async ({ tiny }) => {

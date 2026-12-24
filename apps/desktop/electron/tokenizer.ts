@@ -3,6 +3,8 @@ import path from 'node:path';
 import { TOKENIZER_BUILD, type TokenizerClient, createTokenizerClient } from '@michigo/tokenizer';
 import { utilityProcess } from 'electron';
 
+import type { TokenizerSetup } from './tokenizer-setup';
+
 export interface TokenizerOptions {
     /** The folder of the bundle, which holds `tokenizer-process.js`. */
     readonly moduleDir: string;
@@ -31,4 +33,19 @@ export function createTokenizer(options: TokenizerOptions): TokenizerClient {
         onLog,
         onExit
     });
+}
+
+/** Opens the dictionary as soon as it is installed, so that the first Source does not wait for it. */
+export async function warmUp(
+    setup: Pick<TokenizerSetup, 'subscribe'>,
+    tokenizer: Pick<TokenizerClient, 'tokenize'>
+): Promise<void> {
+    for await (const { state } of setup.subscribe()) {
+        if (state === 'ready') {
+            // The process logs why it fails, and the first Source tries again.
+            await tokenizer.tokenize(['']).catch(() => undefined);
+
+            return;
+        }
+    }
 }

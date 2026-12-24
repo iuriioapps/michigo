@@ -2,12 +2,15 @@
 import { createLogger } from '@michigo/log';
 import { serveTokenizer } from '@michigo/tokenizer/serve';
 
+import { runReadSource } from './read-source-words';
+
 // main.ts passes these when it starts this utility process.
 const [dictionaryDir = '', dataDir = '', homeDir = ''] = process.argv.slice(2);
 const { parentPort } = process;
 
 const answer = serveTokenizer({
     dictionaryDir,
+    run: runReadSource,
     post: message => {
         parentPort.postMessage(message);
     },

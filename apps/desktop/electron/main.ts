@@ -30,7 +30,7 @@ import { createMainErrors } from './rpc/app';
 import { runSmoke } from './smoke';
 import { createStartup } from './startup';
 import type { StorageWorkerData } from './storage-worker';
-import { createTokenizer } from './tokenizer';
+import { createTokenizer, warmUp } from './tokenizer';
 import { createTokenizerSetup } from './tokenizer-setup';
 
 // import.meta.dirname is unavailable once bundled; derive it from the URL.
@@ -283,6 +283,16 @@ if (app.commandLine.hasSwitch('smoke-tokenize')) {
         log: log.main
     });
 
+    const tokenizer = createTokenizer({
+        moduleDir,
+        dataDir,
+        homeDir: app.getPath('home'),
+        onLog: logOptions.write,
+        onExit: exitCode => {
+            log.main.error('tokenizer', 'tokenizer.process.stopped', { exitCode });
+        }
+    });
+
     nativeTheme.on('updated', () => {
         for (const window of BrowserWindow.getAllWindows()) {
             window.setBackgroundColor(pageColor());
@@ -317,6 +327,7 @@ if (app.commandLine.hasSwitch('smoke-tokenize')) {
                 mainErrors,
                 startup,
                 tokenizerSetup,
+                tokenizer,
                 manifest,
                 stores: actionId => storage.stores(actionId),
                 applyTheme,
@@ -324,6 +335,7 @@ if (app.commandLine.hasSwitch('smoke-tokenize')) {
             })
         );
         void tokenizerSetup.start();
+        void warmUp(tokenizerSetup, tokenizer);
         // The first frame has the saved theme. A database that is slow to open, as during a
         // migration, does not hold the window back.
         await Promise.race([themed.promise, setTimeoutAsync(300)]);
@@ -351,6 +363,7 @@ if (app.commandLine.hasSwitch('smoke-tokenize')) {
 
     app.on('will-quit', event => {
         event.preventDefault();
+        tokenizer.close();
         const timeout = new Promise(resolve => {
             setTimeout(resolve, 2000);
         });

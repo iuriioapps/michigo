@@ -26,6 +26,8 @@ export interface TokenizerClient {
      * answer to one text in one step.
      */
     tokenize(texts: readonly string[], actionId?: string): Promise<readonly Piece[][]>;
+    /** Hands `input` to the `run` of `serveTokenizer` and returns what that returns. */
+    run(input: unknown, actionId?: string): Promise<unknown>;
     /** Replaces the Compounds and promoted words, for every call after this one. */
     setUserWords(words: readonly string[]): void;
     /**
@@ -39,7 +41,7 @@ export interface TokenizerClient {
 const BATCH_CHARACTERS = 5000;
 
 export function createTokenizerClient(options: TokenizerClientOptions): TokenizerClient {
-    const calls = new Map<number, PromiseWithResolvers<readonly Piece[][]>>();
+    const calls = new Map<number, PromiseWithResolvers<unknown>>();
     let userWords: readonly string[] = [];
     let child: TokenizerProcess | undefined;
     let closed = false;
@@ -55,7 +57,7 @@ export function createTokenizerClient(options: TokenizerClientOptions): Tokenize
 
         calls.delete(message.id);
         if (message.kind === 'result') {
-            call?.resolve(message.pieces);
+            call?.resolve(message.value);
         } else {
             // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the process sends only codes.
             call?.reject(new MichigoError(message.code as `${string}.${string}`));
@@ -93,31 +95,40 @@ export function createTokenizerClient(options: TokenizerClientOptions): Tokenize
         }
     }
 
-    async function send(texts: readonly string[], actionId: string | undefined) {
-        const call = Promise.withResolvers<readonly Piece[][]>();
+    async function send(
+        request:
+            | { readonly kind: 'tokenize'; readonly texts: readonly string[] }
+            | { readonly kind: 'run'; readonly input: unknown },
+        actionId: string | undefined
+    ) {
+        if (closed) {
+            throw new MichigoError('tokenizer.stopped');
+        }
+        if (child === undefined) {
+            start();
+        }
+        const call = Promise.withResolvers<unknown>();
         const id = nextId;
 
         nextId += 1;
         calls.set(id, call);
-        post({ kind: 'tokenize', id, actionId, texts });
+        post({ ...request, id, actionId });
 
         return call.promise;
     }
 
     return {
         async tokenize(texts, actionId) {
-            if (closed) {
-                throw new MichigoError('tokenizer.stopped');
-            }
-            if (child === undefined) {
-                start();
-            }
             const answers = await Promise.all(
-                batches(texts).map(async batch => send(batch, actionId))
+                batches(texts).map(async batch =>
+                    send({ kind: 'tokenize', texts: batch }, actionId)
+                )
             );
 
-            return answers.flat();
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the process answers `tokenize` with this.
+            return (answers as Piece[][][]).flat();
         },
+        run: async (input, actionId) => send({ kind: 'run', input }, actionId),
         setUserWords(words) {
             // A copy, because a restart sends them again.
             userWords = [...words];

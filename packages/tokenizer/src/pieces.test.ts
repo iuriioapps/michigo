@@ -39,6 +39,15 @@ describe('readPieces', () => {
         ]);
     });
 
+    it('cuts a phrase that does not end, and keeps the places after the cut', () => {
+        const pieces = readPieces('あ'.repeat(2001), none, phrase => [token(phrase)]);
+
+        expect(pieces.map(({ start, length }) => [start, length])).toEqual([
+            [0, 2000],
+            [2000, 1]
+        ]);
+    });
+
     it('drops every token without kana or kanji', () => {
         expect(
             read(token('ＡＢ'), token('12'), token('…'), token('ー'), token('々'), token('x', true))

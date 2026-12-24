@@ -154,6 +154,16 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
             showLogs: () => Promise.resolve(),
             choose: () => Promise.resolve({ path: '/Backups/Michigo' })
         },
+        sources: {
+            create: ({ projectId, title }) =>
+                Promise.resolve({
+                    id: crypto.randomUUID(),
+                    projectId,
+                    title,
+                    format: 'text',
+                    createdAt
+                })
+        },
         settings: {
             get: () => Promise.resolve(settings),
             set: changes => {
