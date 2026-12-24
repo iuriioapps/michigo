@@ -2,7 +2,8 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    # App releases only: another tag that starts with "v" must not start one.
+    tags: ['v[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+-*']
 
 jobs:
   # Gate every platform build on the same checks CI runs, once.
@@ -38,13 +39,34 @@ jobs:
 
       - run: pnpm check
 
-  desktop:
+  # electron-builder creates a draft when it finds none, so six builds at once could make several.
+  draft:
     needs: verify
-    # Electron apps must be built on the OS they target.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create the draft release
+        run: gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "${GITHUB_REF_NAME#v}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+
+  desktop:
+    needs: draft
+    # Each build runs on its own OS and architecture, because pnpm installs the native binding of
+    # the host only.
     strategy:
+      # A failed build must not stop the uploads of the others.
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        include:
+          - { os: macos-latest, arch: arm64 }
+          - { os: macos-15-intel, arch: x64 }
+          - { os: windows-latest, arch: x64 }
+          - { os: windows-11-arm, arch: arm64 }
+          - { os: ubuntu-24.04, arch: x64 }
+          - { os: ubuntu-24.04-arm, arch: arm64 }
     runs-on: ${{ matrix.os }}
     permissions:
       # electron-builder needs write access to create the draft release.
@@ -73,7 +95,7 @@ jobs:
         run: npm pkg set version="${GITHUB_REF_NAME#v}"
 
       - name: Package and upload to draft release
-        run: pnpm --filter @michigo/desktop release
+        run: pnpm --filter @michigo/desktop release --${{ matrix.arch }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Builds are UNSIGNED for now. macOS will be Gatekeeper-blocked and

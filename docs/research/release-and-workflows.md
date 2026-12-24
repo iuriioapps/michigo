@@ -65,11 +65,11 @@ DMG, AppImage and deb names already differ by arch (x64 has no suffix, arm64 has
 
 ### Linux arm64 builds deb and AppImage with the bundled tools
 
-The premise that the bundled fpm is x86_64 is out of date. In 26.18.0, `getFpmPath()` picks `fpm-1.17.0-ruby-3.4.3-linux-arm64v8.7z` when `process.arch` is `arm64`. The x86 download was the bug in electron-builder #9413 and #9563, both fixed from 26.3.3 on. `USE_SYSTEM_FPM=true` (and `CUSTOM_FPM_PATH`) still exist as a fallback: install fpm with `gem install fpm` and set the variable. The legacy AppImage toolset that the repo uses (`toolsets.appimage` unset) holds `linux-arm64/mksquashfs` and `runtime-arm64` (measured by listing `appimage-12.0.1.7z`). No run on `ubuntu-24.04-arm` was made, so #142 proves it.
+The premise that the bundled fpm is x86_64 is out of date. In 26.18.0, `getFpmPath()` picks `fpm-1.17.0-ruby-3.4.3-linux-arm64v8.7z` when `process.arch` is `arm64`. The x86 download was the bug in electron-builder #9413 and #9563, both fixed from 26.3.3 on. `USE_SYSTEM_FPM=true` (and `CUSTOM_FPM_PATH`) still exist as a fallback: install fpm with `gem install fpm` and set the variable. The legacy AppImage toolset that the repo uses (`toolsets.appimage` unset) holds `linux-arm64/mksquashfs` and `runtime-arm64` (measured by listing `appimage-12.0.1.7z`). A trial run on 2026-12-23 built both files on `ubuntu-24.04` and `ubuntu-24.04-arm`. A deb also needs `homepage` in `package.json` and a `maintainer`, or the build stops.
 
 ### NSIS builds on windows-11-arm under x86 emulation
 
-The legacy NSIS toolset (`nsis-3.0.4.1.7z`) holds `Bin/makensis.exe`, which is a 32-bit x86 PE file (measured with `file`). Windows 11 on Arm runs x86 programs under emulation, so the build should work, and the installer stub is x86 too. No Windows arm64 machine was available. Also unverified: whether `pnpm/action-setup` installs pnpm 12 on Windows arm64. #142 checks both.
+The legacy NSIS toolset (`nsis-3.0.4.1.7z`) holds `Bin/makensis.exe`, which is a 32-bit x86 PE file (measured with `file`). Windows 11 on Arm runs x86 programs under emulation, so the build should work, and the installer stub is x86 too. A trial run on 2026-12-23 confirmed it on `windows-11-arm`, with pnpm 12 from `pnpm/action-setup`.
 
 ### Sources
 
@@ -234,8 +234,7 @@ Put the user docs in `docs/user/` (one page per topic: import schemas, the custo
 
 ## Open points
 
-- `windows-11-arm`: NSIS under emulation, pnpm 12 through `pnpm/action-setup`, and the first arm64 hash. Owned by #142 and #141.
-- `ubuntu-24.04-arm`: the first deb and AppImage build with the arm64 fpm. Owned by #142.
+- `windows-11-arm`: the first arm64 token hash. Owned by #141. A trial run on 2026-12-23 built the NSIS installer, installed pnpm 12 and loaded `lindera` 7.4.2 there.
 - Whether the AppArmor restriction is on for `ubuntu-24.04`, `ubuntu-24.04-arm` and 26.04 today, and whether the sysctl lets the sandboxed app start. Owned by #141.
 - `macos-15-intel` or `macos-26-intel` for the x64 build. The owner decides, on #118 and #141.
 - The DPR of the virtual display on `macos-latest`, and whether `--force-device-scale-factor=1` gives stable baselines. Owned by #163.
