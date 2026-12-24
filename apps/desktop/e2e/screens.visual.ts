@@ -30,8 +30,8 @@ const dataDir = '/tmp/michigo-visual';
 const WIDTH = 900;
 const HEIGHT = 600;
 const variants = [
-    ...[1, 1.25, 1.5, 2].map(zoom => ({ theme: 'light', zoom })),
-    { theme: 'dark', zoom: 1 }
+    ...[1, 1.25, 1.5, 2].map(zoom => ({ theme: 'light' as const, zoom })),
+    { theme: 'dark' as const, zoom: 1 }
 ] as const;
 
 let app: ChildProcess;
@@ -189,6 +189,22 @@ async function compare(name: string, actual: Buffer, expected: Buffer) {
     return pixels;
 }
 
+// The headings that break inside a word, which a comparison with a baseline would accept for good.
+const brokenHeadingsScript = `[...document.querySelectorAll('h1, h2, h3')].filter(heading => {
+    const texts = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+        for (const word of texts.currentNode.data.matchAll(/[A-Za-z]+/g)) {
+            const range = document.createRange();
+            range.setStart(texts.currentNode, word.index);
+            range.setEnd(texts.currentNode, word.index + word[0].length);
+            if (new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size > 1) {
+                return true;
+            }
+        }
+    }
+    return false;
+}).map(heading => heading.textContent)`;
+
 describe.each(variants)('every screen in $theme at $zoom', ({ theme, zoom }) => {
     beforeAll(async () => {
         await start(zoom);
@@ -200,13 +216,9 @@ describe.each(variants)('every screen in $theme at $zoom', ({ theme, zoom }) => 
         });
         // Their style is a setting of the system, and one style takes room from the page.
         await cdp.send('Emulation.setScrollbarsHidden', { hidden: true });
-        await cdp.send('Emulation.setEmulatedMedia', {
-            features: [
-                { name: 'prefers-color-scheme', value: theme },
-                // A finished transition can leave an edge drawn in another way.
-                { name: 'prefers-reduced-motion', value: 'reduce' }
-            ]
-        });
+        // Not over CDP, which leaves the frame of the card preview in the light theme. With reduced
+        // motion, because a finished transition can leave an edge drawn in another way.
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
     });
 
     afterAll(stop);
@@ -216,6 +228,9 @@ describe.each(variants)('every screen in $theme at $zoom', ({ theme, zoom }) => 
         const baseline = path.join(baselinesDir, `${name}.png`);
         await show(page, screen);
         await settled(page);
+        // shortcut: not at 200%, where the open sidebar leaves the Word detail no room (#531).
+        const broken = zoom < 2 ? await page.evaluate(brokenHeadingsScript) : [];
+        expect(broken).toEqual([]);
         const actual = await capture();
 
         if (update) {
