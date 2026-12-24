@@ -1,5 +1,15 @@
 import type * as fs from 'node:fs/promises';
-import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import {
+    mkdir,
+    mkdtemp,
+    open,
+    readFile,
+    readdir,
+    rename,
+    rm,
+    stat,
+    writeFile
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { zstdCompressSync } from 'node:zlib';
@@ -13,7 +23,11 @@ import { installDictionary, removeLeftovers } from './install';
 vi.mock('node:fs/promises', async importOriginal => {
     const actual = await importOriginal<typeof fs>();
 
-    return { ...actual, rename: vi.fn<typeof rename>(actual.rename) };
+    return {
+        ...actual,
+        open: vi.fn<typeof open>(actual.open),
+        rename: vi.fn<typeof rename>(actual.rename)
+    };
 });
 
 const systemError = (code: string) => Object.assign(new Error(code), { code, syscall: 'rename' });
@@ -131,7 +145,18 @@ describe('installDictionary', () => {
         await expect(readdir(dir)).resolves.toEqual(['build']);
     });
 
+    it('does not use the dates of the archive, which a FAT disk can refuse', async ({ dir }) => {
+        const [folder, entry] = [good[0]!, file('./dict.words')];
+        const old = { ...entry, header: { ...entry.header, mtime: new Date(0) } };
+
+        const { root } = await install(dir, zstdCompressSync(await packTar([folder, old])));
+
+        const { mtimeMs } = await stat(path.join(root, 'new/dict.words'));
+        expect(mtimeMs).toBeGreaterThan(0);
+    });
+
     it('waits for a file that Windows holds open', async ({ dir }) => {
+        vi.mocked(open).mockRejectedValueOnce(systemError('EBUSY'));
         vi.mocked(rename).mockRejectedValueOnce(systemError('EPERM'));
 
         const result = await install(dir, zstdCompressSync(goodArchive));
