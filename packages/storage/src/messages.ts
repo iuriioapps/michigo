@@ -6,21 +6,17 @@ export type StorageState =
     /** `code` is a Michigo error code, such as `storage.inUse`. */
     | { readonly state: 'failed'; readonly code: string };
 
+/** A message of oRPC, which carries the calls and their answers. */
+interface CallMessage {
+    readonly kind: 'call';
+    readonly data: unknown;
+}
+
 /** What the main process sends to the storage worker. */
-export type ToWorker =
-    | {
-          readonly kind: 'call';
-          readonly id: number;
-          readonly actionId: string | undefined;
-          readonly store: string;
-          readonly method: string;
-          readonly args: readonly unknown[];
-      }
-    | { readonly kind: 'close' };
+export type ToWorker = CallMessage | { readonly kind: 'close' };
 
 /** What the storage worker sends back. */
 export type FromWorker =
+    | CallMessage
     | { readonly kind: 'state'; readonly state: StorageState }
-    | { readonly kind: 'log'; readonly line: string }
-    | { readonly kind: 'result'; readonly id: number; readonly value: unknown }
-    | { readonly kind: 'failed'; readonly id: number; readonly code: string };
+    | { readonly kind: 'log'; readonly line: string };

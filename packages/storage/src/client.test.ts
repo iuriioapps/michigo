@@ -86,6 +86,34 @@ describe('createStorageClient', () => {
         expect(second.states).toEqual([{ state: 'opening' }, { state: 'ready' }]);
     });
 
+    it('reaches every store method with its input', async ({ dataDir }) => {
+        const { projects, settings } = setup(dataDir).client.stores();
+        const renamed = await projects.create({ name: 'Starfall' });
+        const deleted = await projects.create({ name: 'Lyrics' });
+
+        await projects.rename({ id: renamed.id, name: '星降る森' });
+        await projects.delete(deleted.id);
+        await settings.set({ theme: 'dark' });
+
+        await expect(projects.list()).resolves.toEqual([{ ...renamed, name: '星降る森' }]);
+        await expect(settings.get()).resolves.toMatchObject({ theme: 'dark' });
+    });
+
+    it('answers the calls made just before close', async ({ dataDir }) => {
+        const { client } = setup(dataDir);
+        const calls = [
+            client.stores().projects.create({ name: 'Starfall' }),
+            client.stores().projects.list()
+        ];
+
+        await client.close();
+
+        await expect(Promise.all(calls)).resolves.toMatchObject([
+            { name: 'Starfall' },
+            [{ name: 'Starfall' }]
+        ]);
+    });
+
     it('logs each call with its actionId and without its input', async ({ dataDir }) => {
         const { client, lines } = setup(dataDir);
 
@@ -187,6 +215,77 @@ describe('createStorageClient', () => {
         await expect(client.stores().projects.list()).rejects.toThrow('storage.stopped');
         expect(states.at(-1)).toEqual({ state: 'failed', code: 'storage.stopped' });
         expect(workers).toHaveLength(1);
+    });
+
+    it('hands the input to the worker as it is, so that no thread walks a large one', async ({
+        dataDir
+    }) => {
+        const { client, workers } = setup(dataDir, 'never');
+        const input = { name: 'Starfall' };
+        const posted: unknown[] = [];
+        workers[0]!.postMessage = message => posted.push(message);
+
+        const held = client.stores().projects.create(input);
+        await expect.poll(() => posted).toHaveLength(1);
+
+        // The same object, not an equal one: oRPC rebuilds what it serializes itself.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the message format of oRPC.
+        const { data } = posted[0] as { data: { p: { b: { json: { value: unknown } } } } };
+        expect(data.p.b.json.value).toBe(input);
+
+        workers[0]?.die();
+        await expect(held).rejects.toThrow('storage.stopped');
+    });
+
+    it('gets the result from the worker as it is', async ({ dataDir }) => {
+        const { client, workers } = setup(dataDir);
+        const received: unknown[] = [];
+        workers[0]!.on('message', message => {
+            if (message.kind === 'call') {
+                received.push(message.data);
+            }
+        });
+
+        await client.stores().projects.list();
+
+        // The serializer of oRPC would send a string.
+        expect(received).toEqual([expect.any(Object)]);
+    });
+
+    it('lets a listener call a store and retry as soon as it hears that the open failed', async () => {
+        const workers: EventEmitter[] = [];
+        const posted: unknown[] = [];
+        let early: Promise<unknown> | undefined;
+        const client = createStorageClient({
+            start() {
+                const events = new EventEmitter();
+                workers.push(events);
+
+                return Object.assign(events, {
+                    postMessage: (message: unknown) => posted.push(message)
+                });
+            },
+            onState(state) {
+                if (state.state === 'failed' && early === undefined) {
+                    early = client.stores().projects.list();
+                    client.retry();
+                }
+            },
+            onLog: () => undefined,
+            onError: () => undefined
+        });
+
+        workers[0]?.emit('message', {
+            kind: 'state',
+            state: { state: 'failed', code: 'storage.inUse' }
+        });
+        await expect(early).rejects.toThrow('storage.inUse');
+
+        const held = client.stores().projects.list();
+        await expect.poll(() => posted).toHaveLength(1);
+        expect(workers).toHaveLength(2);
+        workers[1]?.emit('exit');
+        await expect(held).rejects.toThrow('storage.stopped');
     });
 
     it('takes no call after close', async ({ dataDir }) => {

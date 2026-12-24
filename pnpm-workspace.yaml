@@ -18,6 +18,11 @@ catalog:
   # Peer-depends on the exact vitest version; Dependabot bumps both together.
   '@vitest/coverage-v8': 5.1.2
   zod: ^4.6.7
+  # One version for all four (.claude/rules/dependencies.md).
+  '@orpc/client': ^1.17.4
+  '@orpc/contract': ^1.17.4
+  '@orpc/server': ^1.17.4
+  '@orpc/tanstack-query': ^1.17.4
   # Exact: a dictionary works only with the version that built it (.claude/rules/tokenizer.md).
   lindera: 7.4.2
   # Tests only: Node 24 has no Temporal, Electron 45 does.
