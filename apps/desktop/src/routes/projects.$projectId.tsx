@@ -21,6 +21,7 @@ import { orpc } from '@/lib/rpc';
 
 import { useProjectCoverage } from './-components/project-coverage';
 import { useRecount } from './-components/use-recount';
+import { changeWordView } from './-components/word-view-state';
 
 export const Route = createFileRoute('/projects/$projectId')({
     // The loader decides whether the page exists, so the component never sees a missing Project.
@@ -116,21 +117,18 @@ function ProjectLayout() {
                             target={project.target}
                             targetSetOn={project.targetSetOn}
                             wordsLeft={project.wordsLeft}
-                            onShowGapWords={
-                                // shortcut: the Words tab lists no stored words, until #178.
-                                fakeProject(project.id) === undefined
-                                    ? undefined
-                                    : () => {
-                                          setCoverageOpen(false);
-                                          void navigate({
-                                              to: '/projects/$projectId/words',
-                                              params: { projectId: project.id },
-                                              state: { known: 'gap', presetAt: Date.now() },
-                                              // From the Words tab itself, so Back does not apply the preset again.
-                                              replace: onWords
-                                          });
-                                      }
-                            }
+                            onShowGapWords={() => {
+                                setCoverageOpen(false);
+                                // A sample Project takes it from the state of the address.
+                                changeWordView(project.id, { known: 'gap' });
+                                void navigate({
+                                    to: '/projects/$projectId/words',
+                                    params: { projectId: project.id },
+                                    state: { known: 'gap', presetAt: Date.now() },
+                                    // From the Words tab itself, so Back does not apply the preset again.
+                                    replace: onWords
+                                });
+                            }}
                             onChangeTarget={() => {
                                 setCoverageOpen(false);
                                 void navigate({

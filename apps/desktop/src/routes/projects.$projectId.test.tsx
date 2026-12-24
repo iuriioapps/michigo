@@ -1487,9 +1487,9 @@ describe('the Coverage of a stored Project', () => {
         expect(screen.queryByRole('alert')).toBeNull();
     });
 
-    it.each(['words', 'grammar'])('says that the %s tab has no list yet', async tab => {
+    it('says that the Grammar tab has no list yet', async () => {
         const { api, project } = await withSource();
-        renderRoute(`/projects/${project.id}/${tab}`, api);
+        renderRoute(`/projects/${project.id}/grammar`, api);
 
         expect(await screen.findByRole('heading', { name: 'Not available yet' })).toBeVisible();
     });

@@ -357,21 +357,26 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                     : Promise.resolve({ ...word });
             },
             list: ({ known, offset, limit }) => {
-                const rows = words
-                    .filter(word => known === 'all' || word.known === (known === 'known'))
-                    .map(({ id, known: isKnown, spellings }) => ({
+                const counted = { sources: 1, occurrences: 1 };
+                const all = [
+                    ...words.map(({ id, known: isKnown, spellings: [spelling] }) => ({
+                        ...counted,
                         wordId: id,
-                        text: spellings[0]?.text ?? '',
-                        reading: spellings[0]?.reading,
-                        occurrences: 1,
-                        sources: 1,
+                        text: spelling?.text ?? '',
+                        reading: spelling?.reading,
                         known: isKnown
-                    }));
+                    })),
+                    { ...counted, text: 'の', known: false }
+                ];
+                // Every unknown word is a Gap word here.
+                const rows = all.filter(
+                    word => known === 'all' || word.known === (known === 'known')
+                );
 
                 return Promise.resolve({
                     rows: rows.slice(offset, offset + limit),
                     total: rows.length,
-                    unrecognized: 0
+                    unrecognized: known === 'known' ? 0 : 1
                 });
             },
             knownIn: () => Promise.resolve(words.filter(word => word.known).map(({ id }) => id)),

@@ -3,17 +3,33 @@ import { useState } from 'react';
 
 import type { ScopeTree } from '@/components/patterns/scope-picker';
 import { WordView } from '@/components/features/word-view';
+import { fakeProject } from '@/fake/projects';
 import { projectSources, sourcesOf } from '@/fake/sources';
 import { wordsIn } from '@/fake/words';
 import { textLang } from '@/lib/lang';
 
-import { NothingToList } from './-components/no-sources';
+import { NoSources } from './-components/no-sources';
+import { useProjectCoverage } from './-components/project-coverage';
+import { StoredWords } from './-components/stored-words';
 
 export const Route = createFileRoute('/projects/$projectId/words')({ component: WordsTab });
 
 const project = getRouteApi('/projects/$projectId');
 
 function WordsTab() {
+    const data = project.useLoaderData();
+    const { project: counted } = useProjectCoverage(data);
+
+    if (fakeProject(data.id) !== undefined) {
+        return <SampleWords />;
+    }
+
+    // Undefined while the Coverage loads, or when it cannot. The page names that itself.
+    return counted.sourceCount === 0 ? <NoSources /> : <StoredWords projectId={data.id} />;
+}
+
+/** The sample Projects of the screenshots, which main does not know. */
+function SampleWords() {
     const { id: projectId, target, wordsLeft } = project.useLoaderData();
     // Show Gap words in the coverage details opens the tab on that Known value.
     const location = useLocation();
@@ -57,7 +73,7 @@ function WordsTab() {
     if (sources.length === 0) {
         return (
             <div className="px-8 pt-4">
-                <NothingToList />
+                <NoSources />
             </div>
         );
     }

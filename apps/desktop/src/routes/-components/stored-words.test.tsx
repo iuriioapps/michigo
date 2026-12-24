@@ -1,0 +1,258 @@
+import type { WordRow } from '@michigo/core/schemas';
+import { ORPCError } from '@orpc/client';
+import { cleanup, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+
+import { type ApiStub, createApiStub, renderRoute } from '@/test/render';
+
+type List = ApiStub['words']['list'];
+
+/** A Project with the group 春, which holds the Source 旅の本, and with one Source of its own. */
+async function setup(change: (api: ApiStub) => Partial<ApiStub['words']> = () => ({})) {
+    const stub = createApiStub();
+    const list = vi.fn<List>(stub.words.list);
+    const api = { ...stub, words: { ...stub.words, list, ...change(stub) } };
+    const { id: projectId } = await api.projects.create({ name: 'Lantern Street' }, {});
+    const group = await api.groups.create({ projectId, name: '春' }, {});
+    const source = await api.sources.create({ projectId, title: '旅の本', text: '旅' }, {});
+    await api.sources.move({ id: source.id, groupId: group.id, index: 0 }, {});
+    await api.sources.create({ projectId, title: '海の本', text: '海' }, {});
+
+    return { api, list, projectId, group, source };
+}
+
+const rows = () =>
+    screen
+        .queryAllByRole('row')
+        .slice(1)
+        .map(row => within(row).queryAllByRole('cell')[0]?.textContent)
+        .filter(text => text !== undefined);
+const lastQuery = (list: ReturnType<typeof vi.fn<List>>) => list.mock.lastCall?.[0];
+
+const word = (id: number): WordRow => ({
+    wordId: id,
+    text: `語${String(id - 1)}`,
+    occurrences: 1,
+    sources: 1,
+    known: false
+});
+
+/** 250 words, more than one window. */
+const many: List = ({ offset, limit }) =>
+    Promise.resolve({
+        rows: Array.from({ length: 250 }, (_, index) => word(index + 1)).slice(
+            offset,
+            offset + limit
+        ),
+        total: 250,
+        unrecognized: 0
+    });
+
+describe('the words of a stored Project', () => {
+    it('open with the unknown ones and their counts', async () => {
+        const { api, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+
+        expect(await screen.findByText('魔法使い')).toHaveAttribute('lang', 'ja');
+        await expect.poll(rows).toEqual(expect.arrayContaining(['魔法使い', '旅', 'の']));
+        for (const name of [/^Unknown\s*3/, /^Gap words\s*3/, /^Known\s*0/, /^All\s*3/]) {
+            expect(await screen.findByRole('radio', { name })).toBeInTheDocument();
+        }
+        expect(screen.getAllByText('3 unknown words (1 Unrecognized)')[0]).toBeVisible();
+        expect(screen.getByText('Sorted by Occurrences, highest first')).toBeVisible();
+        // Nothing gives them yet.
+        expect(screen.queryByRole('columnheader', { name: /JLPT/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Filter' })).toBeNull();
+    });
+
+    it('take the word away that is marked Known, and keep the focus in the table', async () => {
+        const { api, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/words`, api);
+
+        (await screen.findByRole('switch', { name: 'Known: 魔法使い' })).focus();
+        await userEvent.keyboard(' ');
+
+        await expect.poll(() => screen.queryByText('魔法使い')).toBeNull();
+        expect(await screen.findByRole('radio', { name: /^Known\s*1/ })).toBeInTheDocument();
+        await expect
+            .poll(() => document.activeElement?.getAttribute('aria-label'))
+            .toBe('Known: 旅');
+    });
+
+    it('turn the switch back when it cannot be saved', async () => {
+        const { api, projectId } = await setup(() => ({
+            setKnown: () => Promise.reject(new ORPCError('storage.busy'))
+        }));
+        renderRoute(`/projects/${projectId}/words`, api);
+
+        await userEvent.click(await screen.findByRole('switch', { name: 'Known: 旅' }));
+
+        expect(await screen.findByText(/storage\.busy/)).toBeInTheDocument();
+        await expect
+            .poll(() => screen.getByRole('switch', { name: 'Known: 旅' }).ariaChecked)
+            .toBe('false');
+    });
+
+    it('narrow to a group, and keep that with the sort until the learner changes it', async () => {
+        const { api, list, projectId, group } = await setup();
+        const { router } = renderRoute(`/projects/${projectId}/words`, api);
+
+        await userEvent.click(await screen.findByRole('button', { name: /^Scope/ }));
+        await userEvent.click(await screen.findByRole('menuitemradio', { name: /^春/ }));
+        await userEvent.click(await screen.findByRole('button', { name: /^Word\b/ }));
+        await expect
+            .poll(() => lastQuery(list))
+            .toMatchObject({
+                scope: { kind: 'group', id: group.id },
+                sort: { by: 'word', desc: false }
+            });
+
+        await router.navigate({ to: '/' });
+        await router.navigate({ to: '/projects/$projectId/words', params: { projectId } });
+        expect(await screen.findByRole('button', { name: /^Scope\s*春/ })).toBeVisible();
+        await userEvent.click(screen.getByRole('button', { name: /^Occurrences/ }));
+        // Read before, so main is not asked again.
+        expect(await screen.findByText('Sorted by Occurrences, highest first')).toBeVisible();
+
+        // The group goes while the view still names it.
+        await api.groups.delete({ id: group.id }, {});
+        cleanup();
+        renderRoute(`/projects/${projectId}/words`, api);
+        expect(await screen.findByRole('button', { name: /Whole Project/ })).toBeVisible();
+    });
+
+    it('show the Gap words from the Coverage of the Project', async () => {
+        const { api, list, projectId } = await setup();
+        renderRoute(`/projects/${projectId}/sources`, api);
+
+        await userEvent.click(await screen.findByRole('button', { name: /% Coverage/ }));
+        await userEvent.click(await screen.findByRole('button', { name: /Gap words/ }));
+
+        await expect.poll(() => lastQuery(list)?.known).toBe('gap');
+        expect(await screen.findByRole('radio', { name: /^Gap words/ })).toBeChecked();
+    });
+
+    it('read the window that the learner scrolls to', async () => {
+        const list = vi.fn<List>(many);
+        const { api, projectId } = await setup(() => ({ list }));
+        renderRoute(`/projects/${projectId}/words`, api);
+        const table = (await screen.findByText('語0')).closest('table');
+        const offsets = () => new Set(list.mock.calls.map(([{ offset }]) => offset));
+        expect(offsets()).toEqual(new Set([0]));
+
+        table?.parentElement?.scrollTo({ top: 1_000_000 });
+
+        await expect.poll(() => screen.queryByText('語249')).not.toBeNull();
+        expect(offsets()).toContain(150);
+    });
+
+    it('keep the focus when a word far down leaves', async () => {
+        const gone = new Set<number>();
+        const { api, projectId } = await setup(() => ({
+            list: ({ offset, limit }) => {
+                const left = Array.from({ length: 250 }, (_, index) => index + 1)
+                    .filter(id => !gone.has(id))
+                    .map(word);
+
+                return Promise.resolve({
+                    rows: left.slice(offset, offset + limit),
+                    total: left.length,
+                    unrecognized: 0
+                });
+            },
+            setKnown: ({ ids }) => {
+                ids.forEach(id => gone.add(id));
+
+                return Promise.resolve();
+            }
+        }));
+        renderRoute(`/projects/${projectId}/words`, api);
+        const table = (await screen.findByText('語0')).closest('table');
+        table?.parentElement?.scrollTo({ top: 1_000_000 });
+
+        (await screen.findByRole('switch', { name: 'Known: 語240' })).focus();
+        await userEvent.keyboard(' ');
+
+        await expect
+            .poll(() => document.activeElement?.getAttribute('aria-label'))
+            .toBe('Known: 語241');
+    });
+
+    it('say nothing about the new view while they show the rows of the old one', async () => {
+        const rest = Promise.withResolvers<undefined>();
+        const { api, projectId } = await setup(stub => ({
+            list: async (input, options) => {
+                if (input.known === 'known') {
+                    await rest.promise;
+                }
+
+                return stub.words.list(input, options);
+            }
+        }));
+        renderRoute(`/projects/${projectId}/words`, api);
+        await screen.findByText('旅');
+
+        screen.getByRole('radio', { name: /^Known/ }).click();
+
+        expect(screen.getByText('旅')).toBeInTheDocument();
+        expect(screen.queryByText(/unknown words|Known words/)).toBeNull();
+        rest.resolve(undefined);
+        expect(await screen.findByText('No Known words')).toBeInTheDocument();
+        expect(screen.getAllByText('0 Known words')[0]).toBeVisible();
+    });
+
+    it('end the Gap words with a line', async () => {
+        const { api, projectId } = await setup();
+        const { ofProject } = api.coverage;
+        renderRoute(`/projects/${projectId}/words`, {
+            ...api,
+            coverage: {
+                ...api.coverage,
+                ofProject: async (input, options) => ({
+                    ...(await ofProject(input, options)),
+                    gapWords: 1
+                })
+            }
+        });
+
+        expect(await screen.findByText(/^Gap words end here/)).toBeInTheDocument();
+        screen.getByRole('radio', { name: /^All/ }).click();
+        await expect.poll(() => screen.queryByText(/^Gap words end here/)).toBeNull();
+    });
+
+    it('say so when a text has none', async () => {
+        const { api, projectId } = await setup(() => ({
+            list: () => Promise.resolve({ rows: [], total: 0, unrecognized: 0 })
+        }));
+        renderRoute(`/projects/${projectId}/words`, api);
+
+        expect(await screen.findByText('Every word in this Scope is Known.')).toBeInTheDocument();
+        screen.getByRole('radio', { name: /^All/ }).click();
+        expect(await screen.findByText('Michigo found no word in this Scope.')).toBeInTheDocument();
+    });
+
+    it('name a failure and read again', async () => {
+        const list = vi.fn<List>(() => Promise.reject(new ORPCError('storage.failed')));
+        const { api, projectId } = await setup(() => ({ list }));
+        renderRoute(`/projects/${projectId}/words`, api);
+
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('storage.failed');
+        list.mockImplementation(many);
+        await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+        expect(await screen.findByText('語0')).toBeInTheDocument();
+    });
+});
+
+it('lists the words of one Source on its own tab', async () => {
+    const { api, list, projectId, source } = await setup();
+    renderRoute(`/projects/${projectId}/sources/${source.id}/reader`, api);
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Words' }));
+
+    expect(await screen.findByText('This Source')).toBeVisible();
+    await expect.poll(() => lastQuery(list)?.scope).toEqual({ kind: 'source', id: source.id });
+    expect(screen.queryByRole('columnheader', { name: /Sources/ })).toBeNull();
+});
