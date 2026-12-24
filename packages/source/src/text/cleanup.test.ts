@@ -8,7 +8,11 @@ const append = (mark: string): CleanupRule => ({
 
 describe('cleanUp', () => {
     it('runs the rules in their order, and leaves out those for other formats', () => {
-        const rules = [append('1'), { ...append('2'), formats: [] }, append('3')];
+        const rules: CleanupRule[] = [
+            append('1'),
+            { ...append('2'), formats: [] },
+            { ...append('3'), formats: ['text'] }
+        ];
 
         expect(cleanUp([{ text: 'あ' }], 'text', rules)).toEqual([{ text: 'あ13' }]);
     });

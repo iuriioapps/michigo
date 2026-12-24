@@ -17,8 +17,8 @@ describe('splitSentences', () => {
         const split = splitSentences(line);
 
         expect(split.map(({ text }) => text)).toEqual(sentences);
-        for (const { start, text } of split) {
-            expect(line.slice(start, start + text.length)).toBe(text);
+        for (const { offset, text } of split) {
+            expect(line.slice(offset, offset + text.length)).toBe(text);
         }
     });
 });
