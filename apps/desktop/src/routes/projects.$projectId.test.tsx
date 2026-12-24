@@ -1,8 +1,9 @@
+import { ORPCError } from '@orpc/client';
 import { screen, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { renderRoute } from '../test/render';
+import { createApiStub, renderRoute } from '../test/render';
 
 describe('project route', () => {
     it('opens when a Project card is clicked', async () => {
@@ -324,7 +325,7 @@ describe('project tabs', () => {
         expect(screen.getByRole('radio', { name: /Average/ })).toBeChecked();
     });
 
-    it('returns to Projects after Delete Project', async () => {
+    it('names what Delete Project takes along, and Cancel keeps it', async () => {
         const user = userEvent.setup();
         renderRoute('/projects/hoshi/settings');
 
@@ -336,10 +337,113 @@ describe('project tabs', () => {
             within(dialog).getByText('This deletes 9 Sources and 4 Word Lists of this Project.')
         ).toBeInTheDocument();
         expect(within(dialog).getByText('They hold 199 words.')).toBeInTheDocument();
+        await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+        await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull();
+        expect(screen.getByRole('button', { name: 'Delete Project' })).toHaveFocus();
+    });
+
+    it('deletes the Project for real, returns to Projects and drops it from the sidebar', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
+        const { router } = renderRoute(`/projects/${id}/settings`, stub);
+
+        await user.click(await screen.findByRole('button', { name: 'Delete Project' }));
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete Lantern Street?' });
+        expect(
+            within(dialog).getByText('This deletes 0 Sources and 2 Word Lists of this Project.')
+        ).toBeInTheDocument();
+        // No words are stored for it, so there is nothing to offer.
+        expect(within(dialog).queryByRole('checkbox')).not.toBeInTheDocument();
         await user.click(within(dialog).getByRole('button', { name: 'Delete Project' }));
 
         expect(
             await screen.findByRole('heading', { name: 'Projects', level: 1 })
         ).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/');
+        expect(screen.queryByText('Lantern Street')).not.toBeInTheDocument();
+        const add = within(screen.getByRole('main')).getByRole('button', { name: 'New Project' });
+        await expect.poll(() => document.activeElement).toBe(add);
+    });
+
+    it('drops the Project even when the list cannot be read again, and Back does not open it', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
+        const list = vi.fn<typeof stub.projects.list>().mockImplementation(stub.projects.list);
+        const { router } = renderRoute(
+            '/',
+            createApiStub({ projects: { ...stub.projects, list } })
+        );
+        const grid = await screen.findByRole('list', { name: 'Projects' });
+        await user.click(await within(grid).findByRole('link', { name: /Lantern Street/ }));
+        const tabs = await screen.findByRole('navigation', { name: 'Project' });
+        await user.click(within(tabs).getByRole('link', { name: 'Settings' }));
+        await user.click(await screen.findByRole('button', { name: 'Delete Project' }));
+        list.mockRejectedValue(new ORPCError('storage.stopped'));
+        const dialog = await screen.findByRole('alertdialog');
+        await user.click(within(dialog).getByRole('button', { name: 'Delete Project' }));
+
+        expect(await screen.findByText('3 Projects, 12 Sources')).toBeVisible();
+        expect(screen.queryByText('Lantern Street')).not.toBeInTheDocument();
+
+        router.history.back();
+
+        expect(await screen.findByRole('heading', { name: 'Project not found' })).toBeVisible();
+        expect(router.state.location.pathname).toBe(`/projects/${id}/sources`);
+    });
+
+    it('stays open and sends one delete while the first is pending', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const remove = vi
+            .fn<typeof stub.projects.delete>()
+            .mockReturnValue(new Promise(() => undefined));
+        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
+        renderRoute(
+            `/projects/${id}/settings`,
+            createApiStub({ projects: { ...stub.projects, delete: remove } })
+        );
+
+        await user.click(await screen.findByRole('button', { name: 'Delete Project' }));
+        const dialog = await screen.findByRole('alertdialog');
+        await user.click(within(dialog).getByRole('button', { name: 'Delete Project' }));
+        const busy = await within(dialog).findByRole('button', { name: 'Deleting' });
+        await user.keyboard('{Enter}{Escape}');
+
+        expect(busy).toHaveAttribute('aria-busy', 'true');
+        expect(remove).toHaveBeenCalledOnce();
+        expect(dialog).toBeVisible();
+    });
+
+    it('keeps the Project when the delete fails, and shows the code in the dialog', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const remove = vi
+            .fn<typeof stub.projects.delete>()
+            .mockRejectedValue(new ORPCError('storage.failed'));
+        const { id } = await stub.projects.create({ name: 'Lantern Street' }, {});
+        renderRoute(
+            `/projects/${id}/settings`,
+            createApiStub({ projects: { ...stub.projects, delete: remove } })
+        );
+
+        await user.click(await screen.findByRole('button', { name: 'Delete Project' }));
+        const dialog = await screen.findByRole('alertdialog');
+        await user.click(within(dialog).getByRole('button', { name: 'Delete Project' }));
+
+        expect(await within(dialog).findByRole('alert')).toHaveTextContent('storage.failed');
+        // The open dialog hides the page from assistive technology.
+        expect(
+            screen.getByRole('heading', { name: 'Lantern Street', level: 1, hidden: true })
+        ).toBeVisible();
+
+        // Asked again later, the old failure says nothing.
+        await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+        await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull();
+        await user.click(screen.getByRole('button', { name: 'Delete Project' }));
+        await screen.findByRole('alertdialog');
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 });

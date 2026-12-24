@@ -660,6 +660,7 @@ export default interface Resources {
       "deleteHeld_other": "They hold {{words}}.",
       "deleteSources": "This deletes {{sources}} of this Project.",
       "deleteTitle": "Delete <name>{{name}}</name>?",
+      "deleting": "Deleting",
       "lists_one": "{{count, number}} Word List",
       "lists_other": "{{count, number}} Word Lists",
       "name": "Name",
