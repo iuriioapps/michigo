@@ -8,8 +8,9 @@ import { type RpcContext, logCalls, os } from './base';
 import { folders } from './folders';
 import { createRendererLineLimit, log as logRouter } from './log';
 import { projects } from './projects';
+import { settings } from './settings';
 
-export const router = os.use(logCalls).router({ app, projects, log: logRouter, folders });
+export const router = os.use(logCalls).router({ app, projects, settings, log: logRouter, folders });
 
 export function createRpcContext(
     services: Omit<RpcContext, 'rendererLines' | 'actionId'>

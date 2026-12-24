@@ -167,7 +167,7 @@ export function createStorageClient(options: StorageClientOptions): StorageClien
                 );
 
             // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the worker answers each name with the store method of that name.
-            return { projects: remote('projects') } as Stores;
+            return { projects: remote('projects'), settings: remote('settings') } as Stores;
         },
         retry() {
             if (state.state === 'failed') {

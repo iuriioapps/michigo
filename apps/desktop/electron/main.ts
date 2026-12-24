@@ -1,9 +1,11 @@
 import path from 'node:path';
 import process from 'node:process';
+import { setTimeout as setTimeoutAsync } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 
 import type { Logger } from '@michigo/core';
+import type { Theme } from '@michigo/core/schemas';
 import { createLogFile, createLogger } from '@michigo/log';
 import { createStorageClient } from '@michigo/storage';
 import {
@@ -11,6 +13,7 @@ import {
     Menu,
     type MenuItemConstructorOptions,
     app,
+    nativeTheme,
     session,
     shell
 } from 'electron';
@@ -95,10 +98,21 @@ function reportMainError(log: Logger): void {
     }
 }
 
+/** The page background of each theme (`--color-bg-base`), which shows before the page paints and while a resize catches up. */
+function pageColor(): string {
+    return nativeTheme.shouldUseDarkColors ? '#04070f' : '#fcfdff';
+}
+
+// Chromium then matches `prefers-color-scheme` to it, so the page needs no script for its theme.
+function applyTheme(theme: Theme): void {
+    nativeTheme.themeSource = theme;
+}
+
 function createWindow(log: Logger): void {
     const window = new BrowserWindow({
         width: 1100,
         height: 750,
+        backgroundColor: pageColor(),
         // Avoids a flash of empty chrome before the renderer paints.
         show: false,
         // The design puts the traffic lights inside the sidebar, so macOS loses its
@@ -192,6 +206,14 @@ if (app.requestSingleInstanceLock()) {
     const startup = createStartup(() => {
         storage.retry();
     });
+    const themed = Promise.withResolvers<void>();
+    const loadTheme = async () => {
+        try {
+            applyTheme((await storage.stores().settings.get()).theme);
+        } catch {
+            // The worker logs why, and the theme stays as it is.
+        }
+    };
     const storage = createStorageClient({
         start: () => {
             const workerData: StorageWorkerData = { dataDir, homeDir: app.getPath('home') };
@@ -200,6 +222,12 @@ if (app.requestSingleInstanceLock()) {
         },
         onState: state => {
             startup.set(state);
+            // Each time, so a database that opens on Retry brings its theme too.
+            if (state.state === 'ready') {
+                void loadTheme().finally(themed.resolve);
+            } else if (state.state === 'failed') {
+                themed.resolve();
+            }
         },
         onLog: logOptions.write,
         onError: error => {
@@ -207,6 +235,11 @@ if (app.requestSingleInstanceLock()) {
         }
     });
 
+    nativeTheme.on('updated', () => {
+        for (const window of BrowserWindow.getAllWindows()) {
+            window.setBackgroundColor(pageColor());
+        }
+    });
     app.on('second-instance', () => {
         const [window] = BrowserWindow.getAllWindows();
 
@@ -218,7 +251,7 @@ if (app.requestSingleInstanceLock()) {
         }
     });
 
-    void app.whenReady().then(() => {
+    void app.whenReady().then(async () => {
         // Electron grants every permission by default. Deny them all (camera,
         // notifications, geolocation, ...) until a feature needs a specific one.
         session.defaultSession.setPermissionRequestHandler(
@@ -235,14 +268,21 @@ if (app.requestSingleInstanceLock()) {
                 mainErrors,
                 startup,
                 stores: actionId => storage.stores(actionId),
+                applyTheme,
                 dataDir
             })
         );
-        createWindow(log.main);
+        // The first frame has the saved theme. A database that is slow to open, as during a
+        // migration, does not hold the window back.
+        await Promise.race([themed.promise, setTimeoutAsync(300)]);
+        // An error during the wait has opened one already, and a quit wants none.
+        if (!quitting && BrowserWindow.getAllWindows().length === 0) {
+            createWindow(log.main);
+        }
 
         app.on('activate', () => {
             // macOS keeps the app running with no windows; recreate on dock click.
-            if (BrowserWindow.getAllWindows().length === 0) {
+            if (!quitting && BrowserWindow.getAllWindows().length === 0) {
                 createWindow(log.main);
             }
         });
