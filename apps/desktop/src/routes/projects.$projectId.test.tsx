@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createApiStub, renderRoute } from '../test/render';
+import { type ApiStub, createApiStub, renderRoute } from '../test/render';
 
 describe('project route', () => {
     it('opens when a Project card is clicked', async () => {
@@ -53,6 +53,111 @@ describe('project route', () => {
         expect(
             await screen.findByRole('heading', { name: 'Project not found', level: 1 })
         ).toBeInTheDocument();
+    });
+});
+
+/** Opens Import in a Project with no Source, and pastes a text. */
+const openPaste = async (api: ApiStub, text = '雪の村\n二行目') => {
+    const user = userEvent.setup();
+    const { id } = await api.projects.create({ name: 'Lantern Street' }, {});
+    renderRoute(`/projects/${id}/sources`, api);
+
+    expect(await screen.findByRole('heading', { name: 'No Sources yet' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.fill(await screen.findByRole('textbox', { name: 'Text' }), text);
+
+    return user;
+};
+
+describe('the Sources of a stored Project', () => {
+    it('adds a pasted text under its first line', async () => {
+        const api = createApiStub();
+        const create = vi.fn<ApiStub['sources']['create']>(api.sources.create);
+        // Wide enough for the Kind column.
+        await page.viewport(1400, 800);
+        const user = await openPaste({ ...api, sources: { ...api.sources, create } });
+
+        // The dialog fades out after the save, and the second press lands on it.
+        await user.dblClick(screen.getByRole('button', { name: 'Add Source' }));
+
+        expect(await screen.findByRole('link', { name: '雪の村' })).toHaveAttribute('lang', 'ja');
+        expect(screen.queryByRole('heading', { name: 'No Sources yet' })).toBeNull();
+        // Nothing stores a move or a rename yet, so the row offers none.
+        expect(screen.queryByRole('button', { name: /Menu for|雪の村/ })).toBeNull();
+        expect(screen.getByText('Text (pasted)')).toBeInTheDocument();
+        expect(await screen.findByText('Added the Source')).toBeInTheDocument();
+        await expect.poll(() => screen.queryByRole('textbox', { name: 'Text' })).toBeNull();
+        expect(create).toHaveBeenCalledOnce();
+        expect(create.mock.calls[0]?.[0]).toMatchObject({
+            title: '雪の村',
+            text: '雪の村\n二行目'
+        });
+    });
+
+    it('stays open while the text is read, and says why nothing was saved', async () => {
+        const api = createApiStub();
+        const { promise, reject } = Promise.withResolvers<never>();
+        const create = vi.fn<ApiStub['sources']['create']>().mockReturnValue(promise);
+        const user = await openPaste({ ...api, sources: { ...api.sources, create } });
+        const submit = screen.getByRole('button', { name: 'Add Source' });
+
+        await user.click(submit);
+        expect(await screen.findByText('Reading the text')).toBeInTheDocument();
+        await user.keyboard('{Enter}{Escape}');
+        // Longer than the fade of a dialog that closes.
+        await new Promise(resolve => setTimeout(resolve, 400));
+        expect(screen.getByRole('textbox', { name: 'Text' })).toHaveValue('雪の村\n二行目');
+        reject(new ORPCError('source.noJapanese'));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('no Japanese in this text');
+        expect(create).toHaveBeenCalledOnce();
+        expect(submit).toHaveFocus();
+        await user.type(screen.getByRole('textbox', { name: 'Text' }), '朝');
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('names any other failure by its code', async () => {
+        const api = createApiStub();
+        const create = vi
+            .fn<ApiStub['sources']['create']>()
+            .mockRejectedValue(new ORPCError('tokenizer.stopped'));
+        const user = await openPaste({ ...api, sources: { ...api.sources, create } });
+
+        await user.click(screen.getByRole('button', { name: 'Add Source' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('tokenizer.stopped');
+    });
+
+    it('refuses a text over the limit before it is sent', async () => {
+        const user = await openPaste(createApiStub(), 'あ'.repeat(500_001));
+
+        await user.click(screen.getByRole('button', { name: 'Add Source' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('longer than 500,000');
+    });
+
+    it('cuts a long first line between characters, and asks for a title to see', async () => {
+        const user = await openPaste(createApiStub(), `${'あ'.repeat(199)}𠮷野家`);
+        const title = screen.getByRole('textbox', { name: /Title/ });
+
+        expect(title).toHaveValue('あ'.repeat(199));
+        await user.fill(title, '\u200B');
+        expect(screen.getByRole('button', { name: 'Add Source' })).toBeDisabled();
+    });
+
+    it('shows a failed list with its code, and reads it again', async () => {
+        const api = createApiStub();
+        const { id } = await api.projects.create({ name: 'Lantern Street' }, {});
+        const list = vi
+            .fn<ApiStub['sources']['list']>()
+            .mockRejectedValueOnce(new ORPCError('storage.failed'))
+            .mockResolvedValue([]);
+        renderRoute(`/projects/${id}/sources`, { ...api, sources: { ...api.sources, list } });
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('storage.failed');
+        await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+        expect(await screen.findByRole('heading', { name: 'No Sources yet' })).toBeVisible();
     });
 });
 

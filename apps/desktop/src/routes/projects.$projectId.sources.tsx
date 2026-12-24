@@ -17,6 +17,7 @@ import { projectSources, type FakeSource } from '@/fake/sources';
 import { textLang } from '@/lib/lang';
 
 import { NoSources } from './-components/no-sources';
+import { ProjectSources } from './-components/project-sources';
 import {
     addGroup,
     moveGroup,
@@ -41,6 +42,16 @@ interface Pending {
 }
 
 function SourcesTab() {
+    const { id } = project.useLoaderData();
+
+    return projectSources[id] === undefined ? <ProjectSources /> : <SampleSources />;
+}
+
+/**
+ * The sample Projects of the screenshots, which main does not know.
+ * shortcut: their Sources live in this page, until the captures run on stored Projects.
+ */
+function SampleSources() {
     const { t } = useTranslation();
     const headingId = useId();
     const { id: projectId, name: projectName, target } = project.useLoaderData();
@@ -182,6 +193,7 @@ function SourcesTab() {
                 group={importTo.group}
                 files={importTo.files}
                 folders={importTo.folders}
+                onPaste={async () => undefined}
             />
             <NameDialog
                 open={newGroupOpen}

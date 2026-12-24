@@ -4,13 +4,13 @@ import { Plus, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { LoadError } from '@/components/features/load-error';
 import { useNewProject } from '@/components/features/new-project-dialog';
 import { PageHeader } from '@/components/patterns/page-header';
 import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { emptyProject, fakeProject } from '@/fake/projects';
-import { errorCode } from '@/lib/error-code';
 import { orpc } from '@/lib/rpc';
 import { cn } from '@/lib/utils';
 
@@ -93,24 +93,7 @@ function ProjectsPage() {
             />
 
             <div className="flex flex-col gap-6 px-8 pb-8">
-                {list.isError ? (
-                    <div role="alert" className="flex items-center gap-4">
-                        <p className="text-sm text-danger">
-                            {t('errors.inline', { code: errorCode(list.error) })}
-                        </p>
-                        <Button
-                            aria-disabled={list.isFetching || undefined}
-                            aria-busy={list.isFetching || undefined}
-                            onClick={() => {
-                                if (!list.isFetching) {
-                                    void list.refetch();
-                                }
-                            }}
-                        >
-                            {t('routes.tryAgain')}
-                        </Button>
-                    </div>
-                ) : null}
+                <LoadError query={list} />
                 {projects === undefined ? (
                     list.isError ? null : (
                         <p className="text-sm text-muted">{t('common.loading')}</p>

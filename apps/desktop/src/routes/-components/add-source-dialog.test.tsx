@@ -93,6 +93,7 @@ describe('Add Sources', () => {
         render(
             <Toaster>
                 <AddSourceDialog
+                    onPaste={async () => undefined}
                     open
                     onClose={() => undefined}
                     project="星降る森の旅人"
@@ -113,6 +114,7 @@ describe('Add Sources', () => {
         render(
             <Toaster>
                 <AddSourceDialog
+                    onPaste={async () => undefined}
                     open
                     onClose={() => undefined}
                     project="星降る森の旅人"
@@ -146,6 +148,7 @@ describe('Add Sources', () => {
         render(
             <Toaster>
                 <AddSourceDialog
+                    onPaste={async () => undefined}
                     open
                     onClose={() => undefined}
                     project="星降る森の旅人"

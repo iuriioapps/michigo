@@ -10,19 +10,19 @@ const titles = ['長い旅のあと', '春の花畑', '古い村の雪', '討伐
 function episode(
     number: number,
     n: number,
-    coverage: number | undefined,
+    coverage?: number,
     gapWords = 31 + n
 ): SourcesTableSource {
     const source = {
         id: `s${number}-${n}`,
         title: `S0${number}E${String(n).padStart(2, '0')} ${titles[(n - 1) % titles.length]}`,
         format: n % 3 === 0 ? 'Subtitles (ASS)' : 'Subtitles (SRT)',
-        words: 642 + n * 7,
-        unknown: 88 + n,
         target: 95
     };
 
-    return coverage === undefined ? source : { ...source, coverage, gapWords };
+    return coverage === undefined
+        ? source
+        : { ...source, words: 642 + n * 7, unknown: 88 + n, coverage, gapWords };
 }
 
 function season(n: number, size: number, collapsed: boolean, coverage = 88): SourcesTableGroup {
@@ -217,6 +217,11 @@ export const FileDropTarget = meta.story({
 export const FileDropTargetDark = meta.story({
     ...FileDropTarget.input,
     parameters: { themes: 'dark' }
+});
+
+// A stored Project until groups are stored: no counts, no menu and no drag.
+export const ReadOnly = meta.story({
+    args: { readOnly: true, groups: [], ungrouped: [episode(1, 1), episode(1, 2)] }
 });
 
 // 3,000 Sources in 30 groups; only the rows in the scroll box are in the DOM. For scrolling by
