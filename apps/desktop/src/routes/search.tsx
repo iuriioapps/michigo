@@ -20,7 +20,6 @@ import {
     TableHeaderCell,
     TableRow
 } from '@/components/ui/table';
-import { useToastManager } from '@/components/ui/toast';
 import { searchFixtures, type SearchScope } from '@/fake/search';
 import { fakeWordDetail } from '@/fake/words';
 import { textLang } from '@/lib/lang';
@@ -63,7 +62,6 @@ function SearchPage() {
     const { t } = useTranslation();
     const wordsId = useId();
     const sentencesId = useId();
-    const toasts = useToastManager();
     const { q } = Route.useSearch();
     // The page the search started from, which This Source and This Project search.
     const from = useLocation({ select: location => location.state.searchFrom });
@@ -294,12 +292,6 @@ function SearchPage() {
                 open={addOpen}
                 onClose={() => {
                     setAddOpen(false);
-                }}
-                onAdd={texts => {
-                    toasts.add({
-                        title: t('addWord.added', { count: texts.length }),
-                        type: 'success'
-                    });
                 }}
             />
         </div>

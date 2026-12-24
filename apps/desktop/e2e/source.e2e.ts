@@ -128,6 +128,16 @@ it.skipIf(dictionary === '')('keeps a pasted Source and a Known word after a res
             .getByRole('button', { name: 'Delete Compound' })
             .click();
         await page.getByRole('button', { name: 'ミルティア', exact: true }).waitFor();
+
+        // The Word Bank takes the words of a text without a Source, in their dictionary form.
+        await page.getByRole('link', { name: 'Word Bank' }).click();
+        await page.getByRole('button', { name: 'Add word' }).click();
+        await page.getByRole('textbox', { name: 'Word or text' }).fill('冒険を探した');
+        await page.getByRole('button', { name: 'Add 2 words' }).click();
+        await page.getByText('Added 2 words').waitFor();
+        await page.getByRole('button', { name: 'Search this table' }).click();
+        await page.getByRole('textbox', { name: 'Search this table' }).fill('さがす');
+        await page.getByRole('button', { name: '探す', exact: true }).waitFor();
     } finally {
         await app.close();
         await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });

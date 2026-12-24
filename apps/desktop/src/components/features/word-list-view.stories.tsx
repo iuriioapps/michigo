@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fn } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
@@ -22,11 +23,17 @@ const list = (id: string): FakeList => {
 };
 const rowsOf = (id: string) => allRows.filter(row => list(id).wordIds.includes(row.id));
 
+const queryClient = new QueryClient();
+
 // Too wide for light and dark side by side, so each story takes one theme.
 const meta = preview.meta({
     component: WordListView,
     decorators: [
-        Story => <Toaster>{Story()}</Toaster>,
+        Story => (
+            <QueryClientProvider client={queryClient}>
+                <Toaster>{Story()}</Toaster>
+            </QueryClientProvider>
+        ),
         Story => <div className="flex h-90 flex-col">{Story()}</div>
     ],
     args: { list: list('cooking'), rows: rowsOf('cooking'), view: 'wordList', onDeleted: fn() }

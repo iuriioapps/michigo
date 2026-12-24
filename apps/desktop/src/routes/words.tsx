@@ -8,7 +8,6 @@ import { AddWordDialog } from '@/components/features/add-word-dialog';
 import { AnkiUpdateDialog } from '@/components/features/anki-update-dialog';
 import { PageHeader } from '@/components/patterns/page-header';
 import { Button } from '@/components/ui/button';
-import { useToastManager } from '@/components/ui/toast';
 import { orpc } from '@/lib/rpc';
 
 import { CsvImportDialog } from './-components/csv-import-dialog';
@@ -21,7 +20,6 @@ export const Route = createFileRoute('/words')({ component: WordBankPage });
 
 function WordBankPage() {
     const { t } = useTranslation();
-    const toasts = useToastManager();
     const [addOpen, setAddOpen] = useState(false);
     const [dialog, setDialog] = useState<'anki' | 'csv'>();
     const size = useQuery(orpc.words.count.queryOptions()).data;
@@ -107,13 +105,6 @@ function WordBankPage() {
                 open={addOpen}
                 onClose={() => {
                     setAddOpen(false);
-                }}
-                // shortcut: the words are not added, until the Add word feature writes them to main.
-                onAdd={texts => {
-                    toasts.add({
-                        title: t('addWord.added', { count: texts.length }),
-                        type: 'success'
-                    });
                 }}
             />
         </div>

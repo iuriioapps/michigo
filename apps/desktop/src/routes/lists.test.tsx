@@ -91,6 +91,6 @@ describe('Word Lists', () => {
         await user.click(screen.getByRole('button', { name: 'Add word' }));
         await user.type(await screen.findByRole('textbox', { name: 'Word or text' }), '冒険の旅');
         await user.click(screen.getByRole('button', { name: 'Add 2 words' }));
-        expect(await screen.findByText('Added 2 words')).toBeInTheDocument();
+        expect(await screen.findByText('Added 1 word')).toBeInTheDocument();
     });
 });

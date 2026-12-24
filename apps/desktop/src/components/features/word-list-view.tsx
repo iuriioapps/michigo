@@ -147,17 +147,7 @@ export function WordListView({
                     setDialog('add');
                 }}
             />
-            <AddWordDialog
-                open={dialog === 'add'}
-                onClose={close}
-                list={name}
-                onAdd={texts => {
-                    toasts.add({
-                        title: t('addWord.added', { count: texts.length }),
-                        type: 'success'
-                    });
-                }}
-            />
+            <AddWordDialog open={dialog === 'add'} onClose={close} list={name} />
             <NameDialog
                 open={dialog === 'rename'}
                 onClose={close}
