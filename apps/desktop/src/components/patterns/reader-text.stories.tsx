@@ -1,3 +1,4 @@
+import { fn } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 import { Button } from '../ui/button';
 import { TextLink } from '../ui/link';
@@ -50,7 +51,10 @@ const lines = [...arrival, ...winter].map(({ id, ...rest }) => ({
     sentences: [{ id, ...rest }]
 }));
 
-const meta = preview.meta({ component: ReaderText, args: { layout: 'prose', blocks: prose } });
+const meta = preview.meta({
+    component: ReaderText,
+    args: { layout: 'prose', blocks: prose, onPlay: fn() }
+});
 
 const marks: [string, string][] = [
     ['known', '小さな:5'],

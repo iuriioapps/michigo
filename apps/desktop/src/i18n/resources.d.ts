@@ -573,6 +573,7 @@ export default interface Resources {
         "times_other": "×{{count, number}}",
         "translation": "My translation",
         "unrecognizedHint": "Michigo did not identify this text as a word. It counts as unknown until you act.",
+        "unrecognizedReadOnly": "Michigo did not identify this text as a word. It counts as unknown.",
         "useAsTranslation": "Use “{{sense}}” as my translation"
       },
       "wordTable": {

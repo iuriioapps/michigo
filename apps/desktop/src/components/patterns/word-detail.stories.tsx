@@ -258,3 +258,14 @@ export const SeveralPitchValues = meta.story({
         ]
     }
 });
+
+// A word whose other data is not stored: Known is the one thing to change.
+export const ReadOnly = meta.story({
+    args: {
+        readOnly: true,
+        spelling: '買っ',
+        lemma: '買う',
+        readings: [{ kana: 'かう' }],
+        known: false
+    }
+});
