@@ -6,7 +6,8 @@ import {
     kanaOf
 } from '@michigo/core/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useRouter } from '@tanstack/react-router';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { LoadError } from '@/components/features/load-error';
@@ -28,7 +29,8 @@ export function StoredWord({
     spellingId,
     known,
     onKnownChange,
-    onPromoted
+    onPromoted,
+    onGone
 }: {
     /** None for an Unrecognized piece. */
     wordId?: number;
@@ -40,8 +42,12 @@ export function StoredWord({
     known?: boolean;
     onKnownChange: (known: boolean) => void;
     onPromoted: (wordId: number) => void;
+    /** The word was deleted, so there is nothing to show. */
+    onGone: () => void;
 }) {
     const { t } = useTranslation();
+    const queryClient = useQueryClient();
+    const router = useRouter();
     const [isPromoting, setPromoting] = useState(false);
     const knownSwitch = useRef<HTMLElement>(null);
     const word = useQuery(
@@ -50,6 +56,13 @@ export function StoredWord({
             enabled: wordId !== undefined
         })
     );
+    const isGone = word.error !== null && errorCode(word.error) === 'word.notFound';
+    const close = useEffectEvent(onGone);
+    useEffect(() => {
+        if (isGone) {
+            close();
+        }
+    }, [isGone]);
     const promote = useMutation(
         // The recount goes by the last promotion, so it must not be forgotten.
         orpc.words.promote.mutationOptions({ gcTime: Infinity })
@@ -156,6 +169,9 @@ export function StoredWord({
                 finalFocus={() => knownSwitch.current ?? true}
                 onSubmit={async reading => {
                     onPromoted(await promote.mutateAsync({ text, reading }));
+                    // The text is kept for good. The loader reads the open Source again.
+                    queryClient.removeQueries({ queryKey: orpc.sources.read.key() });
+                    void router.invalidate();
                 }}
             />
         </>
@@ -174,12 +190,18 @@ function useEditWord() {
             onMutate: async ({ id, partsOfSpeech }) => {
                 const queryKey = orpc.words.get.queryKey({ input: { id } });
 
-                if (partsOfSpeech) {
+                if (partsOfSpeech !== undefined) {
                     // A read that started before would bring the old chips back.
                     await queryClient.cancelQueries({ queryKey });
                     queryClient.setQueryData(
                         queryKey,
-                        word => word && { ...word, partsOfSpeech, partsOfSpeechChanged: true }
+                        word =>
+                            word && {
+                                ...word,
+                                // Only main knows the tokenizer value, so its chips come with the refresh.
+                                partsOfSpeech: partsOfSpeech ?? word.partsOfSpeech,
+                                partsOfSpeechChanged: partsOfSpeech !== null
+                            }
                     );
                 }
             },

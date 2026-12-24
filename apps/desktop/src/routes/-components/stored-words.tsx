@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { LoadError } from '@/components/features/load-error';
 import { FilterPills } from '@/components/patterns/filter-pills';
+import { SidePanel } from '@/components/patterns/side-panel';
 import { WordTable } from '@/components/patterns/word-table';
 import { WordViewBar } from '@/components/patterns/word-view-bar';
 import { Button } from '@/components/ui/button';
@@ -12,9 +13,12 @@ import type { DataTableSelection } from '@/components/ui/data-table';
 import { useToastManager } from '@/components/ui/toast';
 import { errorCode } from '@/lib/error-code';
 import { textLang } from '@/lib/lang';
+import { focusKnown } from '@/lib/focus-known';
 import { orpc } from '@/lib/rpc';
 import { useWidth } from '@/lib/use-width';
 
+import { StoredWord } from './stored-word';
+import { useOpenWord } from './use-open-word';
 import { useIsWordActionPending } from './use-word-action';
 import { useWordExport } from './use-word-export';
 import { filterInput, useWordFilters } from './use-word-filters';
@@ -29,10 +33,7 @@ const emptyOf = { unknown: 'allKnown', gap: 'gapWords', known: 'noneKnown' } as 
 const noSelection: DataTableSelection = { kind: 'ids', ids: new Set() };
 const noRange = () => undefined;
 
-/**
- * The stored words of a Project or of one Source.
- * shortcut: no Word detail, until #181.
- */
+/** The stored words of a Project or of one Source, with the Word detail beside them. */
 export function StoredWords({
     projectId,
     sourceId,
@@ -72,8 +73,15 @@ export function StoredWords({
     const filters = useWordFilters(viewId, listed);
     const { isExporting, exportWords } = useWordExport();
     const words = useWordWindow({ ...listed, sort });
+    const { open, reveal, openWord, close, onPromoted, onKeyDown } = useOpenWord(
+        `${listedKey} ${JSON.stringify(sort)}`,
+        words
+    );
+    const openButton = useRef<HTMLElement>(null);
     const root = useRef<HTMLDivElement>(null);
     const width = useWidth(root);
+    const isNarrow = width !== undefined && width < narrowWidth;
+    const isDocked = open !== undefined && !isNarrow;
     const { setKnown, keepFocus } = useSetKnown(root, words.total);
     const [selection, setSelection] = useSelection(
         // The rows change when an action ends, so what was selected meanwhile goes too.
@@ -97,6 +105,17 @@ export function StoredWords({
         root.current?.querySelector('table')?.parentElement?.scrollTo({ top: 0 });
         // oxlint-disable-next-line react/exhaustive-effect-dependencies -- each of them lists other words.
     }, [listedKey, sort]);
+
+    const changeKnown = (id: string, value: boolean) => {
+        setKnown(Number(id), value);
+        if (known === 'gap' || (selection.kind === 'all' && selection.except.has(id))) {
+            // Other words can leave the Gap words with this one. And a word that was left
+            // out must not become selected when it comes back.
+            clearSelection();
+        } else if (known !== 'all') {
+            setSelection(without(selection, id));
+        }
+    };
 
     const isDefault = sort.by === 'occurrences' && sort.desc;
     const columns = {
@@ -140,126 +159,178 @@ export function StoredWords({
               : t('wordView.withUnrecognized', { count: words.unrecognized, summary: total });
 
     return (
-        <div ref={root} className="flex min-h-100 flex-1 flex-col gap-3">
-            <WordViewBar
-                scope={sourceId === undefined ? { tree, value: scope.id } : 'source'}
-                onScopeChange={id => {
-                    change({
-                        scope:
-                            id === projectId
-                                ? undefined
-                                : {
-                                      kind: tree.groups.some(group => group.id === id)
-                                          ? 'group'
-                                          : 'source',
-                                      id
-                                  }
-                    });
-                }}
-                known={known}
-                knownCounts={knownCounts}
-                onKnownChange={value => {
-                    change({ known: value });
-                }}
-                {...filters.bar}
-                exporting={isExporting}
-                onExport={() => {
-                    exportWords({ ...listed, sort, name: nameOf(scope.id) ?? name });
-                }}
-            />
-            {isDefault && filters.pills.pills.length === 0 ? null : (
-                <FilterPills
-                    {...filters.pills}
-                    sort={
-                        isDefault ? undefined : { label: order, defaultLabel: columns.occurrences }
-                    }
-                    onRangeChange={noRange}
-                    onResetSort={() => {
-                        change({ sort: { by: 'occurrences', desc: true } });
+        <div ref={root} className="relative flex min-h-100 flex-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <WordViewBar
+                    scope={sourceId === undefined ? { tree, value: scope.id } : 'source'}
+                    onScopeChange={id => {
+                        change({
+                            scope:
+                                id === projectId
+                                    ? undefined
+                                    : {
+                                          kind: tree.groups.some(group => group.id === id)
+                                              ? 'group'
+                                              : 'source',
+                                          id
+                                      }
+                        });
                     }}
+                    known={known}
+                    knownCounts={knownCounts}
+                    onKnownChange={value => {
+                        change({ known: value });
+                    }}
+                    {...filters.bar}
+                    exporting={isExporting}
+                    // The open panel leaves the bar no room for it.
+                    onExport={
+                        isDocked
+                            ? undefined
+                            : () => {
+                                  exportWords({ ...listed, sort, name: nameOf(scope.id) ?? name });
+                              }
+                    }
                 />
-            )}
-            <LoadError query={[words.read, counted, shownGap]} />
-            <WordSelection
-                view={listed}
-                selection={selection}
-                total={words.total ?? 0}
-                onClear={clearSelection}
-                onStart={() => {
-                    clearSelection();
-                    keepFocus();
-                }}
-                getFocusTarget={getFocusTarget}
-            />
-            <div className="flex flex-wrap items-center gap-x-2 text-sm">
-                <span>{summary}</span>
-                {summary === undefined || !words.total || selection.kind === 'all' ? null : (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                            setSelection({ kind: 'all', except: new Set() });
-                            getFocusTarget()?.focus();
+                {isDefault && filters.pills.pills.length === 0 ? null : (
+                    <FilterPills
+                        {...filters.pills}
+                        sort={
+                            isDefault
+                                ? undefined
+                                : { label: order, defaultLabel: columns.occurrences }
+                        }
+                        onRangeChange={noRange}
+                        onResetSort={() => {
+                            change({ sort: { by: 'occurrences', desc: true } });
                         }}
-                    >
-                        {t('wordView.selectAll', { count: words.total })}
-                    </Button>
+                    />
                 )}
-                {isDefault ? (
-                    <span className="ml-auto text-muted">{t('wordView.sortedBy', { order })}</span>
-                ) : null}
-            </div>
-            <WordTable
-                // Room for a few words in a small or zoomed window, where the page then scrolls too.
-                className="min-h-60 flex-1"
-                view={sourceId === undefined ? 'project' : 'source'}
-                columnSet={width !== undefined && width < narrowWidth ? 'narrow' : 'full'}
-                hasReference={false}
-                rowCount={words.total}
-                getRow={words.getRow}
-                onRangeChange={words.onRangeChange}
-                sort={{ id: sort.by, desc: sort.desc }}
-                onSortChange={({ id, desc }) => {
-                    const by = sortable.find(column => column === id);
-
-                    if (by !== undefined) {
-                        change({ sort: { by, desc } });
-                    }
-                }}
-                selection={selection}
-                onSelectionChange={setSelection}
-                gap={
-                    coverage !== undefined &&
-                    gapAfter !== undefined &&
-                    words.isCurrent &&
-                    isUnknownInOrder &&
-                    // Without a visible Gap word there is none to end after.
-                    !(filters.isFiltered && gapAfter === 0)
-                        ? { after: gapAfter, target: coverage.target }
-                        : undefined
-                }
-                onKnownChange={(id, value) => {
-                    setKnown(Number(id), value);
-                    if (known === 'gap' || (selection.kind === 'all' && selection.except.has(id))) {
-                        // Other words can leave the Gap words with this one. And a word that was left
-                        // out must not become selected when it comes back.
+                <LoadError query={[words.read, counted, shownGap]} />
+                <WordSelection
+                    view={listed}
+                    selection={selection}
+                    total={words.total ?? 0}
+                    onClear={clearSelection}
+                    onStart={() => {
                         clearSelection();
-                    } else if (known !== 'all') {
-                        setSelection(without(selection, id));
+                        keepFocus();
+                    }}
+                    getFocusTarget={getFocusTarget}
+                />
+                <div className="flex flex-wrap items-center gap-x-2 text-sm">
+                    <span>{summary}</span>
+                    {summary === undefined || !words.total || selection.kind === 'all' ? null : (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                                setSelection({ kind: 'all', except: new Set() });
+                                getFocusTarget()?.focus();
+                            }}
+                        >
+                            {t('wordView.selectAll', { count: words.total })}
+                        </Button>
+                    )}
+                    {isDefault && !isDocked ? (
+                        <span className="ml-auto text-muted">
+                            {t('wordView.sortedBy', { order })}
+                        </span>
+                    ) : null}
+                </div>
+                <WordTable
+                    // Room for a few words in a small or zoomed window, where the page then scrolls too.
+                    className="min-h-60 flex-1"
+                    view={sourceId === undefined ? 'project' : 'source'}
+                    columnSet={isNarrow ? 'narrow' : isDocked ? 'panel' : 'full'}
+                    openWordId={open?.id}
+                    onOpenWord={openWord}
+                    reveal={reveal}
+                    hasReference={false}
+                    rowCount={words.total}
+                    getRow={words.getRow}
+                    onRangeChange={words.onRangeChange}
+                    sort={{ id: sort.by, desc: sort.desc }}
+                    onSortChange={({ id, desc }) => {
+                        const by = sortable.find(column => column === id);
+
+                        if (by !== undefined) {
+                            change({ sort: { by, desc } });
+                        }
+                    }}
+                    selection={selection}
+                    onSelectionChange={setSelection}
+                    gap={
+                        coverage !== undefined &&
+                        gapAfter !== undefined &&
+                        words.isCurrent &&
+                        isUnknownInOrder &&
+                        // Without a visible Gap word there is none to end after.
+                        !(filters.isFiltered && gapAfter === 0)
+                            ? { after: gapAfter, target: coverage.target }
+                            : undefined
                     }
+                    onKnownChange={changeKnown}
+                    empty={
+                        words.isCurrent
+                            ? filters.isFiltered
+                                ? 'noMatch'
+                                : known === 'all' || coverage?.words === 0
+                                  ? 'noWords'
+                                  : emptyOf[known]
+                            : undefined
+                    }
+                    onClearFilters={filters.clear}
+                    summary={summary}
+                />
+            </div>
+            <SidePanel
+                // A narrow table has no room beside the panel, so it lies over it.
+                mode={isNarrow ? 'over' : 'docked'}
+                size={isNarrow ? 'narrow' : 'default'}
+                open={open !== undefined}
+                onClose={() => {
+                    openButton.current =
+                        root.current?.querySelector<HTMLElement>(
+                            'tr[aria-current] button:not([aria-label])'
+                        ) ?? null;
+                    close();
                 }}
-                empty={
-                    words.isCurrent
-                        ? filters.isFiltered
-                            ? 'noMatch'
-                            : known === 'all' || coverage?.words === 0
-                              ? 'noWords'
-                              : emptyOf[known]
-                        : undefined
-                }
-                onClearFilters={filters.clear}
-                summary={summary}
-            />
+                onKeyDown={onKeyDown}
+                initialFocus={focusKnown}
+                // Back to the word that is open now, or to the table when that word left it.
+                finalFocus={() => {
+                    const active = document.activeElement;
+
+                    // Focus the learner moved into the page stays where it is.
+                    if (
+                        active !== null &&
+                        active !== document.body &&
+                        active.closest('[role="dialog"]') === null
+                    ) {
+                        return false;
+                    }
+
+                    return openButton.current?.isConnected === true
+                        ? openButton.current
+                        : getFocusTarget();
+                }}
+                aria-label={t('wordView.detail')}
+            >
+                {open === undefined ? null : (
+                    <StoredWord
+                        key={open.key}
+                        wordId={open.wordId}
+                        text={open.text}
+                        known={open.row?.known}
+                        onKnownChange={value => {
+                            changeKnown(open.id, value);
+                        }}
+                        onPromoted={onPromoted}
+                        onGone={close}
+                    />
+                )}
+            </SidePanel>
         </div>
     );
 }
@@ -356,6 +427,13 @@ function useSetKnown(root: React.RefObject<HTMLElement | null>, total: number | 
             onMutate: async ({ ids, known }) => {
                 // A read that started before would turn the switch back.
                 await queryClient.cancelQueries({ queryKey });
+                for (const id of ids) {
+                    // The panel still shows a word that leaves the list.
+                    const wordKey = orpc.words.get.queryKey({ input: { id } });
+
+                    await queryClient.cancelQueries({ queryKey: wordKey });
+                    queryClient.setQueryData(wordKey, word => word && { ...word, known });
+                }
                 queryClient.setQueriesData<WordPage>(
                     { queryKey },
                     page =>

@@ -152,6 +152,8 @@ export interface WordTableProps {
     gap?: { after: number; target: number };
     /** The word open in the side panel. */
     openWordId?: string;
+    /** The row to scroll into view. Each new object scrolls again. */
+    reveal?: { readonly index: number };
     /** Without it, a word is only text. */
     onOpenWord?: (id: string) => void;
     onPlay?: (id: string) => void;

@@ -1,6 +1,5 @@
 import { type SourceText, parseLines } from '@michigo/core/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -25,8 +24,6 @@ export function StoredReader({ text }: { text: SourceText }) {
         blocks: markKnown(plain, known.data)
     }));
     const [open, setOpen] = useState<OpenWord>();
-    const queryClient = useQueryClient();
-    const router = useRouter();
     // What the last K did, for a screen reader: the mark in the text is silent.
     const [said, setSaid] = useState<{
         key: `reader.${'nowKnown' | 'notKnown' | 'noKnown'}`;
@@ -116,9 +113,9 @@ export function StoredReader({ text }: { text: SourceText }) {
                             }}
                             onPromoted={id => {
                                 setOpen({ ...open, wordId: String(id) });
-                                // The text is kept for good. The loader reads the Source again.
-                                queryClient.removeQueries({ queryKey: orpc.sources.read.key() });
-                                void router.invalidate();
+                            }}
+                            onGone={() => {
+                                setOpen(undefined);
                             }}
                         />
                     )

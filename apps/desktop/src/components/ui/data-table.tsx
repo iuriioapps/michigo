@@ -118,6 +118,8 @@ export interface DataTableProps<TRow extends RowData> {
     onSelectionChange?: (selection: DataTableSelection) => void;
     /** The row shown in the side panel. */
     openRowId?: string;
+    /** The row to scroll into view. Each new object scrolls again. */
+    reveal?: { readonly index: number };
     /**
      * The cells of a group row, or undefined for a data row. A group row has no checkbox;
      * `colSpan` counts every column, the checkbox column included.
@@ -282,6 +284,7 @@ export function DataTable<TRow extends RowData>({
     selection,
     onSelectionChange,
     openRowId,
+    reveal,
     renderGroup,
     gap,
     empty,
@@ -326,10 +329,19 @@ export function DataTable<TRow extends RowData>({
         estimateSize: item => (item === gapAt ? GAP_HEIGHT : ROW_HEIGHT),
         // The rows start under the sticky header, in the same scroll box.
         scrollMargin: HEAD_HEIGHT,
+        scrollPaddingStart: HEAD_HEIGHT,
         overscan: OVERSCAN,
         useFlushSync: false
     });
     const items = virtualizer.getVirtualItems();
+    const scrollToRow = useEffectEvent((index: number) => {
+        virtualizer.scrollToIndex(gapAt >= 0 && index >= gapAt ? index + 1 : index);
+    });
+    useEffect(() => {
+        if (reveal !== undefined) {
+            scrollToRow(reveal.index);
+        }
+    }, [reveal]);
     const hasSelection = selection !== undefined;
 
     // Read on every render, so a page that arrives behind the same `getRow` shows.

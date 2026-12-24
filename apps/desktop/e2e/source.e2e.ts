@@ -88,6 +88,27 @@ it.skipIf(dictionary === '')('keeps a pasted Source and a Known word after a res
         await expect(page.getByRole('link', { name: 'Only English' }).count()).resolves.toBe(0);
         await page.getByRole('link', { name: '朝の市場' }).click();
         await expect.poll(apples).toEqual([null, null]);
+
+        // An invented name is no word until the learner makes it one, and then it is one in each Source.
+        await page.getByRole('main').getByRole('link', { name: 'Lantern Street' }).click();
+        await paste('一話\nミルティアは歩く。');
+        await page.getByRole('link', { name: '一話' }).waitFor();
+        await paste('二話\nミルティアが笑う。');
+        await page.getByRole('link', { name: '二話' }).waitFor();
+        await page.getByRole('link', { name: 'Words', exact: true }).click();
+        await page.getByRole('button', { name: 'ミルティア', exact: true }).click();
+        await page.getByRole('button', { name: 'Promote to word' }).click();
+        const question = page.getByRole('dialog', { name: 'Promote ミルティア to a word?' });
+        await question.getByRole('button', { name: 'Promote to word' }).click();
+        await page.getByText('Promoted word').waitFor();
+        // In this window the panel lies over the switches.
+        await page.keyboard.press('Escape');
+        // Its row has a switch once both Sources are read again.
+        await page.getByRole('switch', { name: /ミルティア/ }).click();
+        await page.getByRole('link', { name: 'Sources', exact: true }).click();
+        await page.getByRole('link', { name: '二話' }).click();
+        await page.getByRole('button', { name: 'ミルティア' }).click();
+        await page.getByRole('switch', { name: 'Known', checked: true }).waitFor();
     } finally {
         await app.close();
         await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
