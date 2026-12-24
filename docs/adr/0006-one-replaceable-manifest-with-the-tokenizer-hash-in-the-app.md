@@ -13,6 +13,7 @@ Reference data from any Manifest is untrusted input. The app never unpacks an ar
 ## The Manifest
 
 - One active Manifest at a time, with a button that returns to Michigo's own. The app holds a copy of Michigo's Manifest from build time and uses it when the fetch fails.
+- For the Tokenizer dictionary, Michigo asks its own Manifest and the addresses that came with the app first, and then at most three addresses of the chosen Manifest. Another Manifest can help when Michigo's hosts are gone, and it can never hold up the download.
 - The file has a `schemaVersion`. An app that reads a newer one keeps its built-in copy and tells the learner to update Michigo. A new `kind` or `schema` needs no new `schemaVersion`: an older app skips that entry and reads the others. When it can read none, it keeps its built-in copy.
 - An entry holds a stable `id`, a `kind`, the `schema` of the file, a title, a `version`, an ordered `urls` list, `size`, `sha256`, and `license` and `credit` text.
 - An entry that points at a live publisher is unpinned: it has no hash and no size, and the app validates its schema only. The Jiten frequency list is the one such entry in Michigo's Manifest.

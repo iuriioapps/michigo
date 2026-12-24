@@ -59,6 +59,24 @@ describe('archiveUrls', () => {
         ]);
     });
 
+    it('takes a few addresses of another Manifest, after all of its own', async () => {
+        const other = 'https://other.example/m.json';
+        const { archiveUrls, fetch } = setup(async () => other);
+        const urls = Array.from({ length: 10 }, (_, at) => `https://slow.example/${String(at)}`);
+        fetch.mockImplementation(async url =>
+            Response.json({
+                schemaVersion: 1,
+                entries: [url === other ? entry('other', { urls }) : entry('ours')]
+            })
+        );
+
+        await expect(archiveUrls(archive, log)).resolves.toEqual([
+            'https://example.org/ours',
+            'https://example.org/built-in',
+            ...urls.slice(0, 3)
+        ]);
+    });
+
     it('asks the own Manifest while the saved address cannot be read', async () => {
         const { archiveUrls, fetch } = setup(async () => {
             throw new Error('in use');

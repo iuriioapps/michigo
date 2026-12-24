@@ -29,6 +29,19 @@ async function load(body: string, status = 200) {
 }
 
 describe('loadManifest', () => {
+    it('refuses an https address that leads to http', async () => {
+        const response = Response.json({ schemaVersion: 1, entries: [entry] });
+        Object.defineProperty(response, 'url', { value: 'http://example.org/m.json' });
+        await expect(
+            loadManifest({
+                url: 'https://example.org/m.json',
+                builtIn,
+                fetch: async () => response,
+                log: captureLog()
+            })
+        ).resolves.toEqual({ manifest: builtIn, problem: 'manifest.invalid' });
+    });
+
     it('reads pinned and unpinned entries, and drops fields it does not know', async () => {
         const live = { ...unpinned, id: 'jiten', kind: 'frequency' as const };
         const { loaded, log } = await load(

@@ -1,6 +1,6 @@
 import { type Settings, SettingsSchema } from '@michigo/core/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Banner } from '@/components/ui/banner';
@@ -21,36 +21,75 @@ import {
 } from '@/components/ui/table';
 import { useToastManager } from '@/components/ui/toast';
 import { errorCode } from '@/lib/error-code';
-import { orpc } from '@/lib/rpc';
+import { orpc, rpc } from '@/lib/rpc';
 import { useOpening } from '@/lib/use-opening';
 
-/** Saves settings, and shows them at once. A failure puts the old ones back and says so. */
-function useSaveSettings() {
+// One after another, so each write starts from what the one before stored.
+const scope = { id: 'settings' };
+
+const withItem = (skipped: readonly string[], id: string, wanted: boolean) =>
+    wanted ? skipped.filter(other => other !== id) : [...new Set([...skipped, id])];
+
+/** Stores whether the learner wants an item. It shows at once, and goes back when it could not be saved. */
+function useWantItem() {
     const { t } = useTranslation();
     const toasts = useToastManager();
     const queryClient = useQueryClient();
     const { queryKey } = orpc.settings.get.queryOptions();
+    const show = ({ id, wanted }: { id: string; wanted: boolean }) => {
+        void queryClient.cancelQueries({ queryKey });
+        queryClient.setQueryData<Settings>(
+            queryKey,
+            current =>
+                current && {
+                    ...current,
+                    skippedReferenceData: withItem(current.skippedReferenceData, id, wanted)
+                }
+        );
+    };
 
-    return useMutation(
-        orpc.settings.set.mutationOptions({
-            // One after another, so the last choice wins.
-            scope: { id: 'settings' },
-            onMutate: async changes => {
-                await queryClient.cancelQueries({ queryKey });
-                queryClient.setQueryData<Settings>(
-                    queryKey,
-                    current => current && { ...current, ...changes }
-                );
-            },
-            onError: error => {
-                toasts.add({
-                    title: t('errors.inline', { code: errorCode(error) }),
-                    type: 'error'
-                });
-                void queryClient.invalidateQueries({ queryKey });
-            }
-        })
-    );
+    return useMutation({
+        // The screen has the new value, and a refresh would hold the next write back.
+        meta: { refresh: false },
+        scope,
+        // From the stored list, which a write that failed did not change.
+        mutationFn: async ({ id, wanted }: { id: string; wanted: boolean }) => {
+            const { skippedReferenceData } = await rpc.settings.get();
+            await rpc.settings.set({
+                skippedReferenceData: withItem(skippedReferenceData, id, wanted)
+            });
+        },
+        onMutate: show,
+        onError: (error, { id, wanted }) => {
+            show({ id, wanted: !wanted });
+            toasts.add({ title: t('errors.inline', { code: errorCode(error) }), type: 'error' });
+        }
+    });
+}
+
+/** Changes the Manifest. The new one loads after the write, for as long as its host needs. */
+function useChooseManifest() {
+    const { t } = useTranslation();
+    const toasts = useToastManager();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        meta: { refresh: false },
+        scope,
+        // The ids belong to one Manifest, so the choice starts again with another.
+        mutationFn: async (manifestUrl: string | null) =>
+            rpc.settings.set({ manifestUrl, skippedReferenceData: [] }),
+        onSuccess: async (_result, manifestUrl) => {
+            toasts.add({
+                title: manifestUrl === null ? t('setup.manifestReset') : t('setup.manifestChosen')
+            });
+            void queryClient.invalidateQueries({ queryKey: orpc.manifest.key() });
+            await queryClient.invalidateQueries({ queryKey: orpc.settings.key() });
+        },
+        onError: error => {
+            toasts.add({ title: t('errors.inline', { code: errorCode(error) }), type: 'error' });
+        }
+    });
 }
 
 /**
@@ -60,24 +99,18 @@ function useSaveSettings() {
 export function SetupReference() {
     const { t } = useTranslation();
     const headingId = useId();
-    const toasts = useToastManager();
     const settings = useQuery(orpc.settings.get.queryOptions());
     const manifest = useQuery(orpc.manifest.get.queryOptions());
-    const save = useSaveSettings();
+    const want = useWantItem();
+    const choose = useChooseManifest();
+    const chooseButton = useRef<HTMLButtonElement>(null);
     const [dialogOpen, setDialogOpen] = useState(false);
     const skipped = settings.data?.skippedReferenceData ?? [];
     const failure = settings.error ?? manifest.error;
-    const { problem, items = [], own = true, url } = manifest.data ?? {};
-    const chooseManifest = (manifestUrl: string | null) => {
-        save.mutate(
-            { manifestUrl },
-            {
-                onSuccess: () => {
-                    toasts.add({ title: t('setup.manifestChosen') });
-                }
-            }
-        );
-    };
+    const loading = manifest.isFetching;
+    const { problem, items = [] } = loading ? {} : (manifest.data ?? {});
+    const chosen = settings.data?.manifestUrl ?? null;
+    const url = chosen ?? (manifest.data?.own === true ? manifest.data.url : undefined);
 
     return (
         <section
@@ -90,28 +123,37 @@ export function SetupReference() {
                 <Meta>{t('setup.optional')}</Meta>
             </div>
             <p className="text-sm text-muted">{t('setup.referenceNote')}</p>
-            {problem === undefined ? null : (
-                <Banner tone="warn">
-                    {problem === 'manifest.newer'
-                        ? t('setup.manifestNewer')
-                        : t('setup.manifestUnreachable')}
-                </Banner>
-            )}
+            <output className="block empty:hidden">
+                {loading ? (
+                    <p className="text-sm text-muted">{t('setup.manifestLoading')}</p>
+                ) : problem === 'manifest.newer' ? (
+                    <Banner tone="warn">{t('setup.manifestNewer')}</Banner>
+                ) : problem ? (
+                    <Banner tone="warn">{t('setup.manifestUnreachable')}</Banner>
+                ) : manifest.data !== undefined && items.length === 0 ? (
+                    <p className="text-sm text-muted">{t('setup.noItems')}</p>
+                ) : null}
+            </output>
             {failure === null ? null : (
-                <Banner tone="error">{t('errors.inline', { code: errorCode(failure) })}</Banner>
+                <Banner role="alert" tone="error">
+                    {t('errors.inline', { code: errorCode(failure) })}
+                </Banner>
             )}
             <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-muted">{t('setup.manifest')}</span>
                 <code className="min-w-40 flex-1 truncate font-mono" title={url}>
                     {url}
                 </code>
-                {own ? null : (
+                {chosen === null ? null : (
                     <Button
                         size="sm"
-                        aria-disabled={save.isPending || undefined}
+                        aria-disabled={choose.isPending || undefined}
+                        aria-busy={choose.isPending || undefined}
                         onClick={() => {
-                            if (!save.isPending) {
-                                chooseManifest(null);
+                            if (!choose.isPending) {
+                                choose.mutate(null);
+                                // This button goes away.
+                                chooseButton.current?.focus();
                             }
                         }}
                     >
@@ -119,6 +161,7 @@ export function SetupReference() {
                     </Button>
                 )}
                 <Button
+                    ref={chooseButton}
                     size="sm"
                     onClick={() => {
                         setDialogOpen(true);
@@ -127,9 +170,6 @@ export function SetupReference() {
                     {t('setup.anotherManifest')}
                 </Button>
             </div>
-            {manifest.data !== undefined && items.length === 0 ? (
-                <p className="text-sm text-muted">{t('setup.noItems')}</p>
-            ) : null}
             {items.length === 0 || settings.data === undefined ? null : (
                 <Table density="compact">
                     <TableHead>
@@ -153,16 +193,11 @@ export function SetupReference() {
                                         aria-label={t('setup.downloadItem', { name: item.title })}
                                         checked={!skipped.includes(item.id)}
                                         onCheckedChange={checked => {
-                                            const others = skipped.filter(id => id !== item.id);
-                                            save.mutate({
-                                                skippedReferenceData: checked
-                                                    ? others
-                                                    : [...others, item.id]
-                                            });
+                                            want.mutate({ id: item.id, wanted: checked });
                                         }}
                                     />
                                 </TableCell>
-                                <TableCell>{item.title}</TableCell>
+                                <TableCell className="wrap-anywhere">{item.title}</TableCell>
                                 <TableCell className="text-muted">
                                     {t(`setup.kinds.${item.kind}`)}
                                 </TableCell>
@@ -175,7 +210,7 @@ export function SetupReference() {
                                         })
                                     )}
                                 </TableCell>
-                                <TableCell className="text-sm">
+                                <TableCell className="text-sm wrap-anywhere">
                                     {t('setup.licenseAndCredit', {
                                         license: item.license,
                                         credit: item.credit
@@ -191,7 +226,9 @@ export function SetupReference() {
                 onClose={() => {
                     setDialogOpen(false);
                 }}
-                onChoose={chooseManifest}
+                onChoose={next => {
+                    choose.mutate(next);
+                }}
             />
         </section>
     );

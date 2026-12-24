@@ -73,6 +73,10 @@ export async function loadManifest({
             cache: 'no-cache'
         });
         ({ status } = response);
+        if (url.startsWith('https:') && response.url.startsWith('http:')) {
+            await response.body?.cancel();
+            throw new MichigoError('manifest.insecure');
+        }
         text = await readText(response);
     } catch (error) {
         return fallback(

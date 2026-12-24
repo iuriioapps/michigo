@@ -1,4 +1,4 @@
-import type { TokenizerState } from '@michigo/core/schemas';
+import type { ManifestInfo, TokenizerState } from '@michigo/core/schemas';
 import { EventPublisher, ORPCError } from '@orpc/client';
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
@@ -169,6 +169,39 @@ describe('the Reference data of the first start', () => {
         ).not.toBeChecked();
     });
 
+    it('keeps the other choices when one could not be saved', async () => {
+        const user = userEvent.setup();
+        const stub = createApiStub();
+        const first = Promise.withResolvers<void>();
+        const set = vi
+            .fn<typeof stub.settings.set>(stub.settings.set)
+            .mockImplementationOnce(() => first.promise);
+        renderRoute('/setup', createApiStub({ settings: { ...stub.settings, set } }));
+
+        const jmdict = await screen.findByRole('checkbox', { name: 'Download JMdict (English)' });
+        const jiten = screen.getByRole('checkbox', { name: 'Download Jiten global list' });
+        await user.click(jmdict);
+        await user.click(jiten);
+        first.reject(new ORPCError('storage.failed'));
+
+        await expect.poll(() => jmdict.getAttribute('aria-checked')).toBe('true');
+        expect(jiten).not.toBeChecked();
+        await expect
+            .poll(async () => stub.settings.get(undefined, {}))
+            .toMatchObject({ skippedReferenceData: ['jiten'] });
+    });
+
+    it('says that it reads the Manifest, and why it uses its own copy', async () => {
+        const answer = Promise.withResolvers<ManifestInfo>();
+        renderRoute('/setup', createApiStub({ manifest: { get: () => answer.promise } }));
+
+        expect(await screen.findByText('Reading the Manifest')).toBeVisible();
+
+        answer.resolve({ ...manifestInfo, items: [], problem: 'manifest.unreachable' });
+        expect(await screen.findByText(/could not read the Manifest/)).toBeVisible();
+        expect(screen.queryByText(/lists no Reference data/)).not.toBeInTheDocument();
+    });
+
     it('puts a choice back that could not be saved', async () => {
         const user = userEvent.setup();
         const stub = createApiStub();
@@ -210,7 +243,7 @@ describe('the Reference data of the first start', () => {
 
         await user.click(await screen.findByRole('button', { name: 'Use another Manifest' }));
         const input = await screen.findByRole('textbox', { name: 'Address' });
-        await user.type(input, 'file:///etc/m.json{Enter}');
+        await user.type(input, 'https://me:secret@example.org/m.json{Enter}');
         expect(await screen.findByText(/Enter an address that starts/)).toBeVisible();
 
         await user.clear(input);
@@ -224,6 +257,8 @@ describe('the Reference data of the first start', () => {
 
         await user.click(await screen.findByRole('button', { name: /Reset to Michigo/ }));
         expect(await screen.findByText(manifestInfo.url)).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Use another Manifest' })).toHaveFocus();
+        expect(await screen.findByText('Michigo reads its own Manifest again')).toBeInTheDocument();
     });
 });
 
