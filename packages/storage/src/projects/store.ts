@@ -12,7 +12,7 @@ import { inTransaction } from '../transaction';
 // shortcut: Known and a word that the learner added are all there is so far. A translation, a note, a
 // corrected Part of speech (#181) and a global Word List (#185) keep a word too, once they are stored.
 export const UNTOUCHED = `
-    NOT known AND NOT EXISTS (SELECT 1 FROM user_words WHERE user_words.word_id = words.id)
+    NOT known AND NOT words.deleted AND NOT EXISTS (SELECT 1 FROM user_words WHERE user_words.word_id = words.id)
 `;
 const UNTOUCHED_IN_PROJECT = `
     FROM project_words JOIN words ON words.id = word_id WHERE ${UNTOUCHED}

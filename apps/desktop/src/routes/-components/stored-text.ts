@@ -62,14 +62,11 @@ function tokensOf([text, words]: SourceSentence): StoredToken[] {
         const piece = text.slice(offset, offset + length);
 
         plainUntil(offset);
-        if (id !== 0) {
-            tokens.push({ text: piece, wordId: String(id), spellingId });
-        } else if (spellingId === 0) {
+        if (id === 0) {
             // An Unrecognized piece has no id, so its text stands for it.
             tokens.push({ text: piece, wordId: `piece-${piece}`, unrecognized: true });
         } else {
-            // Its word is deleted, so there is nothing to open.
-            tokens.push({ text: piece, wordId: null });
+            tokens.push({ text: piece, wordId: String(id), spellingId });
         }
         end = offset + length;
     }

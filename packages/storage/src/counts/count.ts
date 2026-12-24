@@ -21,8 +21,13 @@ export interface SourceCounter {
     /** Counts a Source that was just saved, for itself and its owners. */
     count(key: Key, owners: SourceOwners): void;
     add(key: Key, owners: Partial<SourceOwners>): void;
-    /** Drops the counts of the Source itself, so that it can be counted again. Its Lines must still be there. */
-    forget(key: Key): void;
+    /** Counts a Source again after `change` gave it other occurrences. */
+    recount(key: Key, owners: SourceOwners, change: () => void): void;
+    /**
+     * Takes the deleted words out of a Source, as if they were never there. Not a `recount`, which also
+     * writes each word again that stays, and takes five times as long.
+     */
+    removeDeleted(key: Key, owners: Partial<SourceOwners>): void;
     /** Takes the words of a Source away, before its Lines or its owners change. */
     subtract(key: Key, owners: Partial<SourceOwners>): void;
 }
@@ -67,30 +72,64 @@ export function createSourceCounter(db: DatabaseSync): SourceCounter {
     ]
         .map(sql => db.prepare(sql))
         .concat(countSpellings('-'));
-    const counter: Omit<SourceCounter, 'count'> = {
-        add(key, { projectId, groupId }) {
-            project.add(key, projectId);
-            group.add(key, groupId);
-        },
-        subtract(key, { projectId, groupId }) {
-            project.subtract(key, projectId);
-            group.subtract(key, groupId);
-        },
-        forget(key) {
-            for (const counts of own) {
-                counts.run({ key });
-            }
-        }
+    const deleted = [
+        ...own.slice(0, 2),
+        `DELETE FROM source_words WHERE source_key = :key
+            AND word_id IN (SELECT id FROM words WHERE deleted)`,
+        `DELETE FROM occurrences WHERE word_id IN (SELECT id FROM words WHERE deleted)
+            AND sentence_id IN (
+                SELECT sentences.id FROM sentences JOIN lines ON lines.id = line_id
+                WHERE source_key = :key
+            )`
+    ].map(sql => (typeof sql === 'string' ? db.prepare(sql) : sql));
+    const add: SourceCounter['add'] = (key, { projectId, groupId }) => {
+        project.add(key, projectId);
+        group.add(key, groupId);
+    };
+    const count: SourceCounter['count'] = (key, owners) => {
+        countSource.run({ key });
+        countUnknown.run({ key });
+        countWords.run({ key });
+        addSpellings.run({ key });
+        add(key, owners);
     };
 
     return {
-        ...counter,
-        count(key, owners) {
+        count,
+        add,
+        subtract(key, { projectId, groupId }) {
+            project.subtract(key, projectId);
+            project.removeEmpty(projectId);
+            group.subtract(key, groupId);
+            group.removeEmpty(groupId);
+        },
+        recount(key, owners, change) {
+            const { projectId, groupId } = owners;
+
+            project.subtract(key, projectId);
+            group.subtract(key, groupId);
+            for (const counts of own) {
+                counts.run({ key });
+            }
+            change();
+            count(key, owners);
+            // Only now, so a word that is still there keeps its place among those that occur as often.
+            project.removeEmpty(projectId);
+            group.removeEmpty(groupId);
+        },
+        removeDeleted(key, owners) {
+            const { projectId, groupId } = owners;
+
+            project.subtract(key, projectId);
+            group.subtract(key, groupId);
+            for (const removal of deleted) {
+                removal.run({ key });
+            }
             countSource.run({ key });
             countUnknown.run({ key });
-            countWords.run({ key });
-            addSpellings.run({ key });
-            counter.add(key, owners);
+            add(key, owners);
+            project.removeEmpty(projectId);
+            group.removeEmpty(groupId);
         }
     };
 }
@@ -132,6 +171,10 @@ function ownerCounts(
         subtract(key: Key, owner: string | null | undefined) {
             if (typeof owner === 'string') {
                 subtract.run({ key, owner });
+            }
+        },
+        removeEmpty(owner: string | null | undefined) {
+            if (typeof owner === 'string') {
                 removeEmpty.run(owner);
             }
         }

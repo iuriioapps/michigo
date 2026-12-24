@@ -159,16 +159,4 @@ describe('the list of words', () => {
             texts({ known: 'gap', sort: { by: 'occurrences', desc: false }, limit: 2 })
         ).resolves.toBe('ア1 みんな');
     });
-
-    it('leaves out a word that was deleted', async ({ dataDir }) => {
-        const { db, first, texts } = await open(dataDir);
-        using _ = db;
-
-        db.prepare("DELETE FROM words WHERE lexeme = '夜'").run();
-
-        await expect(texts()).resolves.toBe('朝 みんな ア1 山 海');
-        await expect(texts({ scope: { kind: 'source', id: first } })).resolves.toBe(
-            '朝 山 ア1 みんな 海'
-        );
-    });
 });

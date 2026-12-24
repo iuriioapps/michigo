@@ -290,7 +290,7 @@ export type ImportStep = z.infer<typeof ImportStepSchema>;
 
 /**
  * A Sentence of a Source: its text, and four numbers for each word in it: offset, length, word id and
- * Spelling id. An Unrecognized piece has 0 for both ids, and a deleted word only for the word id. The
+ * Spelling id. An Unrecognized piece has 0 for both ids. The
  * text ends with a line break where its Line has one.
  */
 export type SourceSentence = readonly [text: string, words: readonly number[]];
