@@ -1,6 +1,7 @@
 import type { ModuleInfo } from '@michigo/core/schemas';
 
-export * from './file';
+export * from './batch';
+export { readSourceFile } from './file';
 export * from './projects';
 export * from './sources';
 export type { Line } from './text/line';
