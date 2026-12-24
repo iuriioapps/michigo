@@ -159,6 +159,14 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
         };
     };
 
+    const addSource = (named: Pick<Source, 'projectId' | 'title' | 'fileName'>): Source => {
+        const source: Source = { id: crypto.randomUUID(), format: 'text', createdAt, ...named };
+
+        sources.push(source);
+
+        return source;
+    };
+
     const add = (name: string): Project => {
         const project: Project = {
             id: crypto.randomUUID(),
@@ -198,18 +206,13 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
                     ? Promise.reject(new ORPCError('source.notFound'))
                     : Promise.resolve({ source, lines: JSON.stringify(lines) });
             },
-            create: ({ projectId, title }) => {
-                const source: Source = {
-                    id: crypto.randomUUID(),
-                    projectId,
-                    title,
-                    format: 'text',
-                    createdAt
-                };
+            create: ({ projectId, title }) => Promise.resolve(addSource({ projectId, title })),
+            addFile: ({ projectId, path }) => {
+                const fileName = path.split('/').at(-1) ?? path;
 
-                sources.push(source);
-
-                return Promise.resolve(source);
+                return Promise.resolve(
+                    addSource({ projectId, title: fileName.replace(/\.\w+$/, ''), fileName })
+                );
             }
         },
         coverage: {

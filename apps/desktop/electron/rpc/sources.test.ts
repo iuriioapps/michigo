@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
 
 import { MichigoError } from '@michigo/core';
 import { SOURCE_TEXT_MAX_LENGTH, parseLines } from '@michigo/core/schemas';
@@ -101,6 +102,27 @@ describe('sources.create', () => {
         await expect(
             rpc.sources.create({ projectId: project.id, title: 'x', text: 'English' })
         ).rejects.toThrow('source.noJapanese');
+    });
+
+    it('saves a file under its name, and refuses one that Michigo does not read', async () => {
+        const { rpc } = setup();
+        const { id: projectId } = await rpc.projects.create({ name: 'Starfall' });
+        const file = path.resolve(
+            import.meta.dirname,
+            '../../../../packages/source/src/text/fixtures/market.shift-jis.txt'
+        );
+
+        const source = await rpc.sources.addFile({ projectId, path: file });
+
+        expect(source).toMatchObject({
+            title: 'market.shift-jis',
+            fileName: 'market.shift-jis.txt',
+            format: 'text'
+        });
+        await expect(
+            rpc.sources.addFile({ projectId, path: import.meta.filename })
+        ).rejects.toThrow('source.format');
+        await expect(rpc.sources.list({ projectId })).resolves.toEqual([source]);
     });
 
     it('saves nothing when the tokenizer stops', async () => {
