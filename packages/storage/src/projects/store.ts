@@ -19,7 +19,7 @@ export function createProjectStore(db: DatabaseSync, now: () => number): Project
     const remove = db.prepare('DELETE FROM projects WHERE deleted');
 
     /**
-     * Removes the deleted Projects, one Source in each transaction. 3,000 Sources take over a minute, so
+     * Removes the deleted Projects, one Source in each transaction. 3,000 Sources take minutes, so
      * other calls get their turn in between. What a quit or an error leaves, the next start removes.
      */
     async function clean(): Promise<void> {
