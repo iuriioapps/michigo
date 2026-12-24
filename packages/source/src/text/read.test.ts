@@ -3,6 +3,8 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { SOURCE_TEXT_MAX_LENGTH } from '@michigo/core/schemas';
+
 import { type SourceInput, readSource } from './read';
 
 const fixture = (encoding: string) =>
@@ -69,7 +71,9 @@ describe('readSource', () => {
         ['a marked file that is no text', Buffer.from('fffe00000000', 'hex'), 'source.unreadable'],
         ['an empty file', Buffer.alloc(0), 'source.noJapanese'],
         ['text in another language', 'Only English here.', 'source.noJapanese'],
-        ['blank text', ' \n\u3000\n', 'source.noJapanese']
+        ['blank text', ' \n\u3000\n', 'source.noJapanese'],
+        ['a text that is too long', 'あ'.repeat(SOURCE_TEXT_MAX_LENGTH + 1), 'source.tooLong'],
+        ['too many blank lines', `あ${'\n'.repeat(SOURCE_TEXT_MAX_LENGTH)}`, 'source.tooLong']
     ])('refuses %s', (_, content, code) => {
         expect(() => readSource({ content })).toThrow(code);
     });
@@ -82,6 +86,12 @@ describe('readSource', () => {
             '四',
             '五'
         ]);
+    });
+
+    it('counts the length after cleanup', () => {
+        const notes = '［＃改ページ］'.repeat(SOURCE_TEXT_MAX_LENGTH / 5);
+
+        expect(paste(`${notes}あ`).lines).toMatchObject([{ text: 'あ' }]);
     });
 
     it('splits the text after cleanup', () => {

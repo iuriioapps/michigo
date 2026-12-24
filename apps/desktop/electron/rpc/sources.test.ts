@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { MichigoError } from '@michigo/core';
-import { PASTED_TEXT_MAX_LENGTH, parseLines } from '@michigo/core/schemas';
+import { SOURCE_TEXT_MAX_LENGTH, parseLines } from '@michigo/core/schemas';
 import { createRouterClient } from '@orpc/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -127,7 +127,7 @@ describe('sources.create', () => {
         ['a blank title', { projectId: randomUUID(), title: ' ', text: '朝' }],
         [
             'a text over the limit',
-            { projectId: randomUUID(), title: 'x', text: 'あ'.repeat(PASTED_TEXT_MAX_LENGTH + 1) }
+            { projectId: randomUUID(), title: 'x', text: 'あ'.repeat(SOURCE_TEXT_MAX_LENGTH + 1) }
         ]
     ])('refuses %s', async (_, input) => {
         await expect(setup().rpc.sources.create(input)).rejects.toThrow('Input validation failed');
