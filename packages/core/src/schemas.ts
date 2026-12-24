@@ -311,7 +311,9 @@ export const SettingsSchema = z.object({
     /** Ids of the Reference data that the learner does not want. A new item is wanted. */
     skippedReferenceData: z.array(id).max(200),
     /** In percent. A Project can set its own. */
-    coverageTarget: CoverageTargetSchema
+    coverageTarget: CoverageTargetSchema,
+    /** The first steps on the Projects page, until the learner dismisses them. */
+    showGetStarted: z.boolean()
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -320,5 +322,6 @@ export const DEFAULT_SETTINGS: Settings = {
     theme: 'system',
     manifestUrl: null,
     skippedReferenceData: [],
-    coverageTarget: 95
+    coverageTarget: 95,
+    showGetStarted: true
 };
