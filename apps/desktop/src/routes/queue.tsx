@@ -381,7 +381,7 @@ function PreviewBody({
 
     return (
         <>
-            <div className="flex items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <h2
                     ref={headingRef}
                     tabIndex={headingRef === undefined ? undefined : -1}

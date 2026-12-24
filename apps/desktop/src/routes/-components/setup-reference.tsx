@@ -122,10 +122,10 @@ export function SetupReference() {
     return (
         <section
             aria-labelledby={headingId}
-            className="flex flex-col gap-4 overflow-y-auto border-l border-base bg-surface px-12 pb-10"
+            className="flex flex-col gap-4 overflow-y-auto border-l border-base bg-surface px-12 pb-10 max-[40rem]:overflow-visible max-[40rem]:border-t max-[40rem]:border-l-0"
         >
-            <div className="titlebar-drag sticky top-0 z-1 h-(--titlebar-inset) shrink-0 bg-surface" />
-            <div className="mt-8 flex items-baseline gap-2">
+            <div className="titlebar-drag sticky top-0 z-1 h-(--titlebar-inset) shrink-0 bg-surface max-[40rem]:hidden" />
+            <div className="mt-8 flex flex-wrap items-baseline gap-x-2">
                 <h2 id={headingId}>{t('setup.reference')}</h2>
                 <Meta>{t('setup.optional')}</Meta>
             </div>
@@ -207,7 +207,9 @@ export function SetupReference() {
                                         }}
                                     />
                                 </TableCell>
-                                <TableCell className="wrap-anywhere">{item.title}</TableCell>
+                                <TableCell className="min-w-32 wrap-anywhere">
+                                    {item.title}
+                                </TableCell>
                                 <TableCell className="text-muted">
                                     {t(`setup.kinds.${item.kind}`)}
                                 </TableCell>
@@ -220,7 +222,7 @@ export function SetupReference() {
                                         })
                                     )}
                                 </TableCell>
-                                <TableCell className="text-sm wrap-anywhere">
+                                <TableCell className="min-w-32 text-sm wrap-anywhere">
                                     {t('setup.licenseAndCredit', {
                                         license: item.license,
                                         credit: item.credit
