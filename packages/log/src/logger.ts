@@ -97,7 +97,9 @@ export function createLogger(options: LoggerOptions): Logger {
             return { name: typeof error };
         }
 
-        const code = 'code' in error ? error.code : undefined;
+        // The cause of an error of Michigo says what the system refused, such as ENOSPC.
+        const coded = [error, error.cause].find(one => one instanceof Error && 'code' in one);
+        const code = coded instanceof Error && 'code' in coded ? coded.code : undefined;
         const errcode = 'errcode' in error ? error.errcode : undefined;
         const frames = stackFrames(error).map(line => hideHome(line.trim()));
 

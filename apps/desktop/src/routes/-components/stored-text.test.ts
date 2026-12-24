@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { blocksOf, kanaOf, markKnown } from './stored-text';
+import { blocksOf, markKnown } from './stored-text';
 
 const lines = [
     [['「旅だ、ネーリエ」', [1, 1, 7, 70, 2, 1, 8, 80, 4, 4, 0, 0]] as const],
@@ -57,15 +57,5 @@ describe('markKnown', () => {
         const blocks = blocksOf(lines);
 
         expect(markKnown(blocks, undefined)).toEqual(blocks);
-    });
-});
-
-describe('kanaOf', () => {
-    it.each([
-        ['旅', 'タビ', 'たび'],
-        ['リンゴ', 'リンゴ', 'リンゴ'],
-        ['凄い', 'スゲー', 'すげー']
-    ])('reads %s', (text, reading, kana) => {
-        expect(kanaOf({ text, reading })).toBe(kana);
     });
 });

@@ -5,7 +5,8 @@ import {
     ManifestEntrySchema,
     PROJECT_NAME_MAX_LENGTH,
     ProjectSchema,
-    SettingsSchema
+    SettingsSchema,
+    kanaOf
 } from './schemas';
 
 /**
@@ -88,5 +89,15 @@ describe('ManifestEntrySchema', () => {
     it('leaves out characters that turn the text direction', () => {
         expect(ManifestEntrySchema.shape.title.parse('\u202Etcid\u200E')).toBe('tcid');
         expect(ManifestEntrySchema.shape.title.safeParse('\u202E').success).toBe(false);
+    });
+});
+
+describe('kanaOf', () => {
+    it.each([
+        ['旅', 'タビ', 'たび'],
+        ['リンゴ', 'リンゴ', 'リンゴ'],
+        ['凄い', 'スゲー', 'すげー']
+    ])('reads %s', (text, reading, kana) => {
+        expect(kanaOf({ text, reading })).toBe(kana);
     });
 });

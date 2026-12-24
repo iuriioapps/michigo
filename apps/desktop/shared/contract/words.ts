@@ -7,6 +7,7 @@ import {
     WordPageSchema,
     WordQuerySchema,
     WordSchema,
+    WordExportSchema,
     WordIdSchema,
     WordSelectionSchema,
     WordViewSchema
@@ -26,6 +27,10 @@ export const words = {
     /** Marks words Known or not Known, in every Source. */
     setKnown: base.input(SetKnownInputSchema).output(z.void()),
     filterValues: base.input(WordViewSchema).output(FilterValuesSchema),
+    /** Asks where to save the words of a view as a CSV file, and writes them. Null when the learner cancels. */
+    export: base
+        .input(WordExportSchema.extend({ name: SourceSchema.shape.title }))
+        .output(z.object({ count: z.int().nonnegative() }).nullable()),
     /** The words that an action changes, for the question before it. */
     preview: base.input(WordSelectionSchema).output(z.array(WordIdSchema)),
     change: base.input(WordActionSchema).output(eventIterator(WordActionStepSchema)),

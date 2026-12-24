@@ -5,13 +5,14 @@ import {
     FilterValuesSchema,
     type PartOfSpeech,
     PartOfSpeechSchema,
+    type WordExport,
     WordKindSchema,
     type WordPage,
     WordPageSchema,
     type WordQuery,
     type WordView
 } from '@michigo/core/schemas';
-import { partOfSpeechOf } from '@michigo/vocab';
+import { csvOf, partOfSpeechOf } from '@michigo/vocab';
 
 import { fold } from '../fold';
 
@@ -159,14 +160,55 @@ export function createFilterValues(db: DatabaseSync) {
     };
 }
 
+const orderOf = ({ sort }: Pick<WordQuery, 'sort'>) =>
+    `ORDER BY ${SORTS[sort.by]} ${sort.desc ? 'DESC' : 'ASC'}, ${DEFAULT_ORDER}`;
+
+// The most frequent Spelling of all Sources.
+const displayed = (words: string) => `LEFT JOIN spellings ON spellings.id = (
+    SELECT id FROM spellings WHERE spellings.word_id = ${words}.word_id
+    ORDER BY count DESC, id LIMIT 1
+)`;
+
+/** Writes all words of a view as CSV, in one read so that no change comes in between. */
+export function createWordExport(db: DatabaseSync) {
+    const viewOf = createWordView(db);
+
+    return (query: WordExport, gapWords: number) => {
+        const { matching, input } = viewOf(query, gapWords);
+        const rows = db
+            .prepare(
+                `SELECT ifnull(text, unrecognized) AS text, ifnull(reading, '') AS reading, known,
+                    occurrences, ifnull((
+                        SELECT group_concat(value, ';' ORDER BY value) FROM parts_of_speech
+                        WHERE parts_of_speech.word_id = matching.word_id
+                    ), '') AS part_of_speech
+                FROM (${matching}) AS matching ${displayed('matching')} ${orderOf(query)}`
+            )
+            .all(input);
+
+        return {
+            csv: csvOf(
+                rows.map(row => ({
+                    text: String(row['text']),
+                    reading: String(row['reading']),
+                    known: row['known'] === 1,
+                    partOfSpeech: String(row['part_of_speech']),
+                    occurrences: Number(row['occurrences'])
+                }))
+            ),
+            count: rows.length
+        };
+    };
+}
+
 /** Reads a window of the words of a Scope, sorted and filtered. */
 export function createWordList(db: DatabaseSync) {
     const viewOf = createWordView(db);
 
     return (query: WordQuery, gapWords: number): WordPage => {
-        const { sort, offset, limit } = query;
+        const { offset, limit } = query;
         const { matching, input } = viewOf(query, gapWords);
-        const order = `ORDER BY ${SORTS[sort.by]} ${sort.desc ? 'DESC' : 'ASC'}, ${DEFAULT_ORDER}`;
+        const order = orderOf(query);
         // One read of the words, because those of a long novel take a while to count.
         const rows = db
             .prepare(
@@ -178,11 +220,7 @@ export function createWordList(db: DatabaseSync) {
                 ) AS counts LEFT JOIN (
                     SELECT * FROM matching ${order} LIMIT :limit OFFSET :offset
                 ) AS page ON true
-                -- The most frequent Spelling of all Sources.
-                LEFT JOIN spellings ON spellings.id = (
-                    SELECT id FROM spellings WHERE spellings.word_id = page.word_id
-                    ORDER BY count DESC, id LIMIT 1
-                )
+                ${displayed('page')}
                 ${order}`
             )
             .all({ ...input, limit, offset });

@@ -1,4 +1,4 @@
-import { type SourceText, parseLines } from '@michigo/core/schemas';
+import { type SourceText, kanaOf, parseLines } from '@michigo/core/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
 
 import { ReaderView } from './reader-view';
-import { blocksOf, kanaOf, markKnown } from './stored-text';
+import { blocksOf, markKnown } from './stored-text';
 
 /** The text of a stored Source. Its Known switch and the K key change the marks at once. */
 export function StoredReader({ text }: { text: SourceText }) {

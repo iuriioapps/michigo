@@ -132,6 +132,9 @@ export function createStorageRouter({
             filterValues: os
                 .input(type<Input<typeof words.filterValues>>())
                 .handler(async ({ input }) => words.filterValues(input)),
+            exportCsv: os
+                .input(type<Input<typeof words.exportCsv>>())
+                .handler(async ({ input }) => words.exportCsv(input)),
             knownIn: os
                 .input(type<Input<typeof words.knownIn>>())
                 .handler(async ({ input }) => words.knownIn(input)),

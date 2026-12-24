@@ -1,4 +1,4 @@
-import type { SourceLine, SourceSentence, Word } from '@michigo/core/schemas';
+import type { SourceLine, SourceSentence } from '@michigo/core/schemas';
 
 import type { ReaderBlock, ReaderToken } from '@/components/patterns/reader-text';
 
@@ -100,14 +100,3 @@ export function markKnown(
             : block
     );
 }
-
-/** The reading as a dictionary prints it: UniDic has every reading in katakana. */
-export const kanaOf = ({
-    text,
-    reading
-}: Pick<Word['spellings'][number], 'text' | 'reading'>): string =>
-    /[ァ-ヶ]/u.test(text)
-        ? reading
-        : reading.replaceAll(/[ァ-ヶ]/gu, kana =>
-              String.fromCodePoint(kana.codePointAt(0)! - 0x60)
-          );
