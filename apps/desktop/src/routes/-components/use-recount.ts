@@ -1,5 +1,11 @@
 import type { RefreshStep } from '@michigo/core/schemas';
-import { type QueryClient, useMutationState, useQueryClient } from '@tanstack/react-query';
+import {
+    type Mutation,
+    type QueryClient,
+    partialMatchKey,
+    useMutationState,
+    useQueryClient
+} from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -33,17 +39,27 @@ export async function refreshSource(queryClient: QueryClient, sourceId: string):
     }
 }
 
+/** Whether a write can add a Compound or a promoted word, or take one away. */
+const changesUserWords = ({ options: { mutationKey }, state: { variables } }: Mutation) =>
+    mutationKey !== undefined &&
+    (partialMatchKey(mutationKey, orpc.words.make.key()) ||
+        (partialMatchKey(mutationKey, orpc.words.change.key()) &&
+            typeof variables === 'object' &&
+            variables !== null &&
+            'kind' in variables &&
+            variables.kind === 'delete'));
+
 /**
  * Has main read the outdated Sources of a Project again when it opens, with a toast that shows how far
  * it is. It stops when the learner cancels it or leaves the Project, and goes on at the next visit. A
- * word that the learner makes meanwhile starts it again.
+ * word that the learner makes or deletes meanwhile starts it again.
  */
 export function useRecount(projectId: string | undefined): void {
     const { t } = useTranslation();
     const { add, update, close } = useToastManager();
     const queryClient = useQueryClient();
-    const madeAt = useMutationState({
-        filters: { mutationKey: orpc.words.make.key(), status: 'success' },
+    const changedAt = useMutationState({
+        filters: { status: 'success', predicate: changesUserWords },
         select: ({ state }) => state.submittedAt
     }).at(-1);
 
@@ -135,5 +151,5 @@ export function useRecount(projectId: string | undefined): void {
 
         return stop;
         // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new word outdates the Sources that have it.
-    }, [madeAt, projectId, queryClient, add, update, close, t]);
+    }, [changedAt, projectId, queryClient, add, update, close, t]);
 }

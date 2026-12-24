@@ -806,6 +806,19 @@ describe('the words of a stored Project', () => {
         expect(await screen.findByText('Promoted word')).toBeInTheDocument();
         await expect.poll(() => refresh.mock.calls.length).toBe(before + 1);
         expect(refresh.mock.lastCall?.[0]).toMatchObject({ projectId });
+
+        // A Known word changes no text, and a delete does.
+        await userEvent.click(await box('Select の'));
+        await userEvent.click(await button('Mark Known'));
+        await userEvent.click(await button('Mark 1 word Known'));
+        await screen.findByText('Marked 1 word Known');
+        expect(refresh).toHaveBeenCalledTimes(before + 1);
+        await userEvent.keyboard('{Escape}');
+        await userEvent.click(screen.getByText(/^All/));
+        await userEvent.click(await box('Select の'));
+        await userEvent.click(await button('Delete'));
+        await userEvent.click(await button('Delete 1 word'));
+        await expect.poll(() => refresh.mock.calls.length).toBe(before + 2);
     });
 
     it('end the Gap words with a line', async () => {

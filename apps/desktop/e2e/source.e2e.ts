@@ -121,6 +121,13 @@ it.skipIf(dictionary === '')('keeps a pasted Source and a Known word after a res
         await page.keyboard.press('Enter');
         await page.getByRole('button', { name: 'ミルティアが', exact: true }).click();
         await page.getByText('Compound', { exact: true }).waitFor();
+        // Without the Compound, the text counts as its parts again.
+        await page.getByRole('button', { name: 'Delete Compound' }).click();
+        await page
+            .getByRole('alertdialog')
+            .getByRole('button', { name: 'Delete Compound' })
+            .click();
+        await page.getByRole('button', { name: 'ミルティア', exact: true }).waitFor();
     } finally {
         await app.close();
         await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });

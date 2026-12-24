@@ -212,6 +212,14 @@ export default interface Resources {
       "title": "Import words from a CSV file",
       "unrecognized": "Unrecognized text: tick to make it a word"
     },
+    "deleteWord": {
+      "body": "The text is Unrecognized again.",
+      "cancel": "Cancel",
+      "compoundBody": "The text counts as its parts again.",
+      "compoundTitle": "Delete the Compound <text>{{text}}</text>?",
+      "loss": "You lose its Known value, Word List memberships, translation and note.",
+      "title": "Delete <text>{{text}}</text>?"
+    },
     "errors": {
       "code": "Error code: {{code}}",
       "folders": {

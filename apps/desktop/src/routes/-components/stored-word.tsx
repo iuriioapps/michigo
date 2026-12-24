@@ -12,17 +12,19 @@ import { Trans, useTranslation } from 'react-i18next';
 import { LoadError } from '@/components/features/load-error';
 import { NameDialog } from '@/components/features/name-dialog';
 import { WordDetail } from '@/components/patterns/word-detail';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { useToastManager } from '@/components/ui/toast';
 import { errorCode } from '@/lib/error-code';
 import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
 
 import { useMakeWord } from './use-make-word';
+import { useIsWordActionPending, useWordAction } from './use-word-action';
 
 /**
  * The Word detail of a stored word or an Unrecognized piece.
  * shortcut: a text whose save fails after the panel closed is gone, and only a toast says so.
- * shortcut: no Word Lists, Names and Stopwords (#185, #187), no Delete (#183), no Dictionary and no Examples.
+ * shortcut: no Word Lists, Names and Stopwords (#185, #187), no Dictionary and no Examples.
  */
 export function StoredWord({
     wordId,
@@ -48,6 +50,9 @@ export function StoredWord({
 }) {
     const { t } = useTranslation();
     const [isPromoting, setPromoting] = useState(false);
+    const [isDeleting, setDeleting] = useState(false);
+    const run = useWordAction();
+    const isActionPending = useIsWordActionPending();
     const knownSwitch = useRef<HTMLElement>(null);
     const word = useQuery(
         orpc.words.get.queryOptions({
@@ -142,9 +147,53 @@ export function StoredWord({
                         onTranslationChange={translation => write({ translation })}
                         note={word.data?.note}
                         onNoteChange={note => write({ note })}
+                        onDelete={() => {
+                            setDeleting(true);
+                        }}
                     />
                 </>
             )}
+            <ConfirmDialog
+                open={isDeleting}
+                onClose={() => {
+                    setDeleting(false);
+                }}
+                // One action on words runs at a time, and Cancel still works meanwhile.
+                disabled={isActionPending}
+                tone="danger"
+                title={
+                    <Trans
+                        i18nKey={
+                            word.data?.kind === 'compound'
+                                ? 'deleteWord.compoundTitle'
+                                : 'deleteWord.title'
+                        }
+                        values={{ text }}
+                        components={{ text: <span lang={textLang(text)} /> }}
+                    />
+                }
+                confirmLabel={t(
+                    word.data?.kind === 'compound'
+                        ? 'patterns.wordDetail.deleteCompound'
+                        : 'patterns.wordDetail.deleteWord'
+                )}
+                cancelLabel={t('deleteWord.cancel')}
+                onConfirm={() => {
+                    if (wordId !== undefined) {
+                        run({ kind: 'delete', ids: [wordId] });
+                        onGone();
+                    }
+                }}
+            >
+                <p>
+                    {t(
+                        word.data?.kind === 'compound'
+                            ? 'deleteWord.compoundBody'
+                            : 'deleteWord.body'
+                    )}
+                </p>
+                <p>{t('deleteWord.loss')}</p>
+            </ConfirmDialog>
             {/* It outlives the promotion, so that it can give the focus to what took the place of its button. */}
             <NameDialog
                 open={isPromoting}

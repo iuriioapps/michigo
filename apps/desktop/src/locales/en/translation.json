@@ -1530,5 +1530,13 @@
         "about": "Counts as one word wherever this exact text appears, instead of its parts.",
         "cancel": "Cancel",
         "make": "Make Compound"
+    },
+    "deleteWord": {
+        "title": "Delete <text>{{text}}</text>?",
+        "compoundTitle": "Delete the Compound <text>{{text}}</text>?",
+        "body": "The text is Unrecognized again.",
+        "compoundBody": "The text counts as its parts again.",
+        "loss": "You lose its Known value, Word List memberships, translation and note.",
+        "cancel": "Cancel"
     }
 }

@@ -40,8 +40,8 @@ import { type RpcClient, setRpcLink } from '../lib/rpc';
 import { createAppRouter, createQueryClient } from '../router';
 import { placeGroup, placeSource } from '../routes/-components/arrange';
 
-// Every stored Source reads as this text of two words, whatever was pasted. The learner can promote
-// の, which is word 0 until then.
+// Every stored Source reads as this text of two words, whatever was pasted. The learner can make
+// の a word, which is word 0 until then.
 const linesWith = (piece: number): SourceLine[] => [
     [['魔法使いの旅。', [0, 4, 1, 1, 4, 1, piece, piece, 5, 1, 2, 2]]],
     [['旅の途中。', [0, 1, 2, 2]]]
@@ -168,7 +168,7 @@ export function createApiStub(overrides: Partial<ApiStub> = {}): ApiStub {
     let groups: (SourceGroup & { projectId: string })[] = [];
     const words: Word[] = [wordOf(1, '魔法使い', 'マホウツカイ'), wordOf(2, '旅', 'タビ')];
 
-    const promoted = () => words.find(({ kind }) => kind === 'promoted');
+    const promoted = () => words.find(({ spellings }) => spellings[0]?.text === 'の');
 
     /** The rows of a view. Each word is a noun, and every unknown word is a Gap word. */
     const wordRows = ({ known, search = '', partOfSpeech, kind }: WordView): WordRow[] =>
