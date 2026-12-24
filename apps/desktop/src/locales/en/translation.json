@@ -26,6 +26,8 @@
             "percent": "{{value, number(minimumFractionDigits: 1; maximumFractionDigits: 1; roundingMode: floor)}}%",
             "coverage": "Coverage",
             "coverageOf": "Coverage of {{name}}",
+            "wordsUnrecognized_one": "{{count, number}} word, {{unknown, number}} unknown ({{unrecognized, number}} Unrecognized)",
+            "wordsUnrecognized_other": "{{count, number}} words, {{unknown, number}} unknown ({{unrecognized, number}} Unrecognized)",
             "words_one": "{{count, number}} word, {{unknown, number}} unknown",
             "words_other": "{{count, number}} words, {{unknown, number}} unknown",
             "wordsLeft_one": "{{count, number}} word to reach {{target, number}}%",
@@ -541,6 +543,8 @@
             "countsPooled_other": "Known Occurrences in all {{count, number}} Sources, counted as one text",
             "countsAverage_one": "Known Occurrences in the {{count, number}} Source",
             "countsAverage_other": "The mean of the Coverage of the {{count, number}} Sources",
+            "knownWordsUnrecognized_one": "{{known, number}} of {{count, number}} word, {{unknown, number}} unknown ({{unrecognized, number}} Unrecognized)",
+            "knownWordsUnrecognized_other": "{{known, number}} of {{count, number}} words, {{unknown, number}} unknown ({{unrecognized, number}} Unrecognized)",
             "knownWords_one": "{{known, number}} of {{count, number}} word",
             "knownWords_other": "{{known, number}} of {{count, number}} words",
             "left_one": "{{count, number}} word left to reach the {{target, number}}% target",
@@ -937,6 +941,10 @@
             "txt": "Text (TXT)",
             "pasted": "Text (pasted)"
         },
+        "later": {
+            "heading": "Not available yet",
+            "description": "Michigo cannot show this list for your own Projects yet."
+        },
         "empty": {
             "heading": "No Sources yet",
             "description": "Import subtitles, lyrics or text files, or paste text."
@@ -967,6 +975,7 @@
         "project": "Project",
         "name": "Name",
         "coverage": "Coverage",
+        "allSources": "all Sources",
         "coverageLater": "You cannot change these options yet.",
         "counting": "Coverage of this Project",
         "countingDescription": "A group view follows this choice.",

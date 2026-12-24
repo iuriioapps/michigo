@@ -7,7 +7,7 @@ import { projectSources, sourcesOf } from '@/fake/sources';
 import { wordsIn } from '@/fake/words';
 import { textLang } from '@/lib/lang';
 
-import { NoSources } from './-components/no-sources';
+import { NothingToList } from './-components/no-sources';
 
 export const Route = createFileRoute('/projects/$projectId/words')({ component: WordsTab });
 
@@ -57,7 +57,7 @@ function WordsTab() {
     if (sources.length === 0) {
         return (
             <div className="px-8 pt-4">
-                <NoSources />
+                <NothingToList />
             </div>
         );
     }

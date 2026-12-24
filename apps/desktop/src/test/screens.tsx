@@ -151,6 +151,26 @@ export const screens: [name: string, render: () => Promise<void>][] = [
         }
     ],
     [
+        'the Coverage of a stored Source in its Project',
+        async () => {
+            const stub = createApiStub();
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            await stub.sources.create({ projectId: id, title: '星降る森の旅人', text: '魔法' }, {});
+            renderRoute(`/projects/${id}/sources`, stub);
+            await screen.findByRole('meter');
+        }
+    ],
+    [
+        'the Words tab of a stored Project with a Source',
+        async () => {
+            const stub = createApiStub();
+            const { id } = await stub.projects.create({ name: '星降る森の旅人' }, {});
+            await stub.sources.create({ projectId: id, title: '星降る森の旅人', text: '魔法' }, {});
+            renderRoute(`/projects/${id}/words`, stub);
+            await screen.findByText(/Not available yet/);
+        }
+    ],
+    [
         'a pasted text without Japanese',
         async () => {
             const stub = createApiStub();

@@ -80,6 +80,14 @@ describe('sources.create', () => {
         await rpc.words.setKnown({ ids: [1], known: true });
 
         expect(parseLines(read)).toEqual([[['朝', [0, 1, 1, 1]]]]);
+        await expect(rpc.coverage.ofSource({ id })).resolves.toMatchObject({ percent: 100 });
+        await expect(rpc.coverage.ofProject({ id: project.id })).resolves.toMatchObject({
+            percent: 100,
+            sources: 1
+        });
+        await expect(rpc.coverage.inProject({ projectId: project.id })).resolves.toEqual([
+            expect.objectContaining({ id, percent: 100, words: 1, gapWords: 0 })
+        ]);
         await expect(rpc.words.knownIn({ sourceId: id })).resolves.toEqual([1]);
         await expect(rpc.words.get({ id: 1 })).resolves.toMatchObject({ known: true });
     });

@@ -1,10 +1,11 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { Link, Outlet, createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { NameDialog } from '@/components/features/name-dialog';
+import { LoadError } from '@/components/features/load-error';
 import { CoverageMeter } from '@/components/patterns/coverage-meter';
 import { PageHeader } from '@/components/patterns/page-header';
 import { ReadingOptions } from '@/components/patterns/reading-options';
@@ -53,9 +54,12 @@ async function readStored(queryClient: QueryClient, projectId: string, sourceId:
             .catch((error: unknown) => {
                 throw gone.has(errorCode(error)) ? notFound() : error;
             }),
-        // Read with the text, so both show in one step. The page names a failure.
+        // Read with the text, so the page shows in one step. It names a failure of these two itself.
         queryClient
             .query(orpc.words.knownIn.queryOptions({ input: { sourceId } }))
+            .catch(() => undefined),
+        queryClient
+            .query(orpc.coverage.ofSource.queryOptions({ input: { id: sourceId } }))
             .catch(() => undefined)
     ]);
     const project = stored.find(({ id }) => id === projectId);
@@ -76,17 +80,44 @@ function SourceLayout() {
 
 /**
  * The header of a stored Source over the Reader.
- * shortcut: no Coverage until #169, and no menu and no other tabs until those read main.
+ * shortcut: no menu and no other tabs, until those read main.
  */
 function StoredSource({ project, text: { source } }: Awaited<ReturnType<typeof readStored>>) {
     const { t } = useTranslation();
+    const navigate = useNavigate();
     const [options, setOptions] = useReadingOptions();
+    const [coverageOpen, setCoverageOpen] = useState(false);
+    const query = useQuery(orpc.coverage.ofSource.queryOptions({ input: { id: source.id } }));
+    const coverage = query.data;
 
     return (
         <div className="flex h-full flex-col">
             <PageHeader
                 title={source.title}
                 titleLang={textLang(source.title)}
+                meter={
+                    coverage === undefined ? undefined : (
+                        <CoverageMeter
+                            open={coverageOpen}
+                            onOpenChange={setCoverageOpen}
+                            scope={{ kind: 'source' }}
+                            coverage={coverage.percent}
+                            knownWords={coverage.knownWords}
+                            unrecognized={coverage.unrecognized}
+                            totalWords={coverage.words}
+                            target={coverage.target}
+                            targetSetOn={coverage.targetSetOn}
+                            wordsLeft={coverage.gapWords}
+                            onChangeTarget={() => {
+                                setCoverageOpen(false);
+                                void navigate({
+                                    to: '/projects/$projectId/settings',
+                                    params: { projectId: project.id }
+                                });
+                            }}
+                        />
+                    )
+                }
                 meta={t(`sources.format.${source.fileName === undefined ? 'pasted' : 'txt'}`)}
                 density="reader"
                 breadcrumb={[
@@ -123,6 +154,9 @@ function StoredSource({ project, text: { source } }: Awaited<ReturnType<typeof r
                     {t('source.tabs.reader')}
                 </Link>
             </Tabs>
+            <div className="px-7 not-empty:pt-4">
+                <LoadError query={query} />
+            </div>
             {/* As in a sample Source: a new Source starts over, and a small window scrolls. */}
             <div key={source.id} className="flex min-h-90 flex-1 flex-col">
                 <Outlet />

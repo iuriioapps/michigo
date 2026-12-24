@@ -17,6 +17,8 @@ import { errorCode } from '@/lib/error-code';
 import { textLang } from '@/lib/lang';
 import { orpc } from '@/lib/rpc';
 
+import { useProjectCoverage } from './-components/project-coverage';
+
 export const Route = createFileRoute('/projects/$projectId/settings')({
     component: ProjectSettingsTab
 });
@@ -28,7 +30,7 @@ const project = getRouteApi('/projects/$projectId');
 function ProjectSettingsTab() {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const current = project.useLoaderData();
+    const { project: current } = useProjectCoverage(project.useLoaderData());
     // Only what the learner typed. A name that arrives later, from a save this page did not start, then shows.
     const [draft, setDraft] = useState<string>();
     const name = draft ?? current.name;
@@ -38,7 +40,10 @@ function ProjectSettingsTab() {
     );
     const [deleteOpen, setDeleteOpen] = useState(false);
     const targetRef = useRef<HTMLInputElement>(null);
-    const sources = t('projects.sources', { count: current.sourceCount });
+    const sources =
+        current.sourceCount === undefined
+            ? t('projectSettings.allSources')
+            : t('projects.sources', { count: current.sourceCount });
     const deleteBody =
         current.lists === 0
             ? t('projectSettings.deleteSources', { sources })

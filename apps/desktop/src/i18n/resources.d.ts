@@ -301,6 +301,8 @@ export default interface Resources {
         "coveragePercent": "{{value, number(minimumFractionDigits: 1; maximumFractionDigits: 1; roundingMode: floor)}}%",
         "jlpt": "JLPT levels",
         "known": "Known",
+        "knownWordsUnrecognized_one": "{{known, number}} of {{count, number}} word, {{unknown, number}} unknown ({{unrecognized, number}} Unrecognized)",
+        "knownWordsUnrecognized_other": "{{known, number}} of {{count, number}} words, {{unknown, number}} unknown ({{unrecognized, number}} Unrecognized)",
         "knownWords_one": "{{known, number}} of {{count, number}} word",
         "knownWords_other": "{{known, number}} of {{count, number}} words",
         "label": "{{coverage, number(minimumFractionDigits: 1; maximumFractionDigits: 1; roundingMode: floor)}}% Coverage, {{known, number(maximumFractionDigits: 0; roundingMode: floor)}}% Known, {{progress, number(maximumFractionDigits: 0)}}% Of target. The target is {{target, number}}%. Show the details",
@@ -652,6 +654,7 @@ export default interface Resources {
       }
     },
     "projectSettings": {
+      "allSources": "all Sources",
       "alsoWords_one": "Also delete {{count, number}} word that occurs in no other Source, is not Known and that you never touched",
       "alsoWords_other": "Also delete {{count, number}} words that occur in no other Source, are not Known and that you never touched",
       "average": "Average of the Source percents",
@@ -688,6 +691,8 @@ export default interface Resources {
         "reached": "Target of {{target, number}}% reached",
         "wordsLeft_one": "{{count, number}} word to reach {{target, number}}%",
         "wordsLeft_other": "{{count, number}} words to reach {{target, number}}%",
+        "wordsUnrecognized_one": "{{count, number}} word, {{unknown, number}} unknown ({{unrecognized, number}} Unrecognized)",
+        "wordsUnrecognized_other": "{{count, number}} words, {{unknown, number}} unknown ({{unrecognized, number}} Unrecognized)",
         "words_one": "{{count, number}} word, {{unknown, number}} unknown",
         "words_other": "{{count, number}} words, {{unknown, number}} unknown"
       },
@@ -1247,6 +1252,10 @@ export default interface Resources {
       },
       "heading": "Sources",
       "import": "Import",
+      "later": {
+        "description": "Michigo cannot show this list for your own Projects yet.",
+        "heading": "Not available yet"
+      },
       "newGroup": "New group",
       "renameGroup": "Rename group",
       "renameSource": "Rename Source",

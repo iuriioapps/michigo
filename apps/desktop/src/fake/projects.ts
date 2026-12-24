@@ -1,6 +1,6 @@
 // shortcut: fixture data for everything but the name, until the Coverage features read it from main.
 
-import type { Project } from '@michigo/core/schemas';
+import type { Project, ProjectCoverage } from '@michigo/core/schemas';
 
 import { sourcesOf } from './sources';
 
@@ -13,6 +13,8 @@ interface ProjectFixture {
     coverage: number;
     totalWords: number;
     knownWords: number;
+    /** The Unrecognized pieces among the unknown words. The samples do not say. */
+    unrecognized?: number;
     /** The Coverage target in percent, and where the nearest set value comes from. */
     target: number;
     targetSetOn: 'global' | 'project';
@@ -28,7 +30,8 @@ interface ProjectFixture {
 }
 
 export interface FakeProject extends Omit<ProjectFixture, 'uuid'> {
-    sourceCount: number;
+    /** Missing until main has counted the Sources of a stored Project. */
+    sourceCount: number | undefined;
 }
 
 const fixtures: ProjectFixture[] = [
@@ -88,7 +91,7 @@ export function fakeProject(id: string): FakeProject | undefined {
     return projects.find(project => project.id === id || project.uuid === id);
 }
 
-/** A Project from main, which holds nothing yet: no Source can be added to it so far. */
+/** A stored Project before main has counted it. `withCoverage` adds the counts. */
 export function emptyProject({ id, name }: Project): FakeProject {
     return {
         id,
@@ -104,9 +107,28 @@ export function emptyProject({ id, name }: Project): FakeProject {
         lists: 2,
         listWords: 0,
         orphanWords: 0,
-        sourceCount: 0
+        sourceCount: undefined
     };
 }
+
+export const withCoverage = (
+    project: FakeProject,
+    coverage: ProjectCoverage | undefined
+): FakeProject =>
+    coverage === undefined
+        ? project
+        : {
+              ...project,
+              coverage: coverage.percent,
+              totalWords: coverage.words,
+              knownWords: coverage.knownWords,
+              unrecognized: coverage.unrecognized,
+              wordsLeft: coverage.gapWords,
+              target: coverage.target,
+              targetSetOn: coverage.targetSetOn,
+              counting: coverage.counting,
+              sourceCount: coverage.sources
+          };
 
 /** The Coverage target in Settings, General, which a Project uses until it sets its own. */
 export const globalTarget = 95;

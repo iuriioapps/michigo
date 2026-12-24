@@ -26,7 +26,9 @@ export function ProjectCard({ project }: { project: FakeProject }) {
                 >
                     {project.name}
                 </h2>
-                <Meta>{t('projects.sources', { count: project.sourceCount })}</Meta>
+                {project.sourceCount === undefined ? null : (
+                    <Meta>{t('projects.sources', { count: project.sourceCount })}</Meta>
+                )}
             </div>
             {project.totalWords === 0 ? null : <CardCoverage project={project} />}
         </Link>
@@ -54,10 +56,13 @@ function CardCoverage({ project }: { project: FakeProject }) {
             />
             <div className="flex flex-col gap-0.5 text-sm">
                 <span>
-                    {t('projects.card.words', {
-                        count: project.totalWords,
-                        unknown
-                    })}
+                    {project.unrecognized
+                        ? t('projects.card.wordsUnrecognized', {
+                              count: project.totalWords,
+                              unknown,
+                              unrecognized: project.unrecognized
+                          })
+                        : t('projects.card.words', { count: project.totalWords, unknown })}
                 </span>
                 {reached ? (
                     <Meta>
