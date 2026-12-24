@@ -78,7 +78,7 @@ beforeAll(async () => {
 afterAll(async () => {
     await app?.close();
     manifestHost?.close();
-    await rm(dataDir, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 });
 
 async function seriousViolations(): Promise<string[]> {

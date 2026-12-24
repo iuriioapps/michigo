@@ -16,7 +16,7 @@ const desktopDir = fileURLToPath(new URL('..', import.meta.url));
 // oxlint-disable-next-line no-empty-pattern -- Vitest reads the fixtures a fixture needs from this pattern.
 const it = base.extend('dataDir', async ({}, { onCleanup }) => {
     const dir = await realpath(await mkdtemp(path.join(tmpdir(), 'michigo-first-start-')));
-    onCleanup(() => rm(dir, { recursive: true, force: true }));
+    onCleanup(() => rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
 
     return dir;
 });
