@@ -1,6 +1,6 @@
-import type { Line } from './line';
+import type { SourceFormat } from '@michigo/core/schemas';
 
-export type SourceFormat = 'text';
+import type { Line } from './line';
 
 /** Reads one format. A new format is one more of these in `importers`. */
 export interface Importer {

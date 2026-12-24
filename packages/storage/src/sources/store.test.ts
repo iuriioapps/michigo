@@ -1,0 +1,98 @@
+import type { DatabaseSync } from 'node:sqlite';
+
+import { describe, expect, it as base } from 'vitest';
+
+import { openDatabase } from '../open';
+import { createStores } from '../stores';
+import { dataDir as dataDirFixture, market } from '../test/fixtures';
+
+const it = base.extend('dataDir', dataDirFixture);
+
+const count = (db: DatabaseSync, table: string) =>
+    db.prepare(`SELECT count(*) AS rows FROM ${table}`).get()?.['rows'];
+
+describe('createSourceStore', () => {
+    it('saves a Source with its original, its Lines and its Sentences', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { projects, sources } = createStores(db, () => 100);
+        const project = await projects.create({ name: 'Starfall' });
+
+        const source = await sources.create(market(project.id));
+
+        expect(source).toEqual({
+            id: source.id,
+            projectId: project.id,
+            title: '市場',
+            format: 'text',
+            fileName: 'market.txt',
+            createdAt: 100
+        });
+        expect({ ...db.prepare('SELECT * FROM sources').get() }).toMatchObject({
+            id: source.id,
+            pipeline_version: 4,
+            file_name: 'market.txt',
+            content: new Uint8Array([0xef, 0xbb, 0xbf, 0x31])
+        });
+        expect(
+            db
+                .prepare(
+                    `SELECT start_ms, end_ms, offset, text
+                    FROM lines JOIN sentences ON line_id = lines.id ORDER BY sentences.id`
+                )
+                .all()
+                .map(row => Object.values(row))
+        ).toEqual([
+            [1000, 2500, 0, '朝だ。'],
+            [1000, 2500, 4, '市場へ行く。'],
+            [null, null, 0, '静かだ']
+        ]);
+    });
+
+    it('saves pasted text as text, without a file name', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { projects, sources } = createStores(db, () => 100);
+        const project = await projects.create({ name: 'Starfall' });
+
+        const source = await sources.create({
+            ...market(project.id),
+            input: { content: '静かだ' }
+        });
+
+        expect(source).not.toHaveProperty('fileName', expect.anything());
+        expect({ ...db.prepare('SELECT content, file_name FROM sources').get() }).toEqual({
+            content: '静かだ',
+            file_name: null
+        });
+    });
+
+    // SQLite itself ends the transaction after some errors, such as a full disk.
+    it.for(['FAIL', 'ROLLBACK'])(
+        'saves nothing of a Source that ends in a %s',
+        async (failure, { dataDir }) => {
+            using db = await openDatabase({ dataDir, now: () => 100 });
+            const { projects, sources } = createStores(db, () => 100);
+            const project = await projects.create({ name: 'Starfall' });
+            db.exec(`CREATE TRIGGER full BEFORE INSERT ON sentences WHEN NEW.text = '静かだ'
+            BEGIN SELECT RAISE(${failure}, 'full'); END`);
+
+            await expect(sources.create(market(project.id))).rejects.toThrow('full');
+
+            expect(['sources', 'lines', 'sentences'].map(table => count(db, table))).toEqual([
+                0, 0, 0
+            ]);
+            expect(db.isTransaction).toBe(false);
+        }
+    );
+
+    it('refuses a Project that is gone, and goes with its Project', async ({ dataDir }) => {
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        const { projects, sources } = createStores(db, () => 100);
+        const project = await projects.create({ name: 'Starfall' });
+        await sources.create(market(project.id));
+
+        await projects.delete(project.id);
+
+        expect(['sources', 'lines', 'sentences'].map(table => count(db, table))).toEqual([0, 0, 0]);
+        await expect(sources.create(market(project.id))).rejects.toThrow('FOREIGN KEY');
+    });
+});

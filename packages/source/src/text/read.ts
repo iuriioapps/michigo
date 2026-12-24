@@ -1,8 +1,11 @@
+import path from 'node:path';
+
 import { MichigoError } from '@michigo/core';
+import type { SourceFormat } from '@michigo/core/schemas';
 
 import { cleanUp } from './cleanup';
 import { decode } from './decode';
-import { type SourceFormat, findImporter } from './importers';
+import { findImporter } from './importers';
 import type { Line } from './line';
 import { type Sentence, splitSentences } from './sentences';
 
@@ -15,8 +18,8 @@ const JAPANESE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 export interface SourceInput {
     /** The bytes of a file, or pasted text. */
     readonly content: Uint8Array | string;
-    /** Of the file name, in any letter case and with the dot. Empty for pasted text. */
-    readonly extension: string;
+    /** Missing for pasted text. */
+    readonly fileName?: string | undefined;
 }
 
 export interface ReadLine extends Line {
@@ -24,6 +27,7 @@ export interface ReadLine extends Line {
 }
 
 export interface ReadSource {
+    readonly pipelineVersion: number;
     readonly format: SourceFormat;
     readonly lines: readonly ReadLine[];
 }
@@ -32,10 +36,10 @@ export interface ReadSource {
  * The text that Michigo keeps for a Source. Fails with `source.unreadable` when the bytes are no
  * text, and with `source.noJapanese` when there is nothing in it to learn from.
  */
-export function readSource({ content, extension }: SourceInput): ReadSource {
+export function readSource({ content, fileName = '' }: SourceInput): ReadSource {
     const decoded = typeof content === 'string' ? content.replace(/^\uFEFF/u, '') : decode(content);
     const text = decoded.replaceAll(/\r\n?|[\u2028\u2029]/gu, '\n');
-    const importer = findImporter(text, extension.toLowerCase());
+    const importer = findImporter(text, path.extname(fileName).toLowerCase());
     const lines = cleanUp(importer.parse(text), importer.id);
 
     if (!lines.some(line => JAPANESE.test(line.text))) {
@@ -43,6 +47,7 @@ export function readSource({ content, extension }: SourceInput): ReadSource {
     }
 
     return {
+        pipelineVersion: PIPELINE_VERSION,
         format: importer.id,
         lines: lines.map(line => ({ ...line, sentences: splitSentences(line.text) }))
     };

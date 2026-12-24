@@ -1,4 +1,5 @@
-import type { SourceFormat } from './importers';
+import type { SourceFormat } from '@michigo/core/schemas';
+
 import type { Line } from './line';
 
 /** One change to the Lines of a Source. A new cleanup behavior is one more of these in `rules`. */

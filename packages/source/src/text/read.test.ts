@@ -9,9 +9,9 @@ const fixture = (encoding: string) =>
     path.join(import.meta.dirname, 'fixtures', `market.${encoding}.txt`);
 
 const read = async (encoding: string) =>
-    readSource({ content: await readFile(fixture(encoding)), extension: '.txt' });
+    readSource({ content: await readFile(fixture(encoding)), fileName: 'market.TXT' });
 
-const paste = (content: string) => readSource({ content, extension: '' });
+const paste = (content: string) => readSource({ content });
 
 describe('readSource', () => {
     it.each(['utf-8', 'utf-8-bom', 'utf-16le-bom', 'utf-16be-bom', 'shift-jis', 'euc-jp'])(
@@ -35,7 +35,7 @@ describe('readSource', () => {
     ])('reads the bytes %s as the EUC-JP they are', (bytes, text) => {
         const content = Buffer.from(bytes, 'hex');
 
-        expect(readSource({ content, extension: '.txt' }).lines).toMatchObject([{ text }]);
+        expect(readSource({ content, fileName: 'market.TXT' }).lines).toMatchObject([{ text }]);
     });
 
     it.each(['utf-8', 'shift-jis', 'euc-jp'])(
@@ -47,7 +47,7 @@ describe('readSource', () => {
 
             const { lines } = readSource({
                 content: Buffer.concat([damaged, whole, whole, whole]),
-                extension: '.txt'
+                fileName: 'market.TXT'
             });
 
             expect(lines.at(-1)?.text).toBe('　雨はもう止んでいる。');
@@ -58,7 +58,7 @@ describe('readSource', () => {
     it('keeps the rest of a file whose mark names the encoding of a damaged one', () => {
         const content = Buffer.concat([Buffer.from('\uFEFFねこ'), Buffer.from([0xff])]);
 
-        expect(readSource({ content, extension: '.txt' }).lines).toMatchObject([
+        expect(readSource({ content, fileName: 'market.TXT' }).lines).toMatchObject([
             { text: 'ねこ\uFFFD' }
         ]);
     });
@@ -71,7 +71,7 @@ describe('readSource', () => {
         ['text in another language', 'Only English here.', 'source.noJapanese'],
         ['blank text', ' \n\u3000\n', 'source.noJapanese']
     ])('refuses %s', (_, content, code) => {
-        expect(() => readSource({ content, extension: '' })).toThrow(code);
+        expect(() => readSource({ content })).toThrow(code);
     });
 
     it('makes a Line of each paragraph, whatever ends it', () => {

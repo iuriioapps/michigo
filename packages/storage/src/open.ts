@@ -5,6 +5,7 @@ import { DatabaseSync, backup } from 'node:sqlite';
 import { MichigoError } from '@michigo/core';
 
 import { type Migration, migrations as allMigrations } from './migrations';
+import { inTransaction } from './transaction';
 
 const SQLITE_BUSY = 5;
 
@@ -70,16 +71,12 @@ async function migrate(
         snapshot = await takeSnapshot(db, path.join(dataDir, 'backups'), now());
     }
     for (const [index, migration] of pending.entries()) {
-        db.exec('BEGIN IMMEDIATE');
         try {
-            migration.up(db);
-            db.exec(`PRAGMA user_version = ${String(migration.version)}`);
-            db.exec('COMMIT');
+            inTransaction(db, () => {
+                migration.up(db);
+                db.exec(`PRAGMA user_version = ${String(migration.version)}`);
+            });
         } catch (error) {
-            // SQLite has rolled back by itself after some errors, such as a full disk.
-            if (db.isTransaction) {
-                db.exec('ROLLBACK');
-            }
             // Nothing changed yet, so each retry would only add one more copy of the same data.
             if (index === 0 && snapshot !== undefined) {
                 // The reason the migration failed matters more than a copy that stays.
