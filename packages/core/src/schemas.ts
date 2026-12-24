@@ -106,6 +106,23 @@ export type RenameProjectInput = z.infer<typeof RenameProjectInputSchema>;
 
 export const DeleteProjectInputSchema = ProjectSchema.pick({ id: true });
 
+/** What a Source was read as. A new format is one more of these. */
+export const SourceFormatSchema = z.enum(['text']);
+export type SourceFormat = z.infer<typeof SourceFormatSchema>;
+
+export const SOURCE_TITLE_MAX_LENGTH = 200;
+
+export const SourceSchema = z.object({
+    id: z.uuid(),
+    projectId: ProjectSchema.shape.id,
+    title: z.string().min(1).max(SOURCE_TITLE_MAX_LENGTH),
+    format: SourceFormatSchema,
+    /** Missing for pasted text. */
+    fileName: z.string().optional(),
+    createdAt: z.int().nonnegative()
+});
+export type Source = z.infer<typeof SourceSchema>;
+
 /**
  * Text for the learner. The cap keeps a foreign Manifest from filling a screen. A character that turns
  * the text direction could make one name look like another, so it is left out.

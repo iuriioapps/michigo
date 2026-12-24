@@ -8,7 +8,7 @@ import { type StorageWorker, createStorageClient } from './client';
 import type { StorageState } from './messages';
 import { migrations } from './migrations';
 import { type ServeOptions, serveStorage } from './serve';
-import { dataDir as dataDirFixture } from './test/fixtures';
+import { dataDir as dataDirFixture, market } from './test/fixtures';
 
 const it = base.extend('dataDir', dataDirFixture);
 
@@ -87,16 +87,18 @@ describe('createStorageClient', () => {
     });
 
     it('reaches every store method with its input', async ({ dataDir }) => {
-        const { projects, settings } = setup(dataDir).client.stores();
+        const { projects, settings, sources } = setup(dataDir).client.stores();
         const renamed = await projects.create({ name: 'Starfall' });
         const deleted = await projects.create({ name: 'Lyrics' });
 
         await projects.rename({ id: renamed.id, name: '星降る森' });
         await projects.delete(deleted.id);
         await settings.set({ theme: 'dark' });
+        const source = await sources.create(market(renamed.id));
 
         await expect(projects.list()).resolves.toEqual([{ ...renamed, name: '星降る森' }]);
         await expect(settings.get()).resolves.toMatchObject({ theme: 'dark' });
+        expect(source.projectId).toBe(renamed.id);
     });
 
     it('answers the calls made just before close', async ({ dataDir }) => {

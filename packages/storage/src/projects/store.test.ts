@@ -1,10 +1,17 @@
+import type { DatabaseSync } from 'node:sqlite';
+
 import { describe, expect, it as base } from 'vitest';
 
 import { openDatabase } from '../open';
-import { dataDir as dataDirFixture } from '../test/fixtures';
+import { dataDir as dataDirFixture, market } from '../test/fixtures';
+import { createStores } from '../stores';
 import { createProjectStore } from './store';
 
 const it = base.extend('dataDir', dataDirFixture);
+
+/** How many Sources and Projects the database still holds, hidden ones too. */
+const left = (db: DatabaseSync) =>
+    db.prepare('SELECT (SELECT count(*) FROM sources) + count(*) AS n FROM projects').get()?.['n'];
 
 describe('createProjectStore', () => {
     it('lists Projects oldest first, and those of one moment in the order they were made', async ({
@@ -46,5 +53,27 @@ describe('createProjectStore', () => {
         await store.delete(gone.id);
 
         expect(await store.list()).toEqual([kept]);
+    });
+
+    it('hides a deleted Project at once and removes its Sources one by one, also after a restart', async ({
+        dataDir
+    }) => {
+        {
+            using db = await openDatabase({ dataDir, now: () => 100 });
+            const { projects, sources } = createStores(db, () => 100);
+            const { id } = await projects.create({ name: 'Starfall' });
+            await sources.create(market(id));
+            await sources.create(market(id));
+
+            await projects.delete(id);
+
+            await expect(projects.list()).resolves.toEqual([]);
+            await expect(sources.create(market(id))).rejects.toThrow('source.projectGone');
+            expect(left(db)).toBe(2);
+        }
+        using db = await openDatabase({ dataDir, now: () => 100 });
+        createStores(db, () => 100);
+
+        await expect.poll(() => left(db)).toBe(0);
     });
 });
